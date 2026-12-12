@@ -1,5 +1,11 @@
 /* j/j.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#else
+#define IGI2_RDR_BC(stage) ((void)0)
+#endif
 
 // source: j/j.c:243  [anchor-strings]
 void __cdecl J_Open()
@@ -8,7 +14,9 @@ void __cdecl J_Open()
   unsigned __int16 v1; // si
   unsigned __int16 v2; // si
 
+  IGI2_RDR_BC("J_Open: entering H_Open");
   H_Open();
+  IGI2_RDR_BC("J_Open: H_Open returned");
   AIGraph_Open();
   sub_416810();
   MissionScoreSettings_Open();
@@ -26,12 +34,22 @@ void __cdecl J_Open()
   AIDetection_Open();
   GameMaterial_Open();
   LevelFlow_Open();
+  IGI2_RDR_BC("J_Open: entering Config_Open");
   Config_Open();
+  IGI2_RDR_BC("J_Open: Config_Open returned");
+  IGI2_RDR_BC("J_Open: entering GfxOptions_Open");
   GfxOptions_Open();
+  IGI2_RDR_BC("J_Open: GfxOptions_Open returned");
+  IGI2_RDR_BC("J_Open: entering NetworkConfig_Open");
   NetworkConfig_Open();
+  IGI2_RDR_BC("J_Open: NetworkConfig_Open returned");
+  IGI2_RDR_BC("J_Open: entering Game_Open");
   Game_Open();
+  IGI2_RDR_BC("J_Open: Game_Open returned");
   GameFunctions_Open();
+  IGI2_RDR_BC("J_Open: entering Flow_Open");
   Flow_Open();
+  IGI2_RDR_BC("J_Open: Flow_Open returned");
   EditVariable_Open();
   NetManager_Open();
   NetworkGameItem_Open();

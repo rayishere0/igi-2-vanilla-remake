@@ -13,3 +13,4 @@ struct IDirect3D8;
  * vtables. Never returns NULL for a plausible SDK version: every call site
  * dereferences the result without a null check. */
 struct IDirect3D8 *Igi2_Direct3DCreate8(unsigned int sdkVersion);
+void Igi2_RendererBreadcrumb(const char *stage);

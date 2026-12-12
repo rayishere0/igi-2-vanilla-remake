@@ -1,5 +1,11 @@
 /* b/b.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#else
+#define IGI2_RDR_BC(stage) ((void)0)
+#endif
 
 // source: b/b.c:42  [anchor-caller]
 void __cdecl B_Open()
@@ -42,25 +48,37 @@ void __cdecl B_Open()
   RenderMode_eActiveRenderMode = -1;
   Primitive_asPrimitive[0] = (unsigned int)Mem_AllocFn(0x80000, 4);
   Display_Open();
+  IGI2_RDR_BC("B_Open: Display_Open returned");
   Resource_Open();
+  IGI2_RDR_BC("B_Open: Resource_Open returned");
   Palette_Open();
+  IGI2_RDR_BC("B_Open: Palette_Open returned");
   Texture_Open();
+  IGI2_RDR_BC("B_Open: Texture_Open returned");
   FontManager_Open();
+  IGI2_RDR_BC("B_Open: FontManager_Open returned");
   Network_Open();
+  IGI2_RDR_BC("B_Open: Network_Open returned");
   TelnetHost_tConsoleID = DebugConsole_Alloc("telnetd", 100);
   DebugConsole_PushActiveConsole(TelnetHost_tConsoleID);
   DebugConsoleCommand_Echo(false);
   DebugConsole_PopActiveConsole();
   Sound_Open();
+  IGI2_RDR_BC("B_Open: Sound_Open returned");
   QVertex_Open();
+  IGI2_RDR_BC("B_Open: QVertex_Open returned");
   Keyboard_Open();
+  IGI2_RDR_BC("B_Open: Keyboard_Open returned");
   KeyboardBuffer_Open();
   Mouse_Open();
+  IGI2_RDR_BC("B_Open: Mouse_Open returned");
   Joypad_Open();
+  IGI2_RDR_BC("B_Open: Joypad_Open returned");
   RenderContext_tDrawList.ptHead = (struct RenderContext_s *)&RenderContext_tDrawList.ptMiddle;
   RenderContext_tDrawList.ptTail = (struct RenderContext_s *)&RenderContext_tDrawList;
   RenderContext_tDrawList.ptMiddle = nullptr;
   TransContext_Open();
+  IGI2_RDR_BC("B_Open: TransContext_Open returned");
   if ( QueryPerformanceFrequency((LARGE_INTEGER *)&Timer_lpCount) )
   {
     Timer_isPerformanceCounter = 1;
@@ -72,7 +90,9 @@ void __cdecl B_Open()
     Timer_nStartTime = GetTickCount();
   }
   SortRender_Open();
+  IGI2_RDR_BC("B_Open: SortRender_Open returned");
   Batch_Open();
+  IGI2_RDR_BC("B_Open: Batch_Open returned");
 }
 
 LPTOP_LEVEL_EXCEPTION_FILTER B_Close()
