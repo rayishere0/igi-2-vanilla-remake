@@ -39,11 +39,11 @@ void __cdecl Primitive_Draw(struct RenderPrimitive_s *ptRenderPrimitive)
   if ( ptRenderPrimitive )
   {
     RenderMode_tActiveRenderMode.apfRenderModeMethod[ptRenderPrimitive->ePrimType](ptRenderPrimitive);
-    dword_834E068 = (int)ptRenderPrimitive;
+    dword_834E068 = (uintptr_t)ptRenderPrimitive;
   }
   else if ( dword_834E068 )
   {
-    RenderMode_tActiveRenderMode.apfRenderModeMethod[*(_DWORD *)(dword_834E068 + 4)](nullptr);
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[((struct RenderPrimitive_s *)(uintptr_t)dword_834E068)->ePrimType](nullptr);
   }
 }
 

@@ -51,6 +51,14 @@ void *g_pRetailMemory2 = NULL;
 static int g_bAnimating = 0;
 static int g_bEngineInitialized = 0;
 static int g_bAppOpened = 0;
+static int g_bDrawingEnabled = 0;
+
+/* The Android D3D8 backend, when it is linked in. Weak so this entry point
+ * still builds and runs without it: drawing stays disabled (see
+ * android_init_app_context) rather than the game aborting in
+ * Direct3D_Open on a NULL Direct3DCreate8. */
+struct IDirect3D8;
+__attribute__((weak)) extern struct IDirect3D8 *Igi2_Direct3DCreate8(unsigned int nSDKVersion);
 
 #define IGI2_ADDR(va) ((va) < 0x01000000UL ? (void *)(uintptr_t)(va) : (void *)((uintptr_t)g_pRetailMemory2 + ((uintptr_t)(va) - 0x07800000UL)))
 
@@ -206,7 +214,17 @@ static void android_init_app_context(void)
     ctx->zLogFileName = "igi2.log";
     ctx->zApplicationName = "IGI2 - Covert Strike";
     ctx->isActive = 1;
-    ctx->isMainMenu = 1;
+    /* isMainMenu is a decompiler misnomer: AppContext_IsDraw() returns
+     * isMainMenu == false, so 1 meant dedicated-server-style no-draw mode
+     * and gated Direct3D_Open/SetMode/EnumDevices plus ~60 draw sites.
+     * Enable drawing only when the D3D8 backend is actually linked. */
+    g_bDrawingEnabled = Igi2_Direct3DCreate8 != NULL;
+    ctx->isMainMenu = g_bDrawingEnabled ? 0 : 1;
+    if (g_bDrawingEnabled) {
+        LOGI("D3D8 backend linked: drawing enabled, game Present owns the frame.");
+    } else {
+        LOGW("No D3D8 backend linked (Igi2_Direct3DCreate8 missing): drawing disabled, cornflower clear only.");
+    }
     ctx->isEditorState = 0;
     ctx->nPort = -1;
     ctx->zIP[0] = '\0';
@@ -337,8 +355,14 @@ void android_main(struct android_app *state)
             if (g_bAppOpened) {
                 App_Run();
             }
-            /* Keep the known-good clear present until the wgpu UI path is connected. */
-            wgpu_backend_render_frame(0.392f, 0.584f, 0.929f, 1.0f);            /* Maintain ~60 fps without spinning CPU */
+            /* With drawing enabled the game's own Clear/Present (through
+             * Display_StartFrame) owns the surface; a second present here
+             * would paint cornflower over every frame. Keep the known-good
+             * clear only for the no-backend build. */
+            if (!g_bDrawingEnabled) {
+                wgpu_backend_render_frame(0.392f, 0.584f, 0.929f, 1.0f);
+            }
+            /* Maintain ~60 fps without spinning CPU */
             usleep(16000);
         }
     }

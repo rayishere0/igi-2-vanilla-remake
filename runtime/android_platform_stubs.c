@@ -208,6 +208,10 @@ igi2_g_Direct3D_ptSetModeCallback Direct3D_ptSetModeCallback = NULL;
 igi2_g_Direct3D_ptUnsetModeCallback Direct3D_ptUnsetModeCallback = NULL;
 igi2_g_Direct3D_ptDevice Direct3D_ptDevice = NULL;
 igi2_g_Direct3D_ptObject Direct3D_ptObject = NULL;
+/* See android_globals.h: these three outgrow their retail slots on LP64. */
+igi2_g_Direct3D_tState Direct3D_tState;
+igi2_g_Direct3D_atCallback Direct3D_atCallback;
+igi2_g_Direct3D_tActiveParameters Direct3D_tActiveParameters;
 
 igi2_g_ParameterList_atParameterType ParameterList_atParameterType;
 igi2_g_ParameterList_atParameterEvent ParameterList_atParameterEvent;
@@ -217,6 +221,7 @@ igi2_g_ParameterList_tParameterScalarContextList ParameterList_tParameterScalarC
 igi2_g_Level_atQTaskNoteHashTable Level_atQTaskNoteHashTable;
 igi2_g_Level_tQTaskRangeList Level_tQTaskRangeList;
 uintptr_t dword_7B7A74C = 0;
+uintptr_t dword_834E068 = 0; /* last-drawn render primitive, see android_globals.h */
 
 igi2_g_Graph_tGraphStreamCallbackList Graph_tGraphStreamCallbackList;
 igi2_g_Graph_tGraphStreamCallbackFreeList Graph_tGraphStreamCallbackFreeList;

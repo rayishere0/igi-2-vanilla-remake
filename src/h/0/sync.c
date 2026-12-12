@@ -90,7 +90,7 @@ void __cdecl Sync_DrawHandler(struct QTask_s *ptQTask)
       igi2_frame.tDisplayBlitContext.nDestinationY = v6;
       igi2_frame.tDisplayBlitContext.nDestinationHeight = v10;
       RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eBlitPrim](&igi2_frame.tDisplayBlitContext);
-      dword_834E068 = (int)&igi2_frame.tDisplayBlitContext;
+      dword_834E068 = (uintptr_t)&igi2_frame.tDisplayBlitContext;
       p_ptTail += 4;
       if ( ++igi2_frame.iDirtyRectangle >= igi2_frame.ptDirtyRectangleList->nDirtyRectangle )
         break;

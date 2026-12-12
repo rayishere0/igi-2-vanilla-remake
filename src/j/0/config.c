@@ -4890,14 +4890,11 @@ void __cdecl Config_Open()
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   }
 
-  /* RenderMode and display devices initialization */
-  enum RenderMode_enum eOldMode = RenderMode_eActiveRenderMode;
-  RenderMode_aeRenderModeStack[--RenderMode_nSP] = RenderMode_eActiveRenderMode;
-  if (Direct3D_eRenderMode != eOldMode)
-  {
-    eOldMode = Direct3D_eRenderMode;
-    RenderMode_eActiveRenderMode = Direct3D_eRenderMode;
-  }
+  /* RenderMode and display devices initialization. This was a hand-rolled
+   * push that set RenderMode_eActiveRenderMode but never copied
+   * RenderMode_tActiveRenderMode, so the EnumDevices method read below was
+   * still zero and Display_nModes stayed 0. Use the real push/pop. */
+  RenderMode_PushRenderMode(Direct3D_eRenderMode);
 
   struct DisplayDevice_t atTempDevices[5];
   memset(atTempDevices, 0, sizeof(atTempDevices));
@@ -4911,7 +4908,6 @@ void __cdecl Config_Open()
   if (pfnEnumDevices)
   {
     ((void (*)(struct EnumDisplayDevicesContext_t *))pfnEnumDevices)(&enumContext);
-    eOldMode = RenderMode_eActiveRenderMode;
   }
   Config_nNumDisplayDevices = nNumDevices;
   if (nNumDevices > 0)
@@ -4932,19 +4928,7 @@ void __cdecl Config_Open()
     }
   }
 
-  enum RenderMode_enum eStackMode = RenderMode_aeRenderModeStack[RenderMode_nSP];
-  if (eStackMode == -1)
-  {
-    RenderMode_eActiveRenderMode = -1;
-  }
-  else
-  {
-    ++RenderMode_nSP;
-    if (eStackMode != eOldMode)
-    {
-      RenderMode_eActiveRenderMode = eStackMode;
-    }
-  }
+  RenderMode_PopRenderMode();
 
   /* Player profile graphic options defaults */
   Config_tConfig.zContentControlPassword[0] = 0;

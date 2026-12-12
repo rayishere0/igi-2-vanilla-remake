@@ -448,7 +448,7 @@ _BYTE *__cdecl PolyListDynCubeObj_DrawSorted(int *a1)
     igi2_frame.v4 = PolyListDynCubeObj_ePrimType;
     igi2_frame.ptTask = v1;
     RenderMode_tActiveRenderMode.apfRenderModeMethod[PolyListDynCubeObj_ePrimType](igi2_frame.v3);
-    dword_834E068 = (int)igi2_frame.v3;
+    dword_834E068 = (uintptr_t)igi2_frame.v3;
     return igi2_frame.v3;
   }
   return result;

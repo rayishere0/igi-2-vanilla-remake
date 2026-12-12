@@ -1,15 +1,9 @@
 #include "igi2.h"
 
-/* The legacy Direct3D 8 render path is not the Android renderer. These ABI
- * placeholders keep the Stage 1 Android link complete until the wgpu backend
- * replaces the D3DX call sites. */
-int D3DXAssembleShader(void) { return 0; }
-int D3DXCheckTextureRequirements(void) { return 0; }
-int D3DXCreateTextureFromFileInMemoryEx(void) { return 0; }
-int D3DXLoadSurfaceFromFileInMemory(void) { return 0; }
-int D3DXLoadSurfaceFromMemory(void) { return 0; }
-int D3DXMatrixInverse(void) { return 0; }
-int D3DXMatrixLookAtLH(void) { return 0; }
-int D3DXMatrixMultiply(void) { return 0; }
-int D3DXMatrixTranspose(void) { return 0; }
-int D3DXVec4Transform(void) { return 0; }
+/* Android: the real D3DX minimum lives in runtime/android_d3d8.c, with the
+ * call-site signatures declared at the end of include/android_globals.h.
+ * The ten int f(void) placeholders that used to be here returned S_OK
+ * without writing any out-parameter, which crashed the first caller that
+ * dereferenced one. Non-Android builds link d3dx8.lib (or its placeholder),
+ * so nothing is needed here on either platform; the file stays so the
+ * CMake glob and the history keep a named place for it. */

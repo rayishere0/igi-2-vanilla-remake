@@ -115,12 +115,12 @@ void __cdecl TerrainRender_SetModeCallback()
   for ( i = 0; i < 3; ++i )
   {
     D3DXAssembleShader(
-      (int)TerrainRender_azVertexShader[i],
+      TerrainRender_azVertexShader[i],
       strlen(TerrainRender_azVertexShader[i]),
       0,
       0,
-      (int)&stru_866FAB0,
-      (int)&TerrainRender_ptVertexShaderErrors);
+      &stru_866FAB0,
+      &TerrainRender_ptVertexShaderErrors);
     if ( TerrainRender_ptVertexShaderErrors && !stru_866FAB0 )
       goto LABEL_19;
     lpVtbl = Direct3D_ptDevice->lpVtbl;
@@ -145,12 +145,12 @@ void __cdecl TerrainRender_SetModeCallback()
     if ( !TerrainRender_anVertexShader[i] )
       goto LABEL_28;
     D3DXAssembleShader(
-      (int)TerrainRender_azVertexShaderComplete[i],
+      TerrainRender_azVertexShaderComplete[i],
       strlen(TerrainRender_azVertexShaderComplete[i]),
       0,
       0,
-      (int)&stru_866FAB0,
-      (int)&TerrainRender_ptVertexShaderErrors);
+      &stru_866FAB0,
+      &TerrainRender_ptVertexShaderErrors);
     if ( TerrainRender_ptVertexShaderErrors && !stru_866FAB0 )
       goto LABEL_19;
     v3 = Direct3D_ptDevice->lpVtbl;
@@ -176,12 +176,12 @@ void __cdecl TerrainRender_SetModeCallback()
       goto LABEL_28;
   }
   D3DXAssembleShader(
-    (int)off_6B0354,
+    off_6B0354,
     strlen((char *)off_6B0354),
     0,
     0,
-    (int)&stru_866FAB0,
-    (int)&TerrainRender_ptVertexShaderErrors);
+    &stru_866FAB0,
+    &TerrainRender_ptVertexShaderErrors);
   if ( TerrainRender_ptVertexShaderErrors && !stru_866FAB0 )
   {
 LABEL_19:
@@ -1451,13 +1451,13 @@ void __cdecl TerrainRender_SetVertexShaderConstants(
   *(float *)&igi2_frame.v24[14] = v4;
   Direct3D_ptDevice->lpVtbl->GetTransform(Direct3D_ptDevice, D3DTS_VIEW, (struct _D3DMATRIX *)igi2_frame.v25);
   Direct3D_ptDevice->lpVtbl->GetTransform(Direct3D_ptDevice, D3DTS_PROJECTION, (struct _D3DMATRIX *)&igi2_frame.v26[15]);
-  D3DXMatrixMultiply((int)igi2_frame.v23, (int)igi2_frame.v24, (int)igi2_frame.v25);
+  D3DXMatrixMultiply((struct _D3DMATRIX *)igi2_frame.v23, (struct _D3DMATRIX *)igi2_frame.v24, (struct _D3DMATRIX *)igi2_frame.v25);
   igi2_frame.v21[0] = *(float *)&igi2_frame.v23[2] * DrawTerrainMesh_vFogDensity;
   igi2_frame.v21[1] = *(float *)&igi2_frame.v23[6] * DrawTerrainMesh_vFogDensity;
   igi2_frame.v21[2] = *(float *)&igi2_frame.v23[10] * DrawTerrainMesh_vFogDensity;
   igi2_frame.v21[3] = *(float *)&igi2_frame.v23[14] * DrawTerrainMesh_vFogDensity;
-  D3DXMatrixMultiply((int)igi2_frame.v23, (int)igi2_frame.v23, (int)&igi2_frame.v26[15]);
-  D3DXMatrixTranspose((int)igi2_frame.v23, (int)igi2_frame.v23);
+  D3DXMatrixMultiply((struct _D3DMATRIX *)igi2_frame.v23, (struct _D3DMATRIX *)igi2_frame.v23, (struct _D3DMATRIX *)&igi2_frame.v26[15]);
+  D3DXMatrixTranspose((struct _D3DMATRIX *)igi2_frame.v23, (struct _D3DMATRIX *)igi2_frame.v23);
   qmemcpy(&TerrainRender_tMatrix, igi2_frame.v23, sizeof(TerrainRender_tMatrix));
   TerrainRender_SetupClippingPlanes(ptDisplacement);
   Direct3D_ptDevice->lpVtbl->SetVertexShaderConstant(Direct3D_ptDevice, 15u, igi2_frame.v22, 1u);

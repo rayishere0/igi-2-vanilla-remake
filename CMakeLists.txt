@@ -85,6 +85,7 @@ if(IGI2_TARGET_ANDROID)
         runtime/android_native_app_glue.c
         runtime/android_entry.c
         runtime/wgpu_backend.c
+        runtime/android_d3d8_wgpu.c
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON
     )
 endif()

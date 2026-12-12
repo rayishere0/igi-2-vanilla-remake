@@ -160,7 +160,7 @@ void __cdecl Clipping_BuildClippingFrustum(
   igi2_frame.v60 = igi2_frame.v59;
   do
   {
-    D3DXVec4Transform((int)&igi2_frame.v64 + v5, (int)&igi2_frame.v37 + v5, (int)ptInversedProjection);
+    D3DXVec4Transform((struct D3DXVECTOR4 *)((char *)&igi2_frame.v64 + v5), (struct D3DXVECTOR4 *)((char *)&igi2_frame.v37 + v5), ptInversedProjection);
     v5 += 16;
   }
   while ( v5 < 96 );
@@ -241,7 +241,7 @@ void __cdecl Clipping_SetupClippingPlanes(struct QObjectVector_s *ptClipList)
 
   Clipping_tClipData.tClipFrustumList.nNumClipPlanes = 4;
   Clipping_tClipData.tClipFrustumList.nNumClipWindows = ptClipList->nAllocated;
-  D3DXMatrixInverse((int)&ptClipWindow, 0, (int)&TransContext_tActiveTransContext.tProjection);
+  D3DXMatrixInverse(&ptClipWindow, nullptr, &TransContext_tActiveTransContext.tProjection);
   v1 = 0;
   if ( Clipping_tClipData.tClipFrustumList.nNumClipWindows > 0 )
   {

@@ -66,12 +66,12 @@ void __cdecl WaterRender_SetModeCallback()
   for ( i = 0; i < 3; ++i )
   {
     v5 = D3DXAssembleShader(
-           (int)WaterRender_azVertexShader[i],
+           WaterRender_azVertexShader[i],
            strlen(WaterRender_azVertexShader[i]),
            0,
            0,
-           (int)&WaterRender_ptVertexShaderFunction,
-           (int)&WaterRender_ptVertexShaderErrors);
+           &WaterRender_ptVertexShaderFunction,
+           &WaterRender_ptVertexShaderErrors);
     if ( v5 )
     {
       sprintf(igi2_frame.zString, "Error occured in d3d water renderer");
@@ -2579,9 +2579,9 @@ LABEL_66:
               1465);
             goto LABEL_74;
           }
-          D3DXMatrixMultiply((int)igi2_frame.v210, (int)igi2_frame.v211, (int)igi2_frame.v212);
-          D3DXMatrixMultiply((int)igi2_frame.v210, (int)igi2_frame.v210, (int)igi2_frame.v214);
-          D3DXMatrixTranspose((int)igi2_frame.v210, (int)igi2_frame.v210);
+          D3DXMatrixMultiply((struct _D3DMATRIX *)igi2_frame.v210, (struct _D3DMATRIX *)igi2_frame.v211, (struct _D3DMATRIX *)igi2_frame.v212);
+          D3DXMatrixMultiply((struct _D3DMATRIX *)igi2_frame.v210, (struct _D3DMATRIX *)igi2_frame.v210, (struct _D3DMATRIX *)igi2_frame.v214);
+          D3DXMatrixTranspose((struct _D3DMATRIX *)igi2_frame.v210, (struct _D3DMATRIX *)igi2_frame.v210);
           igi2_frame.v192 = *(float *)&igi2_frame.v210[12] * DrawTerrainMesh_vFogDensity;
           igi2_frame.v193 = *(float *)&igi2_frame.v210[13] * DrawTerrainMesh_vFogDensity;
           igi2_frame.v194 = *(float *)&igi2_frame.v210[14] * DrawTerrainMesh_vFogDensity;

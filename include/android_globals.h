@@ -79,6 +79,14 @@
 #undef Direct3D_ptUnsetModeCallback
 #undef Direct3D_ptDevice
 #undef Direct3D_ptObject
+/* LP64-larger than their retail slots (SEAM-DECOMP 4.3): Direct3D_tState
+ * (176 B vs 108 B at 0x73D280, memset stomped Direct3D_isInitialized and
+ * RenderMode_aeRenderModeStack), Direct3D_atCallback[32] (512 B vs 256 B at
+ * 0x84B8160, entry 16 landed on the old parameters) and
+ * Direct3D_tActiveParameters (56 B vs 52 B, hDeviceWindow pointer). */
+#undef Direct3D_tState
+#undef Direct3D_atCallback
+#undef Direct3D_tActiveParameters
 
 #undef ParameterList_atParameterType
 #undef ParameterList_atParameterEvent
@@ -212,6 +220,9 @@ extern igi2_g_Direct3D_ptSetModeCallback Direct3D_ptSetModeCallback;
 extern igi2_g_Direct3D_ptUnsetModeCallback Direct3D_ptUnsetModeCallback;
 extern igi2_g_Direct3D_ptDevice Direct3D_ptDevice;
 extern igi2_g_Direct3D_ptObject Direct3D_ptObject;
+extern igi2_g_Direct3D_tState Direct3D_tState;
+extern igi2_g_Direct3D_atCallback Direct3D_atCallback;
+extern igi2_g_Direct3D_tActiveParameters Direct3D_tActiveParameters;
 
 extern igi2_g_ParameterList_atParameterType ParameterList_atParameterType;
 extern igi2_g_ParameterList_atParameterEvent ParameterList_atParameterEvent;
@@ -356,6 +367,12 @@ extern struct ProtectedQTaskStackElement_s g_android_ProtectedQTaskStackStorage[
 #define QTask_atProtectedQTaskStack (&g_android_ProtectedQTaskStackStorage[1])
 #define dword_849C7DC ((uintptr_t *)&g_android_ProtectedQTaskStackStorage[0])
 
+/* dword_834E068 is the last-drawn render primitive: every writer stores a
+ * context/primitive pointer and readers dereference it for ePrimType.
+ * A _DWORD at the retail address truncates it on LP64. */
+#undef dword_834E068
+extern uintptr_t dword_834E068;
+
 #undef dword_7B778E4
 #undef dword_7B778E8
 extern uintptr_t g_android_dword_7B778E4;
@@ -368,5 +385,53 @@ int __cdecl String_GetWordEx_Widened(const char *a1, _BYTE *a2, void *a3, int a4
 
 #define String_GetInteger String_GetInteger_Widened
 int __cdecl String_GetInteger_Widened(int a1, const char *a2);
+
+/* D3DX8 helpers the Android D3D8 backend provides. The generated headers
+ * declare these K&R-style (int f();) and the decompiled call sites cast
+ * every pointer to int, which truncates them on LP64. Arity and argument
+ * order below are taken from those call sites, not the D3DX9 SDK:
+ * D3DXAssembleShader gets 6 arguments (source, length, 0, 0, &function,
+ * &errors -- flags and the constants buffer, both unused by the game),
+ * D3DXCheckTextureRequirements 7 (usage by value, pool by value),
+ * D3DXCreateTextureFromFileInMemoryEx 15, D3DXLoadSurfaceFromMemory 10,
+ * D3DXLoadSurfaceFromFileInMemory 9. Returns stay int to match the
+ * generated declarations; the matrix/vector callers all ignore the value
+ * the SDK would return as a pointer. Implementations must match these
+ * signatures exactly. */
+int D3DXAssembleShader(const void *pSrcData, unsigned int nSrcDataLen, unsigned int nFlags,
+                       struct ID3DXBuffer **ppConstants, struct ID3DXBuffer **ppShader,
+                       struct ID3DXBuffer **ppErrorMsgs);
+int D3DXCheckTextureRequirements(struct IDirect3DDevice8 *ptDevice, unsigned int *pnWidth,
+                                 unsigned int *pnHeight, unsigned int *pnNumMipLevels,
+                                 unsigned int nUsage, enum _D3DFORMAT *peFormat,
+                                 enum _D3DPOOL ePool);
+int D3DXCreateTextureFromFileInMemoryEx(struct IDirect3DDevice8 *ptDevice, const void *pSrcData,
+                                        unsigned int nSrcDataSize, unsigned int nWidth,
+                                        unsigned int nHeight, unsigned int nMipLevels,
+                                        unsigned int nUsage, enum _D3DFORMAT eFormat,
+                                        enum _D3DPOOL ePool, unsigned int nFilter,
+                                        unsigned int nMipFilter, unsigned int nColorKey,
+                                        D3DXIMAGE_INFO *ptSrcInfo, PALETTEENTRY *ptPalette,
+                                        struct IDirect3DTexture8 **ppTexture);
+int D3DXLoadSurfaceFromMemory(struct IDirect3DSurface8 *ptDestSurface,
+                              const PALETTEENTRY *ptDestPalette, const RECT *ptDestRect,
+                              const void *pSrcMemory, enum _D3DFORMAT eSrcFormat,
+                              unsigned int nSrcPitch, const PALETTEENTRY *ptSrcPalette,
+                              const RECT *ptSrcRect, unsigned int nFilter,
+                              unsigned int nColorKey);
+int D3DXLoadSurfaceFromFileInMemory(struct IDirect3DSurface8 *ptDestSurface,
+                                    const PALETTEENTRY *ptDestPalette, const RECT *ptDestRect,
+                                    const void *pSrcData, unsigned int nSrcDataSize,
+                                    const RECT *ptSrcRect, unsigned int nFilter,
+                                    unsigned int nColorKey, D3DXIMAGE_INFO *ptSrcInfo);
+int D3DXMatrixInverse(struct _D3DMATRIX *ptOut, float *pvDeterminant,
+                      const struct _D3DMATRIX *ptIn);
+int D3DXMatrixLookAtLH(struct _D3DMATRIX *ptOut, const D3DXVECTOR3 *ptEye,
+                       const D3DXVECTOR3 *ptAt, const D3DXVECTOR3 *ptUp);
+int D3DXMatrixMultiply(struct _D3DMATRIX *ptOut, const struct _D3DMATRIX *ptA,
+                       const struct _D3DMATRIX *ptB);
+int D3DXMatrixTranspose(struct _D3DMATRIX *ptOut, const struct _D3DMATRIX *ptIn);
+int D3DXVec4Transform(struct D3DXVECTOR4 *ptOut, const struct D3DXVECTOR4 *ptIn,
+                      const struct _D3DMATRIX *ptMatrix);
 
 #endif
