@@ -7516,7 +7516,7 @@ LABEL_6:
   v45 = Direct3D_ptRestoreCallback;
   Direct3D_atCallback[v44].pfCallback = Direct3DRender_RestoreCallback;
   Direct3D_atCallback[v44].ptNext = v45;
-  Direct3D_ptRestoreCallback = (struct DisplayCallbackChain_s *)(8 * v44 + 139166048);
+  Direct3D_ptRestoreCallback = &Direct3D_atCallback[v44];
   v46 = 0;
   while ( Direct3D_atCallback[v46].pfCallback )
   {
@@ -7526,7 +7526,7 @@ LABEL_6:
   v47 = Direct3D_ptDestroyCallback;
   Direct3D_atCallback[v46].pfCallback = Direct3DRender_DestroyCallback;
   Direct3D_atCallback[v46].ptNext = v47;
-  Direct3D_ptDestroyCallback = (struct DisplayCallbackChain_s *)(8 * v46 + 139166048);
+  Direct3D_ptDestroyCallback = &Direct3D_atCallback[v46];
   v48 = 0;
   while ( Direct3D_atCallback[v48].pfCallback )
   {
@@ -7536,7 +7536,7 @@ LABEL_6:
   v49 = Direct3D_ptSetModeCallback;
   Direct3D_atCallback[v48].pfCallback = (void (__cdecl *)())sub_565470;
   Direct3D_atCallback[v48].ptNext = v49;
-  Direct3D_ptSetModeCallback = (struct DisplayCallbackChain_s *)(8 * v48 + 139166048);
+  Direct3D_ptSetModeCallback = &Direct3D_atCallback[v48];
   v50 = 0;
   while ( Direct3D_atCallback[v50].pfCallback )
   {
@@ -7544,7 +7544,7 @@ LABEL_6:
       goto LABEL_6;
   }
   v51 = Direct3D_ptUnsetModeCallback;
-  v52 = (struct DisplayCallbackChain_s *)(8 * v50 + 139166048);
+  v52 = &Direct3D_atCallback[v50];
   Direct3D_atCallback[v50].pfCallback = (void (__cdecl *)())sub_5654B0;
   v53 = QCube_eGetClosestVertexQTaskEvent;
   v52->ptNext = v51;
