@@ -69,6 +69,9 @@ struct tagPOINT { int32_t x; int32_t y; };
 void Igi2_RendererBreadcrumb(const char *stage) {
     LOGI("IGI2_RENDERER_V2 %s", stage ? stage : "(null)");
 }
+void Igi2_RendererBreadcrumbV3(const char *stage) {
+    LOGI("IGI2_RENDERER_V3 %s", stage ? stage : "(null)");
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];

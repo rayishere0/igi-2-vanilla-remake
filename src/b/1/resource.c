@@ -522,12 +522,16 @@ void __cdecl Resource_Open()
   Resource_tResourceList.ptMiddle = nullptr;
   Resource_tResourcePool.nBlocks = 0;
   Resource_tResourcePool.nAllocatedBlocks = 0;
-  Resource_tResourcePool.nAlignment = 4;
-  Resource_tResourcePool.nBlockSize = 580;
+  /* Retail 580 was sizeof(Resource_s) on 32-bit. On LP64 the struct is
+   * larger (zOriginalFilename alone sits at offset 608), and the free list
+   * hands out the last pool block first, so the first Resource_Register
+   * (F_Open's debug.fnt) stored past the end of the pool allocation. */
+  Resource_tResourcePool.nAlignment = _Alignof(struct Resource_s);
+  Resource_tResourcePool.nBlockSize = sizeof(struct Resource_s);
   Resource_tResourcePool.nReAllocBlocks = 1024;
   Resource_tResourcePool.tMemPoolFreeList.ptHead = nullptr;
   Resource_tResourcePool.tMemPoolSegmentList.ptHead = nullptr;
-  v0 = (struct MemPoolSegment_s *)Mem_AllocFn(12, 4);
+  v0 = (struct MemPoolSegment_s *)Mem_AllocFn(sizeof(struct MemPoolSegment_s), _Alignof(struct MemPoolSegment_s));
   v1 = Resource_tResourcePool.nBlockSize << 10;
   v0->nByteSize = Resource_tResourcePool.nBlockSize << 10;
   v0->pxData = Mem_AllocFn(v1, Resource_tResourcePool.nAlignment);
@@ -543,7 +547,7 @@ void __cdecl Resource_Open()
     Resource_tResourcePool.tMemPoolFreeList.ptHead = v4;
   }
   Resource_tDummyAsyncFile.isAsync = false;
-  v5 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v5 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), _Alignof(struct QHashTable_s)); /* retail 40; LP64 function pointers run to offset 72 */
   v5->tPrivate.nHashTableSize = 10000;
   v5->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
   v5->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
