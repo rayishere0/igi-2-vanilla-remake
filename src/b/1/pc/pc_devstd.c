@@ -3,6 +3,7 @@
 #ifdef __ANDROID__
 #include <android/log.h>
 #include <unistd.h>
+#include "android_d3d8.h"
 #endif
 
 // source: b/1/pc/pc_devstd.c:66  [size]
@@ -170,7 +171,12 @@ struct File_s *__cdecl devSTD_New(int eDeviceID, char *zFilename, int bOpenMode)
     }
   }
   if ( !v5 )
+  {
+#ifdef __ANDROID__
+    Igi2_RendererBreadcrumbV5("devSTD_New: no free file slot");
+#endif
     return nullptr;
+  }
   if ( bOpenMode == 1 )
   {
     v7 = "rb";
@@ -210,7 +216,11 @@ struct File_s *__cdecl devSTD_New(int eDeviceID, char *zFilename, int bOpenMode)
 // source: b/1/pc/pc_devstd.c:326  [size]
 void __cdecl devSTD_Delete(int eDeviceID, struct File_s *ptFile)
 {
-  ptFile[1].nAsyncBytesRead = 0;
+  /* Retail IDA wrote this as ptFile[1].nAsyncBytesRead: on 32-bit that
+   * offset (284 + 16) was devSTDfile.isUsed.  On LP64 File_s grows to 296
+   * and the same expression lands on bOpenMode, so isUsed stayed set and
+   * every closed file leaked one of the 16 devSTD slots for good. */
+  ((struct devSTDfile *)ptFile)->isUsed = 0;
   fclose(((struct devSTDfile *)ptFile)->ptFILE);
 }
 

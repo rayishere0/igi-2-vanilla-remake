@@ -75,6 +75,9 @@ void Igi2_RendererBreadcrumbV3(const char *stage) {
 void Igi2_RendererBreadcrumbV4(const char *stage) {
     LOGI("IGI2_RENDERER_V4 %s", stage ? stage : "(null)");
 }
+void Igi2_RendererBreadcrumbV5(const char *stage) {
+    LOGI("IGI2_RENDERER_V5 %s", stage ? stage : "(null)");
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];

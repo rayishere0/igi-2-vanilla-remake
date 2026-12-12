@@ -435,7 +435,7 @@ LABEL_15:
   if ( !result )
     return result;
 LABEL_18:
-  v4 = (struct Script_s *)Mem_AllocFn(148, 4);
+  v4 = (struct Script_s *)Mem_AllocFn(sizeof(struct Script_s), _Alignof(struct Script_s)) /* retail 148; LP64 Script_s is larger and the memset below uses sizeof */;
   memset(v4, 0, sizeof(struct Script_s));
   dwLowDateTime = igi2_frame.nLen.tFileTime.dwLowDateTime;
   Script_isBreakEnabled = false;
@@ -500,7 +500,7 @@ LABEL_18:
   {
     File_Remove(igi2_frame.zAssemblyFileName);
     Script_Delete(v4);
-    v8 = (struct Script_s *)Mem_AllocFn(148, 4);
+    v8 = (struct Script_s *)Mem_AllocFn(sizeof(struct Script_s), _Alignof(struct Script_s)) /* retail 148; LP64 Script_s is larger and the memset below uses sizeof */;
     memset(v8, 0, sizeof(struct Script_s));
     v9 = QVM_Load(igi2_frame.zCompiledFileName, 0, 0);
     if ( v9 )
@@ -569,7 +569,7 @@ void __cdecl Script_CompileEx(char *zFilename, char *zCompiledFilename, char *zF
       || *((_DWORD *)v3 + 1) != 8
       || *((int *)v3 + 2) < 7 )
     {
-      v5 = (struct Script_s *)Mem_AllocFn(148, 4);
+      v5 = (struct Script_s *)Mem_AllocFn(sizeof(struct Script_s), _Alignof(struct Script_s)) /* retail 148; LP64 Script_s is larger and the memset below uses sizeof */;
       memset(v5, 0, sizeof(struct Script_s));
       v5->nSize = igi2_frame.nLen;
       v5->zScript = v4;
