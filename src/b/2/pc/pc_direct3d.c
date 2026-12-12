@@ -2,6 +2,9 @@
 #include "igi2.h"
 #if defined(__ANDROID__) || defined(ANDROID)
 #include "android_d3d8.h"
+#define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#else
+#define IGI2_RDR_BC(stage) ((void)0)
 #endif
 
 // source: b/2/pc/pc_direct3d.c:257  [anchor-mhash]
@@ -300,13 +303,16 @@ void __cdecl Direct3D_CheckAntialiasingCaps()
       Direct3D_ptObject = Direct3D_pfDirect3DCreate8(0xDCu);
       v0 = 1;
     }
+    IGI2_RDR_BC("CheckAntialiasingCaps: Create8 returned, checking 16bpp");
     Direct3D_tAntialiasingCaps.nMaxAntialiasingLevel16 = Direct3D_GetAntialiasingLevel(D3DFMT_R5G6B5);
+    IGI2_RDR_BC("CheckAntialiasingCaps: 16bpp done, checking 32bpp");
     Direct3D_tAntialiasingCaps.nMaxAntialiasingLevel32 = Direct3D_GetAntialiasingLevel(D3DFMT_X8R8G8B8);
     if ( v0 )
     {
       Direct3D_ptObject->lpVtbl->Release(Direct3D_ptObject);
       Direct3D_ptObject = nullptr;
     }
+    IGI2_RDR_BC("CheckAntialiasingCaps: returned");
   }
 }
 
@@ -326,6 +332,7 @@ int Direct3D_Open()
   (void)LibraryA;
   Direct3D_pfDirect3DCreate8 = Igi2_Direct3DCreate8;
   Direct3D_CheckAntialiasingCaps();
+  IGI2_RDR_BC("Direct3D_Open: returning 1");
   return 1;
 #else
   LibraryA = LoadLibraryA("D3D8.DLL");
@@ -583,6 +590,7 @@ void __cdecl Direct3D_SetMode(struct DisplayMode_s *ptMode)
   if ( AppContext_tAppContext.isMainMenu == false )
   {
     v4 = ptMode;
+    IGI2_RDR_BC("Direct3D_SetMode: entry");
     qmemcpy(&Display_tActiveMode, ptMode, sizeof(Display_tActiveMode));
     *(_DWORD *)igi2_frame.v23 = strlen(Display_tActiveMode.zDeviceIdentifier);
     if ( !*(_DWORD *)igi2_frame.v23 )
@@ -625,6 +633,7 @@ void __cdecl Direct3D_SetMode(struct DisplayMode_s *ptMode)
     LODWORD(Direct3D_vOverlayMaxZ) = Direct3D_tAdapterIdentifier.VendorId == 4139
                                   && (Direct3D_tAdapterIdentifier.DeviceId == 1317
                                    || Direct3D_tAdapterIdentifier.DeviceId == 9511);
+    IGI2_RDR_BC("Direct3D_SetMode: adapter selected, calling CreateDevice");
     if ( Direct3D_CreateDevice(-1, -1, -1, -1, ptMode, v9) )
     {
       if ( Direct3D_CreateDevice(16, -1, -1, -1, ptMode, v9) )
@@ -741,6 +750,7 @@ LABEL_21:
         goto LABEL_21;
       }
     }
+    IGI2_RDR_BC("Direct3D_SetMode: BeginScene done");
     Real_nTempCW = igi2_fpu_or(0xC00u);
     v1 = Direct3D_ptBlendStateBlock;
     igi2_frame.v26 = igi2_frame.v21;
@@ -811,6 +821,7 @@ enum bool __cdecl Direct3D_ResetDevice()
     v2->eCurrentState = -1;
     v3->eCurrentState = -1;
     AppContext_tAppContext.isMainMenu = false;
+    IGI2_RDR_BC("Direct3D_ResetDevice: returning true");
     Real_nTempCW = igi2_fpu_or(0xC00u);
     Direct3D_isDeviceLost = 0;
     return true;
@@ -1301,6 +1312,7 @@ void __cdecl Direct3D_EnumDevices(struct EnumDisplayDevicesContext_t *ptContext,
   char zString[556];
   char *ErrorString;
 
+  IGI2_RDR_BC("Direct3D_EnumDevices: entry");
   (void)ltcg_arg1;
   iAdapter = 0;
   if ( AppContext_tAppContext.isMainMenu == false )
@@ -1364,6 +1376,7 @@ void __cdecl Direct3D_EnumDevices(struct EnumDisplayDevicesContext_t *ptContext,
     }
     Direct3D_ptObject->lpVtbl->Release(Direct3D_ptObject);
     Direct3D_ptObject = nullptr;
+    IGI2_RDR_BC("Direct3D_EnumDevices: enumeration done");
     Real_nTempCW = igi2_fpu_or(0xC00u);
   }
 }

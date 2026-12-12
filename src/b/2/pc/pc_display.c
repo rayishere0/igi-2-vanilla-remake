@@ -1,5 +1,11 @@
 /* b/2/pc/pc_display.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#else
+#define IGI2_RDR_BC(stage) ((void)0)
+#endif
 
 // source: b/2/pc/pc_display.c:122  [size]
 void __cdecl Display_ParseQuietCmd(char *zUnused)
@@ -272,6 +278,7 @@ void __cdecl Display_Open()
   }
 #endif
   Display_isOpen = 1;
+  IGI2_RDR_BC("Display_Open: returned");
 }
 
 // source: b/2/pc/pc_display.c:487  [anchor-caller]
@@ -365,7 +372,9 @@ void __cdecl Display_SetMode(struct DisplayMode_s *ptMode)
   char v9; // cl
   struct tagRECT rect; // [esp+14h] [ebp-10h] BYREF
 
+  IGI2_RDR_BC("Display_SetMode: entry");
   Display_CheckMode(ptMode);
+  IGI2_RDR_BC("Display_SetMode: CheckMode returned");
   if ( !Display_isModeSet )
     goto LABEL_10;
   if ( !strlen(ptMode->zDeviceIdentifier) )
@@ -424,7 +433,9 @@ LABEL_10:
      * does the same copy with the same "only if changed" test, plus a
      * 0..7 bounds check. */
     RenderMode_SetActiveRenderMode(eRenderMode);
+    IGI2_RDR_BC("Display_SetMode: calling render-mode SetMode");
     RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eSetModeMethod](ptMode);
+    IGI2_RDR_BC("Display_SetMode: render-mode SetMode returned");
     Display_isModeSet = 1;
     v8 = 0;
     do

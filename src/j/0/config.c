@@ -1,5 +1,11 @@
 /* j/0/config.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#else
+#define IGI2_RDR_BC(stage) ((void)0)
+#endif
 
 // source: j/0/config.c:523  [anchor-mhash]
 void __cdecl Config_SetGamma(float vGamma)
@@ -4894,6 +4900,7 @@ void __cdecl Config_Open()
    * push that set RenderMode_eActiveRenderMode but never copied
    * RenderMode_tActiveRenderMode, so the EnumDevices method read below was
    * still zero and Display_nModes stayed 0. Use the real push/pop. */
+  IGI2_RDR_BC("Config_Open: pushing Direct3D render mode");
   RenderMode_PushRenderMode(Direct3D_eRenderMode);
 
   struct DisplayDevice_t atTempDevices[5];
@@ -4905,10 +4912,12 @@ void __cdecl Config_Open()
   enumContext.nMaxDisplayDevices = 5;
 
   void (__cdecl *pfnEnumDevices)(void *) = RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eEnumDevicesMethod];
+  IGI2_RDR_BC(pfnEnumDevices ? "Config_Open: EnumDevices method present" : "Config_Open: EnumDevices method NULL");
   if (pfnEnumDevices)
   {
     ((void (*)(struct EnumDisplayDevicesContext_t *))pfnEnumDevices)(&enumContext);
   }
+  IGI2_RDR_BC("Config_Open: EnumDevices returned");
   Config_nNumDisplayDevices = nNumDevices;
   if (nNumDevices > 0)
   {

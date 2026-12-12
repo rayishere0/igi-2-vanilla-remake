@@ -66,6 +66,9 @@ struct tagPOINT { int32_t x; int32_t y; };
 #define HR_NOTAVAILABLE ((int32_t)0x8876086Au)
 #define HR_OUTOFMEMORY ((int32_t)0x8007000Eu)
 
+void Igi2_RendererBreadcrumb(const char *stage) {
+    LOGI("IGI2_RENDERER_V2 %s", stage ? stage : "(null)");
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];
@@ -1037,6 +1040,7 @@ static int32_t dev_QueryInterface(struct IDirect3DDevice8 *o, const struct _GUID
 static uint32_t dev_AddRef(struct IDirect3DDevice8 *o) { return obj_addref(o); }
 static uint32_t dev_Release(struct IDirect3DDevice8 *o) {
     RdrDev *d = (RdrDev *)o;
+    LOGI("IGI2_RENDERER_V2 IDirect3DDevice8::Release refs=%d", d->refs);
     if (--d->refs > 0) return (uint32_t)d->refs;
     /* UnsetMode drains the count with while (Release(device)) ; and resources
      * may still name the device, so the allocation is deliberately leaked and
@@ -1711,6 +1715,7 @@ static int32_t d3d_QueryInterface(struct IDirect3D8 *o, const struct _GUID * con
 static uint32_t d3d_AddRef(struct IDirect3D8 *o) { return obj_addref(o); }
 static uint32_t d3d_Release(struct IDirect3D8 *o) {
     RdrD3D *d = (RdrD3D *)o;
+    LOGI("IGI2_RENDERER_V2 IDirect3D8::Release refs=%d", d->refs);
     if (--d->refs > 0) return (uint32_t)d->refs;
     d->refs = 0;   /* leaked on purpose: devices name it, and the game drains the count */
     return 0;
@@ -1718,10 +1723,10 @@ static uint32_t d3d_Release(struct IDirect3D8 *o) {
 static int32_t d3d_RegisterSoftwareDevice(struct IDirect3D8 *o, void *p) {
     (void)o;(void)p; log_once("software devices"); return HR_NOTAVAILABLE;
 }
-static unsigned int d3d_GetAdapterCount(struct IDirect3D8 *o) { (void)o; return 1; }
+static unsigned int d3d_GetAdapterCount(struct IDirect3D8 *o) { (void)o; LOGI("IGI2_RENDERER_V2 GetAdapterCount -> 1"); return 1; }
 static int32_t d3d_GetAdapterIdentifier(struct IDirect3D8 *o, unsigned int adapter, uint32_t flags,
                                         struct _D3DADAPTER_IDENTIFIER8 *id) {
-    (void)o; (void)flags;
+    (void)o; LOGI("IGI2_RENDERER_V2 GetAdapterIdentifier adapter=%u flags=%u id=%p", adapter, flags, (void *)id);
     if (!id || adapter) return HR_INVALIDCALL;
     memset(id, 0, sizeof *id);
     /* Both strings are strcpy'd into 128-byte game fields. No vendor
@@ -1736,11 +1741,12 @@ static int32_t d3d_GetAdapterIdentifier(struct IDirect3D8 *o, unsigned int adapt
     return HR_OK;
 }
 static unsigned int d3d_GetAdapterModeCount(struct IDirect3D8 *o, unsigned int adapter) {
-    (void)o; return adapter ? 0 : mode_count();
+    (void)o; LOGI("IGI2_RENDERER_V2 GetAdapterModeCount adapter=%u -> %u", adapter, adapter ? 0 : mode_count()); return adapter ? 0 : mode_count();
 }
 static int32_t d3d_EnumAdapterModes(struct IDirect3D8 *o, unsigned int adapter, unsigned int i,
                                     struct _D3DDISPLAYMODE *m) {
     (void)o;
+    LOGI("IGI2_RENDERER_V2 EnumAdapterModes adapter=%u index=%u mode=%p", adapter, i, (void *)m);
     if (!m || adapter || i >= mode_count()) return HR_INVALIDCALL;
     uint32_t fixed = (uint32_t)(sizeof g_mode_sizes / sizeof *g_mode_sizes);
     int w = 0, h = 0;
@@ -1768,7 +1774,7 @@ static int32_t d3d_CheckDeviceType(struct IDirect3D8 *o, unsigned int a, enum _D
 static int32_t d3d_CheckDeviceFormat(struct IDirect3D8 *o, unsigned int a, enum _D3DDEVTYPE t,
                                      enum _D3DFORMAT adapter_fmt, uint32_t usage, enum _D3DRESOURCETYPE rtype,
                                      enum _D3DFORMAT fmt) {
-    (void)o;(void)adapter_fmt;(void)usage;
+    (void)o; LOGI("IGI2_RENDERER_V2 CheckDeviceFormat adapter=%u type=%d adapter_fmt=%d usage=%u rtype=%d fmt=%d", a, t, adapter_fmt, usage, rtype, fmt);
     if (a || t != D3DDEVTYPE_HAL) return HR_NOTAVAILABLE;
     if (rtype == D3DRTYPE_VOLUME || rtype == D3DRTYPE_VOLUMETEXTURE) return HR_NOTAVAILABLE;
     switch (fmt) {
@@ -1785,7 +1791,7 @@ static int32_t d3d_CheckDeviceFormat(struct IDirect3D8 *o, unsigned int a, enum 
 }
 static int32_t d3d_CheckDeviceMultiSampleType(struct IDirect3D8 *o, unsigned int a, enum _D3DDEVTYPE t,
                                               enum _D3DFORMAT fmt, int windowed, enum _D3DMULTISAMPLE_TYPE ms) {
-    (void)o;(void)fmt;(void)windowed;
+    (void)o; LOGI("IGI2_RENDERER_V2 CheckDeviceMultiSampleType adapter=%u type=%d fmt=%d windowed=%d ms=%d", a, t, fmt, windowed, ms);
     /* Failing for >= 2 is load-bearing: success all the way up the game's
      * ladder concludes 14x antialiasing. */
     return !a && t == D3DDEVTYPE_HAL && (int)ms < 2 ? HR_OK : HR_NOTAVAILABLE;
@@ -1806,6 +1812,7 @@ static struct HMONITOR__ *d3d_GetAdapterMonitor(struct IDirect3D8 *o, unsigned i
 static int32_t d3d_CreateDevice(struct IDirect3D8 *o, unsigned int adapter, enum _D3DDEVTYPE type,
                                 struct HWND__ *hwnd, uint32_t behavior,
                                 struct _D3DPRESENT_PARAMETERS_ *p, struct IDirect3DDevice8 **out) {
+    LOGI("IGI2_RENDERER_V2 CreateDevice entry adapter=%u type=%d hwnd=%p behavior=%x params=%p out=%p", adapter, type, (void *)hwnd, behavior, (void *)p, (void *)out);
     if (!p || !out || adapter || type != D3DDEVTYPE_HAL) return HR_NOTAVAILABLE;
     RdrDev *d = calloc(1, sizeof *d);
     if (!d) return HR_OUTOFMEMORY;

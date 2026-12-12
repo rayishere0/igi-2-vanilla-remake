@@ -163,7 +163,7 @@ int wgpu_backend_init(void *native_window, int width, int height)
         return false;
     }
 
-    wgpuSetLogLevel(WGPULogLevel_Debug);
+    wgpuSetLogLevel(WGPULogLevel_Warn); /* V2: keep warnings/errors, drop WGSL debug spam */
     wgpuSetLogCallback(on_wgpu_log, NULL);
 
     g_surfaceWidth = (width > 0) ? (uint32_t)width : (uint32_t)ANativeWindow_getWidth((ANativeWindow *)native_window);
