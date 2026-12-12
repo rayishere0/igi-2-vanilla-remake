@@ -1,28 +1,45 @@
 /* f/f.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#define IGI2_RDR_BC3(stage) Igi2_RendererBreadcrumbV3(stage)
+#else
+#define IGI2_RDR_BC3(stage) ((void)0)
+#endif
 
 // source: f/f.c:33  [anchor-hash]
 void __cdecl F_Open()
 {
   D_Open();
   E3_Open();
+  IGI2_RDR_BC3("F_Open: E3_Open returned");
   SoundSys_Open();
+  IGI2_RDR_BC3("F_Open: SoundSys_Open returned");
   SoundDefBase_Open();
   Microphone_Open();
   SoundDefGroup_Open();
   SoundDefSound_Open();
   SoundDefGraph_Open();
   SoundDefTriggerOnce_Open();
+  IGI2_RDR_BC3("F_Open: SoundDefTriggerOnce_Open returned");
   Screen_Open();
+  IGI2_RDR_BC3("F_Open: Screen_Open returned");
   ViewportQTask_Open();
+  IGI2_RDR_BC3("F_Open: ViewportQTask_Open returned");
   FreeCameraQTask_Open();
+  IGI2_RDR_BC3("F_Open: FreeCameraQTask_Open returned");
   Resource_Register("LOCAL:debug.fnt", nullptr, DebugText_anFont, 0x507Cu, 3u, nullptr);
+  IGI2_RDR_BC3("F_Open: Resource_Register debug.fnt returned");
   FadeOut_Open();
+  IGI2_RDR_BC3("F_Open: FadeOut_Open returned");
   ParticleSystem_Open();
+  IGI2_RDR_BC3("F_Open: ParticleSystem_Open returned");
   SpriteParticle_eQTaskType = QTask_NewQTaskType("SpriteParticleSystemDynCubeObj", 224, ParticleSystem_eQTaskType, 0, 0);
   SpriteParticle_isInitialised = 1;
   FlashQTask_Open();
+  IGI2_RDR_BC3("F_Open: FlashQTask_Open returned");
   Filter_Open();
+  IGI2_RDR_BC3("F_Open: Filter_Open returned");
 }
 
 // source: f/f.c:67  [layout]
