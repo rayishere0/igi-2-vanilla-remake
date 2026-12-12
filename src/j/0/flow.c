@@ -1,5 +1,6 @@
 /* j/0/flow.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#include "android_d3d8.h"
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
@@ -129,6 +130,7 @@ void __cdecl Flow_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     "LOCAL:physicsobj",
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
     &dirCtx);
+  Igi2_RendererBreadcrumbV7("Flow physicsobj directory returned");
   QTask_NewFn(ptQTask, ModelLODSettingsContainer_eQTaskType, nullptr);
   HumanAIConfig_LoadSettings(ptQTask);
   v9 = QTask_NewFn(ptQTask, HumanPlayerConfig_eQTaskType, nullptr);

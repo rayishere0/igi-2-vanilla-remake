@@ -1561,7 +1561,7 @@ void __cdecl Plane_Open()
     Plane_ptParameterList,
     0x880u,
     Level_eParameterTypebool8,
-    (char *)&stru_68FBBC.ptParent,
+    (char *)IGI2_ADDR(0x68FBDC), /* retail stru_68FBBC+32; LP64 QTask_s.ptParent is +64 */
     7u,
     nullptr);
   ParameterList_AddParameter(
@@ -1574,7 +1574,7 @@ void __cdecl Plane_Open()
   ParameterList_AddParameter(Plane_ptParameterList, 0x729u, Level_eParameterTypebool8, "Force Z", 7u, nullptr);
   ParameterList_AddParameter(Plane_ptParameterList, 0x888u, Level_eParameterTypeVarString, "Play sound", 7u, nullptr);
   Symbol_Register(
-    (char *)&stru_68FBBC.tQTaskChildren.ptTail,
+    "TASKTYPE_PLANE", /* was retail stru_68FBBC+16 via QTask_s field; LP64 field is +32, so the symbol registered under the wrong string */
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
     (void *)Plane_eQTaskType,
     4,
