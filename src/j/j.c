@@ -3,8 +3,10 @@
 #if defined(__ANDROID__) || defined(ANDROID)
 #include "android_d3d8.h"
 #define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#define IGI2_RDR_BC4(stage) Igi2_RendererBreadcrumbV4(stage)
 #else
 #define IGI2_RDR_BC(stage) ((void)0)
+#define IGI2_RDR_BC4(stage) ((void)0)
 #endif
 
 // source: j/j.c:243  [anchor-strings]
@@ -18,22 +20,39 @@ void __cdecl J_Open()
   H_Open();
   IGI2_RDR_BC("J_Open: H_Open returned");
   AIGraph_Open();
+  IGI2_RDR_BC4("J_Open: AIGraph_Open returned");
   sub_416810();
+  IGI2_RDR_BC4("J_Open: sub_416810 returned");
   MissionScoreSettings_Open();
+  IGI2_RDR_BC4("J_Open: MissionScoreSettings_Open returned");
   MissionTimer_Open();
+  IGI2_RDR_BC4("J_Open: MissionTimer_Open returned");
   Tracerbullet_Open();
+  IGI2_RDR_BC4("J_Open: Tracerbullet_Open returned");
   MissionScoreScreen_Open();
+  IGI2_RDR_BC4("J_Open: MissionScoreScreen_Open returned");
   IntroScreen_Open();
+  IGI2_RDR_BC4("J_Open: IntroScreen_Open returned");
   ActionMenuScreen_Open();
+  IGI2_RDR_BC4("J_Open: ActionMenuScreen_Open returned");
   TextScroller_Open();
+  IGI2_RDR_BC4("J_Open: TextScroller_Open returned");
   StatusScreen_Open();
+  IGI2_RDR_BC4("J_Open: StatusScreen_Open returned");
   StatusMessageScreen_Open();
+  IGI2_RDR_BC4("J_Open: StatusMessageScreen_Open returned");
   StatusMessage_Open();
+  IGI2_RDR_BC4("J_Open: StatusMessage_Open returned");
   GameScreen_Open();
+  IGI2_RDR_BC4("J_Open: GameScreen_Open returned");
   HintsScreen_Open();
+  IGI2_RDR_BC4("J_Open: HintsScreen_Open returned");
   AIDetection_Open();
+  IGI2_RDR_BC4("J_Open: AIDetection_Open returned");
   GameMaterial_Open();
+  IGI2_RDR_BC4("J_Open: GameMaterial_Open returned");
   LevelFlow_Open();
+  IGI2_RDR_BC4("J_Open: LevelFlow_Open returned");
   IGI2_RDR_BC("J_Open: entering Config_Open");
   Config_Open();
   IGI2_RDR_BC("J_Open: Config_Open returned");
