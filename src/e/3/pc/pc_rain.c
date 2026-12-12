@@ -928,7 +928,7 @@ LABEL_6:
   v14 = Direct3D_ptRestoreCallback;
   Direct3D_atCallback[v13].pfCallback = Rain_RestoreCallback;
   Direct3D_atCallback[v13].ptNext = v14;
-  Direct3D_ptRestoreCallback = (struct DisplayCallbackChain_s *)(8 * v13 + 139166048);
+  Direct3D_ptRestoreCallback = &Direct3D_atCallback[v13];
   v15 = 0;
   while ( Direct3D_atCallback[v15].pfCallback )
   {
@@ -938,7 +938,7 @@ LABEL_6:
   v16 = Direct3D_ptDestroyCallback;
   Direct3D_atCallback[v15].pfCallback = Rain_DestroyCallback;
   Direct3D_atCallback[v15].ptNext = v16;
-  Direct3D_ptDestroyCallback = (struct DisplayCallbackChain_s *)(8 * v15 + 139166048);
+  Direct3D_ptDestroyCallback = &Direct3D_atCallback[v15];
   Rain_tConsoleID = DebugConsole_Alloc("Rain", 100);
 }
 

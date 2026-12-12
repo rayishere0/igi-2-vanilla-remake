@@ -19,3 +19,4 @@ void Igi2_RendererBreadcrumbV4(const char *stage);
 void Igi2_RendererBreadcrumbV5(const char *stage);
 void Igi2_RendererBreadcrumbV6(const char *stage);
 void Igi2_RendererBreadcrumbV7(const char *stage);
+void Igi2_RendererBreadcrumbV8(const char *stage);

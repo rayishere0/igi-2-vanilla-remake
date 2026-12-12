@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <stdint.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -106,6 +107,54 @@ __attribute__((constructor(101))) static void android_early_init_memory(void)
     android_map_retail_memory();
 }
 
+/* Host BSS copies of retail pointer tables (runtime/android_pointer_globals.c).
+ * The tables themselves are in the identity-mapped image, but their entries
+ * are 32-bit retail VAs, so they must be widened after image.bin loads.
+ * Without this the terrain SetMode callback -- first in the chain -- calls
+ * strlen(NULL). */
+extern char *TerrainRender_azVertexShader[3];
+extern char *TerrainRender_azVertexShaderComplete[3];
+extern char *WaterRender_azVertexShader[3];
+extern void *off_6B0354;
+
+static char *android_retail_string(uint32_t va)
+{
+    for (const ImageChunk *c = kChunks; c->size; ++c) {
+        if (va < c->va || va >= c->va + c->size || c->va >= 0x01000000u)
+            continue;
+        char *s = (char *)IGI2_ADDR(va);
+        /* Require a non-empty string terminated inside its loaded chunk. */
+        if (*s && memchr(s, '\0', c->va + c->size - va))
+            return s;
+        return NULL;
+    }
+    return NULL;
+}
+
+static int android_widen_string_table(uint32_t table_va, char **out, int n)
+{
+    int ok = 0;
+    for (int i = 0; i < n; ++i) {
+        uint32_t va;
+        memcpy(&va, (const char *)IGI2_ADDR(table_va) + 4 * i, sizeof va);
+        out[i] = android_retail_string(va);
+        ok += out[i] != NULL;
+    }
+    return ok;
+}
+
+static void android_fixup_shader_pointers(void)
+{
+    int terrain = android_widen_string_table(0x6B0348, TerrainRender_azVertexShader, 3);
+    int complete = android_widen_string_table(0x6B0358, TerrainRender_azVertexShaderComplete, 3);
+    int water = android_widen_string_table(0x6B0950, WaterRender_azVertexShader, 3);
+    char *lightmap = NULL;
+    int lm = android_widen_string_table(0x6B0354, &lightmap, 1);
+    off_6B0354 = lightmap;
+    LOGI("IGI2_RENDERER_V8 shader pointers terrain=%d/3 complete=%d/3 lightmap=%d/1 water=%d/3",
+         terrain, complete, lm, water);
+}
+
 static void android_init_game_data(struct android_app *app)
 {
     char search_paths[4][512];
@@ -143,6 +192,7 @@ static void android_init_game_data(struct android_app *app)
             }
             fclose(f);
             LOGI("Loaded %zu bytes of retail game data from '%s'", total_loaded, found_path);
+            android_fixup_shader_pointers();
         } else {
             LOGW("Failed to open '%s': %s (errno %d)", found_path, strerror(errno), errno);
         }

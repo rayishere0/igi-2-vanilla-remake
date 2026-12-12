@@ -3,8 +3,10 @@
 #if defined(__ANDROID__) || defined(ANDROID)
 #include "android_d3d8.h"
 #define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#define IGI2_RDR_BC8(stage) Igi2_RendererBreadcrumbV8(stage)
 #else
 #define IGI2_RDR_BC(stage) ((void)0)
+#define IGI2_RDR_BC8(stage) ((void)0)
 #endif
 
 // source: b/2/pc/pc_direct3d.c:257  [anchor-mhash]
@@ -661,6 +663,7 @@ void __cdecl Direct3D_SetMode(struct DisplayMode_s *ptMode)
         }
       }
     }
+    IGI2_RDR_BC8("Direct3D_SetMode: CreateDevice returned");
     v13 = Direct3D_ptDevice->lpVtbl->GetDeviceCaps(Direct3D_ptDevice, &Direct3D_tCaps);
     if ( v13 )
     {
@@ -711,9 +714,12 @@ LABEL_21:
       goto LABEL_21;
     }
     Direct3D_SetClippingWindow((struct DisplaySetClippingWindowContext_s *)&igi2_frame.v22[3]);
+    IGI2_RDR_BC8("Direct3D_SetMode: caps/viewport/clipping done, running callbacks");
     for ( i = Direct3D_ptSetModeCallback; i; i = i->ptNext )
       i->pfCallback();
+    IGI2_RDR_BC8("Direct3D_SetMode: callbacks returned");
     Direct3D_CreateDynamicVertexBuffers();
+    IGI2_RDR_BC8("Direct3D_SetMode: dynamic buffers returned");
     if ( PeekMessageA((LPMSG)&igi2_frame.v22[3], nullptr, 0, 0, 0) )
     {
       do
@@ -1613,28 +1619,28 @@ void __cdecl Direct3D_New()
   Direct3D_vMaxZ = 1.0;
   Direct3D_vBackgroundMinZ = 1.0;
   Direct3D_vBackgroundMaxZ = 1.0;
-  v22 = (struct RenderStateBlock_t *)Mem_AllocFn(84, 4);
+  v22 = (struct RenderStateBlock_t *)Mem_AllocFn(sizeof(struct RenderStateBlock_t) + 15 * sizeof(struct RenderState_t), _Alignof(struct RenderStateBlock_t));
   v22->eCurrentState = -1;
   v22->nNumMaxStates = 16;
   v22->nNumStates = 0;
   v22->nSafety0 = -1412584499;
   v22->nSafety1 = -591733574;
   Direct3D_ptTextureStateBlock = v22;
-  v23 = (struct RenderStateBlock_t *)Mem_AllocFn(84, 4);
+  v23 = (struct RenderStateBlock_t *)Mem_AllocFn(sizeof(struct RenderStateBlock_t) + 15 * sizeof(struct RenderState_t), _Alignof(struct RenderStateBlock_t));
   v23->eCurrentState = -1;
   v23->nNumMaxStates = 16;
   v23->nNumStates = 0;
   v23->nSafety0 = -1412584499;
   v23->nSafety1 = -591733574;
   Direct3D_ptBlendStateBlock = v23;
-  v24 = (struct RenderStateBlock_t *)Mem_AllocFn(84, 4);
+  v24 = (struct RenderStateBlock_t *)Mem_AllocFn(sizeof(struct RenderStateBlock_t) + 15 * sizeof(struct RenderState_t), _Alignof(struct RenderStateBlock_t));
   v24->eCurrentState = -1;
   v24->nNumMaxStates = 16;
   v24->nNumStates = 0;
   v24->nSafety0 = -1412584499;
   v24->nSafety1 = -591733574;
   Direct3D_ptGenericStateBlock = v24;
-  v25 = (struct RenderStateBlock_t *)Mem_AllocFn(84, 4);
+  v25 = (struct RenderStateBlock_t *)Mem_AllocFn(sizeof(struct RenderStateBlock_t) + 15 * sizeof(struct RenderState_t), _Alignof(struct RenderStateBlock_t));
   v25->eCurrentState = -1;
   v25->nNumMaxStates = 16;
   v25->nNumStates = 0;
