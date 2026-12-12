@@ -5,6 +5,14 @@
 #include <android/log.h>
 #endif
 
+/* Retail keeps 100 PhysicsObjType_s at 0x729AA8 with a 728-byte stride,
+ * ending exactly at PhysicsObjType_nType. On LP64 pxData moves from +724
+ * to +728 and the struct is 736 bytes, so the retail array cannot hold it:
+ * pxData would be clobbered by the next entry and ++i walks (FindType,
+ * Delete) would use a different stride from Define/GetType. This file is
+ * the array's only direct user, so it lives host-side here. */
+static struct PhysicsObjType_s PhysicsObjType_atHostType[100];
+
 // source: h/2/physicsobjtype.c:46  [anchor-callee]
 void __cdecl PhysicsObjType_GetSizeFromModel(struct PhysicsObjType_s *ptType)
 {
@@ -140,7 +148,7 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
   void *v35; // eax
   int eQTaskType; // ecx
 
-  v3 = (struct PhysicsObjType_s *)(728 * PhysicsObjType_nType + 7510696);
+  v3 = &PhysicsObjType_atHostType[PhysicsObjType_nType];
   v3->pxData = nullptr;
   v4 = ptArgList->isQVM == 0;
   igi2_frame.ptType = v3;
@@ -241,8 +249,8 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
   *(float *)&igi2_frame.iPhysicsObj = 0.0;
   if ( PhysicsObjType_nType > 0 )
   {
-    zModel = PhysicsObjType_atPhysicsObjType[0].zModel;
-    igi2_frame.pxDataa = PhysicsObjType_atPhysicsObjType[0].zModel;
+    zModel = PhysicsObjType_atHostType[0].zModel;
+    igi2_frame.pxDataa = PhysicsObjType_atHostType[0].zModel;
     do
     {
       if ( !strcmp(v3->zModel, zModel) )
@@ -250,9 +258,9 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
         LDebug_Error("Physics obj model %s is defined multiple times.", v3->zModel);
         abort();
       }
-      zModel = igi2_frame.pxDataa + 728;
+      zModel = igi2_frame.pxDataa + sizeof(struct PhysicsObjType_s);
       v13 = ++igi2_frame.iPhysicsObj < PhysicsObjType_nType;
-      igi2_frame.pxDataa += 728;
+      igi2_frame.pxDataa += sizeof(struct PhysicsObjType_s);
     }
     while ( v13 );
   }
@@ -394,6 +402,12 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
       igi2_frame.tParsePhysicsObjTypeContext);
   }
   ++PhysicsObjType_nType;
+#if defined(__ANDROID__) || defined(ANDROID)
+  __android_log_print(ANDROID_LOG_INFO, "IGI2-D3D8",
+      "IGI2_RENDERER_V7 DefinePhysicsObjType n=%d task=%d model_len=%d args=%d",
+      PhysicsObjType_nType, (int)v3->eQTaskType, (int)strlen(v3->zModel),
+      ptArgList->nArguments);
+#endif
   igi2_frame.tParsePhysicsObjTypeContext[0].pxData = (void *)1;
   igi2_frame.tParsePhysicsObjTypeContext[0].iFirstArg = 0;
   igi2_frame.tParsePhysicsObjTypeContext[1].pxData = (void *)1072693248;
@@ -517,7 +531,7 @@ int __cdecl PhysicsObjType_GetNumberOfTypes()
 // source: h/2/physicsobjtype.c:349  [anchor-hash]
 struct PhysicsObjType_s *__cdecl PhysicsObjType_GetType(int iType)
 {
-  return (struct PhysicsObjType_s *)(728 * iType + 7510696);
+  return &PhysicsObjType_atHostType[iType];
 }
 
 // source: h/2/physicsobjtype.c:364  [anchor-callee]
@@ -529,7 +543,7 @@ struct PhysicsObjType_s *__cdecl PhysicsObjType_FindType(char *zModel)
   v1 = 0;
   if ( PhysicsObjType_nType <= 0 )
     return nullptr;
-  for ( i = PhysicsObjType_atPhysicsObjType; strcmp(i->zModel, zModel); ++i )
+  for ( i = PhysicsObjType_atHostType; strcmp(i->zModel, zModel); ++i )
   {
     if ( ++v1 >= PhysicsObjType_nType )
       return nullptr;
@@ -555,7 +569,7 @@ void __cdecl PhysicsObjType_Delete()
   v0 = PhysicsObjType_nType;
   if ( PhysicsObjType_nType > 0 )
   {
-    v1 = PhysicsObjType_atPhysicsObjType;
+    v1 = PhysicsObjType_atHostType;
     do
     {
       tPhysicsObjTypeDeleteContext.ptPhysicsObjType = v1;
