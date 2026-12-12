@@ -77,7 +77,7 @@ void __cdecl Vehicle_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
 {
   VehicleType_DefineVehicleType(
     *(struct VehicleType_s **)pxContext,
-    (int *)pxContext + 2,
+    &((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg,
     *((struct ArgList_s **)pxContext + 1));
 }
 

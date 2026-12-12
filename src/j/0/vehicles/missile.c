@@ -1405,14 +1405,14 @@ void __cdecl Missile_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
 // source: j/0/vehicles/missile.c:1327  [size]
 void __cdecl Missile_GetGetPhysicsObjTypeSizeHandler(struct QTask_s *ptQTask, void *pxData)
 {
-  *(_DWORD *)pxData = 592;
+  *(_DWORD *)pxData = sizeof(struct MissileType_s); /* retail 592; the sprite pointer widens it */
 }
 
 // source: j/0/vehicles/missile.c:1343  [anchor-caller]
 void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  _DWORD *v2; // esi
-  int v3; // ebp
+  struct ParsePhysicsObjTypeContext_s *v2; /* saved: pxContext is reused as the EvalArg buffer */
+  uintptr_t v3; /* pxData: a retail DWORD, a host pointer on LP64 */
   struct ArgList_s *v4; // edi
   int v5; // eax
   void *v6; // eax
@@ -1437,13 +1437,13 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   int v25; // eax
 
   v2 = pxContext;
-  v3 = *(_DWORD *)pxContext;
+  v3 = (uintptr_t)((struct ParsePhysicsObjTypeContext_s *)pxContext)->pxData;
   v4 = *((struct ArgList_s **)pxContext + 1);
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[PhysicsObjType_eParsePhysicsObjTypeEvent][Vehicle_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
-  v5 = v2[2];
-  v2[2] = v5 + 1;
+  v5 = v2->iFirstArg;
+  v2->iFirstArg = v5 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1455,8 +1455,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v6 = (void *)(uintptr_t)Expression_EvalInt(v4->aptExpression[v5]);
   }
   *(_DWORD *)(v3 + 280) = (uintptr_t)v6;
-  v7 = v2[2];
-  v2[2] = v7 + 1;
+  v7 = v2->iFirstArg;
+  v2->iFirstArg = v7 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1468,8 +1468,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v8 = (void *)(uintptr_t)Expression_EvalInt(v4->aptExpression[v7]);
   }
   *(_DWORD *)(v3 + 284) = (uintptr_t)v8;
-  v9 = v2[2];
-  v2[2] = v9 + 1;
+  v9 = v2->iFirstArg;
+  v2->iFirstArg = v9 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1481,8 +1481,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v10 = Expression_EvalFloat(v4->aptExpression[v9]);
   }
   *(float *)(v3 + 288) = v10;
-  v11 = v2[2];
-  v2[2] = v11 + 1;
+  v11 = v2->iFirstArg;
+  v2->iFirstArg = v11 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1494,8 +1494,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v12 = Expression_EvalFloat(v4->aptExpression[v11]);
   }
   *(float *)(v3 + 292) = v12 * 0.03333333507180214;
-  v13 = v2[2];
-  v2[2] = v13 + 1;
+  v13 = v2->iFirstArg;
+  v2->iFirstArg = v13 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1507,8 +1507,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v14 = Expression_EvalFloat(v4->aptExpression[v13]);
   }
   *(float *)(v3 + 296) = v14;
-  v15 = v2[2];
-  v2[2] = v15 + 1;
+  v15 = v2->iFirstArg;
+  v2->iFirstArg = v15 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1520,8 +1520,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v16 = Expression_EvalFloat(v4->aptExpression[v15]);
   }
   *(float *)(v3 + 300) = v16 * 4096.0;
-  v17 = v2[2];
-  v2[2] = v17 + 1;
+  v17 = v2->iFirstArg;
+  v2->iFirstArg = v17 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1533,8 +1533,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v18 = Expression_EvalFloat(v4->aptExpression[v17]);
   }
   *(float *)(v3 + 304) = v18 * 4096.0;
-  v19 = v2[2];
-  v2[2] = v19 + 1;
+  v19 = v2->iFirstArg;
+  v2->iFirstArg = v19 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1546,8 +1546,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v20 = Expression_EvalFloat(v4->aptExpression[v19]);
   }
   *(float *)(v3 + 308) = v20;
-  v21 = v2[2];
-  v2[2] = v21 + 1;
+  v21 = v2->iFirstArg;
+  v2->iFirstArg = v21 + 1;
   if ( v4->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -1559,8 +1559,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v22 = Expression_EvalFloat(v4->aptExpression[v21]);
   }
   *(float *)(v3 + 312) = v22;
-  v23 = v2[2];
-  v2[2] = v23 + 1;
+  v23 = v2->iFirstArg;
+  v2->iFirstArg = v23 + 1;
   v24 = (char *)(v3 + 316);
   if ( v4->isQVM )
   {
@@ -1571,8 +1571,8 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   {
     Expression_EvalString(v4->aptExpression[v23], (char *)(v3 + 316), 256);
   }
-  v25 = v2[2];
-  v2[2] = v25 + 1;
+  v25 = v2->iFirstArg;
+  v2->iFirstArg = v25 + 1;
   if ( v4->isQVM )
   {
     *(_BYTE *)(v3 + 572) = 0;
@@ -1582,7 +1582,7 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   {
     Expression_EvalString(v4->aptExpression[v25], (char *)(v3 + 572), 16);
   }
-  *(_DWORD *)(v3 + 588) = (uintptr_t)GameFunctions_RegisterGameSprite(v24);
+  ((struct MissileType_s *)v3)->ptQSpriteSmoke = GameFunctions_RegisterGameSprite(v24); /* retail +588 DWORD; LP64 pointer sits at +592 */
 }
 
 // source: j/0/vehicles/missile.c:1389  [size]
