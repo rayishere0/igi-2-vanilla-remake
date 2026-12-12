@@ -35,7 +35,7 @@ struct Batch_VertexBuffer_t *__cdecl Batch_GetVertexBuffer(
   do
   {
     result = (struct Batch_VertexBuffer_t *)*papxElement;
-    v7 = *((void (__cdecl **)(struct Batch_SetStatesContext_s *))*papxElement + 8);
+    v7 = result->pfUnsetStates;
     if ( v7 == pfCallback )
       return result;
     if ( !v7 && result->ptVertexBuffer )
@@ -100,7 +100,7 @@ LABEL_14:
       goto LABEL_22;
     }
 LABEL_17:
-    v9[4] = nullptr;
+    ((struct Batch_VertexBuffer_t *)v9)->iPosition = 0;
     v17 = v18;
   }
   v14 = (struct Batch_VertexBuffer_t *)ptListItem->ptChain->papxElement[v17];
@@ -160,7 +160,7 @@ LABEL_9:
       LDebug_Error("Dynamic Geometry: Can not create vertex buffer");
       abort();
     }
-    v10[3] = nullptr;
+    ((struct Batch_IndexBuffer_t *)v10)->iPosition = 0;
     v4 = v5;
 LABEL_14:
     v12 = (struct Batch_IndexBuffer_t *)ptListItem->ptChain->papxElement[v4];
@@ -181,7 +181,7 @@ LABEL_14:
     while ( 1 )
     {
       result = (struct Batch_IndexBuffer_t *)*papxElement;
-      v8 = *((void (__cdecl **)(struct Batch_SetStatesContext_s *))*papxElement + 7);
+      v8 = result->pfUnsetStates;
       if ( v8 == pfCallback )
         break;
       if ( !v8 && result->ptIndexBuffer )
@@ -202,78 +202,42 @@ LABEL_14:
 // source: b/4/pc/pc_batch.c:333  [size]
 void __cdecl Batch_UnsetModeCallback()
 {
-  struct QObjectVector_s *v0; // edx
-  signed int v1; // ecx
-  _DWORD *v2; // ebp
-  int v3; // eax
-  int v4; // edi
-  _DWORD *v5; // esi
-  struct QObjectVector_s *v6; // edx
-  signed int v7; // ecx
-  _DWORD *v8; // ebp
-  int v9; // eax
-  int v10; // edi
-  _DWORD *v11; // esi
-  int iChain; // [esp+10h] [ebp-4h]
-  int iChaina; // [esp+10h] [ebp-4h]
-
-  v0 = Batch_ptVBList;
-  v1 = 0;
-  for ( iChain = 0; v1 < (signed int)v0->nAllocated; iChain = v1 )
+  /* Typed rewrite of the _DWORD walk (v2[1] truncated ptChain, +36/+48
+   * were the 32-bit nAllocated/papxElement, 4 * v4 the 32-bit element
+   * stride, vtable+8 Release). Field mapping from the 32-bit layout:
+   * VB [4]=iPosition [5]=nBatchedVertices [8]=pfUnsetStates;
+   * IB [3]=iPosition [5]=nBatchedIndices [7]=pfUnsetStates. */
+  for ( int iChain = 0; iChain < (signed int)Batch_ptVBList->nAllocated; ++iChain )
   {
-    v2 = v0->papxElement[v1];
-    v3 = v2[1];
-    v4 = 0;
-    if ( *(int *)(v3 + 36) > 0 )
+    struct Batch_VBChain_t *ptChainHead = (struct Batch_VBChain_t *)Batch_ptVBList->papxElement[iChain];
+    for ( int i = 0; ptChainHead && i < (signed int)ptChainHead->ptChain->nAllocated; ++i )
     {
-      do
+      struct Batch_VertexBuffer_t *ptBuffer = (struct Batch_VertexBuffer_t *)ptChainHead->ptChain->papxElement[i];
+      if ( ptBuffer->ptVertexBuffer )
       {
-        v5 = *(_DWORD **)(*(_DWORD *)(v3 + 48) + 4 * v4);
-        if ( *v5 )
-        {
-          (*(void (__stdcall **)(_DWORD))(*(_DWORD *)*v5 + 8))(*v5);
-          *v5 = 0;
-          v5[4] = 0;
-          v5[5] = 0;
-          v5[8] = 0;
-        }
-        v3 = v2[1];
-        ++v4;
+        ptBuffer->ptVertexBuffer->lpVtbl->Release(ptBuffer->ptVertexBuffer);
+        ptBuffer->ptVertexBuffer = nullptr;
+        ptBuffer->iPosition = 0;
+        ptBuffer->nBatchedVertices = 0;
+        ptBuffer->pfUnsetStates = nullptr;
       }
-      while ( v4 < (int)(*(_DWORD *)(v3 + 36)) );
-      v1 = iChain;
-      v0 = Batch_ptVBList;
     }
-    ++v1;
   }
-  v6 = Batch_ptIBList;
-  v7 = 0;
-  for ( iChaina = 0; v7 < (signed int)v6->nAllocated; iChaina = v7 )
+  for ( int iChain = 0; iChain < (signed int)Batch_ptIBList->nAllocated; ++iChain )
   {
-    v8 = v6->papxElement[v7];
-    v9 = v8[1];
-    v10 = 0;
-    if ( *(int *)(v9 + 36) > 0 )
+    struct Batch_IBChain_t *ptChainHead = (struct Batch_IBChain_t *)Batch_ptIBList->papxElement[iChain];
+    for ( int i = 0; ptChainHead && i < (signed int)ptChainHead->ptChain->nAllocated; ++i )
     {
-      do
+      struct Batch_IndexBuffer_t *ptBuffer = (struct Batch_IndexBuffer_t *)ptChainHead->ptChain->papxElement[i];
+      if ( ptBuffer->ptIndexBuffer )
       {
-        v11 = *(_DWORD **)(*(_DWORD *)(v9 + 48) + 4 * v10);
-        if ( *v11 )
-        {
-          (*(void (__stdcall **)(_DWORD))(*(_DWORD *)*v11 + 8))(*v11);
-          *v11 = 0;
-          v11[3] = 0;
-          v11[5] = 0;
-          v11[7] = 0;
-        }
-        v9 = v8[1];
-        ++v10;
+        ptBuffer->ptIndexBuffer->lpVtbl->Release(ptBuffer->ptIndexBuffer);
+        ptBuffer->ptIndexBuffer = nullptr;
+        ptBuffer->iPosition = 0;
+        ptBuffer->nBatchedIndices = 0;
+        ptBuffer->pfUnsetStates = nullptr;
       }
-      while ( v10 < (int)(*(_DWORD *)(v9 + 36)) );
-      v6 = Batch_ptIBList;
-      v7 = iChaina;
     }
-    ++v7;
   }
 }
 
@@ -287,102 +251,64 @@ void __cdecl Batch_DestroyCallback()
 // source: b/4/pc/pc_batch.c:408  [size~]
 void __cdecl Batch_SetModeCallback()
 {
-  struct QObjectVector_s *v0; // esi
-  signed int v1; // edx
-  _DWORD *v2; // edi
-  int v3; // eax
-  int v4; // ebp
-  int v5; // edx
-  _DWORD *v6; // esi
-  struct QObjectVector_s *v7; // esi
-  signed int v8; // edx
-  enum _D3DFORMAT **v9; // edi
-  enum _D3DFORMAT *v10; // eax
-  int v11; // ebp
-  int v12; // edx
-  _DWORD *v13; // esi
-  signed int i; // [esp+30h] [ebp-4h]
-  signed int j; // [esp+30h] [ebp-4h]
-
-  v0 = Batch_ptVBList;
-  v1 = 0;
-  for ( i = 0; v1 < (signed int)v0->nAllocated; i = v1 )
+  /* Typed rewrite, same mapping as Batch_UnsetModeCallback; description
+   * offsets were VB +8 bUsage +12 ePool +16 nMaxVertices +20 nStride
+   * +24 bFVF, IB +0 eFormat +8 bUsage +12 ePool +16 nMaxIndices
+   * +20 nStride. pfSetStates = 1 is retail's "lock with DISCARD next
+   * time" sentinel (Batch_GetVertexBuffer tests and clears it), not a
+   * callable. Empty chains -- the first SetMode -- now simply iterate
+   * zero elements instead of dereferencing a truncated ptChain. */
+  for ( int iChain = 0; iChain < (signed int)Batch_ptVBList->nAllocated; ++iChain )
   {
-    v2 = v0->papxElement[v1];
-    v3 = v2[1];
-    v4 = 0;
-    if ( *(int *)(v3 + 36) > 0 )
+    struct Batch_VBChain_t *ptChainHead = (struct Batch_VBChain_t *)Batch_ptVBList->papxElement[iChain];
+    for ( int i = 0; ptChainHead && i < (signed int)ptChainHead->ptChain->nAllocated; ++i )
     {
-      do
+      struct Batch_VertexBuffer_t *ptBuffer = (struct Batch_VertexBuffer_t *)ptChainHead->ptChain->papxElement[i];
+      if ( !ptBuffer->ptVertexBuffer )
       {
-        v5 = *(_DWORD *)(v3 + 48);
-        v6 = *(_DWORD **)(v5 + 4 * v4);
-        if ( !*v6 )
+        if ( Direct3D_ptDevice->lpVtbl->CreateVertexBuffer(
+               Direct3D_ptDevice,
+               ptChainHead->ptDesc->nMaxVertices * ptChainHead->ptDesc->nStride,
+               ptChainHead->ptDesc->bUsage | (Direct3D_isHWTnL != 0 ? 0 : 0x10),
+               ptChainHead->ptDesc->bFVF,
+               ptChainHead->ptDesc->ePool,
+               &ptBuffer->ptVertexBuffer) )
         {
-          if ( Direct3D_ptDevice->lpVtbl->CreateVertexBuffer(
-                 Direct3D_ptDevice,
-                 *(_DWORD *)(*v2 + 16) * *(_DWORD *)(*v2 + 20),
-                 *(_DWORD *)(*v2 + 8) | (Direct3D_isHWTnL != 0 ? 0 : 0x10),
-                 *(_DWORD *)(*v2 + 24),
-                 *(enum _D3DPOOL *)(*v2 + 12),
-                 *(struct IDirect3DVertexBuffer8 ***)(v5 + 4 * v4)) )
-          {
-LABEL_18:
-            LDebug_Error("Dynamic Geometry: Can not create vertex buffer in SetModeCallback");
-            abort();
-          }
-          v6[4] = 0;
-          v6[5] = 0;
-          v6[8] = 0;
-          v6[7] = 1;
+          LDebug_Error("Dynamic Geometry: Can not create vertex buffer in SetModeCallback");
+          abort();
         }
-        v3 = v2[1];
-        ++v4;
+        ptBuffer->iPosition = 0;
+        ptBuffer->nBatchedVertices = 0;
+        ptBuffer->pfUnsetStates = nullptr;
+        ptBuffer->pfSetStates = (void (*)(struct Batch_SetStatesContext_s *))1;
       }
-      while ( v4 < (int)(*(_DWORD *)(v3 + 36)) );
-      v1 = i;
-      v0 = Batch_ptVBList;
     }
-    ++v1;
   }
-  v7 = Batch_ptIBList;
-  v8 = 0;
-  for ( j = 0; v8 < (signed int)v7->nAllocated; j = v8 )
+  for ( int iChain = 0; iChain < (signed int)Batch_ptIBList->nAllocated; ++iChain )
   {
-    v9 = (enum _D3DFORMAT **)v7->papxElement[v8];
-    v10 = v9[1];
-    v11 = 0;
-    if ( *((int *)v10 + 9) > 0 )
+    struct Batch_IBChain_t *ptChainHead = (struct Batch_IBChain_t *)Batch_ptIBList->papxElement[iChain];
+    for ( int i = 0; ptChainHead && i < (signed int)ptChainHead->ptChain->nAllocated; ++i )
     {
-      do
+      struct Batch_IndexBuffer_t *ptBuffer = (struct Batch_IndexBuffer_t *)ptChainHead->ptChain->papxElement[i];
+      if ( !ptBuffer->ptIndexBuffer )
       {
-        v12 = *((_DWORD *)v10 + 12);
-        v13 = *(_DWORD **)(v12 + 4 * v11);
-        if ( !*v13 )
+        if ( Direct3D_ptDevice->lpVtbl->CreateIndexBuffer(
+               Direct3D_ptDevice,
+               ptChainHead->ptDesc->nMaxIndices * ptChainHead->ptDesc->nStride,
+               ptChainHead->ptDesc->bUsage | (Direct3D_isHWTnL != 0 ? 0 : 0x10),
+               ptChainHead->ptDesc->eFormat,
+               ptChainHead->ptDesc->ePool,
+               &ptBuffer->ptIndexBuffer) )
         {
-          if ( Direct3D_ptDevice->lpVtbl->CreateIndexBuffer(
-                 Direct3D_ptDevice,
-                 *((_DWORD *)*v9 + 4) * *((_DWORD *)*v9 + 5),
-                 *((_DWORD *)*v9 + 2) | (Direct3D_isHWTnL != 0 ? 0 : 0x10),
-                 **v9,
-                 *((enum _D3DPOOL *)*v9 + 3),
-                 *(struct IDirect3DIndexBuffer8 ***)(v12 + 4 * v11)) )
-          {
-            goto LABEL_18;
-          }
-          v13[3] = 0;
-          v13[5] = 0;
-          v13[7] = 0;
-          v13[6] = 1;
+          LDebug_Error("Dynamic Geometry: Can not create vertex buffer in SetModeCallback");
+          abort();
         }
-        v10 = v9[1];
-        ++v11;
+        ptBuffer->iPosition = 0;
+        ptBuffer->nBatchedIndices = 0;
+        ptBuffer->pfUnsetStates = nullptr;
+        ptBuffer->pfSetStates = (void (*)(struct Batch_SetStatesContext_s *))1;
       }
-      while ( v11 < (int)(*((_DWORD *)v10 + 9)) );
-      v8 = j;
-      v7 = Batch_ptIBList;
     }
-    ++v8;
   }
 }
 
@@ -395,55 +321,37 @@ void __cdecl Batch_RestoreCallback()
 
 signed int Batch_GetVertexBufferDescription()
 {
-  struct QObjectVector_s *v0; // edi
-  signed int i; // esi
-  _DWORD *v2; // edx
-  int v3; // eax
-  int j; // ecx
-  int v5; // eax
-  struct QObjectVector_s *v6; // edi
-  signed int result; // eax
-  signed int k; // esi
-  _DWORD *v9; // edx
-  int v10; // eax
-  int m; // ecx
-  int v12; // eax
-
-  v0 = Batch_ptVBList;
-  for ( i = 0; i < (signed int)v0->nAllocated; ++i )
+  /* Start-frame callback: mark every existing buffer "discard on next
+   * lock" (retail *(v5 + 28) = 1 / *(v12 + 24) = 1, the pfSetStates
+   * sentinel). Typed for the same reason as the callbacks above -- this
+   * one runs every frame, empty chains or not. */
+  for ( int i = 0; i < (signed int)Batch_ptVBList->nAllocated; ++i )
   {
-    v2 = v0->papxElement[i];
-    if ( v2 )
+    struct Batch_VBChain_t *ptChainHead = (struct Batch_VBChain_t *)Batch_ptVBList->papxElement[i];
+    if ( ptChainHead )
     {
-      v3 = v2[1];
-      for ( j = 0; j < (int)(*(_DWORD *)(v3 + 36)); ++j )
+      for ( int j = 0; j < (signed int)ptChainHead->ptChain->nAllocated; ++j )
       {
-        v5 = *(_DWORD *)(*(_DWORD *)(v3 + 48) + 4 * j);
-        if ( v5 )
-          *(_DWORD *)(v5 + 28) = 1;
-        v3 = v2[1];
+        struct Batch_VertexBuffer_t *ptBuffer = (struct Batch_VertexBuffer_t *)ptChainHead->ptChain->papxElement[j];
+        if ( ptBuffer )
+          ptBuffer->pfSetStates = (void (*)(struct Batch_SetStatesContext_s *))1;
       }
     }
   }
-  v6 = Batch_ptIBList;
-  result = Batch_ptIBList->nAllocated;
-  for ( k = 0; k < result; ++k )
+  for ( int k = 0; k < (signed int)Batch_ptIBList->nAllocated; ++k )
   {
-    v9 = v6->papxElement[k];
-    if ( v9 )
+    struct Batch_IBChain_t *ptChainHead = (struct Batch_IBChain_t *)Batch_ptIBList->papxElement[k];
+    if ( ptChainHead )
     {
-      v10 = v9[1];
-      for ( m = 0; m < (int)(*(_DWORD *)(v10 + 36)); ++m )
+      for ( int m = 0; m < (signed int)ptChainHead->ptChain->nAllocated; ++m )
       {
-        v12 = *(_DWORD *)(*(_DWORD *)(v10 + 48) + 4 * m);
-        if ( v12 )
-          *(_DWORD *)(v12 + 24) = 1;
-        v10 = v9[1];
+        struct Batch_IndexBuffer_t *ptBuffer = (struct Batch_IndexBuffer_t *)ptChainHead->ptChain->papxElement[m];
+        if ( ptBuffer )
+          ptBuffer->pfSetStates = (void (*)(struct Batch_SetStatesContext_s *))1;
       }
     }
-    result = v6->nAllocated;
   }
-  return result;
+  return Batch_ptIBList->nAllocated;
 }
 
 // source: b/4/pc/pc_batch.c:541  [size]
@@ -695,52 +603,30 @@ int __cdecl Batch_GetLockedVertex(
 // source: b/4/pc/pc_batch.c:782  [size]
 void __cdecl Batch_Open()
 {
-  struct Batch_VBDescription_t **v5;
-  struct Batch_VBDescription_t *v6;
-  struct Batch_IBDescription_t **v9;
-  struct Batch_IBDescription_t *v10;
-
+  /* The chains were hand-built QObjectVector_s images at 32-bit offsets
+   * (nAlignment 4, nBlockSize/nElementSize 44 for VB and 40 for IB,
+   * nReallocSize 1, everything else 0) written through description-typed
+   * pointers, so on LP64 no typed field landed where readers look.
+   * 44/40 also prove the retail elements were 40/36 bytes: the generated
+   * structs are 36/32, missing the trailing unset callback that
+   * Batch_GetLockedVertex stores at VertexBuffer[1] / IndexBuffer[1] and
+   * Batch_Flush reads as field 9 / 8. Keep one pointer of room for it;
+   * QObjectVector_New adds its own index trailer beyond that. */
   Batch_ptVBList = QObjectVector_New(sizeof(void *) * 3, sizeof(void *), 5, 1, false);
   Batch_ptIBList = QObjectVector_New(sizeof(void *) * 3, sizeof(void *), 1, 1, false);
 
   for ( int i = 0; i < 5; i++ )
   {
-    v5 = (struct Batch_VBDescription_t **)QObjectVector_NewElement(Batch_ptVBList);
-    v5[0] = &Batch_atPredefinedVBFormats[i];
-    v6 = (struct Batch_VBDescription_t *)Mem_AllocFn(sizeof(struct Batch_VBDescription_t) * 2, 4);
-    v6[1].eFormat = D3DFMT_UNKNOWN;
-    v6[1].ePool = D3DPOOL_DEFAULT;
-    v6[1].bUsage = 0;
-    v6[1].nMaxVertices = 1;
-    v6[1].nStride = 0;
-    v6[1].eType = (enum _D3DRESOURCETYPE)44;
-    v6->bUsage = 0;
-    v6->eType = (enum _D3DRESOURCETYPE)0;
-    v6->eFormat = (enum _D3DFORMAT)4;
-    v6->nMaxVertices = 44;
-    v6->ePool = D3DPOOL_MANAGED;
-    v6->nStride = 0;
-    v6->bFVF = 0;
-    v5[1] = v6;
+    struct Batch_VBChain_t *ptChainHead = (struct Batch_VBChain_t *)QObjectVector_NewElement(Batch_ptVBList);
+    ptChainHead->ptDesc = &Batch_atPredefinedVBFormats[i];
+    ptChainHead->ptChain = QObjectVector_New(
+        sizeof(struct Batch_VertexBuffer_t) + sizeof(void *), sizeof(void *), 0, 1, false);
   }
 
-  v9 = (struct Batch_IBDescription_t **)QObjectVector_NewElement(Batch_ptIBList);
-  v9[0] = &Batch_atPredefinedIBFormats[0];
-  v10 = (struct Batch_IBDescription_t *)Mem_AllocFn(sizeof(struct Batch_IBDescription_t) * 2, 4);
-  v10[1].eType = (enum _D3DRESOURCETYPE)0;
-  v10[1].nMaxIndices = 0;
-  v10[1].ePool = D3DPOOL_DEFAULT;
-  v10[1].nStride = 1;
-  v10[2].eFormat = D3DFMT_UNKNOWN;
-  v10[1].bUsage = 40;
-  v10->bUsage = 0;
-  v10->eType = (enum _D3DRESOURCETYPE)0;
-  v10->eFormat = (enum _D3DFORMAT)4;
-  v10->nMaxIndices = 40;
-  v10->ePool = D3DPOOL_MANAGED;
-  v10->nStride = 0;
-  v10[1].eFormat = D3DFMT_UNKNOWN;
-  v9[1] = v10;
+  struct Batch_IBChain_t *ptIBChainHead = (struct Batch_IBChain_t *)QObjectVector_NewElement(Batch_ptIBList);
+  ptIBChainHead->ptDesc = &Batch_atPredefinedIBFormats[0];
+  ptIBChainHead->ptChain = QObjectVector_New(
+      sizeof(struct Batch_IndexBuffer_t) + sizeof(void *), sizeof(void *), 0, 1, false);
 
   Direct3D_RegisterSetModeCallback(Batch_SetModeCallback);
   Direct3D_RegisterUnsetModeCallback(Batch_UnsetModeCallback);

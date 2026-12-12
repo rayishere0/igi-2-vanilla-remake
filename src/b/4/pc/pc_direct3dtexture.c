@@ -133,12 +133,12 @@ void __cdecl Direct3DTexture_Alloc(struct AllocTextureContext_s *ptAllocTextureC
   if ( (bFlags & 1) != 0
     || (ptAllocTextureContext = (struct AllocTextureContext_s *)827611204,
         D3DXCheckTextureRequirements(
-          (int)Direct3D_ptDevice,
-          (int)&igi2_frame.v14,
-          (int)&igi2_frame.v15,
-          (int)&igi2_frame.v13,
+          Direct3D_ptDevice,
+          (unsigned int *)&igi2_frame.v14,
+          (unsigned int *)&igi2_frame.v15,
+          (unsigned int *)&igi2_frame.v13,
           0,
-          (int)&ptAllocTextureContext,
+          (enum _D3DFORMAT *)&ptAllocTextureContext,
           1),
         ptAllocTextureContext != (struct AllocTextureContext_s *)827611204) )
   {
@@ -158,12 +158,12 @@ void __cdecl Direct3DTexture_Alloc(struct AllocTextureContext_s *ptAllocTextureC
         break;
     }
     D3DXCheckTextureRequirements(
-      (int)Direct3D_ptDevice,
-      (int)&igi2_frame.v14,
-      (int)&igi2_frame.v15,
-      (int)&igi2_frame.v13,
+      Direct3D_ptDevice,
+      (unsigned int *)&igi2_frame.v14,
+      (unsigned int *)&igi2_frame.v15,
+      (unsigned int *)&igi2_frame.v13,
       0,
-      (int)&ptAllocTextureContext,
+      (enum _D3DFORMAT *)&ptAllocTextureContext,
       1);
   }
   ptTexInfo = v1->ptTexInfo;
@@ -328,44 +328,40 @@ struct IDirect3DTexture8 *__cdecl Direct3DTexture_ConvertARGB8888ToRawDirectDraw
         int nSourceWidth,
         int nSourceHeight)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct IDirect3DSurface8 *ptDestSurface; };
-    struct { char igi2_o1[4]; struct tagRECT tSourceRect; };
-    struct { char igi2_o2[20]; struct _D3DSURFACE_DESC tDesc; };
-    char igi2_extent[52];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* Typed locals, not the packed 32-bit stack frame: there the 8-byte
+   * surface pointer aliased tSourceRect.left at +4. */
+  struct IDirect3DSurface8 *ptDestSurface;
+  struct tagRECT tSourceRect;
+  struct _D3DSURFACE_DESC tDesc;
   struct IDirect3DTexture8Vtbl *lpVtbl; // edx
   struct IDirect3DTexture8 *result; // eax
 
   lpVtbl = ptDestTexture->lpVtbl;
-  igi2_frame.tSourceRect.bottom = nSourceHeight;
-  igi2_frame.tSourceRect.left = 0;
-  igi2_frame.tSourceRect.top = 0;
-  igi2_frame.tSourceRect.right = nSourceWidth;
-  igi2_frame.ptDestSurface = nullptr;
-  result = (struct IDirect3DTexture8 *)lpVtbl->GetSurfaceLevel(ptDestTexture, iLevel, &igi2_frame.ptDestSurface);
-  if ( (int)result >= 0 )
+  tSourceRect.bottom = nSourceHeight;
+  tSourceRect.left = 0;
+  tSourceRect.top = 0;
+  tSourceRect.right = nSourceWidth;
+  ptDestSurface = nullptr;
+  result = (struct IDirect3DTexture8 *)(intptr_t)lpVtbl->GetSurfaceLevel(ptDestTexture, iLevel, &ptDestSurface);
+  if ( (intptr_t)result >= 0 )
   {
-    igi2_frame.ptDestSurface->lpVtbl->GetDesc(igi2_frame.ptDestSurface, &igi2_frame.tDesc);
+    ptDestSurface->lpVtbl->GetDesc(ptDestSurface, &tDesc);
     if ( D3DXLoadSurfaceFromMemory(
-           (int)igi2_frame.ptDestSurface,
-           0,
-           0,
-           (int)pnSource,
-           21,
+           ptDestSurface,
+           nullptr,
+           nullptr,
+           pnSource,
+           D3DFMT_A8R8G8B8,
            4 * nSourceWidth,
-           0,
-           (int)&igi2_frame.tSourceRect,
+           nullptr,
+           &tSourceRect,
            1,
            0) < 0 )
     {
       LDebug_Error("Error occurred in texture module");
       abort();
     }
-    return (struct IDirect3DTexture8 *)igi2_frame.ptDestSurface->lpVtbl->Release(igi2_frame.ptDestSurface);
+    return (struct IDirect3DTexture8 *)(uintptr_t)ptDestSurface->lpVtbl->Release(ptDestSurface);
   }
   return result;
 }
@@ -434,7 +430,7 @@ void __cdecl Direct3DTexture_DownloadFromFile(struct AllocTextureContext_s *ptDo
     v3 = Texture_eCategory;
     FootPrint = Direct3DTexture_GetFootPrint(ptDirect3DTexture);
     v5 = Texture_anTextureFootprint[v3];
-    v6 = (_DWORD *)(4 * v3 + 128714392);
+    v6 = (_DWORD *)&Texture_anTextureFootprint[v3];
     v7 = -FootPrint;
     --Texture_anTextureNum[v3];
     v8 = Texture_anTextureNum[2];
@@ -455,7 +451,7 @@ void __cdecl Direct3DTexture_DownloadFromFile(struct AllocTextureContext_s *ptDo
   if ( (bFlags & 1) != 0
     || ptDownloadTextureContext->ptTexInfo->vTransparency != 0.0
     || (igi2_frame.eFormat = D3DFMT_DXT1,
-        D3DXCheckTextureRequirements((int)Direct3D_ptDevice, (int)&igi2_frame.v24, (int)&igi2_frame.v23, (int)&igi2_frame.v25, 0, (int)&igi2_frame.eFormat, 1),
+        D3DXCheckTextureRequirements(Direct3D_ptDevice, (unsigned int *)&igi2_frame.v24, (unsigned int *)&igi2_frame.v23, (unsigned int *)&igi2_frame.v25, 0, &igi2_frame.eFormat, D3DPOOL_MANAGED),
         igi2_frame.eFormat != D3DFMT_DXT1) )
   {
     switch ( v12 )
@@ -473,7 +469,7 @@ void __cdecl Direct3DTexture_DownloadFromFile(struct AllocTextureContext_s *ptDo
         igi2_frame.eFormat = D3DFMT_A8R8G8B8;
         break;
     }
-    D3DXCheckTextureRequirements((int)Direct3D_ptDevice, (int)&igi2_frame.v24, (int)&igi2_frame.v23, (int)&igi2_frame.v25, 0, (int)&igi2_frame.eFormat, 1);
+    D3DXCheckTextureRequirements(Direct3D_ptDevice, (unsigned int *)&igi2_frame.v24, (unsigned int *)&igi2_frame.v23, (unsigned int *)&igi2_frame.v25, 0, &igi2_frame.eFormat, D3DPOOL_MANAGED);
   }
   ptTexInfo = ptDownloadTextureContext->ptTexInfo;
   v14 = Direct3D_eRenderMode;
@@ -493,21 +489,21 @@ void __cdecl Direct3DTexture_DownloadFromFile(struct AllocTextureContext_s *ptDo
   ptTexInfo->pxData = nullptr;
   ptDownloadTextureContext->ptTexInfo->eDirect3DFormat = igi2_frame.eFormat;
   v16 = D3DXCreateTextureFromFileInMemoryEx(
-          (int)Direct3D_ptDevice,
-          (int)ptDownloadTextureContext->pxFileInMemory,
+          Direct3D_ptDevice,
+          ptDownloadTextureContext->pxFileInMemory,
           ptDownloadTextureContext->nSizeOfFileInMemory,
           igi2_frame.v24,
           igi2_frame.v23,
           (ptDownloadTextureContext->bFlags & 0x8000000) != 0 ? -1 : 1,
           0,
           igi2_frame.eFormat,
-          1,
+          D3DPOOL_MANAGED,
           -1,
           -1,
           0,
-          0,
-          0,
-          (int)&ptDownloadTextureContext->ptTexInfo->ptDirect3DTexture);
+          nullptr,
+          nullptr,
+          &ptDownloadTextureContext->ptTexInfo->ptDirect3DTexture);
   if ( v16 )
   {
     sprintf(igi2_frame.Buffer, "Couldn't create texture");
@@ -607,7 +603,7 @@ void __cdecl Direct3DTexture_Download(struct AllocTextureContext_s *ptDownloadTe
   }
   v3 = Mem_AllocFn(4 * ptDownloadTextureContext->nHeight * ptDownloadTextureContext->nWidth, 4);
   igi2_frame.v36 = ptDownloadTextureContext->nType & 0xFFFFFFBF;
-  igi2_frame.nDestHeight = (int)v3;
+  /* nDestHeight held (int)v3 in the 32-bit frame; v3 itself stays live. */
   switch ( igi2_frame.v36 )
   {
     case 1u:
@@ -662,7 +658,7 @@ LABEL_17:
         v5 = Texture_eCategory;
         FootPrint = Direct3DTexture_GetFootPrint(ptDirect3DTexture);
         v7 = Texture_anTextureFootprint[v5];
-        v8 = (_DWORD *)(4 * v5 + 128714392);
+        v8 = (_DWORD *)&Texture_anTextureFootprint[v5];
         v9 = -FootPrint;
         --Texture_anTextureNum[v5];
         v10 = Texture_anTextureNum[2];
@@ -724,12 +720,12 @@ LABEL_17:
         || ptDownloadTextureContext->ptTexInfo->vTransparency != 0.0
         || (igi2_frame.iLevel = 827611204,
             D3DXCheckTextureRequirements(
-              (int)Direct3D_ptDevice,
-              (int)&igi2_frame.eFormat,
-              (int)&igi2_frame.nDestWidth,
-              (int)&igi2_frame.v29,
+              Direct3D_ptDevice,
+              (unsigned int *)&igi2_frame.eFormat,
+              (unsigned int *)&igi2_frame.nDestWidth,
+              (unsigned int *)&igi2_frame.v29,
               0,
-              (int)&igi2_frame.iLevel,
+              (enum _D3DFORMAT *)&igi2_frame.iLevel,
               1),
             igi2_frame.iLevel != 827611204) )
       {
@@ -749,12 +745,12 @@ LABEL_17:
             break;
         }
         D3DXCheckTextureRequirements(
-          (int)Direct3D_ptDevice,
-          (int)&igi2_frame.eFormat,
-          (int)&igi2_frame.nDestWidth,
-          (int)&igi2_frame.v29,
+          Direct3D_ptDevice,
+          (unsigned int *)&igi2_frame.eFormat,
+          (unsigned int *)&igi2_frame.nDestWidth,
+          (unsigned int *)&igi2_frame.v29,
           0,
-          (int)&igi2_frame.iLevel,
+          (enum _D3DFORMAT *)&igi2_frame.iLevel,
           1);
       }
       ptTexInfo = ptDownloadTextureContext->ptTexInfo;
@@ -808,11 +804,11 @@ LABEL_7:
             (enum _D3DFORMAT)igi2_frame.iLevel,
             igi2_frame.eFormat,
             igi2_frame.nDestWidth,
-            (int *)igi2_frame.nDestHeight,
+            (int *)v3,
             nWidth,
             igi2_frame.nSourceHeight);
           if ( v18 < igi2_frame.v29 )
-            TextureUtility_ShrinkToHalf32HighQuality((void *)igi2_frame.nDestHeight, (void *)igi2_frame.nDestHeight, nWidth, igi2_frame.nSourceHeight);
+            TextureUtility_ShrinkToHalf32HighQuality(v3, v3, nWidth, igi2_frame.nSourceHeight);
           nWidth >>= 1;
           igi2_frame.nSourceHeight >>= 1;
           igi2_frame.eFormat >>= 1;
@@ -820,14 +816,7 @@ LABEL_7:
         }
         while ( v18 < igi2_frame.v29 );
       }
-      if ( igi2_frame.nDestHeight )
-      {
-        v23 = *(_DWORD *)((igi2_frame.nDestHeight - 4) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v23);
-        memset(*(void **)(v23 + 8), 0xCDu, *(_DWORD *)(v23 + 16));
-        free((void *)v23);
-      }
+      Mem_DeAllocFn(v3); /* inlined 32-bit Mem_DeAllocFn */
       v24 = Texture_eCategory;
       v25 = Direct3DTexture_GetFootPrint(ptDownloadTextureContext->ptTexInfo->ptDirect3DTexture);
       v26 = Texture_anTextureFootprint[v24];
@@ -867,11 +856,7 @@ void __cdecl Direct3DTexture_DeAllocPalette(struct PalInfo *ptPalInfo)
   pxPalette = ptPalInfo->pxPalette;
   if ( pxPalette )
   {
-    v2 = *(_DWORD *)(((int)pxPalette - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(pxPalette); /* inlined 32-bit Mem_DeAllocFn */
     ptPalInfo->pxPalette = nullptr;
   }
 }

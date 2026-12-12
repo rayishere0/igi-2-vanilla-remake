@@ -455,7 +455,7 @@ void wgpu_backend_resize(int width, int height)
             .height = g_surfaceHeight,
             .viewFormatCount = 0,
             .viewFormats = NULL,
-            .alphaMode = WGPUCompositeAlphaMode_Auto,
+            .alphaMode = g_surfaceAlphaMode,
             .presentMode = WGPUPresentMode_Fifo,
         };
         wgpuSurfaceConfigure(g_surface, &config);
@@ -503,4 +503,65 @@ void wgpu_backend_shutdown(void)
     }
 
     LOGI("wgpu_backend_shutdown completed.");
+}
+
+/* --- D3D8 renderer accessors (see wgpu_backend.h) --- */
+
+int wgpu_backend_is_wgpu(void)
+{
+    return g_bWgpuReady && g_surface && g_device && g_queue;
+}
+
+void *wgpu_backend_device(void) { return (void *)g_device; }
+void *wgpu_backend_queue(void) { return (void *)g_queue; }
+int wgpu_backend_surface_format(void) { return (int)g_surfaceFormat; }
+
+void wgpu_backend_surface_size(int *width, int *height)
+{
+    if (width) *width = (int)g_surfaceWidth;
+    if (height) *height = (int)g_surfaceHeight;
+}
+
+void *wgpu_backend_acquire_texture(void)
+{
+    if (!wgpu_backend_is_wgpu()) return NULL;
+    WGPUSurfaceTexture surfaceTexture = {0};
+    wgpuSurfaceGetCurrentTexture(g_surface, &surfaceTexture);
+    if (surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Timeout ||
+        surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Outdated ||
+        surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
+        WGPUSurfaceConfiguration config = {
+            .nextInChain = NULL,
+            .device = g_device,
+            .format = g_surfaceFormat,
+            .usage = WGPUTextureUsage_RenderAttachment,
+            .width = g_surfaceWidth,
+            .height = g_surfaceHeight,
+            .viewFormatCount = 0,
+            .viewFormats = NULL,
+            .alphaMode = g_surfaceAlphaMode,
+            .presentMode = WGPUPresentMode_Fifo,
+        };
+        wgpuSurfaceConfigure(g_surface, &config);
+        if (surfaceTexture.texture) {
+            wgpuTextureRelease(surfaceTexture.texture);
+            surfaceTexture.texture = NULL;
+        }
+        wgpuSurfaceGetCurrentTexture(g_surface, &surfaceTexture);
+    }
+    if (!surfaceTexture.texture ||
+        (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
+         surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal)) {
+        static int s_logCount = 0;
+        if (s_logCount++ < 5) LOGW("acquire_texture failed: status=%d", (int)surfaceTexture.status);
+        if (surfaceTexture.texture) wgpuTextureRelease(surfaceTexture.texture);
+        return NULL;
+    }
+    return (void *)surfaceTexture.texture;
+}
+
+int wgpu_backend_present_surface(void)
+{
+    if (!wgpu_backend_is_wgpu()) return 0;
+    return wgpuSurfacePresent(g_surface) == WGPUStatus_Success;
 }

@@ -11,6 +11,9 @@ long __stdcall D3DXGetImageInfoFromFileInMemory(const void *pSrcData, unsigned i
 long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct IDirect3DSurface8 *ptSurface,
                                       const PALETTEENTRY *ptPalette, const RECT *ptSrcRect);
 
+/* Android D3DX8 prototypes live in android_globals.h, after the generated
+   K&R declarations they refine. */
+
 int __cdecl ASEQuery_initialize(int hostport, int internet, char *address);
 void __cdecl ASEQuery_shutdown(void);
 int __cdecl ASEQuery_check(void);

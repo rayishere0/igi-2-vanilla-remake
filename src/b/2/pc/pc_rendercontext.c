@@ -190,26 +190,20 @@ void __cdecl RenderContext_RenderAll()
       eRenderMode = ptHead->eRenderMode;
       if ( eRenderMode != -1 )
       {
-        v2 = eRenderMode == RenderMode_eActiveRenderMode;
-        RenderMode_aeRenderModeStack[--RenderMode_nSP] = RenderMode_eActiveRenderMode;
-        if ( !v2 )
-        {
-          qmemcpy(
-            &RenderMode_tActiveRenderMode,
-            (void *)(520 * eRenderMode + 139167712),
-            sizeof(RenderMode_tActiveRenderMode));
-          RenderMode_eActiveRenderMode = eRenderMode;
-        }
+        /* Inlined RenderMode_PushRenderMode, but copying from the literal
+         * retail table (520 * eRenderMode + 139167712); see pc_display.c.
+         * The helper has identical stack/copy semantics. */
+        RenderMode_PushRenderMode(eRenderMode);
       }
       if ( ptHead == (struct RenderContext_s *)-12 )
       {
         if ( dword_834E068 )
-          RenderMode_tActiveRenderMode.apfRenderModeMethod[*(_DWORD *)(dword_834E068 + 4)](nullptr);
+          RenderMode_tActiveRenderMode.apfRenderModeMethod[((struct RenderPrimitive_s *)(uintptr_t)dword_834E068)->ePrimType](nullptr);
       }
       else
       {
         RenderMode_tActiveRenderMode.apfRenderModeMethod[ptHead->tClippingWindow.tRenderPrimitive.ePrimType](&ptHead->tClippingWindow);
-        dword_834E068 = (int)&ptHead->tClippingWindow;
+        dword_834E068 = (uintptr_t)&ptHead->tClippingWindow;
       }
       Primitive_DrawList(&ptHead->ptRenderPrimitive_[ptHead->nDepth - 1]);
       nDepth = ptHead->nDepth;

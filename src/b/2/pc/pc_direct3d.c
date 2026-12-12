@@ -1,5 +1,8 @@
 /* b/2/pc/pc_direct3d.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include "android_d3d8.h"
+#endif
 
 // source: b/2/pc/pc_direct3d.c:257  [anchor-mhash]
 void __cdecl Direct3D_SetGamma(float vGamma)
@@ -52,7 +55,6 @@ void __cdecl Direct3D_CreateDynamicVertexBuffers()
     Direct3D_atDynamicVertexBuffer[i].nMaxVertices = v3;
     Direct3D_atDynamicVertexBuffer[i].nStride = v4;
     Direct3D_atDynamicVertexBuffer[i].nNumVertices = 0;
-#if !defined(__ANDROID__) && !defined(ANDROID)
     int v8 = Direct3D_ptDevice->lpVtbl->CreateVertexBuffer(
            Direct3D_ptDevice,
            v4 * v3,
@@ -73,23 +75,16 @@ void __cdecl Direct3D_CreateDynamicVertexBuffers()
         330);
       abort();
     }
-#else
-    Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer = nullptr;
-#endif
   }
   Direct3D_tDynamicIndexBuffer.nMaxIndices = 500000;
   Direct3D_tDynamicIndexBuffer.bFormat = D3DFMT_INDEX16;
-#if !defined(__ANDROID__) && !defined(ANDROID)
   Direct3D_ptDevice->lpVtbl->CreateIndexBuffer(
     Direct3D_ptDevice,
     1000000u,
     520u,
     D3DFMT_INDEX16,
     D3DPOOL_DEFAULT,
-    (struct IDirect3DIndexBuffer8 **)&Direct3D_tDynamicIndexBuffer);
-#else
-  Direct3D_tDynamicIndexBuffer.ptIndexBuffer = nullptr;
-#endif
+    &Direct3D_tDynamicIndexBuffer.ptIndexBuffer);
 }
 
 // source: b/2/pc/pc_direct3d.c:358  [anchor-hash]
@@ -325,6 +320,14 @@ int Direct3D_Open()
   Direct3D_pfDirect3DCreate8 = nullptr;
   if ( AppContext_tAppContext.isMainMenu )
     return 0;
+#if defined(__ANDROID__) || defined(ANDROID)
+  /* The whole Android hookup: a real LP64 COM Direct3D 8 behind the same
+     function pointer d3d8.dll would have provided (runtime/android_d3d8.c). */
+  (void)LibraryA;
+  Direct3D_pfDirect3DCreate8 = Igi2_Direct3DCreate8;
+  Direct3D_CheckAntialiasingCaps();
+  return 1;
+#else
   LibraryA = LoadLibraryA("D3D8.DLL");
   Direct3D_hD3D8DLL = LibraryA;
   if ( !LibraryA )
@@ -337,6 +340,7 @@ int Direct3D_Open()
                                                                                  "Direct3DCreate8");
   Direct3D_CheckAntialiasingCaps();
   return 1;
+#endif
 }
 
 // source: b/2/pc/pc_direct3d.c:698  [size]
@@ -933,13 +937,15 @@ void __cdecl Direct3D_Clear(void *pxUnused)
     {
       v1 = 0;
     }
-    v2 = ((int (__stdcall *)(struct IDirect3DDevice8 *, _DWORD, _DWORD, int, int, int, _DWORD))Direct3D_ptDevice->lpVtbl->Clear)(
+    /* Through the vtable signature: depth is a float (s0 on ARM64), not
+     * the 1.0f bit pattern 1065353216 in an integer register. */
+    v2 = Direct3D_ptDevice->lpVtbl->Clear(
            Direct3D_ptDevice,
            0,
-           0,
+           nullptr,
            v1 | 3,
            Display_tBackgroundColor.nZ + ((Display_tBackgroundColor.nY + (Display_tBackgroundColor.nX << 8)) << 8),
-           1065353216,
+           1.0f,
            0);
     if ( v2 )
     {
@@ -1281,126 +1287,80 @@ LABEL_10:
 // source: b/2/pc/pc_direct3d.c:1666  [size~]
 void __cdecl Direct3D_EnumDevices(struct EnumDisplayDevicesContext_t *ptContext, int ltcg_arg1)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v18; };
-    struct { char igi2_o1[4]; int v19; };
-    struct { char igi2_o2[8]; unsigned int v20; };
-    struct { char igi2_o3[12]; char *v21; };
-    struct { char igi2_o4[16]; signed int v22; };
-    struct { char igi2_o5[20]; int v23; };
-    struct { char igi2_o6[24]; int v24; };
-    struct { char igi2_o7[32]; enum _D3DFORMAT v25; };
-    struct { char igi2_o8[36]; int v26; };
-    struct { char igi2_o9[48]; char v27[512]; };
-    struct { char igi2_o10[560]; char v28[556]; };
-    char igi2_extent[2128];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  signed int v2; // edi
-  struct IDirect3D8 *v3; // eax
-  struct EnumDisplayDevicesContext_t *v4; // ebx
-  struct IDirect3D8 v5; // ecx
-  unsigned int nMaxDisplayDevices; // esi
-  char *zIdentifier; // esi
-  unsigned int v8; // esi
-  int v9; // esi
-  int v10; // ebx
-  int v11; // esi
-  int v12; // ebp
-  int v13; // edx
-  enum _D3DFORMAT v14; // eax
-  char *v15; // ecx
-  char *v16; // ecx
-  char *ErrorString; // eax
+  /* Typed locals, not the packed 32-bit frame: there the identifier char *
+     at +12 and the adapter index at +16 overlap on LP64 (the index read the
+     pointer's high half and the increment corrupted it), and the adapter
+     identifier struct sat at an unaligned +36. Logic is unchanged. */
+  int iDevice;
+  int nAdapters;
+  unsigned int iMode;
+  char *zIdentifier;
+  signed int iAdapter;
+  struct _D3DDISPLAYMODE tMode;
+  struct _D3DADAPTER_IDENTIFIER8 tIdentifier;
+  char zString[556];
+  char *ErrorString;
 
-  v2 = 0;
+  (void)ltcg_arg1;
+  iAdapter = 0;
   if ( AppContext_tAppContext.isMainMenu == false )
   {
-    v3 = Direct3D_pfDirect3DCreate8(0xDCu);
-    v4 = ptContext;
-    v5.lpVtbl = v3->lpVtbl;
-    nMaxDisplayDevices = ptContext->nMaxDisplayDevices;
-    Direct3D_ptObject = v3;
-    if ( nMaxDisplayDevices >= v5.lpVtbl->GetAdapterCount(v3) )
-      igi2_frame.v19 = Direct3D_ptObject->lpVtbl->GetAdapterCount(Direct3D_ptObject);
+    Direct3D_ptObject = Direct3D_pfDirect3DCreate8(0xDCu);
+    if ( ptContext->nMaxDisplayDevices >= Direct3D_ptObject->lpVtbl->GetAdapterCount(Direct3D_ptObject) )
+      nAdapters = Direct3D_ptObject->lpVtbl->GetAdapterCount(Direct3D_ptObject);
     else
-      igi2_frame.v19 = nMaxDisplayDevices;
-    igi2_frame.v22 = 0;
-    if ( igi2_frame.v19 > 0 )
+      nAdapters = ptContext->nMaxDisplayDevices;
+    if ( nAdapters > 0 )
     {
-      igi2_frame.v18 = 0;
+      iDevice = 0;
       do
       {
-        zIdentifier = v4->ptDisplayDevice[igi2_frame.v18].zIdentifier;
-        igi2_frame.v21 = zIdentifier;
-        Direct3D_ptObject->lpVtbl->GetAdapterIdentifier(
-          Direct3D_ptObject,
-          v2,
-          2u,
-          (struct _D3DADAPTER_IDENTIFIER8 *)&igi2_frame.v26);
-        strcpy(zIdentifier + 128, &igi2_frame.v27[500]);
-        strcpy(zIdentifier, (char *)&igi2_frame.v26);
-        v8 = 0;
-        igi2_frame.v20 = 0;
-        if ( Direct3D_ptObject->lpVtbl->GetAdapterModeCount(Direct3D_ptObject, v2) )
+        zIdentifier = ptContext->ptDisplayDevice[iDevice].zIdentifier;
+        Direct3D_ptObject->lpVtbl->GetAdapterIdentifier(Direct3D_ptObject, iAdapter, 2u, &tIdentifier);
+        strcpy(zIdentifier + 128, tIdentifier.Description);
+        strcpy(zIdentifier, tIdentifier.Driver);
+        iMode = 0;
+        if ( Direct3D_ptObject->lpVtbl->GetAdapterModeCount(Direct3D_ptObject, iAdapter) )
         {
           do
           {
-            v9 = Direct3D_ptObject->lpVtbl->EnumAdapterModes(Direct3D_ptObject, v2, v8, (struct _D3DDISPLAYMODE *)&igi2_frame.v23);
-            if ( v9 )
+            int hr = Direct3D_ptObject->lpVtbl->EnumAdapterModes(Direct3D_ptObject, iAdapter, iMode, &tMode);
+            if ( hr )
             {
-              snprintf(igi2_frame.v28, sizeof(igi2_frame.v28), "Couldn't enumerate display modes.");
-              ErrorString = Direct3D_GetErrorString(v9);
+              snprintf(zString, sizeof(zString), "Couldn't enumerate display modes.");
+              ErrorString = Direct3D_GetErrorString(hr);
               LDebug_Error(
                 "%s\n\nDirectX error message: %s\nFile: %s Line: %d",
-                igi2_frame.v28,
+                zString,
                 ErrorString,
                 "\\project\\igi2\\B\\2\\PC\\pc_direct3d.c",
                 1730);
               abort();
             }
-            v10 = igi2_frame.v23;
-            if ( igi2_frame.v23 )
+            if ( tMode.Width && tMode.Height && Display_nModes < 1000 )
             {
-              v11 = igi2_frame.v24;
-              if ( igi2_frame.v24 )
-              {
-                v12 = Display_nModes;
-                if ( Display_nModes < 1000 )
-                {
-                  v13 = Display_nModes;
-                  memset(&Display_atMode[Display_nModes], 0, sizeof(struct DisplayMode_s));
-                  v14 = igi2_frame.v25;
-                  Display_atMode[v12].nWidth = v10;
-                  Display_atMode[v12].nHeight = v11;
-                  Display_atMode[v12].nBitsPerPixel = Direct3D_GetDepth(v14);
-                  v15 = igi2_frame.v21 + 128;
-                  Display_atMode[v12].eRenderMode = Direct3D_eRenderMode;
-                  Display_atMode[v12].nBackBuffers = 1;
-                  if ( igi2_frame.v21 == (char *)-128 )
-                    v15 = (char *)&g_zInitialValue;
-                  strcpy(Display_atMode[v13].zDeviceDescription, v15);
-                  v16 = igi2_frame.v21;
-                  if ( !igi2_frame.v21 )
-                    v16 = (char *)&g_zInitialValue;
-                  strcpy(Display_atMode[v13].zDeviceIdentifier, v16);
-                  v2 = igi2_frame.v22;
-                  Display_nModes = v12 + 1;
-                }
-              }
+              int i = Display_nModes;
+              memset(&Display_atMode[i], 0, sizeof(struct DisplayMode_s));
+              Display_atMode[i].nWidth = tMode.Width;
+              Display_atMode[i].nHeight = tMode.Height;
+              Display_atMode[i].nBitsPerPixel = Direct3D_GetDepth(tMode.Format);
+              Display_atMode[i].eRenderMode = Direct3D_eRenderMode;
+              Display_atMode[i].nBackBuffers = 1;
+              strcpy(Display_atMode[i].zDeviceDescription,
+                     zIdentifier == (char *)-128 ? (char *)&g_zInitialValue : zIdentifier + 128);
+              strcpy(Display_atMode[i].zDeviceIdentifier,
+                     zIdentifier ? zIdentifier : (char *)&g_zInitialValue);
+              Display_nModes = i + 1;
             }
-            v8 = ++igi2_frame.v20;
+            ++iMode;
           }
-          while ( igi2_frame.v20 < Direct3D_ptObject->lpVtbl->GetAdapterModeCount(Direct3D_ptObject, v2) );
-          v4 = ptContext;
+          while ( iMode < Direct3D_ptObject->lpVtbl->GetAdapterModeCount(Direct3D_ptObject, iAdapter) );
         }
-        ++*v4->pnNumDisplayDevices;
-        igi2_frame.v22 = ++v2;
-        ++igi2_frame.v18;
+        ++*ptContext->pnNumDisplayDevices;
+        ++iAdapter;
+        ++iDevice;
       }
-      while ( v2 < igi2_frame.v19 );
+      while ( iAdapter < nAdapters );
     }
     Direct3D_ptObject->lpVtbl->Release(Direct3D_ptObject);
     Direct3D_ptObject = nullptr;
@@ -1956,7 +1916,7 @@ void __cdecl Direct3D_SetRenderingDefaults()
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAGFILTER, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MINFILTER, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPFILTER, 0);
-    Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPMAPLODBIAS, (unsigned int)&igi2_frame.vLodBias);
+    Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPMAPLODBIAS, LODWORD(igi2_frame.vLodBias));
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAXMIPLEVEL, 0);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAXANISOTROPY, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_BUMPENVLSCALE, 0);
@@ -1983,9 +1943,9 @@ void __cdecl Direct3D_SetRenderingDefaults()
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_SPECULARENABLE, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGCOLOR, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGTABLEMODE, 0);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGSTART, (unsigned int)&igi2_frame.vFogStart);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGEND, (unsigned int)&igi2_frame.vFogEnd);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGDENSITY, (unsigned int)&igi2_frame.vFogDensity);
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGSTART, LODWORD(igi2_frame.vFogStart));
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGEND, LODWORD(igi2_frame.vFogEnd));
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGDENSITY, LODWORD(igi2_frame.vFogDensity));
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_EDGEANTIALIAS, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_ZBIAS, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_RANGEFOGENABLE, 0);

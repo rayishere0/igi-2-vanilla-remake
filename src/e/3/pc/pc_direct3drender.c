@@ -42,7 +42,7 @@ void __cdecl Direct3DRender_SetRenderingDefaults()
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAGFILTER, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MINFILTER, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPFILTER, 0);
-    Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPMAPLODBIAS, (unsigned int)&igi2_frame.vLodBias);
+    Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MIPMAPLODBIAS, LODWORD(igi2_frame.vLodBias));
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAXMIPLEVEL, 0);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_MAXANISOTROPY, 1u);
     Direct3D_ptDevice->lpVtbl->SetTextureStageState(Direct3D_ptDevice, i, D3DTSS_BUMPENVLSCALE, 0);
@@ -69,9 +69,9 @@ void __cdecl Direct3DRender_SetRenderingDefaults()
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_SPECULARENABLE, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGCOLOR, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGTABLEMODE, 0);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGSTART, (unsigned int)&igi2_frame.vFogStart);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGEND, (unsigned int)&igi2_frame.vFogEnd);
-  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGDENSITY, (unsigned int)&igi2_frame.vFogDensity);
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGSTART, LODWORD(igi2_frame.vFogStart));
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGEND, LODWORD(igi2_frame.vFogEnd));
+  Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_FOGDENSITY, LODWORD(igi2_frame.vFogDensity));
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_EDGEANTIALIAS, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_ZBIAS, 0);
   Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_RANGEFOGENABLE, 0);
@@ -636,13 +636,13 @@ void __cdecl Direct3DRender_UpdateMeshLightmapUVs(struct Mesh3D_RenderMesh_Light
       igi2_frame.nNumMipLevels = 1;
       igi2_frame.eFormat = D3DFMT_A8R8G8B8;
       D3DXCheckTextureRequirements(
-        (int)Direct3D_ptDevice,
-        (int)&igi2_frame.nWidth,
-        (int)&igi2_frame.nHeight,
-        (int)&igi2_frame.nNumMipLevels,
+        Direct3D_ptDevice,
+        (unsigned int *)&igi2_frame.nWidth,
+        (unsigned int *)&igi2_frame.nHeight,
+        (unsigned int *)&igi2_frame.nNumMipLevels,
         0,
-        (int)&igi2_frame.eFormat,
-        1);
+        &igi2_frame.eFormat,
+        D3DPOOL_MANAGED);
       if ( igi2_frame.nWidth != v3->nWidth || igi2_frame.nHeight != v3->nHeight )
       {
         ptFaceGroup = ptMesh->ptFaceGroup;

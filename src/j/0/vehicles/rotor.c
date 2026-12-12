@@ -769,7 +769,7 @@ void __cdecl Rotor_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   ptHead = ptQTask->tQTaskChildren.ptHead;
   qmemcpy(igi2_frame.v18, &ptQTask[3].ptPrev, sizeof(igi2_frame.v18));
   v11 = ptHead->ptNext == nullptr;
-  dword_834E068 = (uint32_t)(uintptr_t)v2;
+  dword_834E068 = (uintptr_t)v2;
   if ( !v11 )
   {
     v12 = (int)ptHead;

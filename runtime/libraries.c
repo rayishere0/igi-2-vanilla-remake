@@ -112,11 +112,12 @@ long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct
 #endif
 
 #else
+int igi2_renderer_image_info(const void *data, unsigned int n, D3DXIMAGE_INFO *info);
 long __stdcall D3DXGetImageInfoFromFileInMemory(const void *pSrcData, unsigned int nSrcDataSize,
                                                 D3DXIMAGE_INFO *ptInfo)
 {
-    (void)pSrcData; (void)nSrcDataSize; (void)ptInfo;
-    return 0x80004001L;  /* E_NOTIMPL */
+    /* runtime/android_d3d8.c: TGA/BMP/DDS decode, JPEG/PNG dimensions. */
+    return igi2_renderer_image_info(pSrcData, nSrcDataSize, ptInfo);
 }
 
 long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct IDirect3DSurface8 *ptSurface,

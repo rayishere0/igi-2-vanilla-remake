@@ -1731,14 +1731,7 @@ struct LightmapRenderTarget_t *__cdecl Lightmap_RenderHemicubeFace(
     TransContext_SetHemicubeTransContext(&igi2_frame.tTransContext, igi2_frame.nWidth, igi2_frame.nHeight, igi2_frame.vAspectRatio);
     Direct3D_ptDevice->lpVtbl->BeginScene(Direct3D_ptDevice);
     Lightmap_SetRenderState();
-    ((void (__stdcall *)(struct IDirect3DDevice8 *, _DWORD, _DWORD, int, _DWORD, int, _DWORD))Direct3D_ptDevice->lpVtbl->Clear)(
-      Direct3D_ptDevice,
-      0,
-      0,
-      7,
-      0,
-      1065353216,
-      0);
+    Direct3D_ptDevice->lpVtbl->Clear(Direct3D_ptDevice, 0, nullptr, 7, 0, 1.0f, 0);
     Lightmap_DrawDirlight();
     qmemcpy(&igi2_frame.tContext.tOrientation, ptOrientation, sizeof(igi2_frame.tContext.tOrientation));
     qmemcpy(&igi2_frame.tContext.tPos, ptPos, sizeof(igi2_frame.tContext.tPos));

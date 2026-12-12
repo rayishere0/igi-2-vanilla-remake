@@ -28,14 +28,7 @@ void __cdecl Envmap_RenderToSurface(struct QObjectVector_s *ptTaskVector)
   int v8; // [esp+20h] [ebp-4h]
 
   Direct3D_ptDevice->lpVtbl->BeginScene(Direct3D_ptDevice);
-  ((void (__stdcall *)(struct IDirect3DDevice8 *, _DWORD, _DWORD, int, _DWORD, int, _DWORD))Direct3D_ptDevice->lpVtbl->Clear)(
-    Direct3D_ptDevice,
-    0,
-    0,
-    3,
-    0,
-    1065353216,
-    0);
+  Direct3D_ptDevice->lpVtbl->Clear(Direct3D_ptDevice, 0, nullptr, 3, 0, 1.0f, 0);
   nAllocated = ptTaskVector->nAllocated;
   if ( nAllocated )
     qsort(ptTaskVector->papxElement, nAllocated, sizeof(void *), (int (*)(const void *, const void *))Envmap_RenderToSurface_QSortCallback);
@@ -196,7 +189,7 @@ void __cdecl Envmap_CubeMapRender(
         break;
     }
     memset(igi2_frame.v24, 0, sizeof(igi2_frame.v24));
-    D3DXMatrixLookAtLH((int)igi2_frame.v25, (int)igi2_frame.v24, (int)&igi2_frame.v16, (int)&igi2_frame.v14);
+    D3DXMatrixLookAtLH((struct _D3DMATRIX *)igi2_frame.v25, (D3DXVECTOR3 *)igi2_frame.v24, (D3DXVECTOR3 *)&igi2_frame.v16, (D3DXVECTOR3 *)&igi2_frame.v14);
     *(_DWORD *)&igi2_frame.ptClippingRect[24] = igi2_frame.v25[2];
     *(_DWORD *)&igi2_frame.ptClippingRect[12] = igi2_frame.v25[1];
     *(_DWORD *)igi2_frame.ptClippingRect = igi2_frame.v25[0];
@@ -623,19 +616,15 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
         unsigned __int8 **ppxRawData,
         int nSize)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct IDirect3DSurface8 *ptSurface; };
-    struct { char igi2_o1[4]; struct _D3DXIMAGE_INFO tImageInfo; };
-    char igi2_extent[32];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* Typed locals, not the packed 32-bit stack frame: there the 8-byte
+   * surface pointer aliased tImageInfo.Width at +4. */
+  struct IDirect3DSurface8 *ptSurface;
+  struct _D3DXIMAGE_INFO tImageInfo;
   enum Envmap_TextureType_e eEnvmapType; // eax
   struct Envmap_t *result; // eax
   enum _D3DCUBEMAP_FACES i; // esi
 
-  D3DXGetImageInfoFromFileInMemory(*ppxRawData, nSize, &igi2_frame.tImageInfo);
+  D3DXGetImageInfoFromFileInMemory(*ppxRawData, nSize, &tImageInfo);
   eEnvmapType = ptEnvmap->eEnvmapType;
   if ( eEnvmapType )
   {
@@ -644,7 +633,7 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
     {
       Direct3D_ptDevice->lpVtbl->CreateCubeTexture(
         Direct3D_ptDevice,
-        igi2_frame.tImageInfo.Width,
+        tImageInfo.Width,
         1u,
         0,
         D3DFMT_X8R8G8B8,
@@ -652,9 +641,9 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
         (struct IDirect3DCubeTexture8 **)ptEnvmap);
       for ( i = D3DCUBEMAP_FACE_POSITIVE_X; i < (D3DCUBEMAP_FACE_POSITIVE_Z|D3DCUBEMAP_FACE_POSITIVE_Y); ++i )
       {
-        ptEnvmap->ptCubemap->lpVtbl->GetCubeMapSurface(ptEnvmap->ptCubemap, i, 0, &igi2_frame.ptSurface);
-        D3DXLoadSurfaceFromFileInMemory((int)igi2_frame.ptSurface, 0, 0, (int)ppxRawData[i], nSize, 0, -1, 0, 0);
-        result = (struct Envmap_t *)igi2_frame.ptSurface->lpVtbl->Release(igi2_frame.ptSurface);
+        ptEnvmap->ptCubemap->lpVtbl->GetCubeMapSurface(ptEnvmap->ptCubemap, i, 0, &ptSurface);
+        D3DXLoadSurfaceFromFileInMemory(ptSurface, nullptr, nullptr, ppxRawData[i], nSize, nullptr, -1, 0, nullptr);
+        result = (struct Envmap_t *)ptSurface->lpVtbl->Release(ptSurface);
       }
     }
   }
@@ -662,8 +651,8 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
   {
     Direct3D_ptDevice->lpVtbl->CreateTexture(
       Direct3D_ptDevice,
-      igi2_frame.tImageInfo.Width,
-      igi2_frame.tImageInfo.Width,
+      tImageInfo.Width,
+      tImageInfo.Width,
       1u,
       0,
       D3DFMT_X8R8G8B8,
@@ -672,9 +661,9 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
     ((void (__stdcall *)(struct IDirect3DCubeTexture8 *, _DWORD, struct IDirect3DSurface8 **))ptEnvmap->ptCubemap->lpVtbl->GetCubeMapSurface)(
       ptEnvmap->ptCubemap,
       0,
-      &igi2_frame.ptSurface);
-    D3DXLoadSurfaceFromFileInMemory((int)igi2_frame.ptSurface, 0, 0, (int)*ppxRawData, nSize, 0, -1, 0, 0);
-    return (struct Envmap_t *)igi2_frame.ptSurface->lpVtbl->Release(igi2_frame.ptSurface);
+      &ptSurface);
+    D3DXLoadSurfaceFromFileInMemory(ptSurface, nullptr, nullptr, *ppxRawData, nSize, nullptr, -1, 0, nullptr);
+    return (struct Envmap_t *)ptSurface->lpVtbl->Release(ptSurface);
   }
   return result;
 }

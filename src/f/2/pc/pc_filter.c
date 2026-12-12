@@ -350,7 +350,7 @@ void __cdecl sub_54B570(struct QTask_s *a1)
   v1[1] = (void *)(uintptr_t)LineFilter_ePrimType;
   v1[3] = a1;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
-  dword_834E068 = (int)(uintptr_t)v1;
+  dword_834E068 = (uintptr_t)v1;
 }
 
 // source: f/2/pc/pc_filter.c:892  [anchor-mhash]
@@ -841,7 +841,7 @@ void __cdecl BandFilter_DrawHandler(struct QTask_s *ptQTask)
   v1[3] = ptQTask;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
   v4 = *(float *)&ptQTask[1].tQTaskChildren.ptHead;
-  dword_834E068 = (int)(uintptr_t)v1;
+  dword_834E068 = (uintptr_t)v1;
   if ( v4 != 0.0 )
   {
     sprintf(igi2_frame.Buffer, "CAMERA %d", ptQTask[2].ptParent);
@@ -1852,7 +1852,7 @@ void __cdecl HandiCamFilter_DrawHandler(struct QTask_s *ptQTask)
   v1[1] = (void *)(uintptr_t)HandiCamFilter_ePrimType;
   v1[3] = ptQTask;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
-  dword_834E068 = (int)(uintptr_t)v1;
+  dword_834E068 = (uintptr_t)v1;
   sprintf(
     igi2_frame.Buffer,
     "%2.2d : %2.2d : %2.2d : %2.2d",

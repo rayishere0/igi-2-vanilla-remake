@@ -418,14 +418,12 @@ LABEL_10:
     UpdateWindow(AppContext_tAppContext.hWnd);
     SetFocus(AppContext_tAppContext.hWnd);
     eRenderMode = ptMode->eRenderMode;
-    if ( eRenderMode != RenderMode_eActiveRenderMode )
-    {
-      qmemcpy(
-        &RenderMode_tActiveRenderMode,
-        (void *)(520 * eRenderMode + 139167712),
-        sizeof(RenderMode_tActiveRenderMode));
-      RenderMode_eActiveRenderMode = eRenderMode;
-    }
+    /* Was an inlined copy from the literal retail table address
+     * (520 * eRenderMode + 139167712): 520 is the 32-bit sizeof and
+     * RenderMode_atRenderMode is host BSS on Android. The typed helper
+     * does the same copy with the same "only if changed" test, plus a
+     * 0..7 bounds check. */
+    RenderMode_SetActiveRenderMode(eRenderMode);
     RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eSetModeMethod](ptMode);
     Display_isModeSet = 1;
     v8 = 0;
@@ -499,11 +497,11 @@ void __cdecl Display_Blit(struct DisplayBlitContext_s *ptDisplayBlitContext)
   if ( ptDisplayBlitContext )
   {
     RenderMode_tActiveRenderMode.apfRenderModeMethod[ptDisplayBlitContext->tRenderPrimitive.ePrimType](ptDisplayBlitContext);
-    dword_834E068 = (int)ptDisplayBlitContext;
+    dword_834E068 = (uintptr_t)ptDisplayBlitContext;
   }
   else if ( dword_834E068 )
   {
-    RenderMode_tActiveRenderMode.apfRenderModeMethod[*(_DWORD *)(dword_834E068 + 4)](nullptr);
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[((struct RenderPrimitive_s *)(uintptr_t)dword_834E068)->ePrimType](nullptr);
   }
 }
 
@@ -515,7 +513,7 @@ void __cdecl Display_Snapshot(unsigned __int8 *anRGBBuffer)
   tSnapshot.tRenderPrimitive.ePrimType = Display_eSnapshotPrim;
   tSnapshot.anRGBBuffer = anRGBBuffer;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eSnapshotPrim](&tSnapshot);
-  dword_834E068 = (int)&tSnapshot;
+  dword_834E068 = (uintptr_t)&tSnapshot;
 }
 
 // source: b/2/pc/pc_display.c:1049  [size]

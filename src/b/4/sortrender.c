@@ -192,7 +192,7 @@ void __cdecl SortRender_DrawList(void *pxSortRenderList)
   v1->tRenderPrimitive.ePrimType = SortRender_ePrimType;
   v1->ptSortRenderList = pxSortRenderList;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
-  dword_834E068 = (int)v1;
+  dword_834E068 = (uintptr_t)v1;
   SortRender_ptActiveList = nullptr;
   SortRender_isActive = 0;
 }
