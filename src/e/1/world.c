@@ -6633,9 +6633,9 @@ LABEL_9:
   return retstr;
 }
 
-void __cdecl sub_416650(int a1)
+void __cdecl sub_416650(struct FileDirListCallbackContext_s *ptContext, void *pxContext)
 {
-  struct FileDirListCallbackContext_s *ptContext = (struct FileDirListCallbackContext_s *)(uintptr_t)a1;
+  (void)pxContext;
   struct Script_s *v1;
   struct Script_s *v2;
 
@@ -6663,9 +6663,9 @@ void __cdecl sub_416650(int a1)
   }
 }
 
-void __cdecl sub_4166E0(int a1)
+void __cdecl sub_4166E0(struct FileDirListCallbackContext_s *ptContext, void *pxContext)
 {
-  struct FileDirListCallbackContext_s *ptContext = (struct FileDirListCallbackContext_s *)(uintptr_t)a1;
+  (void)pxContext;
   struct Script_s *v1;
   struct Script_s *v2;
 

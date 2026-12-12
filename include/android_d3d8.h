@@ -15,3 +15,4 @@ struct IDirect3D8;
 struct IDirect3D8 *Igi2_Direct3DCreate8(unsigned int sdkVersion);
 void Igi2_RendererBreadcrumb(const char *stage);
 void Igi2_RendererBreadcrumbV3(const char *stage);
+void Igi2_RendererBreadcrumbV4(const char *stage);
