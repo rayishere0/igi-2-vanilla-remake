@@ -671,10 +671,8 @@ float __cdecl GameFunctions_ResolveExplosionHit(
   if ( vDamage != 0.0 )
   {
     v10 = ptExplosionHitContext->vFullRange * 0.000244140625;
-    LODWORD(igi2_frame.ptIntersection.tNormal.vZ) = ptExplosionHitContext->ptOwnerQTask;
     igi2_frame.v26 = v10;
     igi2_frame.v17 = v10;
-    LODWORD(igi2_frame.ptIntersection.tNormal.vY) = ptQTask;
     igi2_frame.ptIntersection.iSector = 1065353216;
     igi2_frame.ptIntersection.tNormal.vX = 0.0;
     qmemcpy(&igi2_frame.ptIntersection, v6, 0x18u);

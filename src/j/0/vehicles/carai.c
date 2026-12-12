@@ -665,12 +665,11 @@ void __cdecl CarAI_UpdateCar(struct CarAI_s *ptCarAI, int nTime, float vThrust, 
 void __cdecl CarAI_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   BYTE1(ptQTask[19].ptNext) = 1;
-  ptQTask[17].ptParent = (struct QTask_s *)-1;
+  ptQTask[17].ptParent = nullptr;
   ptQTask[17].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
   ptQTask[17].tQTaskRefList.ptTail = (struct QReference_s *)-1;
   ptQTask[18].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
   ptQTask[18].tQTaskRefList.ptTail = (struct QReference_s *)-1;
-  *(_DWORD *)&ptQTask[17].eQTaskType = 0;
   ptQTask[18].ptParent = nullptr;
   *(_DWORD *)&ptQTask[18].eQTaskType = 0;
   ptQTask[18].ptNext = nullptr;
@@ -826,7 +825,7 @@ void __cdecl CarAI_RunHandler(struct QTask_s *ptQTask)
   v8 = CarAI_IsCombat((struct CarAI_s *)ptQTask);
   v9 = ptQTask[18].ptParent == nullptr;
   igi2_frame.isCombat = v8;
-  if ( !v9 && *(_DWORD *)&ptQTask[17].eQTaskType && (v8 || ptQTask[18].ptNext) )
+  if ( !v9 && ptQTask[17].ptParent && (v8 || ptQTask[18].ptNext) )
   {
     if ( LOBYTE(ptQTask[19].ptNext) )
       goto LABEL_56;
@@ -888,7 +887,7 @@ LABEL_37:
         {
           AIGraph_GetClosestNode(
             (struct AIGraphNode_s **)&igi2_frame.isCombat,
-            *(struct AIGraph_t **)&v1[17].eQTaskType,
+            (struct AIGraph_t *)v1[17].ptParent,
             (struct real64x3_t *)&ptNext[1],
             false);
           v12 = (int *)igi2_frame.isCombat;
@@ -909,7 +908,7 @@ LABEL_37:
         if ( !CarAI_IsOnNode((struct CarAI_s *)ptQTask, (int)ptPrev[1].tQTaskChildren.ptHead) )
         {
           Node = (struct QReference_s *)Graph_GetNode(
-                                          *(struct Graph_s **)&ptQTask[17].eQTaskType,
+                                          (struct Graph_s *)ptQTask[17].ptParent,
                                           (int)ptPrev[1].tQTaskChildren.ptHead);
           ptQTask[24].tQTaskRefList.ptTail = Node;
           if ( !Node )
@@ -976,7 +975,7 @@ LABEL_56:
 // source: j/0/vehicles/carai.c:1276  [size]
 void __cdecl CarAI_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = CarAI_ptParameterList;
+  *(struct ParameterList_s **)pxContext = CarAI_ptParameterList;
 }
 
 // source: j/0/vehicles/carai.c:1292  [anchor-mhash]
@@ -1026,7 +1025,7 @@ void __cdecl CarAI_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
   unsigned __int16 v2; // cx
   struct QReference_s *ptMiddle; // eax
   struct QReference_s *v4; // eax
-  _WORD *pxObject; // eax
+  struct QTask_s *pxObject; // eax
 
   ptParent = ptQTask->ptParent;
   ptQTask[18].ptParent = nullptr;
@@ -1044,12 +1043,12 @@ void __cdecl CarAI_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 LABEL_7:
   ptMiddle = ptQTask[17].tQTaskRefList.ptMiddle;
   if ( (unsigned int)ptMiddle < 0x1000 && (v4 = Level_atLevelQTaskID[(_DWORD)ptMiddle]) != nullptr )
-    pxObject = v4->pxObject;
+    pxObject = (struct QTask_s *)v4->pxObject;
   else
     pxObject = nullptr;
-  *(_DWORD *)&ptQTask[17].eQTaskType = pxObject;
-  if ( pxObject && pxObject[18] != AIGraph_eQTaskType )
-    *(_DWORD *)&ptQTask[17].eQTaskType = 0;
+  if ( pxObject && pxObject->eQTaskType != AIGraph_eQTaskType )
+    pxObject = nullptr;
+  ptQTask[17].ptParent = pxObject;
   if ( ptQTask[18].ptParent )
     CarAI_UpdateCar((struct CarAI_s *)ptQTask, 0, 0.0, 0.0, 0.0);
 }
@@ -1281,7 +1280,7 @@ void __cdecl sub_489DA0(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/vehicles/carai.c:1650  [size]
 void __cdecl CarAI_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = CarAI_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = CarAI_ptSerializeParameterList;
 }
 
 // source: j/0/vehicles/carai.c:1670  [anchor-strings]
@@ -1324,7 +1323,7 @@ void __cdecl CarAI_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -1365,7 +1364,7 @@ void __cdecl CarAI_Open()
     (void (__cdecl *)(struct QTask_s *, void *))CarAI_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eSerializeQTaskEvent, sub_489D00);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eDeSerializeQTaskEvent, sub_489DA0);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(232, 4);
+  v4 = ParameterList_New(11);
   v5 = Level_eParameterTypeInt32;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;

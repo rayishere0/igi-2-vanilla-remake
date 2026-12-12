@@ -60,14 +60,7 @@ char *CheckForSaveGame()
   if ( result )
   {
     zCmdLine = AppContext_tAppContext.zCmdLine;
-    v2 = g_a1_0 - AppContext_tAppContext.zCmdLine;
-    do
-    {
-      v3 = *zCmdLine;
-      zCmdLine[v2] = *zCmdLine;
-      ++zCmdLine;
-    }
-    while ( v3 );
+    strcpy(g_a1_0, AppContext_tAppContext.zCmdLine);
     FilenameFromCommandLine = GetFilenameFromCommandLine(g_a1_0);
     for ( i = strlen(FilenameFromCommandLine); i >= 0; --i )
     {

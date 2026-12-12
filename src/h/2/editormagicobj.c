@@ -193,7 +193,7 @@ void __cdecl EditorMagicObj_ParseMagicObjParametersHandler(struct QTask_s *ptQTa
   double v6; // st7
   struct ArgList_s *v7; // edi
   int v8; // esi
-  void *v9; // eax
+  int nValue; // eax
   struct ArgList_s *v10; // edi
   int v11; // eax
 
@@ -216,15 +216,14 @@ void __cdecl EditorMagicObj_ParseMagicObjParametersHandler(struct QTask_s *ptQTa
   v8 = v4 + 1;
   if ( v7->isQVM )
   {
-    *(float *)&pxContext = 0.0;
-    QVM_EvalArg(&pxContext, 4, v7, v8, 1);
-    v9 = pxContext;
+    nValue = 0;
+    QVM_EvalArg(&nValue, 4, v7, v8, 1);
   }
   else
   {
-    v9 = (void *)Expression_EvalInt(v7->aptExpression[v8]);
+    nValue = Expression_EvalInt(v7->aptExpression[v8]);
   }
-  *(_DWORD *)(v3 + 4) = v9;
+  *(_DWORD *)(v3 + 4) = nValue;
   v10 = *((struct ArgList_s **)v2 + 1);
   v11 = v8 + 1;
   if ( v10->isQVM )
@@ -248,8 +247,8 @@ void __cdecl EditorMagicObj_GetMagicObjParameterSizeHandler(struct QTask_s *ptQT
 // source: h/2/editormagicobj.c:256  [anchor-strings]
 void __cdecl EditorMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v3; // eax
-  int v4; // esi
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = pxContext;
+  struct MagicObjConfig_s *cfg = ctx->ptMagicObjConfig;
   struct QTask_s *v5; // edi
   struct QTask_s *v6; // eax
   char *v7; // ecx
@@ -269,68 +268,39 @@ void __cdecl EditorMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void 
   struct QReference_s *tEditorMagicObjParameters; // [esp+10h] [ebp-Ch]
   struct QTask_s *pxContexta = *(struct QTask_s * *)&pxContext; // [esp+24h] [ebp+8h] ARGSLOT
 
-  v3 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v3 )
-  {
-    v4 = *(_DWORD *)((v3 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v4);
-    memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-    free((void *)v4);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
-  }
-  v5 = *(struct QTask_s **)pxContext;
-  pxContexta = TagItem_Find(*(struct QTask_s **)pxContext, "EDITORMAGICOBJ - First Frame");
+  if ( cfg->pxConfigData )
+    Mem_DeAllocFn(cfg->pxConfigData);
+  v5 = ctx->ptParent;
+  pxContexta = TagItem_Find(ctx->ptParent, "EDITORMAGICOBJ - First Frame");
   if ( !pxContexta )
   {
     v6 = QTask_NewFn(v5, TagItem_eInt32QTaskType, nullptr);
-    v7 = "EDITORMAGICOBJ - First Frame";
-    do
-    {
-      v8 = *v7;
-      v7[(char *)v6 - "EDITORMAGICOBJ - First Frame" + 40] = *v7;
-      ++v7;
-    }
-    while ( v8 );
+    strcpy((char *)v6 + 40, "EDITORMAGICOBJ - First Frame");
     v6[7].tQTaskRefList.ptHead = nullptr;
     pxContexta = v6;
   }
-  v9 = *(struct QTask_s **)pxContext;
-  v10 = TagItem_Find(*(struct QTask_s **)pxContext, "EDITORMAGICOBJ - Last Frame");
+  v9 = ctx->ptParent;
+  v10 = TagItem_Find(ctx->ptParent, "EDITORMAGICOBJ - Last Frame");
   if ( !v10 )
   {
     v11 = QTask_NewFn(v9, TagItem_eInt32QTaskType, nullptr);
-    v12 = "EDITORMAGICOBJ - Last Frame";
-    do
-    {
-      v13 = *v12;
-      v12[(char *)v11 - "EDITORMAGICOBJ - Last Frame" + 40] = *v12;
-      ++v12;
-    }
-    while ( v13 );
+    strcpy((char *)v11 + 40, "EDITORMAGICOBJ - Last Frame");
     v11[7].tQTaskRefList.ptHead = nullptr;
     v10 = v11;
   }
-  v14 = *(struct QTask_s **)pxContext;
-  v15 = TagItem_Find(*(struct QTask_s **)pxContext, "EDITORMAGICOBJ - Rotation Speed");
+  v14 = ctx->ptParent;
+  v15 = TagItem_Find(ctx->ptParent, "EDITORMAGICOBJ - Rotation Speed");
   if ( !v15 )
   {
     v15 = QTask_NewFn(v14, TagItem_eReal32QTaskType, nullptr);
-    v16 = "EDITORMAGICOBJ - Rotation Speed";
-    do
-    {
-      v17 = *v16;
-      v16[(char *)v15 - "EDITORMAGICOBJ - Rotation Speed" + 40] = *v16;
-      ++v16;
-    }
-    while ( v17 );
+    strcpy((char *)v15 + 40, "EDITORMAGICOBJ - Rotation Speed");
     v15[7].tQTaskRefList.ptHead = nullptr;
   }
   ptHead = pxContexta[7].tQTaskRefList.ptHead;
   v19 = v10[7].tQTaskRefList.ptHead;
   tEditorMagicObjParameters = v15[7].tQTaskRefList.ptHead;
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(12, 4);
-  v20 = *(struct QReference_s ***)(*((_DWORD *)pxContext + 1) + 80);
+  cfg->pxConfigData = Mem_AllocFn(3 * sizeof(struct QReference_s *), _Alignof(struct QReference_s *));
+  v20 = cfg->pxConfigData;
   *v20 = tEditorMagicObjParameters;
   v20[1] = ptHead;
   v20[2] = v19;
@@ -340,7 +310,7 @@ void __cdecl EditorMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void 
 void __cdecl EditorMagicObj_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("EditorMagicObj", 336, RigidMagicObj_eQTaskType, 0, 0);
   EditorMagicObj_eQTaskType = v0;
@@ -368,12 +338,12 @@ void __cdecl EditorMagicObj_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_EDITORMAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_EDITORMAGICOBJ", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_EDITORMAGICOBJ";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: h/2/editormagicobj.c:373  [size]

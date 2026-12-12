@@ -913,9 +913,7 @@ void __cdecl GlassShatter_Open()
   v0 = -923067897;
   v1 = 971667286;
   v2 = 2146516173;
-  iCount = 0;
-  v3 = GlassShatter_atRandomMatrix;
-  do
+  for (int i = 0; i < 30; ++i)
   {
     v4 = (v0 >> 7) ^ v2;
     v5 = v4 ^ v1;
@@ -928,14 +926,12 @@ void __cdecl GlassShatter_Open()
     v2 = (v10 >> 7) ^ v8;
     v1 = v2 ^ v9;
     v0 = v1 + v10;
-    v17 = (float)iCount;
+    v17 = (float)i;
     vBeta = ((double)(unsigned __int16)v0 * 0.0000152587890625 * 40.0 - 20.0) * v17 * 0.0011111111380159855;
     vAlpha = (v11 * 40.0 - 20.0) * v17 * 0.0011111111380159855;
     ptDest = (v7 * 40.0 - 20.0) * v17 * 0.0011111111380159855;
-    v3 = Real32x9_Create(v3, ptDest, vAlpha, vBeta) + 1;
-    ++iCount;
+    Real32x9_Create(&GlassShatter_atRandomMatrix[i], ptDest, vAlpha, vBeta);
   }
-  while ( (int)v3 < 127855416 );
   GlassShatter_tRandomState.anRandom[0] = v0;
   GlassShatter_tRandomState.anRandom[1] = v1;
   GlassShatter_tRandomState.anRandom[2] = v2;

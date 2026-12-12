@@ -196,7 +196,7 @@ void __cdecl IntroScreen_DrawHandler(struct QTask_s *ptQTask)
   ++RenderContext_nActiveRenderContextTimeStamp;
   ptQTask[1].tQTaskRefList.ptMiddle = nullptr;
   ptQTask[1].tQTaskRefList.ptHead = nullptr;
-  List_AddTail(&ptQTask[1].tQTaskRefList.ptHead, (int)&RenderContext_tDrawList);
+  List_AddTail(&ptQTask[1].tQTaskRefList.ptHead, (intptr_t)&RenderContext_tDrawList);
   ptTail = ptQTask[3].tQTaskChildren.ptTail;
   if ( ptTail )
   {

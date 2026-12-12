@@ -13,19 +13,18 @@ void __cdecl SlideBar_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     ptQTask,
     pxContext);
   if ( pxContext )
-    *(_DWORD *)&ptQTask[1].eQTaskType = pxContext;
+    *(void **)&ptQTask[1].eQTaskType = pxContext;
   v2 = MenuButton_eQTaskType;
   LOBYTE(ptQTask[2].tQTaskChildren.ptMiddle) = 0;
-  *(_DWORD *)&ptQTask[3].eQTaskType = 0;
+  *(void **)&ptQTask[3].eQTaskType = nullptr;
   ptQTask[4].tQTaskRefList.ptHead = (struct QReference_s *)50;
   LOBYTE(ptQTask[4].tQTaskRefList.ptTail) = 1;
   ptQTask[4].ptNext = QTask_NewFn(nullptr, v2, nullptr);
   v3 = QTask_NewFn(nullptr, MenuButton_eQTaskType, nullptr);
   ptNext = ptQTask[4].ptNext;
-  v5 = *(_DWORD *)&ptQTask[1].eQTaskType;
   ptQTask[4].ptPrev = v3;
-  *(_DWORD *)&ptNext[1].eQTaskType = v5;
-  *(_DWORD *)&ptQTask[4].ptPrev[1].eQTaskType = *(_DWORD *)&ptQTask[1].eQTaskType;
+  *(void **)&ptNext[1].eQTaskType = *(void **)&ptQTask[1].eQTaskType;
+  *(void **)&ptQTask[4].ptPrev[1].eQTaskType = *(void **)&ptQTask[1].eQTaskType;
   ptQTask[4].ptPrev[1].ptParent = (struct QTask_s *)1;
   ptQTask[4].ptNext[1].ptParent = (struct QTask_s *)1;
   ptQTask[4].ptPrev[1].tQTaskRefList.ptTail = (struct QReference_s *)1;
@@ -130,7 +129,7 @@ void __cdecl SlideBar_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *p
     sprintf(igi2_frame.zResourceName, "%s_2.spr", (char *)&ptQTask[2].tQTaskChildren.ptMiddle);
     strcpy((char *)&ptQTask[4].ptPrev[2].tQTaskChildren.ptMiddle, igi2_frame.zResourceName);
     sprintf(igi2_frame.zResourceName, "%s_3.spr", (char *)&ptQTask[2].tQTaskChildren.ptMiddle);
-    *(_DWORD *)&ptQTask[3].eQTaskType = MenuManager_GetSprite(*(struct QTask_s **)&ptQTask[1].eQTaskType, igi2_frame.zResourceName);
+    *(struct QSprite_s **)&ptQTask[3].eQTaskType = MenuManager_GetSprite(*(struct QTask_s **)&ptQTask[1].eQTaskType, igi2_frame.zResourceName);
   }
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[ParameterList_eUpdateInternalDataQTaskEvent][ptQTask[4].ptNext->eQTaskType].pfHandler)(
     ptQTask[4].ptNext,
@@ -228,10 +227,10 @@ void __cdecl SlideBar_RunHandler(struct QTask_s *ptQTask)
   struct QTask_s *ptParent; // eax
   char isPressed; // al
   struct QTask_s *ptHead; // esi
-  int v6; // ebx
+  uintptr_t v6; // ebx
   BOOL v7; // ecx
   struct QReference_s *v8; // eax
-  int v9; // eax
+  struct QReference_s *v9; // eax
   struct QTask_s *v10; // eax
   int v11; // eax
   double v12; // st7
@@ -284,7 +283,7 @@ void __cdecl SlideBar_RunHandler(struct QTask_s *ptQTask)
     }
     else
     {
-      v6 = *(_DWORD *)&ptQTask[1].eQTaskType;
+      v6 = (uintptr_t)*(void **)&ptQTask[1].eQTaskType;
       v7 = isPressed != 0;
       ptQTask[17].ptNext = (struct QTask_s *)30;
       v8 = *(struct QReference_s **)(v6 + 10236);
@@ -292,9 +291,9 @@ void __cdecl SlideBar_RunHandler(struct QTask_s *ptQTask)
       if ( v8 )
       {
         QReference_Delete(v8, &QTask_tQTaskRefPool);
-        *(_DWORD *)(v6 + 10236) = 0;
+        *(struct QReference_s **)(v6 + 10236) = nullptr;
       }
-      *(_DWORD *)(v6 + 10236) = QTask_NewQTaskRef(ptQTask);
+      *(struct QReference_s **)(v6 + 10236) = QTask_NewQTaskRef(ptQTask);
     }
     --*(int *)&ptQTask[17].ptNext;
     *(_DWORD *)&ptQTask[16].eQTaskType = 1;
@@ -303,9 +302,9 @@ void __cdecl SlideBar_RunHandler(struct QTask_s *ptQTask)
   {
     *(_DWORD *)&ptQTask[16].eQTaskType = 0;
   }
-  v9 = *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 10236);
+  v9 = *(struct QReference_s **)(*(uintptr_t *)&ptQTask[1].eQTaskType + 10236);
   if ( v9 )
-    v10 = *(struct QTask_s **)(v9 + 8);
+    v10 = (struct QTask_s *)v9->pxObject;
   else
     v10 = nullptr;
   if ( v10 == ptQTask )
@@ -368,21 +367,21 @@ LABEL_31:
     if ( BYTE2(ptQTask[2].ptNext) )
     {
       MenuManager_SetCaptureMouseWheelQTask(*(struct QTask_s **)&ptQTask[1].eQTaskType, ptQTask);
-      v18 = *(_DWORD *)&ptQTask[3].eQTaskType;
+      v18 = (uintptr_t)*(struct QSprite_s **)&ptQTask[3].eQTaskType;
       if ( igi2_frame.isHorizontal )
       {
-        LODWORD(igi2_frame.ptInputContext) = igi2_frame.ptInputContext - (_DWORD)igi2_frame.vCarretSpeeda;
-        v19 = (double)(int)igi2_frame.ptInputContext;
-        LODWORD(igi2_frame.ptInputContext) = (char *)ptQTask[4].tQTaskRefList.ptHead
-                                - *(__int16 *)(*(_DWORD *)(v18 + 8) + 36 * *(unsigned __int16 *)(v18 + 20) + 12);
-        v12 = v19 / (double)(int)igi2_frame.ptInputContext;
+        int mouseDelta = (int)igi2_frame.ptInputContext - (int)(uintptr_t)igi2_frame.vCarretSpeeda;
+        double v19 = (double)mouseDelta;
+        int barLength = (int)(uintptr_t)ptQTask[4].tQTaskRefList.ptHead
+                                - *(__int16 *)(*(uintptr_t *)(v18 + 8) + 36 * *(unsigned __int16 *)(v18 + 20) + 12);
+        v12 = v19 / (double)barLength;
       }
       else
       {
-        LODWORD(igi2_frame.ptInputContext) = (char *)igi2_frame.ptArrowButton1 - v15;
-        LODWORD(igi2_frame.ptInputContext) = (char *)ptQTask[4].tQTaskRefList.ptHead
-                                - *(__int16 *)(*(_DWORD *)(v18 + 8) + 36 * *(unsigned __int16 *)(v18 + 20) + 14);
-        v12 = (double)((char *)igi2_frame.ptArrowButton1 - v15) / (double)(int)igi2_frame.ptInputContext;
+        int mouseDelta = (int)(uintptr_t)igi2_frame.ptArrowButton1 - (int)(uintptr_t)v15;
+        int barLength = (int)(uintptr_t)ptQTask[4].tQTaskRefList.ptHead
+                                - *(__int16 *)(*(uintptr_t *)(v18 + 8) + 36 * *(unsigned __int16 *)(v18 + 20) + 14);
+        v12 = (double)mouseDelta / (double)barLength;
       }
       igi2_frame.isModified = 1;
 LABEL_44:
@@ -393,10 +392,9 @@ LABEL_45:
   v20 = ptQTask[16].ptParent;
   if ( v20 )
   {
-    LODWORD(igi2_frame.ptInputContext) = (char *)v20 - 1;
-    v21 = floor((double)(int)(&v20[-1].isInMemPool + 1) * igi2_frame.vValue + 0.5);
-    LODWORD(igi2_frame.ptInputContext) = (char *)v20 - 1;
-    igi2_frame.vValue = v21 / (double)(int)(&v20[-1].isInMemPool + 1);
+    int nSteps = (int)(uintptr_t)v20 - 1;
+    v21 = floor((double)nSteps * igi2_frame.vValue + 0.5);
+    igi2_frame.vValue = v21 / (double)nSteps;
   }
   if ( igi2_frame.vValue >= 0.0 )
   {
@@ -512,7 +510,7 @@ void __cdecl SlideBar_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/slidebar.c:604  [size]
 void __cdecl SlideBar_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SlideBar_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SlideBar_ptParameterList;
 }
 
 // source: j/0/menusystem/slidebar.c:621  [anchor-mhash]
@@ -771,7 +769,7 @@ void __cdecl SlideBar_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     SlideBar_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, SlideBar_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v1 = ParameterList_New(9);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

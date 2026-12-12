@@ -387,7 +387,7 @@ void __cdecl HumanAIContent_DelayedEventPassOnRunCB(
     {
       v6->tNode.ptPrev = nullptr;
       v6->tNode.ptNext = nullptr;
-      List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -547,7 +547,7 @@ void __cdecl HumanAIContent_CombatStationaryGunRunCB(
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -691,7 +691,7 @@ void __cdecl HumanAIContent_PlaySoundRunCB(
   {
     v7->tNode.ptPrev = nullptr;
     v7->tNode.ptNext = nullptr;
-    List_AddTail(v7, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+    List_AddTail(v7, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
     ptActionStackItem->ptContext = nullptr;
   }
 }
@@ -702,16 +702,17 @@ void __cdecl HumanAIContent_MoveToEventInitCB(
         struct HumanAIActionStackItem_s *ptActionStackItem)
 {
   struct real64x3_t *ptContext; // esi
+  struct AIGraphNode_s *ptClosestNode = nullptr;
 
   ptContext = (struct real64x3_t *)ptActionStackItem->ptContext;
   ptActionStackItem->pfRunCallback = HumanAIContent_MoveToEventRunCB;
   ptContext = (struct real64x3_t *)((char *)ptContext + 8);
   AIGraph_GetClosestNode(
-    (struct AIGraphNode_s **)&ptActionStackItem,
+    &ptClosestNode,
     *(struct AIGraph_t **)&ptHumanAI->zScriptFile[36],
     ptContext,
     false);
-  LODWORD(ptContext[1].vX) = ptActionStackItem->tNode.ptNext;
+  LODWORD(ptContext[1].vX) = ptClosestNode ? ptClosestNode->tGraphNode.nID : -1;
 }
 
 // source: j/0/humanai/humanaicontent.c:1218  [anchor-mhash]
@@ -773,7 +774,7 @@ LABEL_11:
     {
       v12->tNode.ptPrev = nullptr;
       v12->tNode.ptNext = nullptr;
-      List_AddTail(v12, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v12, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -875,7 +876,7 @@ LABEL_5:
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&v3->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&v3->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -930,7 +931,7 @@ void __cdecl HumanAIContent_StunnedRunCB(
     {
       v8->tNode.ptPrev = nullptr;
       v8->tNode.ptNext = nullptr;
-      List_AddTail(v8, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v8, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -1072,7 +1073,7 @@ void __cdecl HumanAIContent_RunPanickingInitCB(
     {
       v11->tNode.ptPrev = nullptr;
       v11->tNode.ptNext = nullptr;
-      List_AddTail(v11, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v11, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -1110,7 +1111,7 @@ void __cdecl HumanAIContent_RunPanickingRunCB(
     {
       v8->tNode.ptPrev = nullptr;
       v8->tNode.ptNext = nullptr;
-      List_AddTail(v8, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v8, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -1525,7 +1526,7 @@ void __cdecl HumanAIContent_CombatIdleRunCB(
     {
       v4->tNode.ptPrev = nullptr;
       v4->tNode.ptNext = nullptr;
-      List_AddTail(v4, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v4, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
     return;
@@ -1778,9 +1779,9 @@ LABEL_10:
       ptContext->uContext.tLookAroundContext.eStage = (int)ptHumanAI;
     }
   }
-  HIDWORD(v4->atAnimationEntries[1].vProbability) = HumanAI_SetActivationStatus(igi2_frame.ptActivateQTask, true);
+  v4->pxActivationEntry1 = HumanAI_SetActivationStatus(igi2_frame.ptActivateQTask, true);
   if ( (_BYTE)ptActionStackItem )
-    v4->atAnimationEntries[2].nAnimation = (int)HumanAI_SetActivationStatus(igi2_frame.ptAlarmControlQTask, true);
+    v4->pxActivationEntry2 = HumanAI_SetActivationStatus(igi2_frame.ptAlarmControlQTask, true);
   v4->anEventPriorityList[5] |= 8u;
 }
 
@@ -1903,17 +1904,15 @@ void __cdecl HumanAIContent_ActivateDeleteCB(
   void *vProbability_high; // eax
   void *nAnimation; // eax
 
-  vProbability_high = (void *)HIDWORD(ptHumanAI->atAnimationEntries[1].vProbability);
-  if ( vProbability_high )
+  if ( ptHumanAI->pxActivationEntry1 )
   {
-    HumanAI_ClearActivationEntry(vProbability_high);
-    HIDWORD(ptHumanAI->atAnimationEntries[1].vProbability) = 0;
+    HumanAI_ClearActivationEntry(ptHumanAI->pxActivationEntry1);
+    ptHumanAI->pxActivationEntry1 = nullptr;
   }
-  nAnimation = (void *)ptHumanAI->atAnimationEntries[2].nAnimation;
-  if ( nAnimation )
+  if ( ptHumanAI->pxActivationEntry2 )
   {
-    HumanAI_ClearActivationEntry(nAnimation);
-    ptHumanAI->atAnimationEntries[2].nAnimation = 0;
+    HumanAI_ClearActivationEntry(ptHumanAI->pxActivationEntry2);
+    ptHumanAI->pxActivationEntry2 = nullptr;
   }
   ptHumanAI->anEventPriorityList[5] &= ~8u;
 }
@@ -2159,7 +2158,7 @@ LABEL_38:
         v12 = *(struct LevelFlow_s **)&Human_eQTaskType;
         if ( QTask_IsQTaskTypeDerived(QTaskFromLevelQTaskID->eQTaskType, Human_eQTaskType) == false )
           goto LABEL_38;
-        LOBYTE(v12) = v18[29].tQTaskRefList.ptHead;
+        LOBYTE(v12) = (uint8_t)(uintptr_t)v18[29].tQTaskRefList.ptHead;
         if ( (_BYTE)v12
           || (*(double *)&v18[1].tQTaskChildren.ptHead - *(double *)&ptHumanAI->tQTask.ptParent[1].tQTaskChildren.ptHead)
            * *(float *)&ptHumanAI->tAIDetectionView.vViewConeLength
@@ -2255,7 +2254,7 @@ void __cdecl HumanAIContent_FallFlatRunCB(
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2288,7 +2287,7 @@ void __cdecl HumanAIContent_WalkToNodeInitCB(
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2335,7 +2334,7 @@ void __cdecl HumanAIContent_WalkToNodeRunCB(
     {
       v6->tNode.ptPrev = nullptr;
       v6->tNode.ptNext = nullptr;
-      List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2371,7 +2370,7 @@ void __cdecl HumanAIContent_RunToNodeInitCB(
     {
       v6->tNode.ptPrev = nullptr;
       v6->tNode.ptNext = nullptr;
-      List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2414,7 +2413,7 @@ void __cdecl HumanAIContent_RunToNodeRunCB(
     {
       v6->tNode.ptPrev = nullptr;
       v6->tNode.ptNext = nullptr;
-      List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2507,7 +2506,7 @@ void __cdecl HumanAIContent_FireAtNodeRunCB(
     {
       v13->tNode.ptPrev = nullptr;
       v13->tNode.ptNext = nullptr;
-      List_AddTail(v13, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v13, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2611,7 +2610,7 @@ void __cdecl HumanAIContent_FireAtTaskRunCB(
     {
       v14->tNode.ptPrev = nullptr;
       v14->tNode.ptNext = nullptr;
-      List_AddTail(v14, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v14, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2788,7 +2787,7 @@ LABEL_6:
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -2925,7 +2924,7 @@ void __cdecl HumanAIContent_DeadFriendlyDetectionRunCB(
     {
       v5->tNode.ptPrev = nullptr;
       v5->tNode.ptNext = nullptr;
-      List_AddTail(v5, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v5, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -3005,7 +3004,7 @@ void __cdecl HumanAIContent_RunToCoverRunCB(
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -3187,25 +3186,27 @@ void __cdecl HumanAIContent_ReceiveSquadOrder(
       {
         ptActiona = Random_GetRandomNumberReal32(&Game_ptGame->tRunRandomState) * 0.20000000298023224 + 0.800000011920929;
         HumanAI_ClearActionStack(ptHumanAI);
+        struct HumanAIActionStackItem_s *item;
         v27 = HumanAI_CreateActionContext(ptHumanAI);
-        v16 = HumanAI_GetFreeActionStackItem((int)ptHumanAI);
-        *(_DWORD *)(v16 + 20) = 0;
-        *(_DWORD *)(v16 + 16) = ptSquadOrder->iDelay;
-        *(float *)(v16 + 12) = ptSquadOrder->uContext.tTakeCoverOrderContext.tDirection.vZ;
-        *(_DWORD *)(v16 + 44) = 0;
-        *(_DWORD *)(v16 + 32) = 0;
-        *(_DWORD *)(v16 + 48) = v27;
-        *(_DWORD *)(v16 + 36) = HumanAIContent_LookInApproxDirectionDeleteCB;
-        *(_DWORD *)(v16 + 24) = HumanAIContent_LookInApproxDirectionInitCB;
-        *(_DWORD *)(v16 + 28) = HumanAIContent_LookInApproxDirectionRunCB;
+        item = (struct HumanAIActionStackItem_s *)(uintptr_t)HumanAI_GetFreeActionStackItem((int)(intptr_t)ptHumanAI);
+        item->bFlags = 0;
+        item->iDelay = ptSquadOrder->iDelay;
+        item->nPriority = (int32_t)ptSquadOrder->uContext.tTakeCoverOrderContext.tDirection.vZ;
+        item->pfChildRunCallback = nullptr;
+        item->pfInitCallback = HumanAIContent_LookInApproxDirectionInitCB;
+        item->pfRunCallback = HumanAIContent_LookInApproxDirectionRunCB;
+        item->pfRunInitCallback = nullptr;
+        item->pfDeleteCallback = HumanAIContent_LookInApproxDirectionDeleteCB;
+        item->pfPushedFromTopCallback = nullptr;
+        item->ptContext = v27;
         v27->uContext.tLookInApproxDirectionContext.nSectorResolution = ptSquadOrder->uContext.tLookInApproxDirectionOrderContext.nSectorResolution;
         qmemcpy(&v27->uContext, &ptSquadOrder->uContext, 0x18u);
         v27->uContext.tLookAtPositionContext.nTimer = (__int64)((double)ptSquadOrder->uContext.tLookInApproxDirectionOrderContext.nTimer
                                                               * ptActiona);
         v27->uContext.tLookInApproxDirectionContext.nStartTime = (__int64)((double)ptSquadOrder->uContext.tLookInApproxDirectionOrderContext.nTimer
                                                                          * ptActiona);
-        *(_DWORD *)(v16 + 8) = ptSquadOrder->eOrder;
-        HumanAI_AddAction(ptHumanAI, (struct HumanAIActionStackItem_s *)v16);
+        item->eSquadOrder = ptSquadOrder->eOrder;
+        HumanAI_AddAction(ptHumanAI, item);
       }
       return;
     case AISQUAD_ORDER_MOVE_TO_NODE:
@@ -3575,7 +3576,7 @@ struct HumanAI_s *__cdecl HumanAIContent_FireOnTarget(
               {
                 ptHumanAI = *((struct HumanAI_s **)pfRunCallback + 11);
                 if ( !ptHumanAI )
-                  *((_DWORD *)pfRunCallback + 11) = HumanAIContent_FireAtTargetPositionCB;
+                  *((struct HumanAI_s **)pfRunCallback + 11) = (struct HumanAI_s *)HumanAIContent_FireAtTargetPositionCB;
                 return ptHumanAI;
               }
             }
@@ -3661,7 +3662,7 @@ void __cdecl HumanAIContent_MoveInFormationSquadOrderRunCB(
     {
       v6->tNode.ptPrev = nullptr;
       v6->tNode.ptNext = nullptr;
-      List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
     return;
@@ -4191,7 +4192,7 @@ LABEL_31:
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -4219,7 +4220,7 @@ void __cdecl HumanAIContent_CombatStandFireGrenadeRunCB(
     {
       ptContext->tNode.ptPrev = nullptr;
       ptContext->tNode.ptNext = nullptr;
-      List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -4259,7 +4260,7 @@ void __cdecl HumanAIContent_WaitRunCB(struct HumanAI_s *ptHumanAI, struct HumanA
     {
       v5->tNode.ptPrev = nullptr;
       v5->tNode.ptNext = nullptr;
-      List_AddTail(v5, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v5, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       ptActionStackItem->ptContext = nullptr;
     }
   }
@@ -4600,7 +4601,7 @@ LABEL_7:
       {
         *(_DWORD *)ptHumanAI->zStandActionAnimation = 1851880563;
         *(_DWORD *)&ptHumanAI->zStandActionAnimation[4] = 1818320740;
-        *(_DWORD *)&ptHumanAI->zStandActionAnimation[8] = (char *)&HumanAI_atMovementQueueItems[840].tNode.ptPrev + 1;
+        *(_DWORD *)&ptHumanAI->zStandActionAnimation[8] = (uint32_t)(uintptr_t)((char *)&HumanAI_atMovementQueueItems[840].tNode.ptPrev + 1);
         HumanAIContent_SetChannel(ptHumanAI, 3, 1.0);
         HumanAIContent_SetChannel(ptHumanAI, 5, 0.0);
       }

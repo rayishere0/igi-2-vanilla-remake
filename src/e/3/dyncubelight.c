@@ -21,26 +21,19 @@ void __cdecl DynCubeLight_PointlightLeaveHandler(struct QTask_s *ptQTask, void *
 // source: e/3/dyncubelight.c:76  [anchor-mhash]
 void __cdecl DynCubeLight_PointlightGetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char *v2; // eax
+  struct GetCameraTargetInfoContext_s *ctx = pxContext;
 
-  qmemcpy(pxContext, &ptQTask[1], 0x18u);
-  *((_DWORD *)pxContext + 9) = 1065353216;
-  *((_DWORD *)pxContext + 13) = 1065353216;
-  *((_DWORD *)pxContext + 17) = 1065353216;
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 0;
-  *((_DWORD *)pxContext + 8) = 0;
-  *((_DWORD *)pxContext + 10) = 0;
-  *((_DWORD *)pxContext + 11) = 0;
-  *((_DWORD *)pxContext + 12) = 0;
-  *((_DWORD *)pxContext + 14) = 0;
-  *((_DWORD *)pxContext + 15) = 0;
-  *((_DWORD *)pxContext + 16) = 0;
-  *((_DWORD *)pxContext + 18) = 0;
-  *((_DWORD *)pxContext + 19) = ptQTask[3].ptPrev;
-  v2 = *((char **)pxContext + 20);
-  if ( v2 )
-    strcpy(v2, "Pointlight");
+  qmemcpy(&ctx->tPos, &ptQTask[1], sizeof(ctx->tPos));
+  ctx->tSpeed = (struct real32x3_t){0};
+  ctx->tOrientation = (struct real32x9_t){
+    .tX = {1.0f, 0.0f, 0.0f},
+    .tY = {0.0f, 1.0f, 0.0f},
+    .tZ = {0.0f, 0.0f, 1.0f},
+    .nOps = 0
+  };
+  ctx->vRadius = *(float *)&ptQTask[3].ptPrev;
+  if ( ctx->zName )
+    strcpy(ctx->zName, "Pointlight");
 }
 
 // source: e/3/dyncubelight.c:114  [anchor-mhash]
@@ -65,26 +58,20 @@ void __cdecl DynCubeLight_SpotlightLeaveHandler(struct QTask_s *ptQTask, void *p
 // source: e/3/dyncubelight.c:153  [anchor-mhash]
 void __cdecl DynCubeLight_SpotlightGetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char *v2; // eax
+  struct GetCameraTargetInfoContext_s *ctx = pxContext;
 
-  qmemcpy(pxContext, &ptQTask[1], 0x18u);
-  *((_DWORD *)pxContext + 9) = 1065353216;
-  *((_DWORD *)pxContext + 13) = 1065353216;
-  *((_DWORD *)pxContext + 17) = 1065353216;
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 0;
-  *((_DWORD *)pxContext + 8) = 0;
-  *((_DWORD *)pxContext + 10) = 0;
-  *((_DWORD *)pxContext + 11) = 0;
-  *((_DWORD *)pxContext + 12) = 0;
-  *((_DWORD *)pxContext + 14) = 0;
-  *((_DWORD *)pxContext + 15) = 0;
-  *((_DWORD *)pxContext + 16) = 0;
-  *((_DWORD *)pxContext + 18) = 0;
-  *((_DWORD *)pxContext + 19) = ptQTask[3].ptPrev;
-  v2 = *((char **)pxContext + 20);
-  if ( v2 )
-    strcpy(v2, "Spotlight");
+  qmemcpy(&ctx->tPos, &ptQTask[1], sizeof(ctx->tPos));
+  ctx->tSpeed = (struct real32x3_t){0};
+  ctx->tOrientation = (struct real32x9_t){
+    .tX = {1.0f, 0.0f, 0.0f},
+    .tY = {0.0f, 1.0f, 0.0f},
+    .tZ = {0.0f, 0.0f, 1.0f},
+    .nOps = 0
+  };
+  ctx->vRadius = 0.0f;
+  ctx->zName = (char *)ptQTask[3].ptPrev;
+  if ( ctx->zName )
+    strcpy(ctx->zName, "Spotlight");
 }
 
 // source: e/3/dyncubelight.c:198  [anchor-mhash]

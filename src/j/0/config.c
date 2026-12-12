@@ -146,54 +146,45 @@ int __cdecl Config_AllocatePlayerProfileResources(int iPlayerProfile)
     if ( v2->tPrivate.nEntries )
       v2->tPrivate.pfMap(
         v2,
-        (void (__cdecl *)(struct QHashTable_s *, void *, void *, void *))Config_FreeMissionStatsEntry,
+        (void (__cdecl *)(struct QHashTable_s *, const void *, void *, void *))Config_FreeMissionStatsEntry,
         nullptr);
     QHashTable_Delete(*p_ptMissionStatsHashTable);
     *p_ptMissionStatsHashTable = nullptr;
   }
   v3 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
   v3->tPrivate.nHashTableSize = 512;
-  v3->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v3->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
-  v3->tPrivate.pfDuplicateKey = QHashTable_StringDuplicateKeyFunction;
-  v3->tPrivate.pfCreateElement = QHashTable_CreateElementChained;
-  v3->tPrivate.pfFindElement = QHashTable_FindElementChained;
-  v3->tPrivate.pfDeleteElement = QHashTable_DeleteElementChained;
-  v3->tPrivate.pfMap = QHashTable_MapChained;
+  v3->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+  v3->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
+  v3->tPrivate.pfDuplicateKey = (void *(*)(const void *))QHashTable_StringDuplicateKeyFunction;
+  v3->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementChained;
+  v3->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementChained;
+  v3->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementChained;
+  v3->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapChained;
   v3->tPrivate.nEntries = 0;
-  v4 = Mem_AllocFn(6144, 4);
-  v3->tPrivate.papxElement = v4;
-  result = 0;
-  memset(v4, 0, 0x1800u);
-  do
   {
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result) = (char *)v3->tPrivate.papxElement + result + 4;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 8) = (char *)v3->tPrivate.papxElement + result;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 4) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 12) = (char *)v3->tPrivate.papxElement + result + 16;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 20) = (char *)v3->tPrivate.papxElement + result + 12;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 16) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 24) = (char *)v3->tPrivate.papxElement + result + 28;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 32) = (char *)v3->tPrivate.papxElement + result + 24;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 28) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 36) = (char *)v3->tPrivate.papxElement + result + 40;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 44) = (char *)v3->tPrivate.papxElement + result + 36;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 40) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 48) = (char *)v3->tPrivate.papxElement + result + 52;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 56) = (char *)v3->tPrivate.papxElement + result + 48;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 52) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 60) = (char *)v3->tPrivate.papxElement + result + 64;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 68) = (char *)v3->tPrivate.papxElement + result + 60;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 64) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 72) = (char *)v3->tPrivate.papxElement + result + 76;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 80) = (char *)v3->tPrivate.papxElement + result + 72;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 76) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 84) = (char *)v3->tPrivate.papxElement + result + 88;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 92) = (char *)v3->tPrivate.papxElement + result + 84;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + result + 88) = 0;
-    result += 96;
+    /* LP64: 8 hash-bucket sentinel nodes per bucket, 3 pointer-sized slots each. */
+    const unsigned int nBuckets = 512;
+    const unsigned int nNodes = 8;
+    const unsigned int nStride = nNodes * (unsigned int)(3 * sizeof(void *));
+    const unsigned int nBytes = nBuckets * nStride;
+    v4 = Mem_AllocFn(nBytes, 4);
+    v3->tPrivate.papxElement = v4;
+    result = 0;
+    memset(v4, 0, nBytes);
+    do
+    {
+      char *b = (char *)v3->tPrivate.papxElement + result;
+      for (unsigned int ni = 0; ni < nNodes; ++ni)
+      {
+        char *n = b + ni * 3 * sizeof(void *);
+        *(void **)n = n + sizeof(void *);
+        *(void **)(n + 2 * sizeof(void *)) = n;
+        *(void **)(n + sizeof(void *)) = 0;
+      }
+      result += nStride;
+    }
+    while ( result < nBytes );
   }
-  while ( (unsigned int)result < 0x1800 );
   *p_ptMissionStatsHashTable = v3;
   return result;
 }
@@ -219,17 +210,13 @@ void __cdecl Config_FreeAllPlayerProfileResources()
         if ( v1->tPrivate.nEntries )
           v1->tPrivate.pfMap(
             v1,
-            (void (__cdecl *)(struct QHashTable_s *, void *, void *, void *))Config_FreeMissionStatsEntry,
+            (void (__cdecl *)(struct QHashTable_s *, const void *, void *, void *))Config_FreeMissionStatsEntry,
             nullptr);
         v2 = *p_ptMissionStatsHashTable;
         QHashTable_DeAlloc(*p_ptMissionStatsHashTable);
         if ( v2 )
         {
-          v3 = *(_DWORD *)((unsigned int)&v2[-1].tPrivate.pfMap & 0xFFFFFFFC);
-          --Mem_nCurrentAllocations;
-          Node_Remove((_DWORD **)v3);
-          memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-          free((void *)v3);
+          { struct MemHeader_s *_mh=(struct MemHeader_s *)*((uintptr_t *)((char *)v2 - sizeof(void *))); --Mem_nCurrentAllocations; memset(_mh->pxMem,0xCDu,(size_t)_mh->nSize); free((void*)_mh); }
         }
         *p_ptMissionStatsHashTable = nullptr;
       }
@@ -488,7 +475,7 @@ int __cdecl Config_SavePlayerInput(struct File_s *ptFile, int iPlayer)
         {
           p_bInputButton += 5;
           ++v9;
-          if ( (int)p_bInputButton >= 7055688 )
+          if ( v9 >= 53 )
             goto LABEL_8;
         }
         if ( v9 >= 53 )
@@ -506,7 +493,7 @@ LABEL_9:
         {
           p_eInputPortDevice += 9;
           ++v12;
-          if ( (int)p_eInputPortDevice >= 7057124 )
+          if ( v12 >= 3 )
             goto LABEL_12;
         }
         if ( v12 >= 3 )
@@ -523,7 +510,7 @@ LABEL_13:
         {
           v15 += 9;
           ++v14;
-          if ( (int)v15 >= 7061196 )
+          if ( v14 >= 113 )
             goto LABEL_24;
         }
         if ( v14 < 113 )
@@ -997,7 +984,7 @@ struct Result_s *__cdecl Config_GameOptionsActiveMission(
 }
 
 // source: j/0/config.c:1683  [anchor-mhash]
-unsigned int __cdecl Config_GetActionFromInputButton(unsigned __int64 bButton)
+unsigned int __cdecl Config_GetActionFromInputButton(uint64_t bButton)
 {
   unsigned int result; // eax
   unsigned int v2; // ecx
@@ -1015,7 +1002,7 @@ unsigned int __cdecl Config_GetActionFromInputButton(unsigned __int64 bButton)
 }
 
 // source: j/0/config.c:1709  [anchor-hash]
-unsigned __int64 __cdecl Config_GetActionInputButton(unsigned int iAction)
+uint64_t __cdecl Config_GetActionInputButton(unsigned int iAction)
 {
   int v1; // eax
   int v2; // ecx
@@ -1121,7 +1108,7 @@ struct Result_s *__cdecl Config_GameOptionsInputRemapButton(
     {
 LABEL_20:
       *(_QWORD *)v5 = *(_QWORD *)tRemapButton;
-      *(_DWORD *)(v5 + 8) = v11;
+      *(_DWORD *)(v5 + 8) = (unsigned int)(uintptr_t)(v11);
       *(_DWORD *)(v5 + 12) = v13;
       ++*v3;
     }
@@ -1131,7 +1118,7 @@ LABEL_20:
   {
     *(_DWORD *)tRemapButton = 0;
   }
-  *(_DWORD *)&tRemapButton[16] = &g_zInitialValue;
+  *(char **)&tRemapButton[16] = (char *)&g_zInitialValue;
   *(_DWORD *)&tRemapButton[12] = 0;
   *(_DWORD *)&tRemapButton[8] = 0;
   qmemcpy(retstr, tRemapButton, sizeof(struct Result_s));
@@ -1282,7 +1269,7 @@ struct Result_s *__cdecl Config_GameOptionsGameLanguage(
   v6[0] = 0;
   v6[2] = 0;
   v6[3] = 0;
-  v6[4] = &g_zInitialValue;
+  *(char **)&v6[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v6, sizeof(struct Result_s));
   return retstr;
 }
@@ -1438,7 +1425,7 @@ struct Result_s *__cdecl Config_IsGermany(
   v4[0] = 0;
   v4[2] = 0;
   v4[3] = 0;
-  v4[4] = &g_zInitialValue;
+  *(char **)&v4[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v4, sizeof(struct Result_s));
   return retstr;
 }
@@ -1488,7 +1475,7 @@ struct Result_s *__cdecl Config_ResetGraphicOptions(
   v7[0] = 0;
   v7[2] = 0;
   v7[3] = 0;
-  v7[4] = &g_zInitialValue;
+  *(char **)&v7[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v7, sizeof(struct Result_s));
   return retstr;
 }
@@ -1824,7 +1811,7 @@ struct Result_s *__cdecl sub_42A050(struct Result_s *retstr)
   v7[0] = 0;
   v7[2] = 0;
   v7[3] = 0;
-  v7[4] = &g_zInitialValue;
+  *(char **)&v7[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v7, sizeof(struct Result_s));
   return retstr;
 }
@@ -1853,7 +1840,7 @@ struct Result_s *__cdecl sub_42A160(struct Result_s *retstr, void *a2, struct Ar
   v6[0] = 0;
   v6[2] = 0;
   v6[3] = 0;
-  v6[4] = &g_zInitialValue;
+  *(char **)&v6[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v6, sizeof(struct Result_s));
   return retstr;
 }
@@ -2017,12 +2004,12 @@ struct Result_s *__cdecl Config_SetActive3DProvider(
 
 struct Result_s *__cdecl sub_42A500(struct Result_s *retstr)
 {
-  double v2[3]; // [esp+Ch] [ebp-18h] BYREF
+  struct Result_s result;
 
-  LODWORD(v2[0]) = *((_DWORD *)&Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tSoundOptions + 5);
-  v2[1] = (double)SLODWORD(v2[0]);
-  LODWORD(v2[2]) = &g_zInitialValue;
-  qmemcpy(retstr, v2, sizeof(struct Result_s));
+  result.nResult = *((_DWORD *)&Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tSoundOptions + 5);
+  result.vResult = (double)result.nResult;
+  result.zResult = (char *)&g_zInitialValue;
+  *retstr = result;
   return retstr;
 }
 
@@ -2053,14 +2040,14 @@ struct Result_s *__cdecl sub_42A550(struct Result_s *retstr, void *a2, struct Ar
       v4 = (struct ArgList_s *)Expression_EvalInt(*pxData->aptExpression);
     }
     igi2_frame.v6 = Sound_hMiles3DProvider;
-    *((_DWORD *)&Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tSoundOptions + 5) = v4;
-    AIL_set_3D_speaker_type(igi2_frame.v6, v4);
+    *((_DWORD *)&Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tSoundOptions + 5) = (unsigned int)(uintptr_t)(v4);
+    AIL_set_3D_speaker_type(igi2_frame.v6, (int)(uintptr_t)v4);
   }
   igi2_frame.v7[0] = 0;
   igi2_frame.v7[2] = 0;
   igi2_frame.v7[3] = 0;
-  igi2_frame.v7[4] = &g_zInitialValue;
   qmemcpy(retstr, igi2_frame.v7, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -2544,7 +2531,7 @@ struct Result_s *__cdecl Config_FillScreenResolutionListBox(
   igi2_frame.v10[0] = 0;
   igi2_frame.v10[2] = 0;
   igi2_frame.v10[3] = 0;
-  igi2_frame.v10[4] = &g_zInitialValue;
+  *(char **)&igi2_frame.v10[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, igi2_frame.v10, sizeof(struct Result_s));
   return retstr;
 }
@@ -3659,7 +3646,7 @@ LABEL_31:
   *(_DWORD *)igi2_frame.zName = 1;
   *(_DWORD *)&igi2_frame.zName[12] = 1072693248;
 LABEL_10:
-  *(_DWORD *)&igi2_frame.zName[16] = &g_zInitialValue;
+  *(char **)&igi2_frame.zName[16] = (char *)&g_zInitialValue;
   *(_DWORD *)&igi2_frame.zName[8] = 0;
   qmemcpy(retstr, igi2_frame.zName, sizeof(struct Result_s));
   return retstr;
@@ -3704,7 +3691,7 @@ struct Result_s *__cdecl Config_DeletePlayerProfile(
       if ( v6->tPrivate.nEntries )
         v6->tPrivate.pfMap(
           v6,
-          (void (__cdecl *)(struct QHashTable_s *, void *, void *, void *))Config_FreeMissionStatsEntry,
+          (void (__cdecl *)(struct QHashTable_s *, const void *, void *, void *))Config_FreeMissionStatsEntry,
           nullptr);
       QHashTable_Delete(*p_ptMissionStatsHashTable);
       *p_ptMissionStatsHashTable = nullptr;
@@ -3833,12 +3820,12 @@ struct Result_s *__cdecl Config_FillMissionPictureBox(
       {
 LABEL_10:
         v11 = ptPrev + 146;
-        *(_DWORD *)(zItem + 64) = ptNext;
+        *(_DWORD *)(zItem + 64) = (unsigned int)(uintptr_t)(ptNext);
         v12 = zItem - (_DWORD)(ptPrev + 146);
         do
         {
           v13 = (char)v11->ptNext;
-          *((_BYTE *)&v11->ptNext + v12) = v11->ptNext;
+          *((_BYTE *)&v11->ptNext + v12) = (unsigned int)(uintptr_t)(v11->ptNext);
           v11 = (struct Node_s *)((char *)v11 + 1);
         }
         while ( v13 );
@@ -4080,7 +4067,7 @@ struct RemapButton_t *__cdecl Config_GetActivePlayerRemapButtonTable()
 }
 
 // source: j/0/config.c:3649  [anchor-callee]
-unsigned int __cdecl Config_GetActivePlayerRemappedButton(unsigned __int64 bInputButton)
+unsigned int __cdecl Config_GetActivePlayerRemappedButton(uint64_t bInputButton)
 {
   unsigned int nRemapButton; // edx
   int v2; // ecx
@@ -4112,7 +4099,7 @@ unsigned int __cdecl Config_GetInputNameAndCode(
                                  (char *)(36 * iIndex + 7057096),
                                  Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage,
                                  true);
-  strncpy((char *)string, LocalizedStringForLanguage, code);
+  strncpy((char *)*string, LocalizedStringForLanguage, 0xFFu);
   *((_BYTE *)code + (_DWORD)string - 1) = 0;
   return (unsigned int)string;
 }
@@ -4582,7 +4569,7 @@ void __cdecl Config_EnumerateMissionStats(
   if ( ptMissionStatsHashTable->tPrivate.nEntries )
     ptMissionStatsHashTable->tPrivate.pfMap(
       ptMissionStatsHashTable,
-      (void (__cdecl *)(struct QHashTable_s *, void *, void *, void *))Config_EnumerateMissionStatsCallback,
+      (void (*)(struct QHashTable_s *, const void *, void *, void *))Config_EnumerateMissionStatsCallback,
       &tContext);
 }
 
@@ -4724,1036 +4711,260 @@ struct Result_s *__cdecl Config_SaveConfig(
 // source: j/0/config.c:4511  [size~]
 void __cdecl Config_Open()
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v27; };
-    struct { char igi2_o1[4]; _DWORD v28[3]; };
-    struct { char igi2_o2[16]; _BYTE v29[1280]; };
-    char igi2_extent[1296];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  struct ConfigInputButton_s *v0; // ebx
-  int v1; // edi
-  char *v2; // ecx
-  unsigned int i; // eax
-  struct ConfigInputPortDevice_s *v4; // ebx
-  int v5; // esi
-  struct ConfigDeviceSource_s *v6; // ebx
-  int v7; // esi
-  char *v8; // esi
-  char *v9; // ebx
-  char *v10; // esi
-  char *v11; // ebx
-  enum RenderMode_enum v12; // ebp
-  void (__cdecl *v13)(void *); // eax
-  int v14; // ebx
-  int *p_nNumDisplayModes; // eax
-  _BYTE *v16; // edx
-  int *v17; // edi
-  void *v18; // esi
-  struct DisplayMode_s *v19; // esi
-  int v20; // edi
-  enum RenderMode_enum v21; // eax
-  void *v22; // eax
-  unsigned int v23; // ebx
-  struct GfxOptions_s *p_tGfxOptions; // edx
-  int v25; // ebp
-  struct GfxOptions_s *v26; // edi
+  /* Register 24 GameOptions script variables */
+  Symbol_Register(Config_zGameOptionsStart, Config_GameOptionsStart, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsPlayer, Config_GameOptionsPlayer, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsInputRemapButton, Config_GameOptionsInputRemapButton, nullptr, 3, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsInputInvertMouse, Config_GameOptionsInputInvertMouse, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsInputMouseSentivity, Config_GameOptionsInputMouseSensitivity, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicDisplay, Config_GameOptionsGraphicDisplay, nullptr, 3, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicDevice, Config_GameOptionsGraphicDevice, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicGamma, Config_GameOptionsGraphicGamma, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicCrossHairAlpha, Config_GameOptionsGraphicCrossHairAlpha, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGameLanguage, Config_GameOptionsGameLanguage, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGameDifficultyLevel, Config_GameOptionsGameDifficultyLevel, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGameBlood, Config_GameOptionsGameBlood, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGameIsHideInventory, Config_GameOptionsIsHideInventory, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsSoundSpeech, Config_GameOptionsSoundsSpeech, nullptr, 2, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsSoundMusic, Config_GameOptionsSoundsMusic, nullptr, 2, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsSoundFX, Config_GameOptionsSoundsFX, nullptr, 2, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptions3DProvider, Config_GameOptions3DSoundProvider, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(off_6BA0C4, sub_42A160, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsActiveMission, Config_GameOptionsActiveMission, nullptr, 2, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsContentControlPW, Config_GameOptionsContentControlPW, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsPlayerMissionStats, Config_ParsePlayerMissionData, nullptr, 25, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicCrossHairThickness, Config_GameOptionsCrosshairThickness, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicCrossHairColour, Config_GameOptionsCrosshairColour, nullptr, 3, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register(Config_zGameOptionsGraphicForceSoftwareVP, Config_GameOptionsForceSoftwareVertexProcessing, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
 
-  Symbol_Register(
-    Config_zGameOptionsStart,
-    Config_GameOptionsStart,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsPlayer,
-    Config_GameOptionsPlayer,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsInputRemapButton,
-    Config_GameOptionsInputRemapButton,
-    nullptr,
-    3,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsInputInvertMouse,
-    Config_GameOptionsInputInvertMouse,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsInputMouseSentivity,
-    Config_GameOptionsInputMouseSensitivity,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicDisplay,
-    Config_GameOptionsGraphicDisplay,
-    nullptr,
-    3,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicDevice,
-    Config_GameOptionsGraphicDevice,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicGamma,
-    Config_GameOptionsGraphicGamma,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicCrossHairAlpha,
-    Config_GameOptionsGraphicCrossHairAlpha,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGameLanguage,
-    Config_GameOptionsGameLanguage,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGameDifficultyLevel,
-    Config_GameOptionsGameDifficultyLevel,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGameBlood,
-    Config_GameOptionsGameBlood,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGameIsHideInventory,
-    Config_GameOptionsIsHideInventory,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsSoundSpeech,
-    Config_GameOptionsSoundsSpeech,
-    nullptr,
-    2,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsSoundMusic,
-    Config_GameOptionsSoundsMusic,
-    nullptr,
-    2,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsSoundFX,
-    Config_GameOptionsSoundsFX,
-    nullptr,
-    2,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptions3DProvider,
-    Config_GameOptions3DSoundProvider,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    off_6BA0C4,
-    sub_42A160,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsActiveMission,
-    Config_GameOptionsActiveMission,
-    nullptr,
-    2,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsContentControlPW,
-    Config_GameOptionsContentControlPW,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsPlayerMissionStats,
-    Config_ParsePlayerMissionData,
-    nullptr,
-    25,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicCrossHairThickness,
-    Config_GameOptionsCrosshairThickness,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicCrossHairColour,
-    Config_GameOptionsCrosshairColour,
-    nullptr,
-    3,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    Config_zGameOptionsGraphicForceSoftwareVP,
-    Config_GameOptionsForceSoftwareVertexProcessing,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[13].zResourceFilename[8],
-    Config_ParseVersion,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[12].zResourceFilename[44],
-    Config_FillPlayerProfileListBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[12].zResourceFilename[8],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetActivePlayerProfileIndexScriptFunction,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[11].zResourceFilename[40],
-    Config_SetActivePlayerProfileIndexScriptFunction,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[11].zResourceFilename[8],
-    Config_CreateNewPlayerProfile,
-    nullptr,
-    2,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[10].zResourceFilename[48],
-    Config_DeletePlayerProfile,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[10].zResourceFilename[16],
-    Config_PlayerGetActiveMission,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[9].zResourceFilename[48],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetNumberOfPlayerProfiles,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[9].zResourceFilename[12],
-    Config_FillDifficultyLevelListBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[8].zResourceFilename[48],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetActiveDifficultyLevelScriptFunction,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[8].zResourceFilename[16],
-    Config_SetActiveDifficultyLevelScriptFunction,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[7].zResourceFilename[48],
-    Config_Fill3DProviderScrollListBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[7].zResourceFilename[20],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetActive3DProvider,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[6].zResourceFilename[60],
-    Config_SetActive3DProvider,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[6].zResourceFilename[28],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))sub_42A050,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atPictureResources[5].ptPicture,
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))sub_42A500,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[5].zResourceFilename[32],
-    sub_42A550,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    g_zFileName.atPictureResources[5].zResourceFilename,
-    Config_FillMissionSelectionBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[4].zResourceFilename[36],
-    Config_FillMissionPictureBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[4].zResourceFilename[8],
-    Config_FillMissionTextBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[3].zResourceFilename[40],
-    Config_FillScreenResolutionListBox,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[3].zResourceFilename[8],
-    Config_FillRenderDeviceListBox,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[2].zResourceFilename[52],
-    Config_TestFillListBox,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[2].zResourceFilename[28],
-    Config_LanguageScriptCB,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[1].zResourceFilename[56],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GameOptionsInputGetInvertMouse,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[1].zResourceFilename[12],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GameOptionsInputGetMouseSensitivity,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atPictureResources[0].zResourceFilename[40],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GameOptionsInputGetBloodEnabled,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[63].tSprite.nQAnimframes,
-    Config_GameOptionsGraphicsSetThickCrosshair,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[63].zResourceFilename[40],
-    Config_GameOptionsGraphicsGetThickCrosshair,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[62].tSprite.atQAnimframe,
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GameOptionsGfxGetForceSoftwareVertexProcessing,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[62].zResourceFilename[16],
-    Config_GameOptionsGfxSetForceSoftwareVertexProcessing,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[61].tSprite,
-    Config_GameOptionsInputSetInvertMouse,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[61].zResourceFilename[20],
-    Config_GameOptionsInputSetMouseSensitivity,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[60].tSprite.atTexInfo,
-    Config_GameOptionsInputSetBloodEnabled,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[60].zResourceFilename[32],
-    Config_GraphicOptionsSetResolution,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[59].tSprite.nTextures,
-    Config_GraphicOptionsSetTransparency,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[59].zResourceFilename[48],
-    Config_GraphicOptionsSetDevice,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[59].zResourceFilename[16],
-    Config_GraphicOptionsSetGamma,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_FLOAT,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[58].tSprite.atTexInfo,
-    Config_GraphicOptionsGetResolution,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[58].zResourceFilename[28],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetTransparency,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[57].tSprite.nQAnimframes,
-    Config_GraphicOptionsGetDevice,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[57].zResourceFilename[52],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetGamma,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[57].zResourceFilename[12],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairAlpha,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[56].zResourceFilename[60],
-    Config_GraphicOptionsSetCrossHairAlpha,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[56].zResourceFilename[16],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourR,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[55].zResourceFilename[60],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourG,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[55].zResourceFilename[16],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourB,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[54].zResourceFilename[60],
-    Config_GraphicOptionsSetCrossHairColourR,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[54].zResourceFilename[16],
-    Config_GraphicOptionsSetCrossHairColourG,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[53].zResourceFilename[60],
-    Config_GraphicOptionsSetCrossHairColourB,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[53].zResourceFilename[24],
-    Config_SoundOptionsSetSoundEffects,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[52].tSprite.atTexInfo,
-    Config_SoundOptionsSetSoundEffectsVolume,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[52].zResourceFilename[40],
-    Config_SoundOptionsSetMusic,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[52].zResourceFilename[4],
-    Config_SoundOptionsSetMusicVolume,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[51].zResourceFilename[60],
-    Config_SoundOptionsSetSpeech,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[51].zResourceFilename[24],
-    Config_SoundOptionsSetSpeechVolume,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[50].tSprite.ptQTilemap,
-    Config_SoundOptionsSetReverseStereo,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[50].zResourceFilename[40],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetSoundEffects,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[49].tSprite.nQAnimframes,
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetSoundEffectsVolume,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[49].zResourceFilename[56],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetMusic,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[49].zResourceFilename[20],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetMusicVolume,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[48].tSprite.ptQTilemap,
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetSpeech,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[48].zResourceFilename[40],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetSpeechVolume,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[48].zResourceFilename[4],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_SoundOptionsGetReverseStereo,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[47].zResourceFilename[56],
-    Config_SetContentControlPassword,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[47].zResourceFilename[20],
-    Config_GetContentControlPassword,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[46].tSprite.atQAnimframe,
-    Config_VerifyContentControlPassword,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[46].zResourceFilename[32],
-    Config_IsContentControlPasswordEnabled,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[46].zResourceFilename[12],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_IsGermany,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[45].tSprite.atQAnimframe,
-    Config_ResetGraphicOptions,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[45].zResourceFilename[48],
-    Config_GetCrossHairs,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[45].zResourceFilename[20],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetActiveCrossHair,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[45].zResourceFilename[4],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Config_GetRGBA,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    (char *)&g_zFileName.atSpriteResources[44].tSprite.atQAnimframe,
-    Config_LoadConfig,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[44].zResourceFilename[52],
-    Config_SaveConfig,
-    nullptr,
-    0,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  Symbol_Register(
-    &g_zFileName.atSpriteResources[44].zResourceFilename[32],
-    nullptr,
-    nullptr,
-    1,
-    QSCRIPT_SYMBOLCLASS_FUNCTION,
-    QSCRIPT_SYMBOLTYPE_VOID,
-    QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v0 = Config_atInputButton;
-  v1 = 53;
-  do
+  /* Register configuration script functions */
+  Symbol_Register("GOVersion", Config_ParseVersion, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillPlayerProfileListBox", Config_FillPlayerProfileListBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetActivePlayerProfileIndex", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetActivePlayerProfileIndexScriptFunction, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SetActivePlayerProfileIndex", Config_SetActivePlayerProfileIndexScriptFunction, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_CreateNewPlayerProfile", Config_CreateNewPlayerProfile, nullptr, 2, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_DeletePlayerProfile", Config_DeletePlayerProfile, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_PlayerGetActiveMission", Config_PlayerGetActiveMission, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetNumberOfPlayerProfiles", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetNumberOfPlayerProfiles, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillDifficultyLevelListBox", Config_FillDifficultyLevelListBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetActiveDifficultyLevel", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetActiveDifficultyLevelScriptFunction, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SetActiveDifficultyLevel", Config_SetActiveDifficultyLevelScriptFunction, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_Fill3DProviderScrollListBox", Config_Fill3DProviderScrollListBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetActive3DProvider", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetActive3DProvider, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SetActive3DProvider", Config_SetActive3DProvider, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillSpeakerSetupListBox", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))sub_42A050, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetActiveSpeakerSetup", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))sub_42A500, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SetActiveSpeakerSetup", sub_42A550, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillMissionSelectionBox", Config_FillMissionSelectionBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillMissionPictureBox", Config_FillMissionPictureBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillMissionTextBox", Config_FillMissionTextBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillScreenResolutionListBox", Config_FillScreenResolutionListBox, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_FillRenderDeviceListBox", Config_FillRenderDeviceListBox, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_TestFillListBox", Config_TestFillListBox, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetLanguageName", Config_LanguageScriptCB, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetNumberOfLanguages", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GameOptionsInputGetInvertMouse, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputGetInvertMouse", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GameOptionsInputGetMouseSensitivity, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputGetMouseSensitivity", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GameOptionsInputGetBloodEnabled, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputGetBloodEnabled", Config_GameOptionsGraphicsSetThickCrosshair, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsGraphicsSetThickCrosshair", Config_GameOptionsGraphicsGetThickCrosshair, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsGraphicsGetThickCrosshair", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GameOptionsGfxGetForceSoftwareVertexProcessing, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsGfxGetForceSoftwareVertexProcessing", Config_GameOptionsGfxSetForceSoftwareVertexProcessing, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsGfxSetForceSoftwareVertexProcessing", Config_GameOptionsInputSetInvertMouse, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputSetInvertMouse", Config_GameOptionsInputSetMouseSensitivity, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputSetMouseSensitivity", Config_GameOptionsInputSetBloodEnabled, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GameOptionsInputSetBloodEnabled", Config_GraphicOptionsSetResolution, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetResolution", Config_GraphicOptionsSetTransparency, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetTransparency", Config_GraphicOptionsSetDevice, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetDevice", Config_GraphicOptionsSetGamma, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_FLOAT, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetGamma", Config_GraphicOptionsGetResolution, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetResolution", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetTransparency, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetTransparency", Config_GraphicOptionsGetDevice, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetDevice", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetGamma, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetGamma", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairAlpha, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetCrossHairAlpha", Config_GraphicOptionsSetCrossHairAlpha, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetCrossHairAlpha", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourR, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetCrossHairColourR", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourG, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetCrossHairColourG", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GraphicOptionsGetCrossHairColourB, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsGetCrossHairColourB", Config_GraphicOptionsSetCrossHairColourR, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetCrossHairColourR", Config_GraphicOptionsSetCrossHairColourG, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetCrossHairColourG", Config_GraphicOptionsSetCrossHairColourB, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GraphicOptionsSetCrossHairColourB", Config_SoundOptionsSetSoundEffects, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetSoundsEffects", Config_SoundOptionsSetSoundEffectsVolume, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetSoundsEffectsVolume", Config_SoundOptionsSetMusic, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetMusic", Config_SoundOptionsSetMusicVolume, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetMusicVolume", Config_SoundOptionsSetSpeech, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetSpeech", Config_SoundOptionsSetSpeechVolume, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetSpeechVolume", Config_SoundOptionsSetReverseStereo, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsSetReverseStereo", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetSoundEffects, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetSoundsEffects", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetSoundEffectsVolume, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetSoundsEffectsVolume", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetMusic, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetMusic", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetMusicVolume, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetMusicVolume", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetSpeech, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetSpeech", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetSpeechVolume, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetSpeechVolume", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_SoundOptionsGetReverseStereo, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SoundOptionsGetReverseStereo", Config_SetContentControlPassword, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SetContentControlPassword", Config_GetContentControlPassword, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetContentControlPassword", Config_VerifyContentControlPassword, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_VerifyContentControlPassword", Config_IsContentControlPasswordEnabled, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_IsContentControlPasswordEnabled", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_IsGermany, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_IsGermany", Config_ResetGraphicOptions, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_ResetGraphicOptions", Config_GetCrossHairs, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetCrossHairs", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetActiveCrossHair, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetActiveCrossHair", (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Config_GetRGBA, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_GetRGBA", Config_LoadConfig, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_LoadConfig", Config_SaveConfig, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("Config_SaveConfig", nullptr, nullptr, 1, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+  Symbol_Register("DefineGameOptions", nullptr, nullptr, 0, QSCRIPT_SYMBOLCLASS_FUNCTION, QSCRIPT_SYMBOLTYPE_VOID, QSCRIPT_SYMBOLLIFESPAN_INFINITE);
+
+  /* Register input buttons (53 items) */
+  for (int i = 0; i < 53; ++i)
   {
-    v2 = nullptr;
-    for ( i = 0; i < 53; ++i )
-    {
-      if ( __PAIR64__(HIDWORD(Config_atInputButton[i].bInputButton), Config_atInputButton[i].bInputButton) == v0->bInputButton )
-      {
-        v22 = v2;
-        goto LABEL_7;
-      }
-      ++v2;
-    }
-    v22 = nullptr;
-LABEL_7:
     Symbol_Register(
-      v0->zButton,
-      (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      v22,
+      Config_atInputButton[i].zButton,
+      (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+      (void *)(intptr_t)i,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    ++v0;
-    --v1;
   }
-  while ( v1 );
+
   Symbol_Register(
-    &g_zFileName.atSpriteResources[44].zResourceFilename[20],
-    (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-    (void *)0xFFFFFFFF,
+    "QuickSave",
+    (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+    (void *)(intptr_t)-1,
     4,
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v4 = Config_atInputPortDevice;
-  v5 = 3;
-  do
+
+  /* Register input port devices (3 items) */
+  for (int i = 0; i < 3; ++i)
   {
     Symbol_Register(
-      v4->zInputPortDevice,
-      (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      (void *)v4->eInputPortDevice,
+      Config_atInputPortDevice[i].zInputPortDevice,
+      (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+      (void *)(intptr_t)Config_atInputPortDevice[i].eInputPortDevice,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    ++v4;
-    --v5;
   }
-  while ( v5 );
-  v6 = Config_atDeviceSource;
-  v7 = 113;
-  do
+
+  /* Register device sources (113 items) */
+  for (int i = 0; i < 113; ++i)
   {
     Symbol_Register(
-      v6->zDeviceSource,
-      (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      (void *)v6->nDeviceSource,
+      Config_atDeviceSource[i].zDeviceSource,
+      (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+      (void *)(intptr_t)Config_atDeviceSource[i].nDeviceSource,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    ++v6;
-    --v7;
   }
-  while ( v7 );
-  v8 = nullptr;
-  v9 = Config_azGameLanguage;
-  do
+
+  /* Register game languages (6 items) */
+  for (int i = 0; i < 6; ++i)
   {
     Symbol_Register(
-      v9,
-      (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      v8,
+      &Config_azGameLanguage[i * 16],
+      (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+      (void *)(intptr_t)i,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    v9 += 16;
-    ++v8;
   }
-  while ( (int)v9 < 6828880 );
-  v10 = nullptr;
-  v11 = Config_azGameDifficulty;
-  do
+
+  /* Register game difficulties (3 items) */
+  for (int i = 0; i < 3; ++i)
   {
     Symbol_Register(
-      v11,
-      (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      v10,
+      &Config_azGameDifficulty[i * 16],
+      (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))Script_ConstInt,
+      (void *)(intptr_t)i,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    v11 += 16;
-    ++v10;
   }
-  while ( (int)v11 < 6828928 );
-  v12 = RenderMode_eActiveRenderMode;
+
+  /* RenderMode and display devices initialization */
+  enum RenderMode_enum eOldMode = RenderMode_eActiveRenderMode;
   RenderMode_aeRenderModeStack[--RenderMode_nSP] = RenderMode_eActiveRenderMode;
-  if ( Direct3D_eRenderMode != v12 )
+  if (Direct3D_eRenderMode != eOldMode)
   {
-    v12 = Direct3D_eRenderMode;
-    qmemcpy(
-      &RenderMode_tActiveRenderMode,
-      (void *)(520 * Direct3D_eRenderMode + 139167712),
-      sizeof(RenderMode_tActiveRenderMode));
+    eOldMode = Direct3D_eRenderMode;
     RenderMode_eActiveRenderMode = Direct3D_eRenderMode;
   }
-  igi2_frame.v28[1] = &igi2_frame.v27;
-  v13 = RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eEnumDevicesMethod];
-  v14 = 0;
-  igi2_frame.v27 = 0;
-  igi2_frame.v28[0] = igi2_frame.v29;
-  igi2_frame.v28[2] = 5;
-  if ( v13 )
+
+  struct DisplayDevice_t atTempDevices[5];
+  memset(atTempDevices, 0, sizeof(atTempDevices));
+  int nNumDevices = 0;
+  struct EnumDisplayDevicesContext_t enumContext;
+  enumContext.ptDisplayDevice = atTempDevices;
+  enumContext.pnNumDisplayDevices = &nNumDevices;
+  enumContext.nMaxDisplayDevices = 5;
+
+  void (__cdecl *pfnEnumDevices)(void *) = RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eEnumDevicesMethod];
+  if (pfnEnumDevices)
   {
-    v13(igi2_frame.v28);
-    v12 = RenderMode_eActiveRenderMode;
-    v14 = igi2_frame.v27;
+    ((void (*)(struct EnumDisplayDevicesContext_t *))pfnEnumDevices)(&enumContext);
+    eOldMode = RenderMode_eActiveRenderMode;
   }
-  Config_nNumDisplayDevices = v14;
-  if ( v14 > 0 )
+  Config_nNumDisplayDevices = nNumDevices;
+  if (nNumDevices > 0)
   {
-    p_nNumDisplayModes = &Config_atDisplayDevice[0].nNumDisplayModes;
-    v16 = igi2_frame.v29;
-    do
+    for (int i = 0; i < nNumDevices && i < 5; ++i)
     {
-      v17 = p_nNumDisplayModes - 832;
-      v18 = v16;
-      *p_nNumDisplayModes = 0;
-      v16 += 256;
-      p_nNumDisplayModes += 833;
-      --v14;
-      qmemcpy(v17, v18, 0x100u);
+      qmemcpy(&Config_atDisplayDevice[i].tDisplayDevice, &atTempDevices[i], sizeof(struct DisplayDevice_t));
+      Config_atDisplayDevice[i].nNumDisplayModes = 0;
     }
-    while ( v14 );
   }
-  if ( Display_nModes > 0 )
+
+  if (Display_nModes > 0)
   {
-    v19 = Display_atMode;
-    v20 = Display_nModes;
-    do
+    for (int i = 0; i < Display_nModes; ++i)
     {
-      if ( Display_tActiveMode.eRenderMode == v19->eRenderMode && Config_EnumDisplayModeCB )
-        Config_EnumDisplayModeCB(v19);
-      ++v19;
-      --v20;
+      if (Display_tActiveMode.eRenderMode == Display_atMode[i].eRenderMode && Config_EnumDisplayModeCB)
+        Config_EnumDisplayModeCB(&Display_atMode[i]);
     }
-    while ( v20 );
   }
-  v21 = RenderMode_aeRenderModeStack[RenderMode_nSP];
-  if ( v21 == -1 )
+
+  enum RenderMode_enum eStackMode = RenderMode_aeRenderModeStack[RenderMode_nSP];
+  if (eStackMode == -1)
   {
     RenderMode_eActiveRenderMode = -1;
   }
   else
   {
     ++RenderMode_nSP;
-    if ( v21 != v12 )
+    if (eStackMode != eOldMode)
     {
-      qmemcpy(
-        &RenderMode_tActiveRenderMode,
-        (void *)(520 * v21 + 139167712),
-        sizeof(RenderMode_tActiveRenderMode));
-      RenderMode_eActiveRenderMode = v21;
+      RenderMode_eActiveRenderMode = eStackMode;
     }
   }
-  v23 = provider_activeindex;
+
+  /* Player profile graphic options defaults */
   Config_tConfig.zContentControlPassword[0] = 0;
-  p_tGfxOptions = &Config_tConfig.atPlayerProfile[0].tGraphicOptions.tGfxOptions;
-  v25 = 16;
-  do
+  for (int i = 0; i < 16; ++i)
   {
-    memset(&p_tGfxOptions[-1].isLensFlares, 0, 0xAC0u);
-    p_tGfxOptions[14].isStencilShadows = 1065353216;
-    p_tGfxOptions[14].isTextureCompression = 1065353216;
-    p_tGfxOptions[15].isTextureCompression = v23;
-    p_tGfxOptions[15].isWindOnForests = false;
-    p_tGfxOptions[14].isHighQualityForests = 1048576000;
-    p_tGfxOptions[14].isWindOnForests = false;
-    p_tGfxOptions[14].vTerrainDetail = 0.0;
-    p_tGfxOptions[14].eWaterQualityLevel = WATERRENDER_QUALITY_NORMAL;
-    v26 = p_tGfxOptions;
-    p_tGfxOptions[-1].vTerrainDetail = 0.0;
-    p_tGfxOptions = (struct GfxOptions_s *)((char *)p_tGfxOptions + 2752);
-    --v25;
-    qmemcpy(v26, &GfxOptions_atDefaultOptions[3], sizeof(struct GfxOptions_s));
+    memset(&Config_tConfig.atPlayerProfile[i], 0, sizeof(struct PlayerProfile_s));
+    qmemcpy(&Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions, &GfxOptions_atDefaultOptions[3], sizeof(struct GfxOptions_s));
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.vCrossHairThickness = 1.0f;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.vCrossHairR = 1.0f;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.vCrossHairG = 0.25f;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.vCrossHairB = 0.0f;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.isStencilShadows = true;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.isTextureCompression = true;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.isHighQualityForests = true;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.isWindOnForests = false;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.eWaterQualityLevel = WATERRENDER_QUALITY_NORMAL;
+    Config_tConfig.atPlayerProfile[i].tGraphicOptions.tGfxOptions.vTerrainDetail = 0.0f;
   }
-  while ( v25 );
 }
+
 
 // source: j/0/config.c:4718  [anchor-hash]
 void __cdecl Config_Close()

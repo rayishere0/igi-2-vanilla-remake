@@ -1,6 +1,8 @@
 /* c/0/expression.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+typedef struct Result_s *(__cdecl *ScriptSymbolFunc_fn)(struct Result_s *retstr, void *pxContext, struct ArgList_s *ptArgList);
+
 // source: c/0/expression.c:37  [anchor-hash]
 int __cdecl Operator_IsUnary(enum QScriptTokenType_e eOperator)
 {
@@ -136,7 +138,7 @@ struct ArgList_s *__cdecl ParamFunction(
   struct QExpression_s **ptParseContextb = *(struct QExpression_s ** *)&ptScriptSymbol; // [esp+14h] [ebp+4h] ARGSLOT
   struct QExpression_s **ptParseContextc = *(struct QExpression_s ** *)&ptScriptSymbol; // [esp+14h] [ebp+4h] ARGSLOT
 
-  v4 = (struct QExpression_s **)Mem_AllocFn(4 * Script_nMaxFunctionArguments, 4);
+  v4 = (struct QExpression_s **)Mem_AllocFn(sizeof(struct QExpression_s *) * Script_nMaxFunctionArguments, 4);
   if ( !ptScriptSymbol || (nSize = ptScriptSymbol->nSize, nSize == -1) )
   {
     v6 = 0;
@@ -172,19 +174,15 @@ struct ArgList_s *__cdecl ParamFunction(
         goto LABEL_10;
       if ( ptParseContext->tToken.eType == QSCRIPT_TOKEN_RPAR )
       {
-        ptParseContexta = (struct ParseContext_s *)Mem_AllocFn(4 * v6 + 4, 4);
-        memset(ptParseContexta, 0, 4 * v6 + 4);
+        ptParseContexta = (struct ParseContext_s *)Mem_AllocFn(sizeof(struct QExpression_s *) * (v6 + 1), 4);
+        memset(ptParseContexta, 0, sizeof(struct QExpression_s *) * (v6 + 1));
         if ( v6 )
-          qmemcpy(ptParseContexta, v4, 4 * ((unsigned int)(4 * v6) >> 2));
+          memcpy(ptParseContexta, v4, sizeof(struct QExpression_s *) * v6);
         if ( v4 )
         {
-          v11 = *(_DWORD *)((unsigned int)(v4 - 1) & 0xFFFFFFFC);
-          --Mem_nCurrentAllocations;
-          Node_Remove((_DWORD **)v11);
-          memset(*(void **)(v11 + 8), 0xCDu, *(_DWORD *)(v11 + 16));
-          free((void *)v11);
+          Mem_DeAllocFn(v4);
         }
-        result = (struct ArgList_s *)Mem_AllocFn(12, 4);
+        result = (struct ArgList_s *)Mem_AllocFn(sizeof(struct ArgList_s), 4);
         result->nArguments = v6;
         result->aptExpression = (struct QExpression_s **)ptParseContexta;
         result->isQVM = 0;
@@ -200,11 +198,7 @@ LABEL_10:
 LABEL_11:
     if ( v4 )
     {
-      v8 = *(_DWORD *)((unsigned int)(v4 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v8);
-      memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-      free((void *)v8);
+      Mem_DeAllocFn(v4);
     }
     return nullptr;
   }
@@ -254,19 +248,15 @@ LABEL_17:
         ptParseContext->ptInputStream->zBuffer);
       goto LABEL_11;
     }
-    v16 = (struct QExpression_s **)Mem_AllocFn(4 * v13 + 4, 4);
-    memset(v16, 0, 4 * ptScriptSymbol->nSize + 4);
+    v16 = (struct QExpression_s **)Mem_AllocFn(sizeof(struct QExpression_s *) * (v13 + 1), 4);
+    memset(v16, 0, sizeof(struct QExpression_s *) * (ptScriptSymbol->nSize + 1));
     ptParseContextc = v16;
-    qmemcpy(v16, v4, 4 * ptScriptSymbol->nSize);
+    memcpy(v16, v4, sizeof(struct QExpression_s *) * ptScriptSymbol->nSize);
     if ( v4 )
     {
-      v17 = *(_DWORD *)((unsigned int)(v4 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v17);
-      memset(*(void **)(v17 + 8), 0xCDu, *(_DWORD *)(v17 + 16));
-      free((void *)v17);
+      Mem_DeAllocFn(v4);
     }
-    result = (struct ArgList_s *)Mem_AllocFn(12, 4);
+    result = (struct ArgList_s *)Mem_AllocFn(sizeof(struct ArgList_s), 4);
     result->aptExpression = ptParseContextc;
     result->isQVM = 0;
     result->nArguments = ptScriptSymbol->nSize;
@@ -279,13 +269,9 @@ LABEL_17:
       goto LABEL_10;
     if ( v4 )
     {
-      v18 = *(_DWORD *)((unsigned int)(v4 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v18);
-      memset(*(void **)(v18 + 8), 0xCDu, *(_DWORD *)(v18 + 16));
-      free((void *)v18);
+      Mem_DeAllocFn(v4);
     }
-    result = (struct ArgList_s *)Mem_AllocFn(12, 4);
+    result = (struct ArgList_s *)Mem_AllocFn(sizeof(struct ArgList_s), 4);
     result->aptExpression = nullptr;
     result->isQVM = 0;
     result->nArguments = 0;
@@ -337,19 +323,9 @@ void __cdecl Expression_AssignToSymbol(struct QExpression_s *ptExpression, struc
 // source: c/0/expression.c:402  [anchor-strings]
 char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zBuffer, int nSize)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { _BYTE v18[24]; };
-    struct { char igi2_o1[24]; char zBuffera[2048]; };
-    char igi2_extent[2072];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  char zBuffera[2048];
   char *result; // eax
   struct ScriptSymbolReference_s *ptScriptSymbolReference; // eax
-  int nValue; // eax
-  int v6; // eax
-  int v7; // eax
   struct QExpression_s *ptLeft; // eax
   char *v9; // eax
   char *v10; // eax
@@ -358,7 +334,6 @@ char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zB
   struct ScriptSymbolReference_s *v13; // eax
   struct QExpression_s *v14; // eax
   struct QExpression_s *v15; // ecx
-  int v16; // eax
   struct ScriptSymbol_s *v17; // eax
 
   if ( ptExpression )
@@ -382,23 +357,28 @@ char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zB
             if ( ptScriptSymbolReference && !ptScriptSymbolReference->ptScriptSymbol )
             {
               Symbol_DeleteReference(ptScriptSymbolReference);
-              ptExpression->uValue.nValue = 0;
+              ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
             }
-            if ( !ptExpression->uValue.nValue )
-              ptExpression->uValue.nValue = (int)Symbol_NewReference(ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
-            nValue = ptExpression->uValue.nValue;
-            if ( nValue )
+            if ( !ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+              ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
+            ptScriptSymbolReference = ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+            if ( ptScriptSymbolReference )
             {
-              v6 = *(_DWORD *)(nValue + 8);
-              if ( v6 )
+              struct ScriptSymbol_s *ptScriptSymbol = ptScriptSymbolReference->ptScriptSymbol;
+              if ( ptScriptSymbol )
               {
-                v7 = (*(int (__cdecl **)(_BYTE *, _DWORD, struct ArgList_s *))(v6 + 16))(
-                       igi2_frame.v18,
-                       *(_DWORD *)(v6 + 24),
-                       ptExpression->uValue.tExpressionSymbolContext.ptArgList);
-                strncpy(zBuffer, *(char **)(v7 + 16), nSize - 1);
-                zBuffer[nSize - 1] = 0;
-                return zBuffer;
+                ScriptSymbolFunc_fn pfn = (ScriptSymbolFunc_fn)ptScriptSymbol->pfSymbolParse;
+                if ( pfn )
+                {
+                  struct Result_s tResult;
+                  pfn(&tResult, ptScriptSymbol->pxUserdata, ptExpression->uValue.tExpressionSymbolContext.ptArgList);
+                  if ( tResult.zResult )
+                  {
+                    strncpy(zBuffer, tResult.zResult, nSize - 1);
+                    zBuffer[nSize - 1] = 0;
+                    return zBuffer;
+                  }
+                }
               }
             }
             ptLeft = ptExpression->ptLeft;
@@ -414,7 +394,7 @@ char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zB
                 ptExpression->nLinenumber);
             break;
           case 6:
-            v9 = Expression_EvalString(ptExpression->uValue.ptExpression, igi2_frame.zBuffera, 2048);
+            v9 = Expression_EvalString(ptExpression->uValue.ptExpression, zBuffera, 2048);
             if ( !v9 )
               goto LABEL_41;
             strncpy(zBuffer, v9, nSize - 1);
@@ -425,9 +405,9 @@ char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zB
         }
         goto LABEL_40;
       case 1:
-        v10 = Expression_EvalString(ptExpression->ptLeft, igi2_frame.zBuffera, 2048);
+        v10 = Expression_EvalString(ptExpression->ptLeft, zBuffera, 2048);
         strncpy(zBuffer, v10, nSize - 1);
-        v11 = Expression_EvalString(ptExpression->ptRight, igi2_frame.zBuffera, 2048);
+        v11 = Expression_EvalString(ptExpression->ptRight, zBuffera, 2048);
         strncat(zBuffer, v11, nSize - 1);
         zBuffer[nSize - 1] = 0;
         return zBuffer;
@@ -449,15 +429,15 @@ char *__cdecl Expression_EvalString(struct QExpression_s *ptExpression, char *zB
           if ( v13 && !v13->ptScriptSymbol )
           {
             Symbol_DeleteReference(v13);
-            ptExpression->ptLeft->uValue.nValue = 0;
+            ptExpression->ptLeft->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
           }
           v14 = ptExpression->ptLeft;
-          if ( !v14->uValue.nValue )
-            ptExpression->ptLeft->uValue.nValue = (int)Symbol_NewReference(v14->uValue.tExpressionSymbolContext.zSymbolname);
+          if ( !v14->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+            v14->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)v14->uValue.tExpressionSymbolContext.zSymbolname);
         }
         v15 = ptExpression->ptLeft;
-        v16 = v15->uValue.nValue;
-        if ( v16 && (v17 = *(struct ScriptSymbol_s **)(v16 + 8)) != nullptr )
+        ptScriptSymbolReference = v15->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+        if ( ptScriptSymbolReference && (v17 = ptScriptSymbolReference->ptScriptSymbol) != nullptr )
         {
           if ( v17->eClass == QSCRIPT_SYMBOLCLASS_VARIABLE )
           {
@@ -543,19 +523,24 @@ int __cdecl Expression_EvalInt(struct QExpression_s *ptExpression)
           if ( ptScriptSymbolReference && !ptScriptSymbolReference->ptScriptSymbol )
           {
             Symbol_DeleteReference(ptScriptSymbolReference);
-            ptExpression->uValue.nValue = 0;
+            ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
           }
-          if ( !ptExpression->uValue.nValue )
-            ptExpression->uValue.nValue = (int)Symbol_NewReference(ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
-          nValue = ptExpression->uValue.nValue;
-          if ( nValue )
+          if ( !ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+            ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
+          ptScriptSymbolReference = ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+          if ( ptScriptSymbolReference )
           {
-            v4 = *(_DWORD *)(nValue + 8);
-            if ( v4 )
-              return *(_DWORD *)(*(int (__cdecl **)(_BYTE *, _DWORD, struct ArgList_s *))(v4 + 16))(
-                                  v27,
-                                  *(_DWORD *)(v4 + 24),
-                                  ptExpression->uValue.tExpressionSymbolContext.ptArgList);
+            struct ScriptSymbol_s *ptScriptSymbol = ptScriptSymbolReference->ptScriptSymbol;
+            if ( ptScriptSymbol )
+            {
+              ScriptSymbolFunc_fn pfn = (ScriptSymbolFunc_fn)ptScriptSymbol->pfSymbolParse;
+              if ( pfn )
+              {
+                struct Result_s tResult;
+                pfn(&tResult, ptScriptSymbol->pxUserdata, ptExpression->uValue.tExpressionSymbolContext.ptArgList);
+                return tResult.nResult;
+              }
+            }
           }
           ptLeft = ptExpression->ptLeft;
           if ( ptLeft )
@@ -650,15 +635,15 @@ LABEL_67:
         if ( v22 && !v22->ptScriptSymbol )
         {
           Symbol_DeleteReference(v22);
-          ptExpression->ptLeft->uValue.nValue = 0;
+          ptExpression->ptLeft->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
         }
         v23 = ptExpression->ptLeft;
-        if ( !v23->uValue.nValue )
-          ptExpression->ptLeft->uValue.nValue = (int)Symbol_NewReference(v23->uValue.tExpressionSymbolContext.zSymbolname);
+        if ( !v23->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+          v23->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)v23->uValue.tExpressionSymbolContext.zSymbolname);
       }
       v24 = ptExpression->ptLeft;
-      v25 = v24->uValue.nValue;
-      if ( v25 && (v26 = *(struct ScriptSymbol_s **)(v25 + 8)) != nullptr )
+      ptScriptSymbolReference = v24->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+      if ( ptScriptSymbolReference && (v26 = ptScriptSymbolReference->ptScriptSymbol) != nullptr )
       {
         if ( v26->eClass )
         {
@@ -760,20 +745,24 @@ double __cdecl Expression_EvalFloat(struct QExpression_s *ptExpression)
           if ( ptScriptSymbolReference && !ptScriptSymbolReference->ptScriptSymbol )
           {
             Symbol_DeleteReference(ptScriptSymbolReference);
-            ptExpression->uValue.nValue = 0;
+            ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
           }
-          if ( !ptExpression->uValue.nValue )
-            ptExpression->uValue.nValue = (int)Symbol_NewReference(ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
-          nValue = ptExpression->uValue.nValue;
-          if ( nValue )
+          if ( !ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+            ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)ptExpression->uValue.tExpressionSymbolContext.zSymbolname);
+          ptScriptSymbolReference = ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+          if ( ptScriptSymbolReference )
           {
-            v5 = *(_DWORD *)(nValue + 8);
-            if ( v5 )
-              return *(double *)((*(int (__cdecl **)(_BYTE *, _DWORD, struct ArgList_s *))(v5 + 16))(
-                                   igi2_frame.v23,
-                                   *(_DWORD *)(v5 + 24),
-                                   ptExpression->uValue.tExpressionSymbolContext.ptArgList)
-                               + 8);
+            struct ScriptSymbol_s *ptScriptSymbol = ptScriptSymbolReference->ptScriptSymbol;
+            if ( ptScriptSymbol )
+            {
+              ScriptSymbolFunc_fn pfn = (ScriptSymbolFunc_fn)ptScriptSymbol->pfSymbolParse;
+              if ( pfn )
+              {
+                struct Result_s tResult;
+                pfn(&tResult, ptScriptSymbol->pxUserdata, ptExpression->uValue.tExpressionSymbolContext.ptArgList);
+                return tResult.vResult;
+              }
+            }
           }
           ptLeft = ptExpression->ptLeft;
           if ( ptLeft )
@@ -850,15 +839,15 @@ double __cdecl Expression_EvalFloat(struct QExpression_s *ptExpression)
         if ( v8 && !v8->ptScriptSymbol )
         {
           Symbol_DeleteReference(v8);
-          ptExpression->ptLeft->uValue.nValue = 0;
+          ptExpression->ptLeft->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
         }
         v9 = ptExpression->ptLeft;
-        if ( !v9->uValue.nValue )
-          ptExpression->ptLeft->uValue.nValue = (int)Symbol_NewReference(v9->uValue.tExpressionSymbolContext.zSymbolname);
+        if ( !v9->uValue.tExpressionSymbolContext.ptScriptSymbolReference )
+          v9->uValue.tExpressionSymbolContext.ptScriptSymbolReference = Symbol_NewReference((char *)v9->uValue.tExpressionSymbolContext.zSymbolname);
       }
       v10 = ptExpression->ptLeft;
-      v11 = v10->uValue.nValue;
-      if ( !v11 || (v12 = *(struct ScriptSymbol_s **)(v11 + 8)) == nullptr )
+      ptScriptSymbolReference = v10->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+      if ( !ptScriptSymbolReference || (v12 = ptScriptSymbolReference->ptScriptSymbol) == nullptr )
       {
         Script_Error(
           "Unknown identifier '%s' in expression, line %d",
@@ -930,7 +919,7 @@ struct QExpression_s *__cdecl Expression_New(
   {
     v6 = strlen((char *)pxData) + 1;
   }
-  v7 = (struct QExpression_s *)Mem_AllocFn(v6 + 40, 4);
+  v7 = (struct QExpression_s *)Mem_AllocFn(v6 + sizeof(struct QExpression_s), 4);
   memset(v7, 0, sizeof(struct QExpression_s));
   v7->nLinenumber = nLinenumber + 1;
   v7->tExpressionHeader.eType = eType;
@@ -940,8 +929,8 @@ struct QExpression_s *__cdecl Expression_New(
       v7->uValue.nValue = *(_DWORD *)pxData;
       return v7;
     case QEXPRESSION_TYPE_STRING:
-      p_tExpressionHeader = (char *)&v7[1].tExpressionHeader;
-      v7->uValue.nValue = (int)&v7[1];
+      p_tExpressionHeader = (char *)(v7 + 1);
+      v7->uValue.zString = (char *)(v7 + 1);
       if ( ptConcatenate )
       {
         strcpy(p_tExpressionHeader, ptConcatenate->uValue.zString);
@@ -969,7 +958,7 @@ struct QExpression_s *__cdecl Expression_New(
 LABEL_19:
             abort();
           }
-          ptParent->uValue.nValue = (int)v7;
+          ptParent->uValue.ptExpression = v7;
           v7->ptParent = ptConcatenate->ptParent;
         }
         Expression_Delete(ptConcatenate);
@@ -977,15 +966,7 @@ LABEL_19:
       }
       else
       {
-        v12 = (char *)pxData;
-        v13 = p_tExpressionHeader - (_BYTE *)pxData;
-        do
-        {
-          v14 = *v12;
-          v12[v13] = *v12;
-          ++v12;
-        }
-        while ( v14 );
+        strcpy((char *)p_tExpressionHeader, (char *)pxData);
         return v7;
       }
     case QEXPRESSION_TYPE_FLOAT:
@@ -996,16 +977,16 @@ LABEL_19:
     case QEXPRESSION_TYPE_EXPRESSION:
       goto LABEL_7;
     case QEXPRESSION_TYPE_UNDEFINED_SYMBOL:
-      v7->uValue.nValue = 0;
-      v7->uValue.tExpressionSymbolContext.zSymbolname = (char *)&v7[1].tExpressionHeader;
+      v7->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
+      v7->uValue.tExpressionSymbolContext.zSymbolname = (char *)(v7 + 1);
       v7->uValue.tExpressionSymbolContext.ptArgList = nullptr;
-      strcpy((char *)&v7[1].tExpressionHeader, (char *)pxData);
+      strcpy((char *)(v7 + 1), (char *)pxData);
       return v7;
     case QEXPRESSION_TYPE_CONDITIONAL:
       v7->tExpressionHeader.eOpType = 29;
       v7->tExpressionHeader.nLevel = Operator_GetLevel(QSCRIPT_TOKEN_CONDITIONAL);
 LABEL_7:
-      v7->uValue.nValue = (int)pxData;
+      v7->uValue.ptExpression = (struct QExpression_s *)pxData;
       return v7;
     case QEXPRESSION_TYPE_OPERATOR:
       v9 = *(char *)pxData;
@@ -1039,50 +1020,35 @@ void __cdecl Expression_Delete(struct QExpression_s *ptExpression)
       Expression_Delete(ptExpression->uValue.ptExpression);
     if ( ptExpression->tExpressionHeader.eType == 4 || ptExpression->tExpressionHeader.eType == 5 )
     {
-      nValue = (_DWORD **)ptExpression->uValue.nValue;
-      if ( nValue )
+      struct ScriptSymbolReference_s *ptRef = ptExpression->uValue.tExpressionSymbolContext.ptScriptSymbolReference;
+      if ( ptRef )
       {
-        v2 = Node_Remove(nValue);
-        List_AddHead(v2, (int)&Symbol_tFreeReferenceList);
+        v2 = Node_Remove((_DWORD **)ptRef);
+        List_AddHead((struct Node_s *)v2, (intptr_t)&Symbol_tFreeReferenceList);
         --Symbol_nReferencesUsed;
       }
       ptArgList = ptExpression->uValue.tExpressionSymbolContext.ptArgList;
       if ( ptArgList )
       {
-        if ( ptArgList->nArguments && *ptArgList->aptExpression )
+        if ( ptArgList->nArguments && ptArgList->aptExpression && *ptArgList->aptExpression )
         {
           v4 = 0;
           do
-            Expression_Delete(ptExpression->uValue.tExpressionSymbolContext.ptArgList->aptExpression[v4]);
-          while ( ptExpression->uValue.tExpressionSymbolContext.ptArgList->aptExpression[++v4] );
+            Expression_Delete(ptArgList->aptExpression[v4]);
+          while ( ptArgList->aptExpression[++v4] );
         }
-        aptExpression = ptExpression->uValue.tExpressionSymbolContext.ptArgList->aptExpression;
+        aptExpression = ptArgList->aptExpression;
         if ( aptExpression )
         {
-          --Mem_nCurrentAllocations;
-          v7 = *(_DWORD *)((unsigned int)(aptExpression - 1) & 0xFFFFFFFC);
-          Node_Remove((_DWORD **)v7);
-          memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-          free((void *)v7);
-          ptExpression->uValue.tExpressionSymbolContext.ptArgList->aptExpression = nullptr;
+          Mem_DeAllocFn(aptExpression);
+          ptArgList->aptExpression = nullptr;
         }
-        v8 = ptExpression->uValue.tExpressionSymbolContext.ptArgList;
-        if ( v8 )
-        {
-          --Mem_nCurrentAllocations;
-          v9 = *(_DWORD *)((unsigned int)&v8[-1].aptExpression & 0xFFFFFFFC);
-          Node_Remove((_DWORD **)v9);
-          memset(*(void **)(v9 + 8), 0xCDu, *(_DWORD *)(v9 + 16));
-          free((void *)v9);
-        }
+        v8 = ptArgList;
+        Mem_DeAllocFn(v8);
         ptExpression->uValue.tExpressionSymbolContext.ptArgList = nullptr;
       }
     }
-    v10 = *(_DWORD *)((unsigned int)&ptExpression[-1].nLinenumber & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v10);
-    memset(*(void **)(v10 + 8), 0xCDu, *(_DWORD *)(v10 + 16));
-    free((void *)v10);
+    Mem_DeAllocFn(ptExpression);
   }
 }
 
@@ -1106,18 +1072,15 @@ int __cdecl Expression_Parse(
         int nLevel,
         int isFunctionArg)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct QExpression_s *ptExpression; };
-    struct { char igi2_o1[4]; struct QExpression_s *v41; };
-    struct { char igi2_o2[8]; int v42; };
-    struct { char igi2_o3[12]; int v43; };
-    struct { char igi2_o4[16]; int Level; };
-    struct { char igi2_o5[20]; int v45; };
-    char igi2_extent[28];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    struct QExpression_s *ptExpression;
+    struct QExpression_s *v41;
+    int v42;
+    int v43;
+    int Level;
+    int v45;
+  } igi2_frame;
   struct QExpression_s *v4; // edx
   int v5; // ebx
   enum QScriptTokenType_e eType; // eax
@@ -1206,7 +1169,7 @@ int __cdecl Expression_Parse(
             }
           }
           nLine = ptParseContext->ptInputStream->nLine;
-          v26 = (struct QExpression_s *)Mem_AllocFn(40, 4);
+          v26 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s), 4);
           memset(v26, 0, sizeof(struct QExpression_s));
           v26->tExpressionHeader.eType = 8;
           v26->nLinenumber = nLine + 1;
@@ -1303,11 +1266,11 @@ int __cdecl Expression_Parse(
             {
               v23 = ptParseContext->ptInputStream->nLine;
               v24 = igi2_frame.ptExpression;
-              v4 = (struct QExpression_s *)Mem_AllocFn(40, 4);
+              v4 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s), 4);
               memset(v4, 0, sizeof(struct QExpression_s));
               v4->tExpressionHeader.eType = 6;
               v4->nLinenumber = v23 + 1;
-              v4->uValue.nValue = (int)v24;
+              v4->uValue.ptExpression = v24;
               goto LABEL_35;
             }
             Expression_Delete(igi2_frame.ptExpression);
@@ -1347,16 +1310,14 @@ int __cdecl Expression_Parse(
               igi2_frame.ptExpression = v8;
             }
             v9 = ptParseContext->ptInputStream->nLine;
-            igi2_frame.v43 = (int)v4;
-            v10 = (struct QExpression_s *)Mem_AllocFn(40, 4);
+            v10 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s), 4);
             memset(v10, 0, sizeof(struct QExpression_s));
             v10->tExpressionHeader.eType = 7;
             v10->nLinenumber = v9 + 1;
             v10->tExpressionHeader.eOpType = 29;
             v11 = Operator_GetLevel(QSCRIPT_TOKEN_CONDITIONAL);
-            v12 = igi2_frame.v43;
             v10->tExpressionHeader.nLevel = v11;
-            v10->uValue.nValue = v12;
+            v10->uValue.ptExpression = v4;
             v13 = igi2_frame.ptExpression->ptParent;
             if ( v13 )
             {
@@ -1370,7 +1331,7 @@ int __cdecl Expression_Parse(
               }
               else
               {
-                v13->uValue.nValue = (int)v10;
+                v13->uValue.ptExpression = v10;
               }
             }
             v10->ptParent = igi2_frame.ptExpression->ptParent;
@@ -1468,12 +1429,12 @@ LABEL_105:
         {
           zToken = ptParseContext->tToken.zToken;
           v16 = ptParseContext->ptInputStream->nLine;
-          v4 = (struct QExpression_s *)Mem_AllocFn(strlen(zToken) + 41, 4);
+          v4 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s) + strlen(zToken) + 1, 4);
           memset(v4, 0, sizeof(struct QExpression_s));
           v4->nLinenumber = v16 + 1;
           v4->tExpressionHeader.eType = 2;
-          v4->uValue.nValue = (int)&v4[1];
-          strcpy((char *)&v4[1].tExpressionHeader, zToken);
+          v4->uValue.zString = (char *)(v4 + 1);
+          memcpy((char *)(v4 + 1), zToken, strlen(zToken) + 1);
 LABEL_35:
           v5 = igi2_frame.v42;
         }
@@ -1483,21 +1444,21 @@ LABEL_35:
           goto LABEL_90;
         v20 = ptParseContext->tToken.zToken;
         v21 = ptParseContext->ptInputStream->nLine;
-        v4 = (struct QExpression_s *)Mem_AllocFn(strlen(v20) + 41, 4);
+        v4 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s) + strlen(v20) + 1, 4);
         memset(v4, 0, sizeof(struct QExpression_s));
         v4->nLinenumber = v21 + 1;
-        v4->uValue.nValue = 0;
+        v4->uValue.tExpressionSymbolContext.ptScriptSymbolReference = nullptr;
         v4->uValue.tExpressionSymbolContext.ptArgList = nullptr;
         v4->tExpressionHeader.eType = 5;
-        v4->uValue.tExpressionSymbolContext.zSymbolname = (char *)&v4[1].tExpressionHeader;
-        strcpy((char *)&v4[1].tExpressionHeader, v20);
+        v4->uValue.tExpressionSymbolContext.zSymbolname = (char *)(v4 + 1);
+        memcpy((char *)(v4 + 1), v20, strlen(v20) + 1);
         goto LABEL_35;
       case QSCRIPT_TOKENCLASS_REAL:
         v14 = ptParseContext->ptInputStream;
         if ( v4 )
           goto LABEL_91;
         v18 = v14->nLine;
-        v4 = (struct QExpression_s *)Mem_AllocFn(40, 4);
+        v4 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s), 4);
         memset(v4, 0, sizeof(struct QExpression_s));
         v4->tExpressionHeader.eType = 3;
         v4->nLinenumber = v18 + 1;
@@ -1513,7 +1474,7 @@ LABEL_91:
           goto LABEL_95;
         }
         v19 = ptParseContext->ptInputStream->nLine;
-        v4 = (struct QExpression_s *)Mem_AllocFn(40, 4);
+        v4 = (struct QExpression_s *)Mem_AllocFn(sizeof(struct QExpression_s), 4);
         memset(v4, 0, sizeof(struct QExpression_s));
         v4->tExpressionHeader.eType = 1;
         v4->nLinenumber = v19 + 1;

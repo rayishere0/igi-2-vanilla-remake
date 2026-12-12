@@ -33,7 +33,7 @@ void __cdecl LODSettings_UpdateInternalDataHandler(struct QTask_s *ptQTask, void
 // source: h/2/lodsettings.c:163  [size]
 void __cdecl LODSettings_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LODSettings_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LODSettings_ptParameterList;
 }
 
 // source: h/2/lodsettings.c:179  [anchor-mhash]
@@ -100,9 +100,10 @@ void __cdecl ModelLODSettings_UpdateInternalDataHandler(struct QTask_s *ptQTask,
   signed int i; // esi
   int v4; // eax
   struct LODVirModel_s *LODVirModelExistsFn; // eax
+  struct ModelLODSettings_t *lod = (struct ModelLODSettings_t *)ptQTask;
 
-  v2 = (char *)&ptQTask[1];
-  for ( i = strlen((char *)&ptQTask[1]) - 1; i >= 0; v2[i + 1] = 0 )
+  v2 = lod->zModelName;
+  for ( i = strlen(lod->zModelName) - 1; i >= 0; v2[i + 1] = 0 )
   {
     if ( _mb_cur_max_6aece0 <= 1 )
       v4 = pctype_6aecec[v2[i]] & 8;
@@ -114,23 +115,23 @@ void __cdecl ModelLODSettings_UpdateInternalDataHandler(struct QTask_s *ptQTask,
   }
   if ( !strlen(v2) || ModelLODSettings_IsDuplicate(ptQTask->ptParent, (struct ModelLODSettings_t *)ptQTask) == false )
   {
-    if ( *(float *)&ptQTask[1].tQTaskRefList.ptMiddle < (double)*(float *)&ptQTask[1].tQTaskRefList.ptHead )
-      ptQTask[1].tQTaskRefList.ptMiddle = ptQTask[1].tQTaskRefList.ptHead;
-    if ( *(float *)&ptQTask[1].tQTaskRefList.ptTail < (double)*(float *)&ptQTask[1].tQTaskRefList.ptMiddle )
-      ptQTask[1].tQTaskRefList.ptTail = ptQTask[1].tQTaskRefList.ptMiddle;
-    if ( *(float *)&ptQTask[1].ptParent < (double)*(float *)&ptQTask[1].tQTaskRefList.ptTail )
-      ptQTask[1].ptParent = (struct QTask_s *)ptQTask[1].tQTaskRefList.ptTail;
-    if ( *(float *)&ptQTask[1].eQTaskType < (double)*(float *)&ptQTask[1].ptParent )
-      *(_DWORD *)&ptQTask[1].eQTaskType = ptQTask[1].ptParent;
+    if ( lod->avLODDistance[1] < lod->avLODDistance[0] )
+      lod->avLODDistance[1] = lod->avLODDistance[0];
+    if ( lod->avLODDistance[2] < lod->avLODDistance[1] )
+      lod->avLODDistance[2] = lod->avLODDistance[1];
+    if ( lod->avLODDistance[3] < lod->avLODDistance[2] )
+      lod->avLODDistance[3] = lod->avLODDistance[2];
+    if ( lod->avLODDistance[4] < lod->avLODDistance[3] )
+      lod->avLODDistance[4] = lod->avLODDistance[3];
     LODVirModelExistsFn = MTP_GetLODVirModelExistsFn(v2);
     if ( LODVirModelExistsFn )
     {
       LODVirModelExistsFn->isLODDistanceSpecified = 1;
-      LODVirModelExistsFn->avLODDistance[0] = *(float *)&ptQTask[1].tQTaskRefList.ptHead * 4096.0;
-      LODVirModelExistsFn->avLODDistance[1] = *(float *)&ptQTask[1].tQTaskRefList.ptMiddle * 4096.0;
-      LODVirModelExistsFn->avLODDistance[2] = *(float *)&ptQTask[1].tQTaskRefList.ptTail * 4096.0;
-      LODVirModelExistsFn->avLODDistance[3] = *(float *)&ptQTask[1].ptParent * 4096.0;
-      LODVirModelExistsFn->avLODDistance[4] = *(float *)&ptQTask[1].eQTaskType * 4096.0;
+      LODVirModelExistsFn->avLODDistance[0] = lod->avLODDistance[0] * 4096.0f;
+      LODVirModelExistsFn->avLODDistance[1] = lod->avLODDistance[1] * 4096.0f;
+      LODVirModelExistsFn->avLODDistance[2] = lod->avLODDistance[2] * 4096.0f;
+      LODVirModelExistsFn->avLODDistance[3] = lod->avLODDistance[3] * 4096.0f;
+      LODVirModelExistsFn->avLODDistance[4] = lod->avLODDistance[4] * 4096.0f;
     }
   }
 }
@@ -179,61 +180,53 @@ void __cdecl ModelLODSettings_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/lodsettings.c:378  [size]
 void __cdecl ModelLODSettings_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ModelLODSettings_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ModelLODSettings_ptParameterList;
 }
 
 // source: h/2/lodsettings.c:394  [anchor-strings]
 void __cdecl ModelLODSettings_PrintQTaskInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   struct LODVirModel_s *LODVirModelExistsFn; // eax
+  struct ModelLODSettings_t *lod = (struct ModelLODSettings_t *)ptQTask;
 
-  LODVirModelExistsFn = MTP_GetLODVirModelExistsFn((char *)&ptQTask[1]);
+  LODVirModelExistsFn = MTP_GetLODVirModelExistsFn(lod->zModelName);
   if ( LODVirModelExistsFn )
   {
     sprintf(byte_73B710, "Number of LODs: %d", LODVirModelExistsFn->nLOD);
-    *(_DWORD *)pxContext = byte_73B710;
+    *(char **)pxContext = byte_73B710;
   }
 }
 
 // source: h/2/lodsettings.c:462  [anchor-mhash]
 void __cdecl ModelLODSettingsContainer_LoadSettings(struct QTask_s *ptQTask)
 {
-  struct QHashTable_s *v1; // esi
-  unsigned int v2; // eax
-  int v3; // eax
   struct Script_s *v4; // eax
   struct Script_s *v5; // edi
+  struct ModelLODSettingsContainer_t *container = (struct ModelLODSettingsContainer_t *)ptQTask;
 
-  v1 = Symbol_ptSymbolHashTable;
-  v2 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, "Task_New");
-  v3 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)("Task_New"));
-  if ( !v3 || !*(_DWORD *)(v3 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "Task_New");
-    abort();
-  }
-  *(_DWORD *)(v3 + 24) = ptQTask;
-  v4 = Script_New((char *)&ptQTask[1].tQTaskChildren.ptMiddle);
+  Script_SetSymbolContext("Task_New", ptQTask);
+  v4 = Script_New(container->zPath);
   v5 = v4;
   if ( v4 )
   {
-    Level_zScriptfile = (char *)&ptQTask[1].tQTaskChildren.ptMiddle;
+    Level_zScriptfile = container->zPath;
     Level_isLegalTask = 1;
     Level_nLinenumber = 0;
     Level_isFirstChild = 0;
     Level_ptRootQTask = nullptr;
     Script_Execute(v4);
     Script_Delete(v5);
-    File_GetFileTime((struct FileTime_s *)&ptQTask[1].ptPrev, (char *)&ptQTask[1].tQTaskChildren.ptMiddle);
+    File_GetFileTime(&container->tFileTime, container->zPath);
   }
 }
 
 // source: h/2/lodsettings.c:510  [anchor-mhash]
 void __cdecl ModelLODSettingsContainer_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  LOBYTE(ptQTask[1].ptNext) = 0;
-  strcpy((char *)&ptQTask[1].tQTaskChildren.ptMiddle, "lod.qsc");
-  ModelLODSettingsContainer_ptQTask = (struct ModelLODSettingsContainer_t *)ptQTask;
+  struct ModelLODSettingsContainer_t *container = (struct ModelLODSettingsContainer_t *)ptQTask;
+  container->isSave = 0;
+  strcpy(container->zPath, "lod.qsc");
+  ModelLODSettingsContainer_ptQTask = container;
   ModelLODSettingsContainer_LoadSettings(ptQTask);
 }
 
@@ -242,7 +235,7 @@ void __cdecl ModelLODSettingsContainer_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = ModelLODSettingsContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ModelLODSettingsContainer_ptParameterList;
 }
 
 // source: h/2/lodsettings.c:547  [size]
@@ -401,17 +394,17 @@ void __cdecl LODSettings_Open()
     v6,
     Level_eUpdateInternalDataAfterLoadEvent,
     LocalModelLODSettingsContainer_UpdateInternalDataAfterLoadHandler);
-  v11 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v11 = ParameterList_New(8);
   v11->nParameters = 0;
   v11->nMaxParameters = 8;
   v11->ptParameterListItem = (struct ParameterListItem_s *)&v11[1];
   LODSettings_ptParameterList = v11;
-  v12 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v12 = ParameterList_New(6);
   v12->nParameters = 0;
   v12->nMaxParameters = 6;
   v12->ptParameterListItem = (struct ParameterListItem_s *)&v12[1];
   ModelLODSettings_ptParameterList = v12;
-  v13 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v13 = ParameterList_New(2);
   v14 = LODSettings_ptParameterList;
   v13->nParameters = 0;
   v13->nMaxParameters = 2;

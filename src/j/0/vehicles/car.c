@@ -781,7 +781,8 @@ void __cdecl Car_Init(struct QTask_s *ptQTask)
 // source: j/0/vehicles/car.c:823  [size]
 void __cdecl Car_GetGunParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = (char *)ptQTask + 22836;
+  struct Car_s *car = (struct Car_s *)ptQTask;
+  *(struct AIStationaryGunParameters_s **)pxContext = &car->tGunParams;
 }
 
 // source: j/0/vehicles/car.c:843  [size]
@@ -1023,7 +1024,7 @@ LABEL_19:
 // source: j/0/vehicles/car.c:1068  [size]
 void __cdecl Car_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Car_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Car_ptParameterList;
 }
 
 // source: j/0/vehicles/car.c:1084  [anchor-mhash]
@@ -1343,14 +1344,7 @@ void __cdecl Car_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCont
     if ( LOBYTE(p_tQTaskRefList->ptHead) && BYTE1(ptQTask[10].tQTaskRefList.ptHead) != 42 )
     {
       sprintf(igi2_frame.zString, "Model \"%s\" not available", (char *)&ptQTask[10].tQTaskRefList);
-      v15 = (char *)&ptQTask[10].tQTaskRefList;
-      do
-      {
-        v16 = *v15;
-        v15[igi2_frame.zTempModel - (char *)p_tQTaskRefList] = *v15;
-        ++v15;
-      }
-      while ( v16 );
+      strcpy(igi2_frame.zTempModel, (char *)p_tQTaskRefList);
       sprintf((char *const)&ptQTask[10].tQTaskRefList, "** %s **", igi2_frame.zTempModel);
     }
     if ( *(_DWORD *)&ptQTask[2].eQTaskType )
@@ -1403,9 +1397,10 @@ void __cdecl Car_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/vehicles/car.c:1415  [size]
 void __cdecl Car_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = 0;
-  *((_DWORD *)pxContext + 2) = ptQTask[48].tQTaskRefList.ptTail;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)&ptQTask[1];
+  ctx->ptParentOrientation = nullptr;
+  ctx->ptChannelList = (struct SoundSysChannelList_t *)ptQTask[48].tQTaskRefList.ptTail;
 }
 
 // source: j/0/vehicles/car.c:1439  [size]
@@ -1537,7 +1532,7 @@ void __cdecl Car_SaveKeyframeHandler(struct QTask_s *ptQTask, void *pxContext)
   v2 = *(_DWORD *)pxContext;
   Vehicle_SaveKeyframeHandler(ptQTask, pxContext);
   *(_DWORD *)(v2 + 112) = 0;
-  *(_BYTE *)(v2 + 116) = ptQTask[48].tQTaskRefList.ptHead;
+  *(_BYTE *)(v2 + 116) = LOBYTE(ptQTask[48].tQTaskRefList.ptHead);
   *(_BYTE *)(v2 + 117) = 0;
 }
 
@@ -1610,8 +1605,9 @@ void __cdecl Car_ComputerMapFollowQTaskEventHandler(struct QTask_s *ptQTask, voi
 // source: j/0/vehicles/car.c:1917  [size]
 void __cdecl Car_GetAIDetectionHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = (char *)ptQTask + 2784;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 2664;
+  struct Car_s *car = (struct Car_s *)ptQTask;
+  *(struct AIDetection_s **)pxContext = &car->tAIDetection;
+  *((struct AIDetectionView_s **)pxContext + 1) = &car->tAIDetectionView;
 }
 
 // source: j/0/vehicles/car.c:1937  [anchor-mhash]
@@ -1716,10 +1712,12 @@ void __cdecl Car_DeSerializeHandler(struct QTask_s *ptQTask, void *pxContext)
   }
 }
 
+static struct ParameterList_s *s_ptCarSerializeParameterList = nullptr;
+
 // source: j/0/vehicles/car.c:2087  [size]
 void __cdecl Car_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SpyBrowser_isUnreal;
+  *(struct ParameterList_s **)pxContext = s_ptCarSerializeParameterList;
 }
 
 // source: j/0/vehicles/car.c:2109  [anchor-mhash]
@@ -1796,7 +1794,7 @@ void __cdecl Car_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(492, 4);
+  v3 = ParameterList_New(24);
   v4 = Level_eParameterTypeObjectPos;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;
@@ -1900,37 +1898,37 @@ void __cdecl Car_Open()
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Car_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v5, Serialize_eDeSerializeQTaskEvent, Car_DeSerializeHandler);
-  SpyBrowser_isUnreal = (enum bool)ParameterList_Derive(ModelObjParameters_ptSerializeParameterList, 5);
+  s_ptCarSerializeParameterList = ParameterList_Derive(ModelObjParameters_ptSerializeParameterList, 5);
   ParameterList_AddParameter(
-    (struct ParameterList_s *)SpyBrowser_isUnreal,
+    s_ptCarSerializeParameterList,
     0x158u,
     Level_eParameterTypeReal32x3,
     "Velocity",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    (struct ParameterList_s *)SpyBrowser_isUnreal,
+    s_ptCarSerializeParameterList,
     0x164u,
     Level_eParameterTypeReal32x3,
     "VelocityDir",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    (struct ParameterList_s *)SpyBrowser_isUnreal,
+    s_ptCarSerializeParameterList,
     0x5931u,
     Level_eParameterTypebool8,
     "isExploded",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    (struct ParameterList_s *)SpyBrowser_isUnreal,
+    s_ptCarSerializeParameterList,
     0x770u,
     Level_eParameterTypeReal32,
     "vRealThrust",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    (struct ParameterList_s *)SpyBrowser_isUnreal,
+    s_ptCarSerializeParameterList,
     0x780u,
     Level_eParameterTypeReal32,
     "vIdealThrust",
@@ -1954,19 +1952,13 @@ void __cdecl Car_Close()
 
   if ( Car_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&Car_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(Car_ptParameterList);
+    Car_ptParameterList = nullptr;
   }
-  if ( SpyBrowser_isUnreal )
+  if ( s_ptCarSerializeParameterList )
   {
-    v1 = *(_DWORD *)((SpyBrowser_isUnreal - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    ParameterList_Delete(s_ptCarSerializeParameterList);
+    s_ptCarSerializeParameterList = nullptr;
   }
   QTask_DeleteQTaskType(Car_eQTaskType);
 }

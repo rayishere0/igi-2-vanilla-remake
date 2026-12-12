@@ -198,10 +198,10 @@ void __cdecl ASE_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
       igi2_frame.zIP,
       0x10u,
       "%d.%d.%d.%d",
-      igi2_frame.tAddress.sin_addr.S_un.S_un_b.s_b1,
-      igi2_frame.tAddress.sin_addr.S_un.S_un_b.s_b2,
-      igi2_frame.tAddress.sin_addr.S_un.S_un_b.s_b3,
-      igi2_frame.tAddress.sin_addr.S_un.S_un_b.s_b4);
+      ((unsigned char*)&igi2_frame.tAddress.sin_addr.s_addr)[0],
+      ((unsigned char*)&igi2_frame.tAddress.sin_addr.s_addr)[1],
+      ((unsigned char*)&igi2_frame.tAddress.sin_addr.s_addr)[2],
+      ((unsigned char*)&igi2_frame.tAddress.sin_addr.s_addr)[3]);
     if ( ASEQuery_initialize(*((_DWORD *)pxContext + 1), 1, igi2_frame.zIP) )
     {
       _snprintf(igi2_frame.zTemp, 0xFFu, "ASE link created at [%s]\n", igi2_frame.zIP);

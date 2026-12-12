@@ -5,17 +5,17 @@
 void __cdecl ToggleBox_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   struct QTask_s *v2; // eax
-  int v3; // edx
+  struct QTask_s *ptMenuTask; // edx
   struct QTask_s *ptNext; // eax
 
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[0][MenuWindow_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
-  *(_DWORD *)&ptQTask[3].eQTaskType = QTask_NewFn(nullptr, MenuWindow_eQTaskType, nullptr);
+  *(struct QTask_s **)&ptQTask[3].eQTaskType = QTask_NewFn(nullptr, MenuWindow_eQTaskType, nullptr);
   v2 = QTask_NewFn(nullptr, MenuWindow_eQTaskType, nullptr);
-  v3 = *(_DWORD *)&ptQTask[3].eQTaskType;
+  ptMenuTask = *(struct QTask_s **)&ptQTask[3].eQTaskType;
   ptQTask[4].ptNext = v2;
-  *(_DWORD *)(v3 + 76) = *(_DWORD *)&ptQTask[1].eQTaskType;
+  *(_DWORD *)((char *)ptMenuTask + 76) = *(_DWORD *)&ptQTask[1].eQTaskType;
   *(_DWORD *)&ptQTask[4].ptNext[1].eQTaskType = *(_DWORD *)&ptQTask[1].eQTaskType;
   ptNext = ptQTask[4].ptNext;
   LOBYTE(ptQTask[2].tQTaskChildren.ptMiddle) = 0;
@@ -332,7 +332,7 @@ void __cdecl ToggleBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/togglebox.c:398  [size]
 void __cdecl ToggleBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ToggleBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ToggleBox_ptParameterList;
 }
 
 // source: j/0/menusystem/togglebox.c:414  [size]
@@ -505,7 +505,7 @@ void __cdecl ToggleBox_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     ToggleBox_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, ToggleBox_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeVarString;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

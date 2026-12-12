@@ -125,38 +125,39 @@ void __cdecl ColumnViewColumn_UpdateInternalDataHandler(struct QTask_s *ptQTask,
 // source: j/0/menusystem/columnviewcolumn.c:229  [size]
 void __cdecl ColumnViewColumn_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ColumnViewColumn_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ColumnViewColumn_ptParameterList;
 }
 
 // source: j/0/menusystem/columnviewcolumn.c:245  [size]
 void __cdecl ColumnViewColumn_AddEntryHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct ColumnViewAddEntryContext_s *ctx = (struct ColumnViewAddEntryContext_s *)pxContext;
   struct QTask_s *ptNext; // ebx
   int v3; // eax
-  int v4; // edi
+  char *v4; // edi
 
-  if ( *((_DWORD *)pxContext + 2) == *((_DWORD *)pxContext + 1) )
+  if ( ctx->iColumn == ctx->iCurrentColumn )
   {
     ptNext = ptQTask[1].ptNext;
     if ( *(struct QTask_s **)&ptNext->eQTaskType == ptNext[1].ptNext )
       QObjectVector_Realloc((struct QObjectVector_s *)ptQTask[1].ptNext, (unsigned int)ptNext[1].ptPrev);
     v3 = *(_DWORD *)&ptNext->eQTaskType;
-    v4 = *((_DWORD *)&ptNext[1].tQTaskChildren.ptHead->ptNext + v3);
+    v4 = ((char **)ptNext[1].tQTaskChildren.ptHead)[v3];
     *(_DWORD *)&ptNext->eQTaskType = v3 + 1;
-    strncpy((char *)v4, *((char **)pxContext + 5), 0x40u);
-    *(_DWORD *)(v4 + 68) = *((_DWORD *)pxContext + 4);
-    if ( *((_DWORD *)pxContext + 4) )
+    strncpy(v4, ctx->zItemName, 0x40u);
+    *(int32_t *)(v4 + 72) = (int32_t)ctx->isTranslated;
+    if ( ctx->isTranslated )
     {
-      *(_DWORD *)(v4 + 64) = Config_GetLocalizedStringForLanguage(
-                               (char *)v4,
+      *(char **)(v4 + 64) = (char *)Config_GetLocalizedStringForLanguage(
+                               v4,
                                Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage,
                                true);
-      ++*((_DWORD *)pxContext + 1);
+      ++ctx->iCurrentColumn;
       return;
     }
-    *(_DWORD *)(v4 + 64) = v4;
+    *(char **)(v4 + 64) = v4;
   }
-  ++*((_DWORD *)pxContext + 1);
+  ++ctx->iCurrentColumn;
 }
 
 // source: j/0/menusystem/columnviewcolumn.c:282  [anchor-mhash]
@@ -202,31 +203,25 @@ int __cdecl ColumnViewColumn_SortCallbackNumericString(void *pxItem1, void *pxIt
 // source: j/0/menusystem/columnviewcolumn.c:377  [anchor-mhash]
 void __cdecl ColumnViewColumn_SortEntriesHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  bool v2; // zf
-  int v3; // ecx
+  struct ColumnViewSortEntriesContext_s *ctx = (struct ColumnViewSortEntriesContext_s *)pxContext;
   int v4; // edx
-  int v5; // ecx
-  int v6; // edx
   int (__cdecl *apfSortCallback[2])(void *, void *); // [esp+4h] [ebp-8h]
 
-  v2 = *((_DWORD *)pxContext + 1) == *(_DWORD *)pxContext;
   apfSortCallback[0] = ColumnViewColumn_SortCallbackBasicString;
   apfSortCallback[1] = ColumnViewColumn_SortCallbackNumericString;
-  if ( v2 )
+  if ( ctx->iCurrentColumn == ctx->iColumn )
   {
-    v3 = *((_DWORD *)pxContext + 2);
+    int v3 = ctx->nSortOrder;
     if ( !v3 )
-      v3 = -(int)ptQTask[1].ptPrev;
+      v3 = -(intptr_t)ptQTask[1].ptPrev;
     v4 = v3;
-    ptQTask[1].ptPrev = (struct QTask_s *)v3;
-    v5 = *((_DWORD *)pxContext + 3);
+    ptQTask[1].ptPrev = (struct QTask_s *)(intptr_t)v3;
     ColumnViewColumn_nSortOrder = v4;
-    v6 = *(_DWORD *)(v5 + 36);
     ColumnViewColumn_ptColumnViewColumn = (struct ColumnViewColumn_s *)ptQTask;
-    if ( v6 )
+    if ( ctx->ptEntryIDVector && ctx->ptEntryIDVector->nSize )
     {
-      qsort(*(_DWORD *)(v5 + 48), v6, 4, apfSortCallback[(int)ptQTask[1].tQTaskChildren.ptMiddle]);
-      ++*(_DWORD *)pxContext;
+      qsort(ctx->ptEntryIDVector->papxElement, ctx->ptEntryIDVector->nSize, sizeof(void *), (int (*)(const void *, const void *))apfSortCallback[(intptr_t)ptQTask[1].tQTaskChildren.ptMiddle]);
+      ++ctx->iCurrentColumn;
       return;
     }
   }
@@ -234,7 +229,7 @@ void __cdecl ColumnViewColumn_SortEntriesHandler(struct QTask_s *ptQTask, void *
   {
     ptQTask[1].ptPrev = (struct QTask_s *)-1;
   }
-  ++*(_DWORD *)pxContext;
+  ++ctx->iCurrentColumn;
 }
 
 // source: j/0/menusystem/columnviewcolumn.c:425  [size]
@@ -248,8 +243,8 @@ void __cdecl ColumnViewColumn_Open()
 {
   unsigned __int16 BaseQTaskType; // ax
   unsigned __int16 v1; // si
-  _DWORD *v2; // esi
-  _DWORD *v3; // esi
+  struct ParameterEnumItem_s *v2; // esi
+  struct ParameterEnumItem_s *v3; // esi
   struct ParameterList_s *v4; // eax
 
   BaseQTaskType = QTask_GetBaseQTaskType();
@@ -278,18 +273,14 @@ void __cdecl ColumnViewColumn_Open()
   ColumnViewColumn_tDataTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&ColumnViewColumn_tDataTypeEnumList.ptMiddle;
   ColumnViewColumn_tDataTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&ColumnViewColumn_tDataTypeEnumList;
   ColumnViewColumn_tDataTypeEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "COLUMNVIEW_DATATYPE_BASICSTRING";
-  Wildcard_CreateNFA("COLUMNVIEW_DATATYPE_BASICSTRING", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&ColumnViewColumn_tDataTypeEnumList);
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "COLUMNVIEW_DATATYPE_NUMERICSTRING";
-  Wildcard_CreateNFA("COLUMNVIEW_DATATYPE_NUMERICSTRING", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&ColumnViewColumn_tDataTypeEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->zPattern = "COLUMNVIEW_DATATYPE_BASICSTRING";
+  Wildcard_CreateNFA((_BYTE *)"COLUMNVIEW_DATATYPE_BASICSTRING", (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&ColumnViewColumn_tDataTypeEnumList);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->zPattern = "COLUMNVIEW_DATATYPE_NUMERICSTRING";
+  Wildcard_CreateNFA((_BYTE *)"COLUMNVIEW_DATATYPE_NUMERICSTRING", (int *)v3->atQMatchNFA, (char *)v3->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v3, (intptr_t)&ColumnViewColumn_tDataTypeEnumList);
   Symbol_Register(
     "COLUMNVIEW_DATATYPE_BASICSTRING",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
@@ -306,7 +297,7 @@ void __cdecl ColumnViewColumn_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v4 = ParameterList_New(2);
   v4->nParameters = 0;
   v4->nMaxParameters = 2;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];

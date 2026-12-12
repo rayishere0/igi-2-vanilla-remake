@@ -180,7 +180,7 @@ void __cdecl ExplodeMagicObj_ParseMagicObjParametersHandler(struct QTask_s *ptQT
   {
     v13 = (void *)Expression_EvalInt(v11->aptExpression[v12]);
   }
-  *((_DWORD *)v3 + 10) = v13;
+  *((_DWORD *)v3 + 10) = (uint32_t)(uintptr_t)v13;
   v14 = *((struct ArgList_s **)v2 + 1);
   v15 = v12 + 1;
   if ( v14->isQVM )
@@ -193,7 +193,7 @@ void __cdecl ExplodeMagicObj_ParseMagicObjParametersHandler(struct QTask_s *ptQT
   {
     v16 = (void *)Expression_EvalInt(v14->aptExpression[v15]);
   }
-  *((_DWORD *)v3 + 9) = v16;
+  *((_DWORD *)v3 + 9) = (uint32_t)(uintptr_t)v16;
   v17 = *((struct ArgList_s **)v2 + 1);
   v18 = v15 + 1;
   if ( v17->isQVM )
@@ -309,7 +309,7 @@ void __cdecl ExplodeMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void
   int v2; // eax
   int v3; // ebx
   struct QTask_s *v4; // edi
-  int v5; // ebp
+  char *v5; // ebp
   struct QTask_s *v6; // eax
   char *p_tQTaskRefList; // ecx
   struct QTask_s *v8; // edi
@@ -336,19 +336,20 @@ void __cdecl ExplodeMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void
   struct QTask_s *v29; // esi
   struct QTask_s *v30; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  struct MagicObjConfigUpdateTagItemsContext_s *tagCtx = (struct MagicObjConfigUpdateTagItemsContext_s *)pxContext;
+  v5 = (char *)tagCtx->ptMagicObjConfig->pxConfigData;
+  if ( v5 )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
+    v3 = *(_DWORD *)(((uintptr_t)v5 - 4) & 0xFFFFFFFC);
     --Mem_nCurrentAllocations;
     Node_Remove((_DWORD **)v3);
     memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
     free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    tagCtx->ptMagicObjConfig->pxConfigData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(60, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
+  v5 = (char *)Mem_AllocFn(60, 4);
+  tagCtx->ptMagicObjConfig->pxConfigData = v5;
+  v4 = tagCtx->ptParent;
   v6 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_68D5A0.eQTaskType);
   if ( v6 || (v6 = TagItem_NewString16(v4, (char *)&stru_68D5A0.eQTaskType, "603_03_1")) != nullptr )
     p_tQTaskRefList = (char *)&v6[7].tQTaskRefList;
@@ -413,11 +414,11 @@ void __cdecl ExplodeMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void
     ptHead = v27[7].tQTaskRefList.ptHead;
   else
     ptHead = nullptr;
-  *(_DWORD *)(v5 + 36) = ptHead;
+  *(_DWORD *)(v5 + 36) = (uint32_t)(uintptr_t)ptHead;
   v29 = *(struct QTask_s **)pxContext;
   v30 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_68D4AC);
   if ( v30 || (v30 = TagItem_NewInt32MinMax(v29, (char *)&stru_68D4AC, 6, 0, 10)) != nullptr )
-    *(_DWORD *)(v5 + 40) = v30[7].tQTaskRefList.ptHead;
+    *(_DWORD *)(v5 + 40) = (uint32_t)(uintptr_t)v30[7].tQTaskRefList.ptHead;
   else
     *(_DWORD *)(v5 + 40) = 0;
 }
@@ -426,7 +427,7 @@ void __cdecl ExplodeMagicObj_UpdateTagItemsHandler(struct QTask_s *ptQTask, void
 void __cdecl ExplodeMagicObj_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1;
 
   v0 = QTask_NewQTaskType("ExplodeMagicObj", 352, RigidMagicObj_eQTaskType, 0, 0);
   ExplodeMagicObj_eQTaskType = v0;
@@ -455,12 +456,12 @@ void __cdecl ExplodeMagicObj_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_EXPLODEMAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_EXPLODEMAGICOBJ", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_EXPLODEMAGICOBJ";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_EXPLODEMAGICOBJ", (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/objects/explodemagicobj.c:465  [size]

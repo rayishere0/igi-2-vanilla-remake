@@ -77,7 +77,7 @@ void __cdecl TagItem_Int32DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/tagitem.c:224  [size]
 void __cdecl TagItem_Int32GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptInt32ParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptInt32ParameterList;
 }
 
 // source: h/2/tagitem.c:252  [size]
@@ -97,7 +97,7 @@ void __cdecl TagItem_Real32DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/tagitem.c:297  [size]
 void __cdecl TagItem_Real32GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptReal32ParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptReal32ParameterList;
 }
 
 // source: h/2/tagitem.c:325  [size]
@@ -111,7 +111,7 @@ void __cdecl TagItem_String16CreateHandler(struct QTask_s *ptQTask, void *pxCont
 // source: h/2/tagitem.c:342  [size]
 void __cdecl TagItem_String16GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptString16ParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptString16ParameterList;
 }
 
 // source: h/2/tagitem.c:358  [size]
@@ -125,7 +125,7 @@ void __cdecl TagItem_String256CreateHandler(struct QTask_s *ptQTask, void *pxCon
 // source: h/2/tagitem.c:375  [size]
 void __cdecl TagItem_String256GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptString256ParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptString256ParameterList;
 }
 
 // source: h/2/tagitem.c:391  [size]
@@ -139,7 +139,7 @@ void __cdecl TagItem_Bool8CreateHandler(struct QTask_s *ptQTask, void *pxContext
 // source: h/2/tagitem.c:408  [size]
 void __cdecl TagItem_Bool8GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptBool8ParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptBool8ParameterList;
 }
 
 // source: h/2/tagitem.c:424  [size]
@@ -153,7 +153,7 @@ void __cdecl TagItem_PushButtonCreateHandler(struct QTask_s *ptQTask, void *pxCo
 // source: h/2/tagitem.c:441  [size]
 void __cdecl TagItem_PushButtonGetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TagItem_ptPushButtonParameterList;
+  *(struct ParameterList_s **)pxContext = TagItem_ptPushButtonParameterList;
 }
 
 // source: h/2/tagitem.c:461  [anchor-callee]
@@ -589,7 +589,7 @@ void __cdecl TagItem_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeString256;
   v2->nParameters = 0;
@@ -675,69 +675,40 @@ void __cdecl TagItem_Open()
 // source: h/2/tagitem.c:1172  [anchor-hash]
 void __cdecl TagItem_Close()
 {
-  int v0; // esi
-  int v1; // esi
-  int v2; // esi
-  int v3; // esi
-  int v4; // esi
-  int v5; // esi
-  int v6; // esi
-
   if ( TagItem_ptPushButtonParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&TagItem_ptPushButtonParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(TagItem_ptPushButtonParameterList);
+    TagItem_ptPushButtonParameterList = NULL;
   }
   if ( TagItem_ptBool8ParameterList )
   {
-    v1 = *(_DWORD *)((unsigned int)&TagItem_ptBool8ParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    ParameterList_Delete(TagItem_ptBool8ParameterList);
+    TagItem_ptBool8ParameterList = NULL;
   }
   if ( TagItem_ptString256ParameterList )
   {
-    v2 = *(_DWORD *)((unsigned int)&TagItem_ptString256ParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    ParameterList_Delete(TagItem_ptString256ParameterList);
+    TagItem_ptString256ParameterList = NULL;
   }
   if ( TagItem_ptString16ParameterList )
   {
-    v3 = *(_DWORD *)((unsigned int)&TagItem_ptString16ParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    ParameterList_Delete(TagItem_ptString16ParameterList);
+    TagItem_ptString16ParameterList = NULL;
   }
   if ( TagItem_ptReal32ParameterList )
   {
-    v4 = *(_DWORD *)((unsigned int)&TagItem_ptReal32ParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v4);
-    memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-    free((void *)v4);
+    ParameterList_Delete(TagItem_ptReal32ParameterList);
+    TagItem_ptReal32ParameterList = NULL;
   }
   if ( TagItem_ptInt32ParameterList )
   {
-    v5 = *(_DWORD *)((unsigned int)&TagItem_ptInt32ParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v5);
-    memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-    free((void *)v5);
+    ParameterList_Delete(TagItem_ptInt32ParameterList);
+    TagItem_ptInt32ParameterList = NULL;
   }
   if ( TagItem_ptParameterList )
   {
-    v6 = *(_DWORD *)((unsigned int)&TagItem_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v6);
-    memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-    free((void *)v6);
+    ParameterList_Delete(TagItem_ptParameterList);
+    TagItem_ptParameterList = NULL;
   }
   QTask_DeleteQTaskType(TagItem_eQTaskType);
   QTask_DeleteQTaskType(TagItem_eInt32QTaskType);

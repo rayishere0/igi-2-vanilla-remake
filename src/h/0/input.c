@@ -76,20 +76,18 @@ struct Input_s *__cdecl Input_InputHandlerPort0(
 }
 
 // source: h/0/input.c:144  [anchor-mhash]
-unsigned __int64 __cdecl Input_GetButtonFromButtonID(int nButton)
+uint64_t __cdecl Input_GetButtonFromButtonID(int nButton)
 {
-  unsigned int v1; // ecx
-
-  if ( v1 >= 0x40 )
+  if ( nButton < 0 || nButton >= 64 )
     return 0;
   else
-    return 1LL << v1;
+    return UINT64_C(1) << nButton;
 }
 
 // source: h/0/input.c:163  [anchor-mhash]
-int __cdecl Input_GetButtonIDFromButton(unsigned __int64 bButton)
+int __cdecl Input_GetButtonIDFromButton(uint64_t bButton)
 {
-  unsigned __int64 v1; // kr00_8
+  uint64_t v1; // kr00_8
   int result; // eax
 
   v1 = bButton;

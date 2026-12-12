@@ -181,7 +181,7 @@ void __cdecl RocketPod_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
   {
     struct { float ptDynCubeObj; };
     struct { char igi2_o1[20]; struct real64x3_t tNewPos; };
-    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[40]; };
+    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[48]; };
     char igi2_extent[88];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -269,7 +269,10 @@ void __cdecl RocketPod_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
   v17 = *(float *)(v14 + 32) * *(float *)&ptQTask[4].eQTaskType
       + *(float *)(v14 + 24) * *(float *)&ptQTask[4].tQTaskChildren.ptMiddle;
   v18 = *(float *)&ptQTask[4].tQTaskRefList.ptMiddle * *(float *)(v14 + 28);
-  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (char *)&ptNext->ptNext + v15 + 1;
+  {
+    char *nativeQTaskData = (char *)&ptNext->ptNext + v15 + 1;
+    memcpy(&igi2_frame.Real64x3_Rotate_tTemp[36], &nativeQTaskData, sizeof(nativeQTaskData));
+  }
   *(float *)&igi2_frame.Real64x3_Rotate_tTemp[32] = v17 + v18;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.Real64x3_Rotate_tTemp, sizeof(struct QTask_s));
 }
@@ -324,37 +327,27 @@ void __cdecl RocketPod_AILineOfSightHandler(struct QTask_s *ptQTask, void *pxCon
 // source: j/0/vehicles/rocketpod.c:402  [anchor-strings]
 void __cdecl RocketPod_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
-  struct QTask_s *v4; // esi
-  struct QReference_s **v5; // ebp
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = pxContext;
+  struct MagicObjConfig_s *cfg = ctx->ptMagicObjConfig;
+  struct QTask_s **value;
   struct QTask_s *v6; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
-  {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
-  }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(4, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(struct QReference_s ***)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_690D20);
-  if ( v6 || (v6 = TagItem_NewInt32MinMax(v4, (char *)&stru_690D20, 15, 0, 3600)) != nullptr )
-    *v5 = v6[7].tQTaskRefList.ptHead;
+  if ( cfg->pxConfigData )
+    Mem_DeAllocFn(cfg->pxConfigData);
+  cfg->pxConfigData = Mem_AllocFn(sizeof(*value), _Alignof(struct QTask_s *));
+  value = cfg->pxConfigData;
+  v6 = TagItem_Find(ctx->ptParent, (char *)&stru_690D20);
+  if ( v6 || (v6 = TagItem_NewInt32MinMax(ctx->ptParent, (char *)&stru_690D20, 15, 0, 3600)) != nullptr )
+    *value = v6[7].tQTaskRefList.ptHead;
   else
-    *v5 = nullptr;
+    *value = nullptr;
 }
 
 // source: j/0/vehicles/rocketpod.c:434  [anchor-strings]
 void __cdecl RocketPod_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("RocketPod", 336, RigidMagicObj_eQTaskType, 0, 0);
   RocketPod_eQTaskType = v0;
@@ -379,12 +372,12 @@ void __cdecl RocketPod_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_ROCKETPOD";
-  Wildcard_CreateNFA("TASKTYPE_ROCKETPOD", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_ROCKETPOD";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/rocketpod.c:472  [size]

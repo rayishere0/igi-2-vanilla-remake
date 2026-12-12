@@ -26,7 +26,7 @@ void __cdecl Zoom_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/zoom.c:94  [size]
 void __cdecl Zoom_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Zoom_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Zoom_ptParameterList;
 }
 
 // source: j/0/weapons/zoom.c:112  [anchor-mhash]
@@ -39,7 +39,7 @@ void __cdecl Zoom_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCon
 // source: j/0/weapons/zoom.c:137  [size]
 void __cdecl Zoom_UpdaterInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 {
-  *(_DWORD *)&ptQTask[2].eQTaskType = WeaponType_CreateParameters(
+  *(struct QReference_s **)&ptQTask[2].eQTaskType = WeaponType_CreateParameters(
                                         (unsigned __int16)ptQTask[2].tQTaskRefList.ptTail,
                                         ptQTask);
   ptQTask[2].ptParent = (struct QTask_s *)ptQTask[2].tQTaskRefList.ptTail;
@@ -51,8 +51,8 @@ void __cdecl Zoom_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, voi
   struct QTask_s *v2; // esi
 
   v2 = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Zoom_eQTaskType, nullptr);
-  *((_DWORD *)pxContext + 2) = v2;
-  *(_DWORD *)&v2[2].eQTaskType = WeaponType_CreateParameters((unsigned __int16)v2[2].tQTaskRefList.ptTail, v2);
+  *((struct QTask_s **)pxContext + 2) = v2;
+  *(struct QReference_s **)&v2[2].eQTaskType = WeaponType_CreateParameters((unsigned __int16)v2[2].tQTaskRefList.ptTail, v2);
 }
 
 // source: j/0/weapons/zoom.c:178  [size]
@@ -64,7 +64,8 @@ void __cdecl Zoom_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext
 // source: j/0/weapons/zoom.c:198  [size]
 void __cdecl Zoom_DeleteWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  WeaponType_DeleteParameters((struct QReference_s **)(*(_DWORD *)pxContext + 116));
+  struct WeaponTypeDeleteParameterContext_s *ctx = (struct WeaponTypeDeleteParameterContext_s *)pxContext;
+  WeaponType_DeleteParameters((struct QReference_s **)&ctx->ptParametersQTask[2].eQTaskType);
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][FireType_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
@@ -89,10 +90,10 @@ void __cdecl Zoom_WeaponFireHandler(struct QTask_s *ptQTask, void *pxContext)
   v4 = *((_DWORD *)pxContext + 25);
   if ( v3 )
   {
-    HIWORD(v5) = unk_79EE2F6;
     if ( QTask_IsQTaskTypeDerived(*(_WORD *)(v3 + 36), Human_eQTaskType) )
     {
-      LOWORD(v5) = *(_WORD *)(v4 + 108);
+      unsigned __int16 eOverlayQTaskType = *(_WORD *)(v4 + 108);
+      struct Weapon_s *ptWeapon = *(struct Weapon_s **)pxContext;
       v12 = v2;
       v6 = *(_DWORD *)(v3 + 1336);
       if ( *(_DWORD *)(v6 + 664) )
@@ -101,20 +102,19 @@ void __cdecl Zoom_WeaponFireHandler(struct QTask_s *ptQTask, void *pxContext)
         *(float *)(v6 + 648) = tan(0.7853981852531433);
         *(float *)(v6 + 660) = tan(0.5235987901687622);
         *((_DWORD *)pxContext + 29) = 0;
-        if ( QTask_IsQTaskTypeValid((unsigned __int16)v5) )
+        if ( QTask_IsQTaskTypeValid(eOverlayQTaskType) )
         {
-          if ( *(_DWORD *)(*(_DWORD *)pxContext + 164) )
+          if ( ptWeapon->tPrivate.ptOverlayQTask )
           {
-            QTask_Delete(*(struct QTask_s **)(*(_DWORD *)pxContext + 164));
-            v5 = *(struct QTask_s **)pxContext;
-            *(_DWORD *)(*(_DWORD *)pxContext + 164) = 0;
+            QTask_Delete(ptWeapon->tPrivate.ptOverlayQTask);
+            ptWeapon->tPrivate.ptOverlayQTask = nullptr;
           }
         }
-        Weapon_SetOverlayStatus(v5, v12, 0, *(_DWORD *)pxContext);
+        Weapon_SetOverlayStatus(&ptWeapon->tQTask, v12, 0, (intptr_t)ptWeapon);
       }
       else
       {
-        if ( QTask_IsQTaskTypeValid((unsigned __int16)v5) )
+        if ( QTask_IsQTaskTypeValid(eOverlayQTaskType) )
         {
           v7 = Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER;
           *(_DWORD *)(v6 + 664) = 1;
@@ -126,16 +126,16 @@ void __cdecl Zoom_WeaponFireHandler(struct QTask_s *ptQTask, void *pxContext)
               v9 = *(void **)(v8 + 8);
             else
               v9 = nullptr;
-            *(_DWORD *)(*(_DWORD *)pxContext + 164) = QTask_NewFn(
-                                                        *(struct QTask_s **)pxContext,
-                                                        (unsigned __int16)v5,
+            ptWeapon->tPrivate.ptOverlayQTask = QTask_NewFn(
+                                                        &ptWeapon->tQTask,
+                                                        eOverlayQTaskType,
                                                         v9);
           }
-          *(_DWORD *)(*(_DWORD *)pxContext + 160) = 2;
+          ptWeapon->tPrivate.eOverlayStatus = 2;
         }
         else
         {
-          *(_DWORD *)(*(_DWORD *)pxContext + 160) = 1;
+          ptWeapon->tPrivate.eOverlayStatus = 1;
         }
         *((_DWORD *)pxContext + 29) = 0;
         v10 = *(float *)(v4 + 44);
@@ -250,7 +250,7 @@ void __cdecl Zoom_Open()
     v0,
     TagItem_eUpdateTagItemQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Zoom_UpdateTagItemsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v2 = Level_eParameterTypeDegrees;
   v1->nParameters = 0;
   v1->nMaxParameters = 10;

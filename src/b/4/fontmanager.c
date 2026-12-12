@@ -311,32 +311,26 @@ int __cdecl FontManager_EnumerateFonts(
         void (__cdecl *pfEnumFontsCallback)(struct EnumFontsContext_s *, void *),
         void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { void ***p_papxElement; };
-    struct { char igi2_o1[4]; _DWORD v8[2]; };
-    char igi2_extent[12];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  void ***papxElement;
   unsigned int nAllocated; // edi
   int v3; // ebp
   unsigned int v4; // esi
   _DWORD *v5; // eax
+  struct EnumFontsContext_s tContext;
 
   nAllocated = FontManager_ptQObjectVector->nAllocated;
   v3 = 0;
   v4 = 0;
   if ( nAllocated )
   {
-    igi2_frame.p_papxElement = &FontManager_ptQObjectVector->papxElement;
+    papxElement = &FontManager_ptQObjectVector->papxElement;
     do
     {
-      v5 = (*igi2_frame.p_papxElement)[v4];
-      igi2_frame.v8[1] = *v5;
-      igi2_frame.v8[0] = v5 + 1;
+      v5 = (*papxElement)[v4];
+      tContext.ptFont = (struct QSprite_s *)*v5;
+      tContext.pzFilename = (const char *)(v5 + 1);
       if ( pfEnumFontsCallback )
-        pfEnumFontsCallback((struct EnumFontsContext_s *)igi2_frame.v8, pxContext);
+        pfEnumFontsCallback(&tContext, pxContext);
       ++v3;
       ++v4;
     }

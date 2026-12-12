@@ -51,11 +51,11 @@ void __cdecl MenuWindow_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   HIBYTE(ptQTask[2].ptPrev) = 0;
   if ( pxContext )
   {
-    *(_DWORD *)&ptQTask[1].eQTaskType = pxContext;
+    *(void **)&ptQTask[1].eQTaskType = pxContext;
   }
   else if ( ptQTask->eQTaskType == MenuManager_eQTaskType )
   {
-    *(_DWORD *)&ptQTask[1].eQTaskType = ptQTask;
+    *(void **)&ptQTask[1].eQTaskType = ptQTask;
   }
   else
   {
@@ -283,8 +283,8 @@ void __cdecl MenuWindow_ChangeLanguageHandler(struct QTask_s *ptQTask)
 void __cdecl MenuWindow_GetSizeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   *(_BYTE *)pxContext = 1;
-  *((_DWORD *)pxContext + 1) = ptQTask[1].tQTaskChildren.ptHead;
-  *((_DWORD *)pxContext + 2) = ptQTask[1].tQTaskChildren.ptMiddle;
+  *((_DWORD *)pxContext + 1) = (unsigned int)(uintptr_t)ptQTask[1].tQTaskChildren.ptHead;
+  *((_DWORD *)pxContext + 2) = (unsigned int)(uintptr_t)ptQTask[1].tQTaskChildren.ptMiddle;
 }
 
 // source: j/0/menusystem/menuwindow.c:286  [anchor-mhash]
@@ -322,7 +322,7 @@ LABEL_8:
     v5 = *((_DWORD *)pxContext + 2);
     v6 = (char *)ptQTask[1].tQTaskChildren.ptMiddle + *((_DWORD *)pxContext + 4);
     *((_BYTE *)pxContext + 2) = 1;
-    *((_DWORD *)pxContext + 2) = &v6[v5];
+    *((_DWORD *)pxContext + 2) = (unsigned int)(uintptr_t)&v6[v5];
   }
   else
   {

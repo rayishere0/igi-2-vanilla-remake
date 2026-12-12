@@ -9,9 +9,9 @@ void *__cdecl MemPool_ReAlloc(struct MemPool_s *ptMemPool, unsigned int nBlocks)
   unsigned int v4; // ecx
   struct MemPoolFreeItem_s *v5; // eax
 
-  v2 = (struct MemPoolSegment_s *)Mem_AllocFn(12, 4);
-  v3 = nBlocks * ptMemPool->nBlockSize;
-  v2->nByteSize = v3;
+  v2 = (struct MemPoolSegment_s *)Mem_AllocFn(sizeof(struct MemPoolSegment_s), 4);
+  v3 = (int)(nBlocks * ptMemPool->nBlockSize);
+  v2->nByteSize = (unsigned int)v3;
   v2->pxData = Mem_AllocFn(v3, ptMemPool->nAlignment);
   v2->ptNext = ptMemPool->tMemPoolSegmentList.ptHead;
   ptMemPool->nBlocks += nBlocks;
@@ -36,10 +36,10 @@ unsigned int __cdecl MemPool_Init(
   unsigned int v5; // edx
   unsigned int result; // eax
 
-  if ( nAlignment < 4 )
-    nAlignment = 4;
-  if ( nBlockSize <= 4 )
-    nBlockSize = 4;
+  if ( nAlignment < (unsigned int)sizeof(void *) )
+    nAlignment = (unsigned int)sizeof(void *);
+  if ( nBlockSize < (unsigned int)sizeof(void *) )
+    nBlockSize = (unsigned int)sizeof(void *);
   ptMemPool->nAlignment = nAlignment;
   v5 = ~(nAlignment - 1) & (nBlockSize + nAlignment - 1);
   result = nReAllocBlocks;
@@ -50,50 +50,29 @@ unsigned int __cdecl MemPool_Init(
   ptMemPool->tMemPoolFreeList.ptHead = nullptr;
   ptMemPool->tMemPoolSegmentList.ptHead = nullptr;
   if ( nBlocks )
-    return (unsigned int)MemPool_ReAlloc(ptMemPool, nBlocks);
+    return (unsigned int)(uintptr_t)MemPool_ReAlloc(ptMemPool, nBlocks);
   return result;
 }
 
 // source: b/1/mempool.c:174  [anchor-callee]
 void __cdecl MemPool_DeInit(struct MemPool_s *ptMemPool)
 {
-  struct MemPool_s *v1; // eax
   struct MemPoolSegment_s *ptHead; // esi
   void *pxData; // eax
   struct MemPoolSegment_s *ptNext; // ebp
-  int v5; // ebx
-  int v6; // eax
-  int v7; // esi
 
-  v1 = ptMemPool;
   ptHead = ptMemPool->tMemPoolSegmentList.ptHead;
-  if ( ptHead )
+  while ( ptHead )
   {
-    do
-    {
-      pxData = ptHead->pxData;
-      ptNext = ptHead->ptNext;
-      if ( pxData )
-      {
-        --Mem_nCurrentAllocations;
-        v5 = *(_DWORD *)(((int)pxData - 4) & 0xFFFFFFFC);
-        Node_Remove((_DWORD **)v5);
-        memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-        free((void *)v5);
-      }
-      v6 = Mem_nCurrentAllocations;
-      ptHead->pxData = nullptr;
-      v7 = *(_DWORD *)((unsigned int)&ptHead[-1].nByteSize & 0xFFFFFFFC);
-      Mem_nCurrentAllocations = v6 - 1;
-      Node_Remove((_DWORD **)v7);
-      memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-      free((void *)v7);
-      ptHead = ptNext;
-    }
-    while ( ptNext );
-    v1 = ptMemPool;
+    pxData = ptHead->pxData;
+    ptNext = ptHead->ptNext;
+    if ( pxData )
+      Mem_DeAllocFn(pxData);
+    ptHead->pxData = nullptr;
+    Mem_DeAllocFn(ptHead);
+    ptHead = ptNext;
   }
-  v1->tMemPoolSegmentList.ptHead = nullptr;
+  ptMemPool->tMemPoolSegmentList.ptHead = nullptr;
 }
 
 // source: b/1/mempool.c:202  [anchor-hash]
@@ -101,6 +80,7 @@ struct MemPool_s *__cdecl MemPool_FreeAllAndDeInit(struct MemPool_s *ptMemPool)
 {
   struct MemPool_s *result; // eax
 
+  result = ptMemPool;
   ptMemPool->nAllocatedBlocks = 0;
   MemPool_DeInit(ptMemPool);
   return result;
@@ -123,7 +103,7 @@ void *__cdecl MemPool_Alloc(struct MemPool_s *ptMemPool)
 struct MemPool_s *__cdecl MemPool_Free(struct MemPool_s *ptMemPool, void *pxBlock)
 {
   --ptMemPool->nAllocatedBlocks;
-  *(_DWORD *)pxBlock = ptMemPool->tMemPoolFreeList.ptHead;
+  *(void **)pxBlock = ptMemPool->tMemPoolFreeList.ptHead;
   ptMemPool->tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)pxBlock;
   return ptMemPool;
 }
@@ -146,74 +126,101 @@ void __cdecl MemPool_Close()
   ;
 }
 
-_DWORD *__cdecl List_AddTail(_DWORD *result, int a2)
+void *__cdecl List_AddTail(void *result, intptr_t a2)
 {
-  result[1] = *(_DWORD *)(a2 + 8);
-  *result = a2 + 4;
-  **(_DWORD **)(a2 + 8) = result;
-  *(_DWORD *)(a2 + 8) = result;
+  if (!result || !a2) return result;
+  void **node = (void **)result;
+  void **list = (void **)a2;
+  if (!list[2]) {
+    list[2] = (void *)list;
+  }
+  void **tail = (void **)list[2];
+  node[1] = tail;
+  node[0] = (void *)((char *)list + sizeof(void *));
+  tail[0] = node;
+  list[2] = node;
   return result;
 }
 
-_DWORD *__cdecl List_AddHead(_DWORD *result, int a2)
+void *__cdecl List_AddHead(void *result, intptr_t a2)
 {
-  *result = *(_DWORD *)a2;
-  result[1] = a2;
-  *(_DWORD *)(*(_DWORD *)a2 + 4) = result;
-  *(_DWORD *)a2 = result;
+  if (!result || !a2) return result;
+  void **node = (void **)result;
+  void **list = (void **)a2;
+  if (!list[0]) {
+    list[0] = (void *)((char *)list + sizeof(void *));
+  }
+  node[0] = list[0];
+  node[1] = list;
+  ((void **)list[0])[1] = node;
+  list[0] = node;
   return result;
 }
 
-_DWORD *__cdecl List_RemHead(int a1, _DWORD **a2)
+void *__cdecl List_RemHead(int a1, void *a2)
 {
-  _DWORD *result; // eax
-  _DWORD *v3; // ecx
-
-  result = *a2;
-  if ( *a2 == a2 + 1 )
+  (void)a1;
+  if (!a2) return nullptr;
+  void **list = (void **)a2;
+  void **result = (void **)list[0];
+  if (!result || result == (void **)((char *)list + sizeof(void *)))
     return nullptr;
-  v3 = (_DWORD *)*result;
-  *a2 = (_DWORD *)*result;
-  v3[1] = a2;
-  result[1] = 0;
-  *result = 0;
-  return result;
-}
-
-_DWORD **__cdecl Node_Remove(_DWORD **result)
-{
-  *result[1] = *result;
-  (*result)[1] = result[1];
+  void **v3 = (void **)result[0];
+  list[0] = v3;
+  if (v3) v3[1] = list;
   result[1] = nullptr;
-  *result = nullptr;
+  result[0] = nullptr;
   return result;
 }
 
-_DWORD *__cdecl Node_InsertBefore(_DWORD *result, int a2)
+void **__cdecl Node_Remove(void *result_)
 {
-  **(_DWORD **)(a2 + 4) = result;
-  result[1] = *(_DWORD *)(a2 + 4);
-  *(_DWORD *)(a2 + 4) = result;
-  *result = a2;
+  if (!result_) return nullptr;
+  void **result = (void **)result_;
+  void **prev = (void **)result[1];
+  void **next = (void **)result[0];
+  if (prev) prev[0] = next;
+  if (next) next[1] = prev;
+  result[1] = nullptr;
+  result[0] = nullptr;
+  return (void **)result;
+}
+
+void *__cdecl Node_InsertBefore(void *result, intptr_t a2)
+{
+  if (!result || !a2) return result;
+  void **node = (void **)result;
+  void **target = (void **)a2;
+  void **prev = (void **)target[1];
+  if (prev) prev[0] = node;
+  node[1] = prev;
+  target[1] = node;
+  node[0] = target;
   return result;
 }
 
-_DWORD *__cdecl Node_InsertAfter(_DWORD *result, int a2)
+void *__cdecl Node_InsertAfter(void *result, intptr_t a2)
 {
-  *(_DWORD *)(*(_DWORD *)a2 + 4) = result;
-  *result = *(_DWORD *)a2;
-  *(_DWORD *)a2 = result;
-  result[1] = a2;
+  if (!result || !a2) return result;
+  void **node = (void **)result;
+  void **target = (void **)a2;
+  void **next = (void **)target[0];
+  if (next) next[1] = node;
+  node[0] = next;
+  target[0] = node;
+  node[1] = target;
   return result;
 }
 
-int __cdecl List_Length(_DWORD **this)
+int __cdecl List_Length(void *this_)
 {
-  _DWORD *v1; // ecx
-  int result; // eax
+  void **this = (void **)this_;
+  void **v1;
+  void *sentinel = (void *)((char *)this + sizeof(void *));
+  int result;
 
-  v1 = (_DWORD *)**this;
-  for ( result = 0; v1; ++result )
-    v1 = (_DWORD *)*v1;
+  v1 = (void **)this[0];
+  for ( result = 0; v1 && (void *)v1 != sentinel; ++result )
+    v1 = (void **)v1[0];
   return result;
 }

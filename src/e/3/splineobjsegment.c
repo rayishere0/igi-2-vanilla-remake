@@ -25,11 +25,10 @@ void __cdecl SplineObjSegment_BspTreeGenerationSizeHandler(struct QTask_s *ptQTa
         {
           if ( *v5 )
           {
-            Mesh3D_GetSplineMultiMeshVertexList((struct SplineObjSegment_s *)ptQTask, ptHead, 0, 1, 0, (int *)&ptQTask);
-            v6 = pxContext;
-            v7 = *(_DWORD *)pxContext;
+            int nNumVertices = 0;
+            Mesh3D_GetSplineMultiMeshVertexList((struct SplineObjSegment_s *)ptQTask, ptHead, 0, 1, 0, &nNumVertices);
             *((_DWORD *)pxContext + 1) += (int)(3 * *v5);
-            *v6 = (char *)ptQTask + v7;
+            *(_DWORD *)pxContext += nNumVertices;
           }
         }
       }
@@ -524,7 +523,7 @@ void __cdecl SplineObjSegment_TraceLinesHandler(struct QTask_s *ptQTask, void *p
     struct { char igi2_o185[589]; struct real32x2_t tUVEdge0; };
     struct { char igi2_o186[597]; float v344; };
     struct { char igi2_o187[605]; struct MultiMesh_Sphere_t *aptSphereStack[100]; };
-    struct { char igi2_o188[1005]; _DWORD v346[100]; };
+    struct { char igi2_o188[1005]; struct MultiMesh_Sphere_t *v346[100]; };
     char igi2_extent[1405];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -1841,26 +1840,27 @@ void __cdecl SplineObjSegment_LineOfSightHandler(struct QTask_s *ptQTask, void *
   struct QMaterial_t *ptEnterMaterial; // edx
   double v14; // st6
   double v15; // st7
+  struct LineOfSightContext_s *losCtx = (struct LineOfSightContext_s *)pxContext;
 
-  qmemcpy(&igi2_frame.tStart, *(void **)pxContext, sizeof(igi2_frame.tStart));
-  qmemcpy(&igi2_frame.tEnd, *((void **)pxContext + 1), sizeof(igi2_frame.tEnd));
+  qmemcpy(&igi2_frame.tStart, losCtx->ptStart, sizeof(igi2_frame.tStart));
+  qmemcpy(&igi2_frame.tEnd, losCtx->ptEnd, sizeof(igi2_frame.tEnd));
   igi2_frame.tDelta = igi2_frame.tEnd.vX - igi2_frame.tStart.vX;
   igi2_frame.tDelta_4 = igi2_frame.tEnd.vY - igi2_frame.tStart.vY;
   igi2_frame.tDelta_8 = igi2_frame.tEnd.vZ - igi2_frame.tStart.vZ;
   if ( igi2_frame.tDelta != 0.0 || igi2_frame.tDelta_4 != 0.0 || igi2_frame.tDelta_8 != 0.0 )
   {
-    v2 = *((_WORD *)pxContext + 4);
+    v2 = losCtx->eEvalQTaskEvent;
     if ( v2 == 512
       || (pfHandler = (void (__cdecl *)(struct QTask_s *, _DWORD))QTask_aatQTaskFinalEvent[v2][ptQTask->eQTaskType].pfHandler) == nullptr
-      || (pfHandler(ptQTask, *((_DWORD *)pxContext + 3)), **((_BYTE **)pxContext + 3)) )
+      || (pfHandler(ptQTask, (_DWORD)(uintptr_t)losCtx->ptEvalContext), *(char *)losCtx->ptEvalContext) )
     {
       v4 = sqrt(igi2_frame.tDelta * igi2_frame.tDelta + igi2_frame.tDelta_4 * igi2_frame.tDelta_4 + igi2_frame.tDelta_8 * igi2_frame.tDelta_8);
-      if ( *((_BYTE *)pxContext + 20) )
+      if ( losCtx->isHit )
       {
         igi2_frame.v25 = v4;
         igi2_frame.tReal32x3 = igi2_frame.tDelta;
         igi2_frame.tReal32x3_4 = igi2_frame.tDelta_4;
-        igi2_frame.vLOSDistance = igi2_frame.v25 * *((float *)pxContext + 7);
+        igi2_frame.vLOSDistance = igi2_frame.v25 * losCtx->vT;
         if ( igi2_frame.tDelta == 0.0 && igi2_frame.tDelta_4 == 0.0 && igi2_frame.tDelta_8 == 0.0 )
         {
           v6 = igi2_frame.tDelta_8;
@@ -1884,9 +1884,9 @@ void __cdecl SplineObjSegment_LineOfSightHandler(struct QTask_s *ptQTask, void *
         igi2_frame.v25 = v4;
         igi2_frame.vLOSDistance = v4;
       }
-      igi2_frame.tTraceLinesContext.eEvalQTaskEvent = *((_WORD *)pxContext + 4);
+      igi2_frame.tTraceLinesContext.eEvalQTaskEvent = losCtx->eEvalQTaskEvent;
       igi2_frame.tTraceLinesContext.ptStart = &igi2_frame.tStart;
-      v8 = *((struct CollisionEvaluateContext_s **)pxContext + 3);
+      v8 = losCtx->ptEvalContext;
       igi2_frame.tQIntersection.isHit = 0;
       igi2_frame.tTraceLinesContext.nNumLines = 1;
       igi2_frame.tTraceLinesContext.ptEnd = &igi2_frame.tEnd;
@@ -1900,14 +1900,13 @@ void __cdecl SplineObjSegment_LineOfSightHandler(struct QTask_s *ptQTask, void *
         ptIntersection = igi2_frame.tTraceLinesContext.ptIntersection;
         if ( !igi2_frame.tTraceLinesContext.ptIntersection->isHit )
           break;
-        v10 = *(double **)pxContext;
-        igi2_frame.v28 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vX - *(double *)*(_DWORD *)pxContext;
-        igi2_frame.v29 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vY - v10[1];
-        v11 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vZ - v10[2];
+        igi2_frame.v28 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vX - losCtx->ptStart->vX;
+        igi2_frame.v29 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vY - losCtx->ptStart->vY;
+        v11 = igi2_frame.tTraceLinesContext.ptIntersection->tPos.vZ - losCtx->ptStart->vZ;
         v12 = sqrt(igi2_frame.v28 * igi2_frame.v28 + igi2_frame.v29 * igi2_frame.v29 + v11 * v11);
-        if ( *((_BYTE *)pxContext + 20) )
+        if ( losCtx->isHit )
         {
-          if ( v12 >= igi2_frame.vLOSDistance && *((float *)pxContext + 8) <= 0.0 )
+          if ( v12 >= igi2_frame.vLOSDistance && losCtx->vTransparency <= 0.0 )
             break;
         }
         ptEnterMaterial = igi2_frame.tTraceLinesContext.ptIntersection->ptEnterMaterial;
@@ -1916,12 +1915,12 @@ void __cdecl SplineObjSegment_LineOfSightHandler(struct QTask_s *ptQTask, void *
            + igi2_frame.tDelta_4 * igi2_frame.tTraceLinesContext.ptIntersection->tNormal.vY
            + igi2_frame.tDelta * igi2_frame.tTraceLinesContext.ptIntersection->tNormal.vX < 0.0 )
         {
-          *((_BYTE *)pxContext + 20) = 1;
-          *((float *)pxContext + 7) = v12 / igi2_frame.v25;
-          v14 = *((float *)pxContext + 8) * ptEnterMaterial->vTransparency;
-          *((_DWORD *)pxContext + 6) = ptEnterMaterial;
-          *((float *)pxContext + 8) = v14;
-          if ( *((float *)pxContext + 8) == 0.0 )
+          losCtx->isHit = 1;
+          losCtx->vT = v12 / igi2_frame.v25;
+          v14 = losCtx->vTransparency * ptEnterMaterial->vTransparency;
+          losCtx->ptQMaterial = ptEnterMaterial;
+          losCtx->vTransparency = v14;
+          if ( losCtx->vTransparency == 0.0 )
             break;
         }
         igi2_frame.vLOSDistance = v12;
@@ -2043,21 +2042,21 @@ void __cdecl SplineObjSegment_EnumerateEnvmapHandler(struct QTask_s *ptQTask, vo
   struct QObjectVector_s *v2; // esi
   unsigned int nAllocated; // eax
   struct QTask_s **v4; // edi
-  _DWORD v5[3]; // [esp+0h] [ebp-Ch] BYREF
+  struct IsTransparentContext_t tContext;
 
   if ( (*((_BYTE *)pxContext + 8) & 0x10) != 0 )
   {
     v2 = *(struct QObjectVector_s **)pxContext;
-    if ( *(_DWORD *)(*(_DWORD *)pxContext + 36) == *(_DWORD *)(*(_DWORD *)pxContext + 40) )
+    if ( v2->nAllocated == v2->nSize )
       QObjectVector_Realloc(v2, v2->nReallocSize);
     nAllocated = v2->nAllocated;
     v4 = (struct QTask_s **)v2->papxElement[nAllocated];
     v2->nAllocated = nAllocated + 1;
     *v4 = ptQTask;
-    v5[0] = ptQTask;
-    v5[1] = 0;
-    RenderMode_tActiveRenderMode.apfRenderModeMethod[Mesh3D_eIsTransparentRenderModeMethod](v5);
-    v4[1] = (struct QTask_s *)((v5[2] != 0) + 2);
+    tContext.ptRigidDynCubeObj = (struct RigidDynCubeObj_t *)ptQTask;
+    tContext.iLOD = 0;
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[Mesh3D_eIsTransparentRenderModeMethod](&tContext);
+    v4[1] = (struct QTask_s *)(uintptr_t)((tContext.isTransparent != 0) + 2);
   }
 }
 
@@ -2613,27 +2612,24 @@ void __cdecl SplineObjSegment_Update(
         }
         while ( v27 - igi2_frame.vStartAlpha < -3.1415927410125732 );
       }
-      v28 = (float *)((char *)ptSplineObjSegment + 12 * igi2_frame.iCount);
-      LODWORD(igi2_frame.v118) = v28;
       igi2_frame.v123 = igi2_frame.vT * igi2_frame.vT * igi2_frame.vT * igi2_frame.atChannel[0].vA
            + igi2_frame.atChannel[0].vB * (igi2_frame.vT * igi2_frame.vT)
            + igi2_frame.vT * igi2_frame.atChannel[0].vS1
            + igi2_frame.atChannel[0].vN1
            - igi2_frame.tFakePos.vX;
-      v28[85] = igi2_frame.v123;
+      ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vX = igi2_frame.v123;
       igi2_frame.v125 = igi2_frame.vT * igi2_frame.vT * igi2_frame.vT * igi2_frame.atChannel[1].vA
            + igi2_frame.atChannel[1].vB * (igi2_frame.vT * igi2_frame.vT)
            + igi2_frame.atChannel[1].vS1 * igi2_frame.vT
            + igi2_frame.atChannel[1].vN1
            - igi2_frame.tFakePos.vY;
-      v28[86] = igi2_frame.v125;
-      LODWORD(igi2_frame.vLen) = &ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vZ;
+      ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vY = igi2_frame.v125;
       igi2_frame.v124 = igi2_frame.vT * igi2_frame.vT * igi2_frame.vT * igi2_frame.atChannel[2].vA
            + igi2_frame.atChannel[2].vB * (igi2_frame.vT * igi2_frame.vT)
            + igi2_frame.atChannel[2].vS1 * igi2_frame.vT
            + igi2_frame.atChannel[2].vN1
            - igi2_frame.tFakePos.vZ;
-      *(float *)LODWORD(igi2_frame.vLen) = igi2_frame.v124;
+      ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vZ = igi2_frame.v124;
       if ( igi2_frame.iCount )
       {
         if ( igi2_frame.iCount == ptSplineObjSegment->nAreas )
@@ -2643,12 +2639,12 @@ void __cdecl SplineObjSegment_Update(
             &ptSplineObjSegment->atAreaOrientation[igi2_frame.iCount],
             ptEndOrientation,
             sizeof(ptSplineObjSegment->atAreaOrientation[igi2_frame.iCount]));
-          igi2_frame.v133 = v29 - *(float *)(LODWORD(igi2_frame.v118) + 328);
-          v30 = igi2_frame.v124 - *(&ptSplineObjSegment->vEndX + 3 * igi2_frame.iCount);
-          v31 = igi2_frame.v125 - *(float *)(LODWORD(igi2_frame.v118) + 332);
+          igi2_frame.v133 = v29 - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vX;
+          v30 = igi2_frame.v124 - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vZ;
+          v31 = igi2_frame.v125 - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vY;
           igi2_frame.vLen = igi2_frame.v133;
           v26 = sqrt(v30 * v30 + v31 * v31 + igi2_frame.vLen * igi2_frame.vLen);
-          *((float *)&ptSplineObjSegment->atAreaOrientation[20].nOps + igi2_frame.iCount) = v26;
+          ptSplineObjSegment->avAreaLength[igi2_frame.iCount] = v26;
         }
         else
         {
@@ -2664,7 +2660,6 @@ void __cdecl SplineObjSegment_Update(
           else
           {
             Real32x3_GetAngles(&igi2_frame.ptSource, &igi2_frame.tTempAngles.vY, &igi2_frame.tTempAngles.vZ);
-            v28 = (float *)LODWORD(igi2_frame.v118);
           }
           igi2_frame.tTempAngles.vX = (*(float *)&igi2_frame.iLOD - igi2_frame.vStartAlpha) * igi2_frame.vT + igi2_frame.vStartAlpha;
           Real32x9_Create(
@@ -2672,9 +2667,9 @@ void __cdecl SplineObjSegment_Update(
             igi2_frame.tTempAngles.vX,
             igi2_frame.tTempAngles.vY,
             igi2_frame.tTempAngles.vZ);
-          igi2_frame.ptSource.vX = v28[85] - v28[82];
-          v33 = *(float *)LODWORD(igi2_frame.vLen) - *(&ptSplineObjSegment->vEndX + 3 * igi2_frame.iCount);
-          v34 = v28[86] - v28[83];
+          igi2_frame.ptSource.vX = ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vX - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vX;
+          v33 = ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vZ - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vZ;
+          v34 = ptSplineObjSegment->atAreaPos[igi2_frame.iCount].vY - ptSplineObjSegment->atAreaPos[igi2_frame.iCount - 1].vY;
           igi2_frame.vLen = igi2_frame.ptSource.vX;
           v26 = sqrt(v33 * v33 + v34 * v34 + igi2_frame.vLen * igi2_frame.vLen);
           *((float *)&ptSplineObjSegment->atAreaOrientation[20].nOps + igi2_frame.iCount) = v26;

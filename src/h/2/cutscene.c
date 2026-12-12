@@ -926,7 +926,7 @@ LABEL_9:
 // source: h/2/cutscene.c:1106  [size]
 void __cdecl CutScene_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = CutScene_ptParameterList;
+  *(struct ParameterList_s **)pxContext = CutScene_ptParameterList;
 }
 
 // source: h/2/cutscene.c:1122  [anchor-caller]
@@ -1063,7 +1063,8 @@ LABEL_54:
       Level_RunLevelExpression((struct LevelExpression_s *)&ptQTask[11].tQTaskChildren.ptMiddle, ptQTask);
     }
   }
-  BYTE1(ptQTask[15].tQTaskRefList.ptTail) = ptQTask[2].tQTaskRefList.ptMiddle;
+  /* The task payload packs flags into this pointer-shaped slot; preserve the legacy low-byte extraction. */
+  BYTE1(ptQTask[15].tQTaskRefList.ptTail) = (uint8_t)(uintptr_t)ptQTask[2].tQTaskRefList.ptMiddle;
 }
 
 // source: h/2/cutscene.c:1240  [anchor-mhash]
@@ -1238,7 +1239,7 @@ void __cdecl CutScene_Open()
     AnimQTask_eSaveKeyframeEvent,
     (void (__cdecl *)(struct QTask_s *, void *))CutScene_SaveKeyframeHandler);
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRemoveQTaskEvent, CutScene_RemoveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(272, 4);
+  v1 = ParameterList_New(13);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -1309,7 +1310,7 @@ void __cdecl CutScene_Open()
     CutScene_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))CutScene_GetSerializeParameterListHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v3 = ParameterList_New(3);
   v4 = Level_eParameterTypebool8;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

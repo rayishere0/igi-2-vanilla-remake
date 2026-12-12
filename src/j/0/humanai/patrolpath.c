@@ -114,7 +114,7 @@ void __cdecl PatrolPath_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/humanai/patrolpath.c:650  [size]
 void __cdecl PatrolPath_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = PatrolPath_ptParameterList;
+  *(struct ParameterList_s **)pxContext = PatrolPath_ptParameterList;
 }
 
 // source: j/0/humanai/patrolpath.c:666  [anchor-mhash]
@@ -145,7 +145,7 @@ void __cdecl PatrolPath_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
       *v4 = nullptr;
     }
     ptQTask[3].ptNext = (struct QTask_s *)v2;
-    List_AddTail(&ptQTask[2].ptParent, (int)&PatrolPath_tPatrolPathList);
+    List_AddTail(&ptQTask[2].ptParent, (intptr_t)&PatrolPath_tPatrolPathList);
     LOBYTE(ptQTask[3].tQTaskChildren.ptHead) = 1;
   }
 }

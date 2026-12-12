@@ -171,6 +171,9 @@ int __cdecl Mouse_WinProcCB(struct HWND__ *hWnd, unsigned int message, unsigned 
 
 char sub_4274B0()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  return 0;
+#endif
   #pragma pack(push, 1)
   union
   {
@@ -334,6 +337,9 @@ char sub_4274B0()
 // source: b/2/pc/pc_mouse.c:235  [size~]
 void __cdecl Mouse_Update(enum bool isUpdateButtons)
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  return;
+#endif
   #pragma pack(push, 1)
   union
   {
@@ -477,6 +483,12 @@ void __cdecl Mouse_UpdateCapabilities()
 // source: b/2/pc/pc_mouse.c:430  [size~]
 void __cdecl Mouse_Open()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  dword_7089C0 = 0;
+  Mouse_tMouse.isConnected = 1;
+  Mouse_tMouse.nButton = 3;
+  return;
+#endif
   dword_7089C0 = 0;
   if ( AppContext_tAppContext.isServer )
   {
@@ -519,6 +531,9 @@ LABEL_4:
 // source: b/2/pc/pc_mouse.c:497  [size]
 void __cdecl Mouse_Close()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  return;
+#endif
   struct WinProcCBNode_s *ptHead; // eax
   struct WinProcCBNode_s *ptNext; // ecx
 

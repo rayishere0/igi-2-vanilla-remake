@@ -268,7 +268,7 @@ void __cdecl RigidDynCubeObj_EnumerateEnvmapHandler(struct QTask_s *ptQTask, voi
     v2->nAllocated = nAllocated + 1;
     v5 = Mesh3D_eIsTransparentRenderModeMethod;
     *v4 = ptQTask;
-    v20[0] = ptQTask;
+    v20[0] = (unsigned int)(uintptr_t)ptQTask;
     v20[1] = 0;
     RenderMode_tActiveRenderMode.apfRenderModeMethod[v5](v20);
     v4[1] = (struct QTask_s *)((v20[2] != 0) + 2);
@@ -670,8 +670,8 @@ void __cdecl RigidDynCubeObj_GetClosestVertex(struct QTask_s *ptQTask, void *pxC
                     do
                     {
                       v34 = igi2_frame.ptFaceGroup->nNumFaces == 0;
-                      LODWORD(v56) = &igi2_frame.ptFaceGroup->iEnvMap;
-                      LODWORD(igi2_frame.vRadius) = &igi2_frame.ptFaceGroup->iEnvMap;
+                      LODWORD(v56) = (unsigned int)(uintptr_t)&igi2_frame.ptFaceGroup->iEnvMap;
+                      LODWORD(igi2_frame.vRadius) = (unsigned int)(uintptr_t)&igi2_frame.ptFaceGroup->iEnvMap;
                       igi2_frame.ptVertex = nullptr;
                       if ( !v34 )
                       {
@@ -866,11 +866,11 @@ void __cdecl RigidDynCubeObj_GetClosestVertex(struct QTask_s *ptQTask, void *pxC
                   do
                   {
                     v34 = igi2_frame.ptFaceGroup->nNumFaces == 0;
-                    LODWORD(igi2_frame.vRadius) = &igi2_frame.ptFaceGroup[1];
+                    LODWORD(igi2_frame.vRadius) = (unsigned int)(uintptr_t)&igi2_frame.ptFaceGroup[1];
                     igi2_frame.iFace = 0;
                     if ( !v34 )
                     {
-                      LODWORD(v35) = &igi2_frame.ptFaceGroup[1];
+                      LODWORD(v35) = (unsigned int)(uintptr_t)&igi2_frame.ptFaceGroup[1];
                       do
                       {
                         v36 = igi2_frame.ptFaceGroup->iStartVertex;

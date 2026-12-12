@@ -515,13 +515,13 @@ void __cdecl MenuTextSelection_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menutext.c:628  [size]
 void __cdecl MenuText_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuText_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuText_ptParameterList;
 }
 
 // source: j/0/menusystem/menutext.c:644  [size]
 void __cdecl MenuTextSelection_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuTextSelection_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuTextSelection_ptParameterList;
 }
 
 // source: j/0/menusystem/menutext.c:660  [size]
@@ -799,7 +799,7 @@ void __cdecl MenuText_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     MenuText_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v3, Level_eRemoveLevelScriptSymbolsEvent, MenuText_RemoveScriptSymbolsHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v7 = ParameterList_New(10);
   v8 = Level_eParameterTypeString32;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;
@@ -857,7 +857,7 @@ void __cdecl MenuText_Open()
     "Collect text Expression",
     7u,
     nullptr);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v9 = ParameterList_New(1);
   v9->nParameters = 0;
   v9->nMaxParameters = 1;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];

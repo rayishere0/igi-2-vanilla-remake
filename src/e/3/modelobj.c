@@ -4,10 +4,11 @@
 // source: e/3/modelobj.c:66  [size]
 void __cdecl ModelObj_AttachHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 5) = 0;
-  *((_DWORD *)pxContext + 4) = 0;
-  *((_DWORD *)pxContext + 3) = (char *)ptQTask + 124;
-  *((_DWORD *)pxContext + 2) = ptQTask + 1;
+  struct AttachContext_t *ptAttachContext = pxContext;
+  ptAttachContext->ptBoneOrientation = nullptr;
+  ptAttachContext->ptBonePos = nullptr;
+  ptAttachContext->ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
+  ptAttachContext->ptParentPos = (struct real64x3_t *)(ptQTask + 1);
 }
 
 // source: e/3/modelobj.c:93  [anchor-mhash]

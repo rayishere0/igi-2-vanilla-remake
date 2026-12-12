@@ -226,32 +226,23 @@ LABEL_61:
       v45 = igi2_frame.nNumStoredEffectParams;
       if ( igi2_frame.nNumStoredEffectParams && GunShot_isDisableGunShotEffects == false && igi2_frame.nNumStoredEffectParams > 0 )
       {
-        p_tIntersection = &igi2_frame.atEffectParam[0].tIntersection;
-        do
+        for ( int iEffect = 0; iEffect < igi2_frame.nNumStoredEffectParams; ++iEffect )
         {
-          vLight_low = LOWORD(p_tIntersection[-1].vLight);
-          if ( vLight_low )
+          struct GunShotStoredEffectParameters_t *ptStored = &igi2_frame.atEffectParam[iEffect];
+          if ( ptStored->eEffectQTaskType )
           {
-            v48 = *((float *)&p_tIntersection[1].tPos.vX + 1);
-            vY_low = LODWORD(p_tIntersection[1].tPos.vY);
-            igi2_frame.v90[1] = *((_DWORD *)&p_tIntersection[-1].vLight + 1);
-            igi2_frame.v90[7] = vY_low;
-            igi2_frame.v90[2] = p_tIntersection[1].ptHitObj;
-            v50 = *((_DWORD *)&p_tIntersection[1].ptHitObj + 1);
-            igi2_frame.v90[4] = LODWORD(p_tIntersection[1].tPos.vX);
-            igi2_frame.v90[3] = v50;
-            v51 = v11->ptWeaponType;
-            igi2_frame.v90[0] = p_tIntersection;
-            *(float *)&igi2_frame.v90[6] = v48;
-            *(float *)&igi2_frame.v90[5] = v51->vSmokeParticleSize * 4096.0;
-            ((void (__cdecl *)(_DWORD, _DWORD *))QTask_aatQTaskFinalEvent[GameMaterial_eCreateEffectQTaskEvent][vLight_low].pfHandler)(
+            struct CreateEffectContext_s tEffectContext;
+            tEffectContext.ptIntersection = &ptStored->tIntersection;
+            tEffectContext.pxData = ptStored->pxData;
+            tEffectContext.tParticleDirection = ptStored->tParticleDirection;
+            tEffectContext.vSmokeParticleSize = v11->ptWeaponType->vSmokeParticleSize * 4096.0f;
+            tEffectContext.vPenetrationPower = ptStored->vPenetrationPower;
+            tEffectContext.isPenetration = ptStored->isPenetration;
+            ((void (__cdecl *)(_DWORD, struct CreateEffectContext_s *))QTask_aatQTaskFinalEvent[GameMaterial_eCreateEffectQTaskEvent][ptStored->eEffectQTaskType].pfHandler)(
               0,
-              igi2_frame.v90);
+              &tEffectContext);
           }
-          p_tIntersection = (struct QIntersection_s *)((char *)p_tIntersection + 152);
-          --v45;
         }
-        while ( v45 );
       }
       v10 = ++igi2_frame.iItem < (int)ptQTask[4].ptPrev;
       ++igi2_frame.p_ptTail;
@@ -592,7 +583,7 @@ void __cdecl GunShot_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, 
   v2 = QTask_NewFn(nullptr, GunShot_eGunShotParametersQTaskType, nullptr);
   v3 = *((struct QTask_s **)pxContext + 1);
   v4 = v2;
-  *((_DWORD *)pxContext + 2) = v2;
+  *((struct QTask_s **)pxContext + 2) = v2;
   v5 = TagItem_Find(v3, (char *)&stru_691BB8.tQTaskRefList);
   if ( v5 || (v5 = TagItem_NewReal32MinMax(v3, (char *)&stru_691BB8.tQTaskRefList, 1.0, 0.0, 1.0)) != nullptr )
     v6 = *(float *)&v5[7].tQTaskRefList.ptHead;
@@ -655,7 +646,7 @@ struct QTask_s *__cdecl GunShot_New(struct QTask_s *ptParent, struct QTask_s *pt
 
   v2 = QTask_NewFn(ptParent, GunShot_eQTaskType, nullptr);
   if ( ptCreatorQTask )
-    *(_DWORD *)&v2[2].eQTaskType = QTask_NewQTaskRef(ptCreatorQTask);
+    *(struct QReference_s **)&v2[2].eQTaskType = QTask_NewQTaskRef(ptCreatorQTask);
   return v2;
 }
 
@@ -710,7 +701,7 @@ void __cdecl GunShot_AddInstant(
       p_ptParent += 90;
     }
     while ( v9 < 15 );
-    *((_DWORD *)&ptGunShotQTask[4].tQTaskChildren.ptTail + (_DWORD)ptPrev) = v11;
+    ((struct QTask_s ***)&ptGunShotQTask[4].tQTaskChildren.ptTail)[(intptr_t)ptPrev] = v11;
     *v11 = (struct QTask_s *)1;
     qmemcpy(v11 + 4, ptPos, 0x18u);
     *(struct real32x3_t *)(v11 + 10) = *ptDirection;

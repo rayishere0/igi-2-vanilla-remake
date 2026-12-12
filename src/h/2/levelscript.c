@@ -4,7 +4,7 @@
 // source: h/2/levelscript.c:60  [size]
 void __cdecl LevelScript_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LevelScript_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LevelScript_ptParameterList;
 }
 
 // source: h/2/levelscript.c:77  [size]
@@ -112,7 +112,7 @@ void __cdecl LevelScript_Open()
     v3,
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))LevelScript_GetParameterListHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v4 = ParameterList_New(2);
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v5 = Level_eParameterTypeInt32;
   v4->nParameters = 0;

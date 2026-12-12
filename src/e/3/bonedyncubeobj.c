@@ -599,31 +599,22 @@ void __cdecl BoneDynCubeObj_DeleteHandler(struct QTask_s *ptQTask)
 // source: e/3/bonedyncubeobj.c:488  [anchor-mhash]
 void __cdecl BoneDynCubeObj_AttachHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // esi
-  int v4; // eax
-  struct QTask_s **p_ptPrev; // eax
-  struct QTask_s *v6; // edx
+  struct BoneDynCubeObj_s *boneObj = (struct BoneDynCubeObj_s *)ptQTask;
+  struct AttachContext_t *ctx = (struct AttachContext_t *)pxContext;
 
-  v2 = *((_DWORD *)pxContext + 1);
-  v3 = 0;
-  if ( v2 < 0 )
+  ctx->ptParentPos = &boneObj->tModelObj.tDynCubeObj.tQObj.tPos;
+  ctx->ptParentOrientation = &boneObj->tModelObj.tOrientation;
+
+  if ( ctx->iBone < 0 || !boneObj->patBone )
   {
-    p_ptPrev = &ptQTask[3].ptPrev;
-    v6 = ptQTask + 1;
-    *((_DWORD *)pxContext + 5) = 0;
+    ctx->ptBonePos = nullptr;
+    ctx->ptBoneOrientation = nullptr;
   }
   else
   {
-    v4 = 80 * v2;
-    *((_DWORD *)pxContext + 5) = *(_DWORD *)&ptQTask[7].eQTaskType + v4 + 16;
-    v3 = v4 + *(_DWORD *)&ptQTask[7].eQTaskType;
-    p_ptPrev = &ptQTask[3].ptPrev;
-    v6 = ptQTask + 1;
+    ctx->ptBonePos = (struct real32x3_t *)&boneObj->patBone[ctx->iBone].tTranslation;
+    ctx->ptBoneOrientation = &boneObj->patBone[ctx->iBone].tMatrix;
   }
-  *((_DWORD *)pxContext + 4) = v3;
-  *((_DWORD *)pxContext + 3) = p_ptPrev;
-  *((_DWORD *)pxContext + 2) = v6;
 }
 
 // source: e/3/bonedyncubeobj.c:524  [size]
@@ -1376,13 +1367,13 @@ LABEL_140:
                     *(float *)(v18 + 44) = igi2_frame.v202;
                     v100 = v99 * *(float *)(v18 + 56);
                     *(float *)(v18 + 48) = igi2_frame.v203;
-                    *(_DWORD *)v18 = ptQTask;
+                    *(struct QTask_s **)(uintptr_t)v18 = ptQTask;
                     *(_DWORD *)(v18 + 92) = 1;
                     igi2_frame.v204 = v98 + v100;
                     *(float *)(v18 + 52) = igi2_frame.v204;
-                    *(_DWORD *)(v18 + 80) = igi2_frame.v115 ? igi2_frame.v120 : nullptr;
+                    *(struct QMaterial_t **)(uintptr_t)(v18 + 80) = igi2_frame.v115 ? igi2_frame.v120 : nullptr;
                     *(_DWORD *)(v18 + 88) = igi2_frame.v116;
-                    *(_DWORD *)(v18 + 84) = igi2_frame.v115 ? nullptr : igi2_frame.v120;
+                    *(struct QMaterial_t **)(uintptr_t)(v18 + 84) = igi2_frame.v115 ? nullptr : igi2_frame.v120;
                     *(double *)(v18 + 96) = igi2_frame.v183;
                     *(_DWORD *)(v18 + 72) = ((int)igi2_frame.v179 - igi2_frame.v158[4]) / 12;
                     *(_DWORD *)(v18 + 112) = 1065353216;
@@ -1869,21 +1860,17 @@ LABEL_106:
 // source: e/3/bonedyncubeobj.c:1498  [anchor-mhash]
 void __cdecl BoneDynCubeObj_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  _DWORD *v2; // eax
+  struct GetCameraTargetInfoContext_s *ctx = (struct GetCameraTargetInfoContext_s *)pxContext;
+  struct BoneDynCubeObj_s *boneObj = (struct BoneDynCubeObj_s *)ptQTask;
 
-  qmemcpy(pxContext, &ptQTask[1], 0x18u);
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 0;
-  *((_DWORD *)pxContext + 8) = 0;
-  qmemcpy((char *)pxContext + 36, &ptQTask[3].ptPrev, 0x28u);
-  *((_DWORD *)pxContext + 19) = ptQTask[8].ptNext;
-  v2 = *((_DWORD **)pxContext + 20);
-  if ( v2 )
-  {
-    *v2 = 1701736258;
-    v2[1] = 1784827680;
-    v2[2] = (char *)&HumanAI_atMovementQueueItems[760].tNode.ptPrev + 1;
-  }
+  ctx->tPos = boneObj->tModelObj.tDynCubeObj.tQObj.tPos;
+  ctx->tSpeed.vX = 0.0f;
+  ctx->tSpeed.vY = 0.0f;
+  ctx->tSpeed.vZ = 0.0f;
+  ctx->tOrientation = boneObj->tModelObj.tOrientation;
+  ctx->vRadius = boneObj->vRadius;
+  if ( ctx->zName )
+    strcpy(ctx->zName, "Bone Object");
 }
 
 // source: e/3/bonedyncubeobj.c:1539  [anchor-mhash]

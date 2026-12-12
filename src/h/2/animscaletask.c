@@ -80,7 +80,7 @@ void __cdecl AnimScaleQTask_Open()
   AnimScaleQTask_eQTaskType = v0;
   QTask_LinkQTaskEventHandlerFn(v0, 0, AnimScaleQTask_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, 1, AnimScaleQTask_RunHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

@@ -1,6 +1,11 @@
 /* c/0/qvm.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+igi2_g_QVM_atOpCode QVM_androidAtOpCode;
+#endif
+
 // source: c/0/qvm.c:234  [anchor-hash]
 struct QVM_s *__cdecl QVM_SaveSP(struct QVM_s *ptQVM)
 {
@@ -48,7 +53,22 @@ int __cdecl QVM_Pop(
     {
 LABEL_9:
       if ( pxData )
-        *(_DWORD *)pxData = ptQVM->anOperandStack[ptQVM->nVSP];
+      {
+        if ( v4 == 6 )
+        {
+          int iSymbol = ptQVM->anOperandStack[ptQVM->nVSP];
+          struct ScriptSymbol_s *ptScriptSymbol = nullptr;
+          if ( iSymbol >= 0 && iSymbol < ptQVM->tSymbolTable.nNextFree )
+          {
+            ptScriptSymbol = (struct ScriptSymbol_s *)ptQVM->apxSymbolContext[iSymbol];
+            if ( !ptScriptSymbol && ptQVM->aptScriptSymbolReference[iSymbol] )
+              ptScriptSymbol = ptQVM->aptScriptSymbolReference[iSymbol]->ptScriptSymbol;
+          }
+          *(struct ScriptSymbol_s **)pxData = ptScriptSymbol;
+        }
+        else
+          *(_DWORD *)pxData = ptQVM->anOperandStack[ptQVM->nVSP];
+      }
       nVSP = ptQVM->nVSP;
       v6 = 4;
       ++ptQVM->nSP;
@@ -62,7 +82,7 @@ LABEL_9:
     }
   }
   if ( pxData )
-    *(_DWORD *)pxData = &ptQVM->anOperandStack[ptQVM->nVSP + 1];
+    *(void **)pxData = &ptQVM->anOperandStack[ptQVM->nVSP + 1];
   v8 = ptQVM->nVSP;
   v9 = &ptQVM->anOperandStack[v8];
   v6 = *v9 + 1;
@@ -254,9 +274,9 @@ int __cdecl QVM_PopNumeric(struct QVM_s *ptQVM, int *pnValue, float *pvValue)
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   int v3; // ecx
-  int v5; // ebx
   void *v6; // eax
   int v7; // ebx
+  struct ScriptSymbol_s *ptValueSymbol;
   double nResult; // st7
   double vResult; // st6
 
@@ -273,14 +293,17 @@ int __cdecl QVM_PopNumeric(struct QVM_s *ptQVM, int *pnValue, float *pvValue)
     *pnValue = (__int64)*pvValue;
     return 2;
   }
-  else if ( QVM_PopIdentifier(ptQVM, (struct ScriptSymbol_s **)&igi2_frame.ptScriptSymbol)
-         && ((v5 = igi2_frame.ptScriptSymbol, !*(_DWORD *)igi2_frame.ptScriptSymbol) || *(_DWORD *)igi2_frame.ptScriptSymbol == 2) )
+  else if ( QVM_PopIdentifier(ptQVM, &ptValueSymbol)
+         && ptValueSymbol
+         && (ptValueSymbol->eClass == QSCRIPT_SYMBOLCLASS_VARIABLE
+             || ptValueSymbol->eClass == QSCRIPT_SYMBOLCLASS_CONSTANT)
+         && ptValueSymbol->pfSymbolParse )
   {
-    v6 = (void *)(*(int (__cdecl **)(_BYTE *, _DWORD, _DWORD))(igi2_frame.ptScriptSymbol + 16))(
-                         igi2_frame.v12,
-                         *(_DWORD *)(igi2_frame.ptScriptSymbol + 24),
-                         0);
-    v7 = *(_DWORD *)(v5 + 4);
+    v6 = (void *)((struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))ptValueSymbol->pfSymbolParse)(
+        (struct Result_s *)igi2_frame.v12,
+        ptValueSymbol->pxUserdata,
+        nullptr);
+    v7 = ptValueSymbol->eType;
     qmemcpy(&igi2_frame.tResult, v6, sizeof(igi2_frame.tResult));
     if ( v7 == 1 )
     {
@@ -392,21 +415,16 @@ void __cdecl QVM_OpBranch(struct QVM_s *ptQVM, void *pxUnused, int eOpCode, int 
   #pragma pack(pop)
   int nPC; // ecx
   unsigned __int8 *v6; // eax
-  unsigned __int8 v7; // dl
+  int32_t nBranchOffset;
   int v8; // eax
   int v9; // eax
   int v10; // eax
   int v11; // eax
   int v12; // edx
-  struct QVM_s *ptQVMa = *(struct QVM_s * *)&ptQVM; // [esp+10h] [ebp+4h] ARGSLOT
-
   nPC = ptQVM->nPC;
   v6 = &ptQVM->anInstruction[nPC];
-  LOWORD(ptQVMa) = *(_WORD *)(v6 + 1);
-  BYTE2(ptQVMa) = v6[3];
-  v7 = v6[4];
+  memcpy(&nBranchOffset, v6 + 1, sizeof(nBranchOffset));
   v8 = *v6 - 3;
-  HIBYTE(ptQVMa) = v7;
   if ( v8 )
   {
     v9 = v8 - 1;
@@ -468,7 +486,7 @@ void __cdecl QVM_OpBranch(struct QVM_s *ptQVM, void *pxUnused, int eOpCode, int 
     return;
   }
 LABEL_18:
-  ptQVM->nPC += (int)&ptQVMa->nProgamSize + 1;
+  ptQVM->nPC = (int)((int64_t)nPC + nBranchOffset + 5);
 }
 
 // source: c/0/qvm.c:902  [anchor-refs]
@@ -524,7 +542,8 @@ void __cdecl QVM_OpCallFunction(struct QVM_s *ptQVM, void *pxUnused, int eOpCode
   #pragma pack(pop)
   struct QVM_s *v4; // ebx
   int v5; // ecx
-  struct QVM_s *v6; // ebp
+  int nArgumentCount;
+  struct ScriptSymbol_s *ptCalledSymbol;
   int nPC; // eax
   unsigned __int8 v8; // dl
   unsigned __int8 *v9; // eax
@@ -549,42 +568,44 @@ void __cdecl QVM_OpCallFunction(struct QVM_s *ptQVM, void *pxUnused, int eOpCode
   v5 = ptQVM->nVSP;
   QVM_nOldSP = ptQVM->nSP;
   QVM_nOldVSP = v5;
-  if ( QVM_PopIdentifier(ptQVM, (struct ScriptSymbol_s **)&ptQVM) )
+  if ( QVM_PopIdentifier(ptQVM, &ptCalledSymbol) )
   {
-    v6 = ptQVM;
-    if ( ptQVM->anInstruction == (unsigned __int8 *)1 )
+    if ( ptCalledSymbol && ptCalledSymbol->pfSymbolParse )
     {
       nPC = v4->nPC;
       v8 = v4->anInstruction[nPC + 1];
       igi2_frame.v26 = nPC;
       v9 = &v4->anInstruction[nPC];
       v10 = v9[2];
-      LOBYTE(ptQVM) = v8;
+      nArgumentCount = v8;
       v11 = v9[3];
-      BYTE1(ptQVM) = v10;
+      nArgumentCount |= (int)v10 << 8;
       v12 = v9[4];
-      BYTE2(ptQVM) = v11;
+      nArgumentCount |= (int)v11 << 16;
       v13 = v4->nSP;
-      HIBYTE(ptQVM) = v12;
+      nArgumentCount |= (int)v12 << 24;
       v14 = v4->nVSP;
       igi2_frame.nSP = v13;
       igi2_frame.tArgList.pnArgTable = v9 + 5;
-      igi2_frame.tArgList.tArgList.nArguments = (int)ptQVM;
+      igi2_frame.tArgList.tArgList.nArguments = nArgumentCount;
       igi2_frame.nVSP = v14;
       igi2_frame.tArgList.tArgList.aptExpression = nullptr;
       igi2_frame.tArgList.tArgList.isQVM = 1;
       igi2_frame.tArgList.ptQVM = v4;
-      v15 = (void *)((int (__cdecl *)(char *, int, struct QVMArgList_s *))v6->nErrorPC)(igi2_frame.v31, v6->nVSP, &igi2_frame.tArgList);
+      v15 = (void *)((struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))ptCalledSymbol->pfSymbolParse)(
+          (struct Result_s *)igi2_frame.v31,
+          ptCalledSymbol->pxUserdata,
+          &igi2_frame.tArgList.tArgList);
       nError = v4->nError;
       qmemcpy(&igi2_frame.tResult, v15, sizeof(igi2_frame.tResult));
       if ( !nError )
       {
-        v17 = igi2_frame.v26 + 4 * (_DWORD)ptQVM + 5;
+        v17 = igi2_frame.v26 + 4 * nArgumentCount + 5;
         v4->isBreak = 0;
         v4->nPC = v17;
         v4->nSP = igi2_frame.nSP;
         v4->nVSP = igi2_frame.nVSP;
-        nProgamSize = v6->nProgamSize;
+        nProgamSize = ptCalledSymbol->eType;
         if ( nProgamSize == 3 )
         {
           QVM_PushString(v4, igi2_frame.tResult.zResult, 3);
@@ -651,12 +672,13 @@ void __cdecl QVM_OpAssign(struct QVM_s *ptQVM, void *pxUnused, int eOpCode, int 
   float v13; // ecx
   int v14; // edx
   int v15; // eax
+  int nPopVal = 0;
 
   v4 = ptQVM;
   nVSP = ptQVM->nVSP;
   QVM_nOldSP = ptQVM->nSP;
   QVM_nOldVSP = nVSP;
-  v6 = QVM_PopNumeric(ptQVM, (int *)&ptQVM, &igi2_frame.vValue);
+  v6 = QVM_PopNumeric(v4, &nPopVal, &igi2_frame.vValue);
   if ( v6 || (v6 = QVM_PopString(v4, (char **)&igi2_frame.zValue, &igi2_frame.nDataSize, 3) != 0 ? 3 : 0) != 0 )
   {
     if ( QVM_PopIdentifier(v4, (struct ScriptSymbol_s **)&igi2_frame.nDataSize) )
@@ -674,23 +696,23 @@ void __cdecl QVM_OpAssign(struct QVM_s *ptQVM, void *pxUnused, int eOpCode, int 
         {
           if ( *(_DWORD *)(igi2_frame.nDataSize + 12) == 1 )
           {
-            v11 = (char)ptQVM;
-            **(_BYTE **)(igi2_frame.nDataSize + 24) = (_BYTE)ptQVM;
+            v11 = (char)nPopVal;
+            **(_BYTE **)(igi2_frame.nDataSize + 24) = (_BYTE)nPopVal;
             v10 = v11;
           }
           else
           {
-            v9 = ptQVM;
+            v9 = (struct QVM_s *)(uintptr_t)nPopVal;
             if ( *(_DWORD *)(igi2_frame.nDataSize + 12) != 2 )
             {
-              **(_DWORD **)(igi2_frame.nDataSize + 24) = ptQVM;
-              QVM_PushInteger(v4, (int)v9);
+              **(_DWORD **)(igi2_frame.nDataSize + 24) = nPopVal;
+              QVM_PushInteger(v4, (int)(uintptr_t)v9);
 LABEL_13:
               ++v4->nPC;
               return;
             }
-            **(_WORD **)(igi2_frame.nDataSize + 24) = (_WORD)ptQVM;
-            v10 = (__int16)v9;
+            **(_WORD **)(igi2_frame.nDataSize + 24) = (_WORD)nPopVal;
+            v10 = (__int16)(uintptr_t)v9;
           }
           QVM_PushInteger(v4, v10);
           goto LABEL_13;
@@ -977,24 +999,12 @@ LABEL_25:
             igi2_frame.ptQVMa.anInstruction = (unsigned __int8 *)Mem_AllocFn(igi2_frame.ptQVMa.nStackSize + igi2_frame.ptQVMa.nProgamSize, 4);
             p_nStackElements = (char *)igi2_frame.ptQVMa.anInstruction;
           }
-          v15 = (char *)igi2_frame.pnRight;
-          v16 = &p_nStackElements[-igi2_frame.pnRight];
-          do
-          {
-            v17 = *v15;
-            v15[(_DWORD)v16] = *v15;
-            ++v15;
-          }
-          while ( v17 );
+          strcpy(p_nStackElements, (const char *)igi2_frame.pnRight);
           strcat(p_nStackElements, igi2_frame.pvLeft);
           QVM_PushString(ptQVM, p_nStackElements, 3);
           if ( igi2_frame.ptQVMa.anInstruction )
           {
-            v18 = *(_DWORD *)((int)(igi2_frame.ptQVMa.anInstruction - 4) & 0xFFFFFFFC);
-            --Mem_nCurrentAllocations;
-            Node_Remove((_DWORD **)v18);
-            memset(*(void **)(v18 + 8), 0xCDu, *(_DWORD *)(v18 + 16));
-            free((void *)v18);
+            Mem_DeAllocFn(igi2_frame.ptQVMa.anInstruction);
           }
           goto LABEL_62;
         case 0x1Au:
@@ -1439,7 +1449,7 @@ LABEL_12:
       if ( v14 && !v14->ptScriptSymbol )
       {
         v15 = Node_Remove(v14);
-        List_AddHead(v15, (int)&Symbol_tFreeReferenceList);
+        List_AddHead(v15, (intptr_t)&Symbol_tFreeReferenceList);
         --Symbol_nReferencesUsed;
         ptQVM->aptScriptSymbolReference[v12] = nullptr;
       }
@@ -1457,14 +1467,7 @@ LABEL_12:
             {
               ptQVM->nErrorPC = ptQVM->nPC;
               ptQVM->nError = 7;
-              v19 = (char *)ptQVM - v18;
-              do
-              {
-                v20 = *v18;
-                v18[v19 + 104] = *v18;
-                ++v18;
-              }
-              while ( v20 );
+              strcpy((char *)ptQVM + 104, v18);
               return;
             }
           }
@@ -1477,7 +1480,7 @@ LABEL_32:
         anOperandStackDataType = ptQVM->anOperandStackDataType;
         ptQVM->nVSP = v26;
         anOperandStackDataType[v28] = 6;
-        ptQVM->anOperandStack[ptQVM->nVSP] = (int)ptScriptSymbol;
+        ptQVM->anOperandStack[ptQVM->nVSP] = v12;
         ptQVM->nPC += ptQVMa + 1;
         return;
       }
@@ -1493,7 +1496,7 @@ LABEL_32:
       zSymbolName = nullptr;
       v23 = Symbol_ptSymbolHashTable;
       v24 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, v22);
-      v25 = (struct ScriptSymbol_s *)((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v23, v24, (const void *)(v22));
+      v25 = (struct ScriptSymbol_s *)Symbol_ptSymbolHashTable->tPrivate.pfFindElement(v23, v24, (const void *)(v22));
       if ( v25 )
         zSymbolName = v25->zSymbolName;
       ptScriptSymbol = v25;
@@ -1507,15 +1510,8 @@ LABEL_32:
       }
       ptQVM->nErrorPC = ptQVM->nPC;
       ptQVM->nError = 7;
-      v30 = (char *)((char *)ptQVM - v22);
-      v31 = v22;
-      do
-      {
-        v32 = *v31;
-        v30[(_DWORD)v31 + 104] = *v31;
-        ++v31;
-      }
-      while ( v32 );
+      strncpy(ptQVM->zErrorParam, v22, sizeof(ptQVM->zErrorParam) - 1);
+      ptQVM->zErrorParam[sizeof(ptQVM->zErrorParam) - 1] = '\0';
       return;
     default:
       LDebug_Error("Unhandled opcode.");
@@ -1706,28 +1702,46 @@ void __cdecl QVM_GetNameHandler(void *pxOutputContext, void *pxInputContext, int
       v4 = "ILLEGAL";
       break;
   }
-  v5 = (_BYTE *)pxOutputContext - v4;
-  do
-  {
-    v6 = *v4;
-    v4[v5] = *v4;
-    ++v4;
-  }
-  while ( v6 );
+  strcpy((char *)pxOutputContext, v4);
 }
 
 // source: c/0/qvm.c:2168  [anchor-hash]
 void __cdecl QVM_Run(struct QVM_s *ptQVM)
 {
   int v1; // [esp-8h] [ebp-8h]
+  int nDispatchPC;
 
   ptQVM->isBreak = 0;
   do
   {
     if ( ptQVM->nError || Script_isBreak && Script_isBreakEnabled )
       break;
+    nDispatchPC = ptQVM->nPC;
+    if ( nDispatchPC < 0 || nDispatchPC >= ptQVM->nProgamSize )
+    {
+#ifdef __ANDROID__
+      __android_log_print(ANDROID_LOG_ERROR, "IGI2",
+          "QVM invalid PC before dispatch: pc=%d size=%d qvm=%p code=%p",
+          nDispatchPC, ptQVM->nProgamSize, (void *)ptQVM, (void *)ptQVM->anInstruction);
+#endif
+      ptQVM->nError = 15;
+      ptQVM->nErrorPC = nDispatchPC;
+      break;
+    }
     v1 = ptQVM->anInstruction[ptQVM->nPC];
     QVM_atOpCode[v1].apfOpCodeEvent[0](ptQVM, nullptr, v1, 0);
+    if ( ptQVM->nPC < 0 || ptQVM->nPC >= ptQVM->nProgamSize )
+    {
+#ifdef __ANDROID__
+      __android_log_print(ANDROID_LOG_ERROR, "IGI2",
+          "QVM invalid PC after opcode: opcode=%d pc=%d next=%d size=%d qvm=%p code=%p",
+          v1, nDispatchPC, ptQVM->nPC, ptQVM->nProgamSize,
+          (void *)ptQVM, (void *)ptQVM->anInstruction);
+#endif
+      ptQVM->nError = 15;
+      ptQVM->nErrorPC = nDispatchPC;
+      break;
+    }
   }
   while ( !ptQVM->isBreak );
 }
@@ -1803,78 +1817,60 @@ int __cdecl QVM_EvalArg(
         int nArg,
         int eDataType)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int nLength; };
-    struct { char igi2_o1[4]; int isOK; };
-    struct { char igi2_o2[8]; int nValue; };
-    struct { char igi2_o3[12]; int nPC; };
-    struct { char igi2_o4[16]; int nVSP; };
-    char igi2_extent[20];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  int *nArguments; // eax
-  int v7; // edx
-  int v8; // ebp
-  int isQVM; // ecx
-  struct QVM_s *v10; // esi
-  struct QVM_s *v11; // eax
-  int v12; // eax
+  struct QVMArgList_s *ptQVMArgList = (struct QVMArgList_s *)ptArgList;
+  struct QVM_s *ptQVM = ptQVMArgList->ptQVM;
+  int nSavedPC = ptQVM->nPC;
+  int nSavedVSP = ptQVM->nVSP;
+  int nSavedSP = ptQVM->nSP;
+  int nResult = 0;
+  int nValue = 0;
+  float vValue = 0.0f;
+  uint32_t nArgumentPC = 0;
 
-  nArguments = (int *)ptArgList[1].nArguments;
-  v7 = nArguments[6];
-  v8 = nArguments[7];
-  igi2_frame.nPC = nArguments[5];
-  isQVM = ptArgList[1].isQVM;
-  igi2_frame.nVSP = v7;
-  LOWORD(igi2_frame.nLength) = *(_WORD *)(isQVM + 4 * nArg);
-  LOBYTE(v7) = *(_BYTE *)(isQVM + 4 * nArg + 2);
-  LOBYTE(isQVM) = *(_BYTE *)(isQVM + 4 * nArg + 3);
-  BYTE2(igi2_frame.nLength) = v7;
-  HIBYTE(igi2_frame.nLength) = isQVM;
-  nArguments[5] = igi2_frame.nLength;
-  v10 = (struct QVM_s *)ptArgList[1].nArguments;
-  igi2_frame.isOK = 0;
-  QVM_Run(v10);
-  v11 = (struct QVM_s *)ptArgList[1].nArguments;
-  if ( v11->nSP < v8 && !v11->nError )
+  if ( !ptQVMArgList->pnArgTable || nArg < 0 || nArg >= ptArgList->nArguments )
+    return 0;
+  memcpy(&nArgumentPC, ptQVMArgList->pnArgTable + 4 * (size_t)nArg, sizeof(nArgumentPC));
+  ptQVM->nPC = (int)nArgumentPC;
+  QVM_Run(ptQVM);
+  if ( ptQVM->nSP < nSavedSP && !ptQVM->nError )
   {
     switch ( eDataType )
     {
       case 1:
-        if ( QVM_PopNumeric(v11, &igi2_frame.nValue, (float *)&igi2_frame.nLength) )
+        if ( QVM_PopNumeric(ptQVM, &nValue, &vValue) )
         {
-          *(_DWORD *)pxData = igi2_frame.nValue;
-          goto LABEL_13;
+          *(int *)pxData = nValue;
+          nResult = 1;
         }
         break;
       case 2:
-        if ( QVM_PopNumeric(v11, &igi2_frame.nValue, (float *)&igi2_frame.nLength) )
+        if ( QVM_PopNumeric(ptQVM, &nValue, &vValue) )
         {
-          *(_DWORD *)pxData = igi2_frame.nLength;
-          goto LABEL_13;
+          *(float *)pxData = vValue;
+          nResult = 1;
         }
         break;
       case 3:
-        if ( QVM_PopString(v11, (char **)&igi2_frame.nValue, &igi2_frame.nLength, 3) )
+      {
+        char *zValue = nullptr;
+        int nStringSize = 0;
+        if ( nDataSize > 0 && QVM_PopString(ptQVM, &zValue, &nStringSize, 3) )
         {
-          strncpy((char *)pxData, (char *)igi2_frame.nValue, nDataSize - 1);
-          *((char *)pxData + nDataSize - 1) = 0;
-LABEL_13:
-          igi2_frame.isOK = 1;
+          strncpy((char *)pxData, zValue, (size_t)nDataSize - 1);
+          ((char *)pxData)[nDataSize - 1] = 0;
+          nResult = 1;
         }
         break;
+      }
       default:
         LDebug_Error("Unknown data type.");
         abort();
     }
   }
-  *(_DWORD *)(ptArgList[1].nArguments + 20) = igi2_frame.nPC;
-  v12 = igi2_frame.nVSP;
-  *(_DWORD *)(ptArgList[1].nArguments + 28) = v8;
-  *(_DWORD *)(ptArgList[1].nArguments + 24) = v12;
-  return igi2_frame.isOK;
+  ptQVM->nPC = nSavedPC;
+  ptQVM->nVSP = nSavedVSP;
+  ptQVM->nSP = nSavedSP;
+  return nResult;
 }
 
 // source: c/0/qvm.c:2371  [anchor-mhash]
@@ -2016,11 +2012,14 @@ struct QVM_s *__cdecl QVM_CreateFromBuffer(
   int v4; // eax
   int v5; // ebp
   unsigned int v6; // ebp
-  int v7; // edi
+  size_t v7; // edi
   struct QVM_s *v8; // edx
-  int v9; // ecx
+  char *v9; // ecx
   void **v10; // ecx
   int v11; // eax
+  unsigned int nSymbolCount;
+  size_t nStackBytes;
+  uintptr_t pSymbolContext;
 
   v4 = nStackElements;
   v5 = nStackSize;
@@ -2039,20 +2038,25 @@ struct QVM_s *__cdecl QVM_CreateFromBuffer(
     nStackElements = 256;
   }
   v6 = (unsigned int)(v5 + 3) >> 2;
-  v7 = 4 * (v4 + v6 + 2 * *((_DWORD *)pxBuffer + 5) + 284);
+  nSymbolCount = *((_DWORD *)pxBuffer + 5);
+  nStackBytes = sizeof(int) * ((size_t)v4 + v6);
+  v7 = sizeof(struct QVM_s) + nStackBytes + 2 * sizeof(void *) * (size_t)nSymbolCount
+     + _Alignof(void *) - 1;
   v8 = (struct QVM_s *)Mem_AllocFn(v7, 4);
   memset(v8, 0, v7);
   v8->anInstruction = (unsigned __int8 *)pxBuffer + *((_DWORD *)pxBuffer + 11);
   v8->nProgamSize = *((_DWORD *)pxBuffer + 12);
-  v9 = (int)&v8[1] + 4 * v6;
+  v9 = (char *)&v8[1];
   v8->anOperandStack = (int *)&v8[1];
-  v8->anOperandStackDataType = (int *)v9;
-  v10 = (void **)(v9 + 4 * nStackElements);
+  v8->anOperandStackDataType = (int *)(v9 + sizeof(int) * (size_t)v6);
+  pSymbolContext = (uintptr_t)v8->anOperandStackDataType + sizeof(int) * (size_t)nStackElements;
+  pSymbolContext = (pSymbolContext + _Alignof(void *) - 1) & ~((uintptr_t)_Alignof(void *) - 1);
+  v10 = (void **)pSymbolContext;
   v8->apxSymbolContext = v10;
   v8->ptQVMRaw = (struct QVMRaw_s *)pxBuffer;
   v8->zError[0] = 0;
   v8->zErrorParam[0] = 0;
-  v8->aptScriptSymbolReference = (struct ScriptSymbolReference_s **)&v10[*((_DWORD *)pxBuffer + 5)];
+  v8->aptScriptSymbolReference = (struct ScriptSymbolReference_s **)&v10[nSymbolCount];
   v8->nVSP = v6;
   v8->nSP = nStackElements;
   v8->nStackSize = v6;
@@ -2133,7 +2137,7 @@ void __cdecl QVM_Delete(struct QVM_s *ptQVM)
       if ( v4 )
       {
         v5 = Node_Remove(v4);
-        List_AddHead(v5, (int)&Symbol_tFreeReferenceList);
+        List_AddHead(v5, (intptr_t)&Symbol_tFreeReferenceList);
         --v3;
       }
       ++v2;
@@ -2154,14 +2158,17 @@ void __cdecl QVM_Delete(struct QVM_s *ptQVM)
     }
     nType = ptHead->nType;
     if ( nType != 3 && nType != 1 )
+#if defined(__ANDROID__) || defined(ANDROID)
+    {
+      /* Android keeps script-image resources cached for process lifetime.
+       * The retail resource/hash teardown path is not LP64-safe yet. */
+    }
+#else
       Resource_Remove(ptHead);
+#endif
   }
 LABEL_14:
-  v9 = *(_DWORD *)((unsigned int)&ptQVM[-1].zFileInfo & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v9);
-  memset(*(void **)(v9 + 8), 0xCDu, *(_DWORD *)(v9 + 16));
-  free((void *)v9);
+  Mem_DeAllocFn(ptQVM);
 }
 
 // source: c/0/qvm.c:2721  [anchor-mhash]
@@ -2299,7 +2306,7 @@ void __cdecl QVM_SetErrorCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVM_pfErrorCallback = pfCallback;
+  QVM_pfErrorCallback = (igi2_g_QVM_pfErrorCallback)pfCallback;
   QVM_pxErrorContext = pxContext;
 }
 
@@ -2308,7 +2315,7 @@ void __cdecl QVM_SetWarningCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVM_pfWarningCallback = pfCallback;
+  QVM_pfWarningCallback = (igi2_g_QVM_pfWarningCallback)pfCallback;
   QVM_pxWarningContext = pxContext;
 }
 
@@ -2317,41 +2324,22 @@ void __cdecl QVM_SetMessageCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVM_pfMessageCallback = pfCallback;
+  QVM_pfMessageCallback = (igi2_g_QVM_pfMessageCallback)pfCallback;
   QVM_pxMessageContext = pxContext;
 }
 
 // source: c/0/qvm.c:2900  [anchor-hash]
 void __cdecl QVM_Open()
 {
-  void (__cdecl **apfOpCodeEvent)(void *, void *, int, int); // edx
-  _DWORD *v1; // eax
-  int v2; // ecx
-  void (__cdecl **v3)(void *, void *, int, int); // eax
-
-  apfOpCodeEvent = QVM_atOpCode[0].apfOpCodeEvent;
-  do
+  for (int i = 0; i < 49; ++i)
   {
-    v1 = apfOpCodeEvent;
-    v2 = 49;
-    do
+    for (int j = 0; j < 4; ++j)
     {
-      *v1 = QVM_NOTIMPLEMENTEDHandler;
-      v1 += 6;
-      --v2;
+      QVM_atOpCode[i].apfOpCodeEvent[j] = (QVMOpCodeEvent_pf)QVM_NOTIMPLEMENTEDHandler;
     }
-    while ( v2 );
-    ++apfOpCodeEvent;
+    QVM_atOpCode[i].apfOpCodeEvent[0] = (QVMOpCodeEvent_pf)QVM_OpIllegal;
+    QVM_atOpCode[i].apfOpCodeEvent[1] = (QVMOpCodeEvent_pf)QVM_GetNameHandler;
   }
-  while ( (int)apfOpCodeEvent < 139287160 );
-  v3 = &QVM_atOpCode[0].apfOpCodeEvent[1];
-  do
-  {
-    *(v3 - 1) = (void (__cdecl *)(void *, void *, int, int))QVM_OpIllegal;
-    *v3 = QVM_GetNameHandler;
-    v3 += 6;
-  }
-  while ( (int)v3 < 139288324 );
   QVM_atOpCode[8].apfOpCodeEvent[0] = (void (__cdecl *)(void *, void *, int, int))QVM_OpPushInteger;
   QVM_atOpCode[12].apfOpCodeEvent[0] = (void (__cdecl *)(void *, void *, int, int))QVM_OpPushInteger;
   QVM_atOpCode[13].apfOpCodeEvent[0] = (void (__cdecl *)(void *, void *, int, int))QVM_OpPushString;

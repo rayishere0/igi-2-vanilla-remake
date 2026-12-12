@@ -10,6 +10,11 @@ void __cdecl MagicObjConfigContainer_PrepareDeleteHandler(struct QTask_s *ptQTas
 // source: h/2/magicobjconfigcontainer.c:127  [anchor-mhash]
 void __cdecl MagicObjConfigContainer_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  /* The retail handler uses 40-byte task strides for its opaque payload. */
+  (void)ptQTask;
+  (void)pxContext;
+#else
   struct QTask_s *v2; // ebp
   bool v3; // cc
   struct MagicObjType_s *v4; // edx
@@ -39,6 +44,7 @@ void __cdecl MagicObjConfigContainer_UpdateInternalDataHandler(struct QTask_s *p
     if ( strlen((char *)&ptQTask[1].tQTaskChildren.ptTail) )
       Level_SaveQTask((char *)&ptQTask[1].tQTaskChildren.ptTail, ptQTask, true, false);
   }
+#endif
 }
 
 // source: h/2/magicobjconfigcontainer.c:159  [size]
@@ -46,7 +52,7 @@ void __cdecl MagicObjConfigContainer_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = MagicObjConfigContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MagicObjConfigContainer_ptParameterList;
 }
 
 // source: h/2/magicobjconfigcontainer.c:179  [anchor-caller]
@@ -105,7 +111,7 @@ void __cdecl MagicObjConfigContainer_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v3 = Level_eParameterTypePushButton;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

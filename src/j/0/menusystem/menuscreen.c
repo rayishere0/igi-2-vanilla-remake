@@ -562,7 +562,7 @@ void __cdecl MenuScreen_RunHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menuscreen.c:622  [size]
 void __cdecl MenuScreen_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuScreen_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuScreen_ptParameterList;
 }
 
 // source: j/0/menusystem/menuscreen.c:638  [size]
@@ -730,7 +730,7 @@ void __cdecl MenuScreen_Open()
     MenuScreen_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eInitDataEvent, MenuScreen_InitDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eChangeDataEvent, MenuScreen_ChangeDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(312, 4);
+  v1 = ParameterList_New(15);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

@@ -30,13 +30,13 @@ void __cdecl PullPin_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
 // source: j/0/weapons/pullpin.c:124  [size]
 void __cdecl PullPin_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = PullPin_ptParameterList;
+  *(struct ParameterList_s **)pxContext = PullPin_ptParameterList;
 }
 
 // source: j/0/weapons/pullpin.c:140  [size]
 void __cdecl PullPin_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), PullPin_eQTaskType, nullptr);
+  ((struct QTask_s **)pxContext)[2] = QTask_NewFn(((struct QTask_s **)pxContext)[1], PullPin_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/pullpin.c:159  [size]
@@ -67,7 +67,7 @@ void __cdecl PullPin_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
   }
   else if ( v2 == 17 )
   {
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 72));
+    ((struct AnimHeader_s **)pxContext)[6] = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 72));
   }
 }
 
@@ -134,7 +134,7 @@ void __cdecl PullPin_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v1 = ParameterList_New(3);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeString32;
   v1->nParameters = 0;

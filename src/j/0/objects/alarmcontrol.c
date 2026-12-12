@@ -4,7 +4,7 @@
 // source: j/0/objects/alarmcontrol.c:78  [size]
 void __cdecl AlarmControl_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AlarmControl_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = AlarmControl_ptSerializeParameterList;
 }
 
 // source: j/0/objects/alarmcontrol.c:94  [anchor-mhash]
@@ -122,7 +122,7 @@ LABEL_9:
 // source: j/0/objects/alarmcontrol.c:248  [size]
 void __cdecl AlarmControl_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AlarmControl_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AlarmControl_ptParameterList;
 }
 
 // source: j/0/objects/alarmcontrol.c:264  [anchor-mhash]

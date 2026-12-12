@@ -1,6 +1,28 @@
 /* j/0/weapons/binocularoverlay.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct BinocularObservedTask_s {
+  struct QTask_s *ptTask;
+  int isDead;
+  int isFriendly;
+  int isOccluded;
+  int isActive;
+  float vRadius;
+  float vDistance;
+  DWORD nTickCount;
+  DWORD nPerformanceCounter;
+  struct real32x2_t tProjectedPos;
+};
+
+#define BINOCULAR_OVERLAY_TASK_SLOTS 295
+#define BINOCULAR_OVERLAY_OBSERVED_TASKS 10
+
+static struct BinocularObservedTask_s *BinocularOverlay_GetObservedTasks(struct QTask_s *ptQTask)
+{
+  return (struct BinocularObservedTask_s *)((char *)ptQTask
+      + BINOCULAR_OVERLAY_TASK_SLOTS * sizeof(struct QTask_s));
+}
+
 // source: j/0/weapons/binocularoverlay.c:635  [size]
 enum bool __cdecl BinocularOverlay_InfraEnabled()
 {
@@ -156,73 +178,61 @@ int __cdecl BinocularOverlay_RegisterObservedTask(
         int isFriendly,
         int isDead)
 {
-  unsigned int v8; // eax
-  struct QTask_s **p_tQTaskRefList; // ecx
-  int v10; // eax
-  char *v11; // esi
-  unsigned int v12; // eax
-  struct QReferenceList_s *v13; // ecx
-  int v14; // ecx
-  float *i; // edx
+  struct BinocularObservedTask_s *ptObservedTasks;
+  struct BinocularObservedTask_s *ptEntry;
+  unsigned int i;
+  unsigned int iSelected;
+  unsigned int iEmpty;
+  unsigned int iFarthest;
   DWORD PerformanceCounter; // eax
-  bool v18; // zf
   DWORD TickCount; // eax
 
-  v8 = 0;
-  p_tQTaskRefList = (struct QTask_s **)&ptQTask[283].tQTaskRefList;
-  while ( *p_tQTaskRefList != ptRegisterQTask )
+  ptObservedTasks = BinocularOverlay_GetObservedTasks(ptQTask);
+  iSelected = BINOCULAR_OVERLAY_OBSERVED_TASKS;
+  iEmpty = BINOCULAR_OVERLAY_OBSERVED_TASKS;
+  iFarthest = 0;
+  for ( i = 0; i < BINOCULAR_OVERLAY_OBSERVED_TASKS; ++i )
   {
-    ++v8;
-    p_tQTaskRefList += 11;
-    if ( v8 >= 0xA )
-      goto LABEL_6;
-  }
-  v10 = 44 * v8;
-  v11 = (char *)&ptQTask[283].tQTaskRefList + v10;
-  if ( (struct QTask_s *)((char *)ptQTask + v10) != (struct QTask_s *)-11340 )
-    goto LABEL_19;
-LABEL_6:
-  v12 = 0;
-  v13 = &ptQTask[283].tQTaskRefList;
-  do
-  {
-    if ( !v13->ptHead )
+    ptEntry = &ptObservedTasks[i];
+    if ( ptEntry->ptTask == ptRegisterQTask )
     {
-      v11 = (char *)&ptQTask[283].tQTaskRefList + 44 * v12;
-      goto LABEL_15;
+      iSelected = i;
+      break;
     }
-    ++v12;
-    v13 = (struct QReferenceList_s *)((char *)v13 + 44);
+    if ( !ptEntry->ptTask && iEmpty == BINOCULAR_OVERLAY_OBSERVED_TASKS )
+      iEmpty = i;
+    if ( ptEntry->vDistance > ptObservedTasks[iFarthest].vDistance )
+      iFarthest = i;
   }
-  while ( v12 < 0xA );
-  v14 = 0;
-  for ( i = (float *)&ptQTask[284].ptPrev; *i <= (double)vDistance; i += 11 )
+  if ( iSelected == BINOCULAR_OVERLAY_OBSERVED_TASKS )
   {
-    if ( (unsigned int)++v14 >= 0xA )
+    if ( iEmpty != BINOCULAR_OVERLAY_OBSERVED_TASKS )
+      iSelected = iEmpty;
+    else if ( vDistance < ptObservedTasks[iFarthest].vDistance )
+      iSelected = iFarthest;
+    else
       return 0;
   }
-  v11 = (char *)&ptQTask[283].tQTaskRefList + 44 * v14;
-LABEL_15:
+  ptEntry = &ptObservedTasks[iSelected];
   if ( Timer_isPerformanceCounter )
     PerformanceCounter = Timer_GetPerformanceCounter();
   else
     PerformanceCounter = GetTickCount();
-  *((_DWORD *)v11 + 8) = PerformanceCounter - Timer_nStartTime;
-LABEL_19:
-  *((float *)v11 + 6) = vDistance;
-  v18 = Timer_isPerformanceCounter == 0;
-  *(_DWORD *)v11 = ptRegisterQTask;
-  *((_DWORD *)v11 + 4) = 1;
-  *((float *)v11 + 5) = vRadius;
-  *((_DWORD *)v11 + 3) = isOccluded;
-  if ( v18 )
+  if ( ptEntry->ptTask != ptRegisterQTask )
+    ptEntry->nPerformanceCounter = PerformanceCounter - Timer_nStartTime;
+  ptEntry->ptTask = ptRegisterQTask;
+  ptEntry->isDead = isDead;
+  ptEntry->isFriendly = isFriendly;
+  ptEntry->isOccluded = isOccluded;
+  ptEntry->isActive = 1;
+  ptEntry->vRadius = vRadius;
+  ptEntry->vDistance = vDistance;
+  if ( !Timer_isPerformanceCounter )
     TickCount = GetTickCount();
   else
     TickCount = Timer_GetPerformanceCounter();
-  *((_DWORD *)v11 + 7) = TickCount - Timer_nStartTime;
-  *((_DWORD *)v11 + 2) = isFriendly;
-  *((_DWORD *)v11 + 1) = isDead;
-  *(struct real32x2_t *)(v11 + 36) = *ptProjectedPos;
+  ptEntry->nTickCount = TickCount - Timer_nStartTime;
+  ptEntry->tProjectedPos = *ptProjectedPos;
   return 1;
 }
 
@@ -252,15 +262,14 @@ void __cdecl BinocularOverlay_TrackMovement(struct QTask_s *ptQTask)
   unsigned __int16 v1; // cx
   struct QTask_s *v2; // edi
   struct QTask_s *v3; // ebp
-  unsigned __int16 *p_eQTaskType; // eax
   int v5; // ecx
   float v6; // eax
   struct QTask_s **v7; // ecx
   struct QTask_s *v8; // ebx
   struct Game_s *v9; // edx
   bool v10; // zf
-  struct QTask_s **p_ptParent; // esi
-  int v12; // ebx
+  struct BinocularObservedTask_s *ptObservedTasks;
+  unsigned int iObserved;
   DWORD PerformanceCounter; // eax
   DWORD v14; // eax
   int v15; // eax
@@ -277,15 +286,9 @@ void __cdecl BinocularOverlay_TrackMovement(struct QTask_s *ptQTask)
   if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, v1) )
   {
 LABEL_4:
-    p_eQTaskType = &ptQTask[283].eQTaskType;
-    v5 = 10;
-    do
-    {
-      *(_DWORD *)p_eQTaskType = 0;
-      p_eQTaskType += 22;
-      --v5;
-    }
-    while ( v5 );
+    ptObservedTasks = BinocularOverlay_GetObservedTasks(ptQTask);
+    for ( iObserved = 0; iObserved < BINOCULAR_OVERLAY_OBSERVED_TASKS; ++iObserved )
+      ptObservedTasks[iObserved].isActive = 0;
     v6 = *(float *)&Human_ptQTaskList->nTask;
     if ( Human_ptQTaskList->nTask > 0 )
     {
@@ -357,85 +360,76 @@ LABEL_4:
       }
       while ( !v10 );
     }
-    p_ptParent = &v2[283].ptParent;
-    v12 = 10;
-    while ( 1 )
+    for ( iObserved = 0; iObserved < BINOCULAR_OVERLAY_OBSERVED_TASKS; ++iObserved )
     {
+      struct BinocularObservedTask_s *ptEntry = &ptObservedTasks[iObserved];
       if ( Timer_isPerformanceCounter )
         PerformanceCounter = Timer_GetPerformanceCounter();
       else
         PerformanceCounter = GetTickCount();
       v14 = PerformanceCounter - Timer_nStartTime;
-      if ( !p_ptParent[1] )
+      if ( !ptEntry->isActive )
       {
-        if ( (int)(v14 - (_DWORD)p_ptParent[4]) > 3000 )
-          *(p_ptParent - 3) = nullptr;
-        goto LABEL_36;
+        if ( ptEntry->ptTask && (int)(v14 - ptEntry->nPerformanceCounter) > 3000 )
+          ptEntry->ptTask = nullptr;
+        continue;
       }
-      if ( !*p_ptParent )
+      if ( !ptEntry->isOccluded )
         break;
-LABEL_36:
-      p_ptParent += 11;
-      if ( !--v12 )
-        return;
-    }
-    ++*(_DWORD *)&v2[7].eQTaskType;
-    if ( *(p_ptParent - 2) )
-    {
-      igi2_frame.Real32x3_Rotate_tTemp.vX = 0.0;
-      igi2_frame.Real32x3_Rotate_tTemp.vZ = 128.0;
-    }
-    else
-    {
-      v10 = *(p_ptParent - 1) == nullptr;
-      igi2_frame.Real32x3_Rotate_tTemp.vZ = 0.0;
-      if ( !v10 )
+      if ( !ptEntry->ptTask )
+        continue;
+      ++*(_DWORD *)&v2[7].eQTaskType;
+      if ( ptEntry->isDead )
+      {
+        igi2_frame.Real32x3_Rotate_tTemp.vX = 0.0;
+        igi2_frame.Real32x3_Rotate_tTemp.vY = 0.0;
+        igi2_frame.Real32x3_Rotate_tTemp.vZ = 128.0;
+      }
+      else if ( !ptEntry->isFriendly )
       {
         igi2_frame.Real32x3_Rotate_tTemp.vX = 0.0;
         igi2_frame.Real32x3_Rotate_tTemp.vY = 128.0;
-LABEL_29:
-        v15 = v14 - (_DWORD)p_ptParent[5];
-        if ( v15 >= 0 )
-        {
-          igi2_frame.vRadiusa = 250;
-          if ( v15 <= 250 )
-            igi2_frame.vRadiusa = v15;
-        }
-        else
-        {
-          igi2_frame.vRadiusa = 0;
-        }
-        LODWORD(igi2_frame.tScreenPos.vX) = p_ptParent[2];
-        v16 = (double)igi2_frame.vRadiusa * 0.004000000189989805;
-        igi2_frame.vOrientation = 1.5707963705062866 * v16;
-        v17 = (1.0 - v16) * 10.0 + 1.0;
-        v18 = *((float *)p_ptParent + 2);
-        v19 = 1.0 / *((float *)p_ptParent + 3);
-        igi2_frame.tOutputContext.vTransparency = TransContext_tActiveTransContext.vScreenFOVX * igi2_frame.tScreenPos.vX * v19;
-        igi2_frame.vGamma = v18 * TransContext_tActiveTransContext.vScreenFOVY * v19 * v17;
-        igi2_frame.vThickness = igi2_frame.tOutputContext.vTransparency * v17;
-        QSprite_RegisterLineMesh(
-          BinocularOverlay_atBox,
-          5,
-          *((float *)p_ptParent + 6),
-          *((float *)p_ptParent + 7),
-          1.0,
-          igi2_frame.Real32x3_Rotate_tTemp.vX,
-          igi2_frame.Real32x3_Rotate_tTemp.vY,
-          igi2_frame.Real32x3_Rotate_tTemp.vZ,
-          0.5,
-          1.0,
-          igi2_frame.vOrientation,
-          igi2_frame.vThickness,
-          igi2_frame.vGamma,
-          0,
-          1);
-        goto LABEL_36;
+        igi2_frame.Real32x3_Rotate_tTemp.vZ = 0.0;
       }
-      igi2_frame.Real32x3_Rotate_tTemp.vX = 64.0;
+      else
+      {
+        igi2_frame.Real32x3_Rotate_tTemp.vX = 64.0;
+        igi2_frame.Real32x3_Rotate_tTemp.vY = 0.0;
+        igi2_frame.Real32x3_Rotate_tTemp.vZ = 0.0;
+      }
+      v15 = (int)(v14 - ptEntry->nTickCount);
+      if ( v15 < 0 )
+        igi2_frame.vRadiusa = 0;
+      else if ( v15 > 250 )
+        igi2_frame.vRadiusa = 250;
+      else
+        igi2_frame.vRadiusa = v15;
+      igi2_frame.tScreenPos = ptEntry->tProjectedPos;
+      v16 = (double)igi2_frame.vRadiusa * 0.004000000189989805;
+      igi2_frame.vOrientation = 1.5707963705062866 * v16;
+      v17 = (1.0 - v16) * 10.0 + 1.0;
+      v18 = ptEntry->vRadius;
+      v19 = 1.0 / ptEntry->vDistance;
+      igi2_frame.tOutputContext.vTransparency = TransContext_tActiveTransContext.vScreenFOVX * igi2_frame.tScreenPos.vX * v19;
+      igi2_frame.vGamma = v18 * TransContext_tActiveTransContext.vScreenFOVY * v19 * v17;
+      igi2_frame.vThickness = igi2_frame.tOutputContext.vTransparency * v17;
+      QSprite_RegisterLineMesh(
+        BinocularOverlay_atBox,
+        5,
+        ptEntry->tProjectedPos.vX,
+        ptEntry->tProjectedPos.vY,
+        1.0,
+        igi2_frame.Real32x3_Rotate_tTemp.vX,
+        igi2_frame.Real32x3_Rotate_tTemp.vY,
+        igi2_frame.Real32x3_Rotate_tTemp.vZ,
+        0.5,
+        1.0,
+        igi2_frame.vOrientation,
+        igi2_frame.vThickness,
+        igi2_frame.vGamma,
+        0,
+        1);
     }
-    igi2_frame.Real32x3_Rotate_tTemp.vY = 0.0;
-    goto LABEL_29;
   }
   while ( 1 )
   {
@@ -874,7 +868,8 @@ void __cdecl BinocularOverlay_CreateHandler(struct QTask_s *ptQTask, void *pxCon
   VectorText_Init((struct VectorText_s *)&ptQTask[8].tQTaskRefList, 9);
   ptQTask[8].tQTaskChildren.ptTail = nullptr;
   ptQTask[8].tQTaskChildren.ptMiddle = nullptr;
-  memset(&ptQTask[283].tQTaskRefList, 0, 0x1B8u);
+  memset(BinocularOverlay_GetObservedTasks(ptQTask), 0,
+         BINOCULAR_OVERLAY_OBSERVED_TASKS * sizeof(struct BinocularObservedTask_s));
   dword_79EE5E0 = (int)Game_ptGame->ptGameScreenQTask[1].ptPrev[2].tQTaskChildren.ptHead[1].tQTaskRefList.ptTail;
   ptQTask[294].tQTaskRefList.ptHead = (struct QReference_s *)1;
   ptQTask[294].tQTaskRefList.ptMiddle = nullptr;
@@ -963,7 +958,13 @@ void __cdecl BinocularOverlay_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  v1 = QTask_NewQTaskType("BinocularOverlay", 11792, BaseQTaskType, 0, 0);
+  v1 = QTask_NewQTaskType(
+      "BinocularOverlay",
+      BINOCULAR_OVERLAY_TASK_SLOTS * sizeof(struct QTask_s)
+          + BINOCULAR_OVERLAY_OBSERVED_TASKS * sizeof(struct BinocularObservedTask_s),
+      BaseQTaskType,
+      0,
+      0);
   BinocularOverlay_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, BinocularOverlay_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, sub_5263D0);

@@ -133,7 +133,7 @@ void __cdecl GenericPhysicsObj_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/genericphysicsobj.c:148  [size]
 void __cdecl GenericPhysicsObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GenericPhysicsObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = GenericPhysicsObj_ptParameterList;
 }
 
 // source: j/0/objects/genericphysicsobj.c:164  [size]
@@ -200,14 +200,7 @@ void __cdecl GenericPhysicsObj_UpdateInternalDataHandler(struct QTask_s *ptQTask
     if ( LOBYTE(p_tQTaskRefList->ptHead) && BYTE1(ptQTask[10].tQTaskRefList.ptHead) != 42 )
     {
       sprintf(igi2_frame.zString, "Model \"%s\" not available", (char *)&ptQTask[10].tQTaskRefList);
-      v5 = (char *)&ptQTask[10].tQTaskRefList;
-      do
-      {
-        v6 = *v5;
-        v5[igi2_frame.zTempModel - (char *)p_tQTaskRefList] = *v5;
-        ++v5;
-      }
-      while ( v6 );
+      strcpy(igi2_frame.zTempModel, (char *)p_tQTaskRefList);
       sprintf((char *const)&ptQTask[10].tQTaskRefList, "** %s **", igi2_frame.zTempModel);
     }
     if ( *(_DWORD *)&ptQTask[2].eQTaskType )
@@ -384,7 +377,7 @@ void __cdecl GenericPhysicsObj_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(412, 4);
+  v1 = ParameterList_New(20);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

@@ -4,21 +4,30 @@
 // source: j/0/menusystem/slotcategory.c:41  [anchor-mhash]
 void __cdecl SlotCategory_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  ptQTask[1].ptNext = *((struct QTask_s **)pxContext + 8);
-  *(_DWORD *)&ptQTask[2].eQTaskType = *((_DWORD *)pxContext + 9);
-  ptQTask[3].ptNext = *((struct QTask_s **)pxContext + 10);
-  ptQTask[3].ptPrev = *((struct QTask_s **)pxContext + 11);
-  strncpy((char *)&ptQTask[1].ptPrev, (char *)pxContext, 0x20u);
-  *(_DWORD *)&ptQTask[1].eQTaskType = -1;
-  ptQTask[2].ptNext = (struct QTask_s *)-1;
-  ptQTask[2].ptPrev = (struct QTask_s *)-1;
-  ptQTask[2].tQTaskChildren.ptHead = (struct QTask_s *)-1;
-  ptQTask[2].tQTaskChildren.ptMiddle = (struct QTask_s *)-1;
-  ptQTask[2].tQTaskChildren.ptTail = (struct QTask_s *)-1;
-  ptQTask[2].tQTaskRefList.ptHead = (struct QReference_s *)-1;
-  ptQTask[2].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
-  ptQTask[2].tQTaskRefList.ptTail = (struct QReference_s *)-1;
-  ptQTask[2].ptParent = (struct QTask_s *)-1;
+  struct SlotCategory_s *ptCategory = (struct SlotCategory_s *)ptQTask;
+  struct SlotCategoryCreateContext_s *ptCtx = (struct SlotCategoryCreateContext_s *)pxContext;
+  int i;
+
+  if ( ptCtx )
+  {
+    ptCategory->nCategory = ptCtx->nCategory;
+    strncpy(ptCategory->zName, ptCtx->zName, sizeof(ptCategory->zName));
+    ptCategory->zName[sizeof(ptCategory->zName) - 1] = '\0';
+    ptCategory->pfItemClicked = ptCtx->pfItemClicked;
+    ptCategory->pfItemEnabled = ptCtx->pfItemEnabled;
+    ptCategory->pfItemText = ptCtx->pfItemText;
+  }
+  else
+  {
+    ptCategory->nCategory = 0;
+    ptCategory->zName[0] = '\0';
+    ptCategory->pfItemClicked = nullptr;
+    ptCategory->pfItemEnabled = nullptr;
+    ptCategory->pfItemText = nullptr;
+  }
+
+  for ( i = 0; i < 10; ++i )
+    ptCategory->aItems[i].nItemID = -1;
 }
 
 // source: j/0/menusystem/slotcategory.c:82  [size]
@@ -129,10 +138,9 @@ struct SlotItem_s *__cdecl SlotCategory_Add(
         int nSlot,
         struct SlotItem_s *ptNewItem)
 {
-  int nItemID; // ecx
-
-  nItemID = ptNewItem->nItemID;
-  *((_DWORD *)&ptQTask[1].eQTaskType + nSlot) = nItemID;
+  struct SlotCategory_s *ptCategory = (struct SlotCategory_s *)ptQTask;
+  if ( nSlot >= 0 && nSlot < 10 )
+    ptCategory->aItems[nSlot].nItemID = ptNewItem->nItemID;
   return (struct SlotItem_s *)ptQTask;
 }
 
@@ -149,7 +157,11 @@ void __cdecl SlotCategory_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+#if defined(__ANDROID__) || defined(ANDROID)
+  v1 = QTask_NewQTaskType("SlotCategory", sizeof(struct SlotCategory_s), BaseQTaskType, 0, 0);
+#else
   v1 = QTask_NewQTaskType("SlotCategory", 128, BaseQTaskType, 0, 0);
+#endif
   SlotCategory_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, SlotCategory_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))SlotCategory_RunHandler);

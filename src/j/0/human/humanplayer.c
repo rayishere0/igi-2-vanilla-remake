@@ -375,7 +375,7 @@ void __cdecl HumanPlayer_DeleteSoundTasks(struct QTask_s *ptQTask)
 // source: j/0/human/humanplayer.c:1716  [size]
 void __cdecl HumanPlayer_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanPlayer_ptSerializeParameterList;
+  *(void **)pxContext = HumanPlayer_ptSerializeParameterList;
 }
 
 // source: j/0/human/humanplayer.c:1737  [anchor-mhash]
@@ -660,11 +660,9 @@ struct Result_s *__cdecl HumanPlayer_EnableWeapon(
       }
     }
   }
-  *(_DWORD *)zWeaponID = 0;
-  *(_DWORD *)&zWeaponID[8] = 0;
-  *(_DWORD *)&zWeaponID[12] = 0;
-  *(_DWORD *)&zWeaponID[16] = &g_zInitialValue;
-  qmemcpy(retstr, zWeaponID, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -1196,7 +1194,7 @@ void __cdecl HumanPlayer_Pickup(struct QTask_s *ptQTask)
   if ( LOBYTE(ptQTask[29].tQTaskRefList.ptHead) )
     return;
   p_tQTaskChildren = &ptQTask[33].tQTaskChildren.ptTail[10].tQTaskChildren;
-  LODWORD(igi2_frame.ptSource[3]) = ptQTask;
+  LODWORD(igi2_frame.ptSource[3]) = (unsigned int)(uintptr_t)(ptQTask);
   qmemcpy(&igi2_frame.ptSource[5], p_tQTaskChildren, 0x18u);
   igi2_frame.ptSource[0] = *(float *)&GameFunctions_ptPickupQTaskList->nTask;
   igi2_frame.ptSource[1] = 0.0;
@@ -2338,7 +2336,7 @@ void __cdecl HumanPlayer_ClimbFence(struct QTask_s *ptQTask)
   if ( LOBYTE(ptQTask[78].ptParent) )
   {
     v3 = *(double *)&ptQTask[1].ptNext - pxObject[5];
-    LODWORD(igi2_frame.vGamma) = (char *)pxObject + 124;
+    v5 = (struct real32x9_t *)((char *)pxObject + 124);
     igi2_frame.vGammaOffset = 0.0;
     igi2_frame.tPos.vX = v3;
     igi2_frame.tPos.vY = *(double *)&ptQTask[1].tQTaskChildren.ptHead - pxObject[6];
@@ -2357,7 +2355,6 @@ void __cdecl HumanPlayer_ClimbFence(struct QTask_s *ptQTask)
     igi2_frame.tPos.vY = igi2_frame.tPos.vY + pxObject[6];
     igi2_frame.tPos.vZ = igi2_frame.tPos.vZ + pxObject[7];
     Human_PopPosition(ptQTask, &igi2_frame.tPos);
-    v5 = (struct real32x9_t *)LODWORD(igi2_frame.vGamma);
     ptQTask[86].tQTaskChildren.ptHead = nullptr;
     ptQTask[86].tQTaskChildren.ptMiddle = nullptr;
     ptQTask[86].tQTaskChildren.ptTail = nullptr;
@@ -3166,7 +3163,7 @@ struct real64x3_t *__cdecl HumanPlayer_ExtrapolatePos(
   else
     TickCount = GetTickCount();
   result = (struct real64x3_t *)(TickCount - Timer_nStartTime);
-  LODWORD(ptHuman->atOldPos[0].vX) = result;
+  LODWORD(ptHuman->atOldPos[0].vX) = (unsigned int)(uintptr_t)(result);
   return result;
 }
 
@@ -12160,7 +12157,7 @@ void __cdecl HumanPlayer_RunStateTreadWater(struct State_s *ptState, struct QTas
         goto LABEL_29;
       }
       v18 = ptQTask[7].tQTaskRefList.ptTail;
-      LODWORD(igi2_frame.tPos.vZ) = ptQTask[77].ptPrev;
+      LODWORD(igi2_frame.tPos.vZ) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
       ptNext = ptQTask[33].ptNext;
       ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)90;
       *(_QWORD *)&igi2_frame.tPos.vX = __PAIR64__((unsigned int)ptNext, (unsigned int)v18);
@@ -12184,7 +12181,7 @@ void __cdecl HumanPlayer_RunStateTreadWater(struct State_s *ptState, struct QTas
     else
     {
       v11 = ptQTask[7].tQTaskRefList.ptTail;
-      LODWORD(igi2_frame.tPos.vZ) = ptQTask[77].ptPrev;
+      LODWORD(igi2_frame.tPos.vZ) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
       v12 = ptQTask[33].ptNext;
       ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)87;
       *(_QWORD *)&igi2_frame.tPos.vX = __PAIR64__((unsigned int)v12, (unsigned int)v11);
@@ -12488,7 +12485,7 @@ LABEL_12:
         goto LABEL_36;
       }
       v18 = ptQTask[7].tQTaskRefList.ptTail;
-      LODWORD(igi2_frame.tPos.vZ) = ptQTask[77].ptPrev;
+      LODWORD(igi2_frame.tPos.vZ) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
       ptNext = ptQTask[33].ptNext;
       ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)90;
       *(_QWORD *)&igi2_frame.tPos.vX = __PAIR64__((unsigned int)ptNext, (unsigned int)v18);
@@ -12512,7 +12509,7 @@ LABEL_12:
     else
     {
       v11 = ptQTask[7].tQTaskRefList.ptTail;
-      LODWORD(igi2_frame.tPos.vZ) = ptQTask[77].ptPrev;
+      LODWORD(igi2_frame.tPos.vZ) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
       v12 = ptQTask[33].ptNext;
       ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)87;
       *(_QWORD *)&igi2_frame.tPos.vX = __PAIR64__((unsigned int)v12, (unsigned int)v11);
@@ -13809,8 +13806,8 @@ void __cdecl HumanPlayer_InitStateActivateC4BombTBA(struct State_s *ptState, str
       v11 = -3481.6;
     }
     v12 = v2[1].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.ptSource_4.vZ) = v2[1].tQTaskChildren.ptTail;
-    HIDWORD(igi2_frame.ptSource_4.vZ) = v12;
+    LODWORD(igi2_frame.ptSource_4.vZ) = (unsigned int)(uintptr_t)(v2[1].tQTaskChildren.ptTail);
+    HIDWORD(igi2_frame.ptSource_4.vZ) = (unsigned int)(uintptr_t)(v12);
     igi2_frame.ptSource_36 = (igi2_frame.v22.tY.vZ + igi2_frame.v22.tY.vX) * 0.0 + igi2_frame.v22.tY.vY * v11;
     igi2_frame.ptSource_4.vX = igi2_frame.ptSource_4.vX + (igi2_frame.v22.tX.vZ + igi2_frame.v22.tX.vX) * 0.0 + igi2_frame.v22.tX.vY * v11;
     igi2_frame.ptSource_4.vY = igi2_frame.ptSource_4.vY + igi2_frame.ptSource_36;
@@ -15515,7 +15512,7 @@ void __cdecl HumanPlayer_RunStateClimbFence(struct State_s *ptState, struct QTas
     ptQTask[86].tQTaskChildren.ptHead = nullptr;
     ptQTask[86].tQTaskChildren.ptMiddle = nullptr;
     ptQTask[86].tQTaskChildren.ptTail = nullptr;
-    *(_DWORD *)&ptQTask[32].eQTaskType = ptPrev;
+    *(_DWORD *)&ptQTask[32].eQTaskType = (unsigned int)(uintptr_t)(ptPrev);
     v8 = ptState->apfExitState[ptState->nState];
     if ( v8 )
       v8(ptState, ptQTask);
@@ -15848,7 +15845,7 @@ void __cdecl HumanPlayer_InitStateComputer(struct State_s *ptState, struct QTask
         *((_DWORD *)v6 + 38) = 0;
       }
       if ( ptTail )
-        *((_DWORD *)v6 + 38) = QTask_NewQTaskRef(ptTail);
+        *((_DWORD *)v6 + 38) = (unsigned int)(uintptr_t)(QTask_NewQTaskRef(ptTail));
     }
   }
   if ( *(_DWORD *)&ptQTask[32].eQTaskType == 1 )
@@ -16081,7 +16078,7 @@ void __cdecl HumanPlayer_RunStateComputer(struct State_s *ptState, struct QTask_
       v28 = nullptr;
       if ( v27 )
         v28 = v27->pxObject;
-      v28[145] = ptQTask;
+      v28[145] = (unsigned int)(uintptr_t)(ptQTask);
       v29 = ptState->apfExitState[ptState->nState];
       if ( v29 )
         v29(ptState, ptQTask);
@@ -17395,12 +17392,12 @@ LABEL_44:
               goto LABEL_43;
             }
             ptTail = ptQTask[7].tQTaskRefList.ptTail;
-            igi2_frame.v32[4] = ptQTask[77].ptPrev;
+            igi2_frame.v32[4] = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
             v21 = ptQTask[33].ptNext;
             ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)90;
-            igi2_frame.v32[0] = ptTail;
+            igi2_frame.v32[0] = (unsigned int)(uintptr_t)(ptTail);
             igi2_frame.v32[3] = 26;
-            igi2_frame.v32[1] = v21;
+            igi2_frame.v32[1] = (unsigned int)(uintptr_t)(v21);
             igi2_frame.v32[2] = 0;
             igi2_frame.v32[6] = 0;
             v22 = v21[1].ptPrev;
@@ -17421,12 +17418,12 @@ LABEL_44:
           else
           {
             v13 = ptQTask[7].tQTaskRefList.ptTail;
-            igi2_frame.v32[4] = ptQTask[77].ptPrev;
+            igi2_frame.v32[4] = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
             v14 = ptQTask[33].ptNext;
             ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)87;
-            igi2_frame.v32[0] = v13;
+            igi2_frame.v32[0] = (unsigned int)(uintptr_t)(v13);
             igi2_frame.v32[3] = 15;
-            igi2_frame.v32[1] = v14;
+            igi2_frame.v32[1] = (unsigned int)(uintptr_t)(v14);
             igi2_frame.v32[2] = 0;
             igi2_frame.v32[6] = 0;
             v15 = v14[1].ptPrev;
@@ -18379,7 +18376,7 @@ void __cdecl sub_4BF1E0(_DWORD *a1, struct QTask_s *ptQTask)
         HumanAnim_SetUpperBodyAnimationFromHeader(ptQTask, igi2_frame.v29, 0, 0.0);
 LABEL_39:
         HumanPlayer_SetWeaponTypeAnim(ptQTask, WEAPONTYPE_GETANIMTYPE_1STFIRE, 0, false);
-        a1[6] = HumanPlayer_RunActionThrowGrenade;
+        ((struct State_s *)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))HumanPlayer_RunActionThrowGrenade;
         return;
       }
     }
@@ -18393,14 +18390,14 @@ LABEL_39:
   a1[4] = a1[5];
   a1[5] = 1;
   v4 = *(void (__cdecl **)(_DWORD *, struct QTask_s *))(v3 + 4);
-  a1[6] = v4;
+  ((struct State_s *)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))v4;
   v4(a1, ptQTask);
 }
 
 int __cdecl sub_4BF4E0(int a1, int a2)
 {
   *(_BYTE *)(a2 + 3361) = 1;
-  *(_DWORD *)(a1 + 24) = sub_4BF510;
+  ((struct State_s *)(uintptr_t)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))sub_4BF510;
   return sub_4BF510((_DWORD *)a1, (struct QTask_s *)a2);
 }
 
@@ -18505,7 +18502,7 @@ int __cdecl sub_4BF510(_DWORD *a1, struct QTask_s *ptQTask)
     a1[4] = a1[5];
     a1[5] = 0;
     v7 = *v6;
-    a1[6] = *v6;
+    ((struct State_s *)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))*v6;
     return v7(a1, ptQTask);
   }
   if ( *((float *)&ptQTask[19].ptPrev + HumanPlayer_anFireTypeChannel[(int)ptQTask[77].ptPrev]) == 0.0
@@ -18525,7 +18522,7 @@ LABEL_44:
         v4[4] = v4[5];
         v4[5] = 4;
         v38 = *(int (__cdecl **)(_DWORD *, struct QTask_s *))(v37 + 16);
-        v4[6] = v38;
+        ((struct State_s *)v4)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))v38;
         return v38(v4, ptQTask);
       }
       HumanPlayer_Kickback(ptQTask);
@@ -18806,7 +18803,7 @@ LABEL_94:
   a1[4] = a1[5];
   a1[5] = 9;
   v45 = *(int (__cdecl **)(_DWORD *, struct QTask_s *))(v44 + 36);
-  a1[6] = v45;
+  ((struct State_s *)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))v45;
   return v45(a1, ptQTask);
 }
 
@@ -20398,9 +20395,9 @@ void __cdecl HumanPlayer_RunActionChangeWeapon(struct State_s *ptState, struct Q
           v10 = *(float *)&ptQTask[86].eQTaskType;
           LODWORD(igi2_frame.ptSource.tY.vX) = Timer;
           ptNext = ptQTask[87].ptNext;
-          LODWORD(igi2_frame.ptSource.tZ.vX) = Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
+          LODWORD(igi2_frame.ptSource.tZ.vX) = (unsigned int)(uintptr_t)(Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle);
           igi2_frame.ptSource.tY.vY = v10;
-          LODWORD(igi2_frame.ptSource.tY.vZ) = ptNext;
+          LODWORD(igi2_frame.ptSource.tY.vZ) = (unsigned int)(uintptr_t)(ptNext);
           NetManager_SendGameMessage(
             0,
             SLODWORD(igi2_frame.ptSource.tZ.vX),
@@ -20442,10 +20439,10 @@ void __cdecl HumanPlayer_RunActionChangeWeapon(struct State_s *ptState, struct Q
             0x48u);
         }
         ptHead = ptQTask[87].tQTaskChildren.ptHead;
-        LODWORD(igi2_frame.ptSource.tY.vZ) = ptQTask[87].ptPrev;
+        LODWORD(igi2_frame.ptSource.tY.vZ) = (unsigned int)(uintptr_t)(ptQTask[87].ptPrev);
         LODWORD(igi2_frame.ptSource.tZ.vY) = 1;
-        LODWORD(igi2_frame.ptSource.tX.vZ) = ptHead;
-        LODWORD(igi2_frame.ptSource.tY.vX) = ptHead;
+        LODWORD(igi2_frame.ptSource.tX.vZ) = (unsigned int)(uintptr_t)(ptHead);
+        LODWORD(igi2_frame.ptSource.tY.vX) = (unsigned int)(uintptr_t)(ptHead);
         eQTaskType = ptQTask->eQTaskType;
         LODWORD(igi2_frame.ptSource.tY.vY) = 1;
         ((void (__cdecl *)(struct QTask_s *, float *))QTask_aatQTaskFinalEvent[GunPickup_eGunPickupQTaskEvent][eQTaskType].pfHandler)(
@@ -20493,12 +20490,12 @@ void __cdecl HumanPlayer_RunActionChangeWeapon(struct State_s *ptState, struct Q
           goto LABEL_52;
         }
         v34 = ptQTask[7].tQTaskRefList.ptTail;
-        LODWORD(igi2_frame.ptSource.tZ.vX) = ptQTask[77].ptPrev;
+        LODWORD(igi2_frame.ptSource.tZ.vX) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
         v35 = ptQTask[33].ptNext;
         ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)90;
-        LODWORD(igi2_frame.ptSource.tX.vZ) = v34;
+        LODWORD(igi2_frame.ptSource.tX.vZ) = (unsigned int)(uintptr_t)(v34);
         LODWORD(igi2_frame.ptSource.tY.vZ) = 26;
-        LODWORD(igi2_frame.ptSource.tY.vX) = v35;
+        LODWORD(igi2_frame.ptSource.tY.vX) = (unsigned int)(uintptr_t)(v35);
         igi2_frame.ptSource.tY.vY = 0.0;
         igi2_frame.ptSource.tZ.vZ = 0.0;
         v36 = v35[1].ptPrev;
@@ -20519,12 +20516,12 @@ void __cdecl HumanPlayer_RunActionChangeWeapon(struct State_s *ptState, struct Q
       else
       {
         v27 = ptQTask[7].tQTaskRefList.ptTail;
-        LODWORD(igi2_frame.ptSource.tZ.vX) = ptQTask[77].ptPrev;
+        LODWORD(igi2_frame.ptSource.tZ.vX) = (unsigned int)(uintptr_t)(ptQTask[77].ptPrev);
         v28 = ptQTask[33].ptNext;
         ptQTask[35].tQTaskRefList.ptHead = (struct QReference_s *)87;
-        LODWORD(igi2_frame.ptSource.tX.vZ) = v27;
+        LODWORD(igi2_frame.ptSource.tX.vZ) = (unsigned int)(uintptr_t)(v27);
         LODWORD(igi2_frame.ptSource.tY.vZ) = 15;
-        LODWORD(igi2_frame.ptSource.tY.vX) = v28;
+        LODWORD(igi2_frame.ptSource.tY.vX) = (unsigned int)(uintptr_t)(v28);
         igi2_frame.ptSource.tY.vY = 0.0;
         igi2_frame.ptSource.tZ.vZ = 0.0;
         v29 = v28[1].ptPrev;
@@ -20578,7 +20575,7 @@ void __cdecl sub_4C2030(int a1, int a2)
     *(_DWORD *)(a1 + 16) = *(_DWORD *)(a1 + 20);
     *(_DWORD *)(a1 + 20) = 1;
     v4 = *(void (__cdecl **)(int, int))(v3 + 4);
-    *(_DWORD *)(a1 + 24) = v4;
+    ((struct State_s *)(uintptr_t)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))v4;
     v4(a1, a2);
   }
 }
@@ -20728,7 +20725,7 @@ void __cdecl sub_4C2310(_DWORD *a1, int a2)
     a1[4] = a1[5];
     a1[5] = 1;
     v4 = *(void (__cdecl **)(_DWORD *, int))(v3 + 4);
-    a1[6] = v4;
+    ((struct State_s *)a1)->pfState = (void (__cdecl *)(struct State_s *, struct QTask_s *))v4;
     v4(a1, a2);
   }
 }
@@ -21508,7 +21505,7 @@ void __cdecl HumanPlayer_RunDelayedHandler(struct QTask_s *ptQTask)
       v36 = (char *)&g_zInitialValue;
       if ( v35 )
         v36 = "not ";
-      DebugConsole_printf("HumanPlayer %sinvincible.\n", v36);
+      DebugConsole_printf("HumanPlayer %sinvincible.\r\n", v36);
     }
     if ( *(float *)&ptQTask[24].ptPrev != 0.0 )
     {
@@ -21518,7 +21515,7 @@ void __cdecl HumanPlayer_RunDelayedHandler(struct QTask_s *ptQTask)
       v38 = "in";
       if ( v35 )
         v38 = (char *)&g_zInitialValue;
-      DebugConsole_printf("HumanPlayer %svisible.\n", v38);
+      DebugConsole_printf("HumanPlayer %svisible.\r\n", v38);
     }
     if ( *(float *)&ptQTask[24].tQTaskRefList.ptHead != 0.0 )
       LOBYTE(ptQTask[83].eQTaskType) ^= 1u;
@@ -21532,12 +21529,12 @@ void __cdecl HumanPlayer_RunDelayedHandler(struct QTask_s *ptQTask)
       v40 = "un";
       if ( v35 )
         v40 = (char *)&g_zInitialValue;
-      DebugConsole_printf("HumanPlayer %slimited ammo.\n", v40);
+      DebugConsole_printf("HumanPlayer %slimited ammo.\r\n", v40);
       ptQTask[33].ptNext[1].tQTaskRefList.ptHead = (struct QReference_s *)*(&ptQTask[83].isInMemPool + 1);
     }
     if ( *(float *)&ptQTask[24].tQTaskChildren.ptTail != 0.0 )
     {
-      DebugConsole_printf("HumanPlayer committed suicide.\n");
+      DebugConsole_printf("HumanPlayer committed suicide.\r\n");
       *(_DWORD *)&ptQTask[30].eQTaskType |= 0x20000u;
       ptQTask[29].tQTaskChildren.ptHead = (struct QTask_s *)16;
       Human_UpdateDie((struct Human_s *)ptQTask);
@@ -21577,7 +21574,7 @@ void __cdecl HumanPlayer_RunDelayedHandler(struct QTask_s *ptQTask)
     }
   }
   ActionMenuScreen_Update(ActionMenuScreen_ptQTask);
-  *(_DWORD *)igi2_frame.eQTaskEvent = ptQTask + 1;
+  *(_DWORD *)igi2_frame.eQTaskEvent = (unsigned int)(uintptr_t)(ptQTask + 1);
   igi2_frame.v48 = nullptr;
   igi2_frame.v49 = 0;
   igi2_frame.v47 = 1;
@@ -21933,7 +21930,7 @@ void __cdecl HumanPlayer_LowerBackCallback(
 // source: j/0/human/humanplayer.c:16215  [size]
 void __cdecl HumanPlayer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanPlayer_ptParameterList;
+  *(void **)pxContext = HumanPlayer_ptParameterList;
 }
 
 // source: j/0/human/humanplayer.c:16231  [anchor-caller]
@@ -21980,9 +21977,10 @@ void __cdecl HumanPlayer_UpdateInternalDataHandler(struct QTask_s *ptQTask, void
   *(float *)&ptQTask[84].eQTaskType = v4;
   if ( v5 )
   {
-    *(_DWORD *)(80 * (int)ptQTask[36].ptNext + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanPlayer_ShouldersCallback;
-    *(_DWORD *)(80 * *(_DWORD *)&ptQTask[35].eQTaskType + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanPlayer_UpperBackCallback;
-    *(_DWORD *)(80 * (int)ptQTask[35].ptParent + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanPlayer_LowerBackCallback;
+    struct Bone_s *patBone = *(struct Bone_s **)&ptQTask[7].eQTaskType;
+    patBone[(uintptr_t)ptQTask[36].ptNext].pfCallback = HumanPlayer_ShouldersCallback;
+    patBone[*(uint32_t *)&ptQTask[35].eQTaskType].pfCallback = HumanPlayer_UpperBackCallback;
+    patBone[(uintptr_t)ptQTask[35].ptParent].pfCallback = HumanPlayer_LowerBackCallback;
   }
   Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[88].tQTaskRefList.ptTail, ptQTask);
 }
@@ -22525,11 +22523,9 @@ LABEL_27:
       igi2_frame.v22 = 0;
       igi2_frame.v23 = 0;
       igi2_frame.v25 = 0;
-      LODWORD(igi2_frame.v17[0]) = igi2_frame.v18;
       igi2_frame.v26 = 0;
-      HIDWORD(igi2_frame.v17[0]) = igi2_frame.v21;
-      LODWORD(igi2_frame.v17[1]) = igi2_frame.v24;
-      Human_HitSound(ptQTask, (char **)igi2_frame.v17, 3);
+      const char *azHitSounds[3] = { igi2_frame.v18, igi2_frame.v21, igi2_frame.v24 };
+      Human_HitSound(ptQTask, (char **)azHitSounds, 3);
     }
     p_tRunRandomState = &Game_ptGame->tRunRandomState;
     *(float *)&ptQTask[79].ptParent = (Random_GetRandomNumberReal32(&Game_ptGame->tRunRandomState) + 1.0) * 0.4;
@@ -22626,11 +22622,9 @@ void __cdecl HumanPlayer_CloseCombatDamageHandler(struct QTask_s *ptQTask, void 
         *(_DWORD *)&igi2_frame.azSound[2][25] = 0;
         igi2_frame.azSound[1][31] = 0;
         *(_WORD *)&igi2_frame.azSound[2][29] = 0;
-        LODWORD(igi2_frame.tDelta.vX) = igi2_frame.azSound;
         igi2_frame.azSound[2][31] = 0;
-        HIDWORD(igi2_frame.tDelta.vX) = igi2_frame.azSound[1];
-        LODWORD(igi2_frame.tDelta.vY) = igi2_frame.azSound[2];
-        Human_HitSound(ptQTask, (char **)&igi2_frame.tDelta, 3);
+        const char *azHitSounds2[3] = { igi2_frame.azSound[0], igi2_frame.azSound[1], igi2_frame.azSound[2] };
+        Human_HitSound(ptQTask, (char **)azHitSounds2, 3);
         v7 = Game_ptGame;
         v8 = (Game_ptGame->tRunRandomState.anRandom[0] >> 7) ^ Game_ptGame->tRunRandomState.anRandom[2];
         v9 = v8 ^ Game_ptGame->tRunRandomState.anRandom[1];
@@ -23028,7 +23022,7 @@ LABEL_9:
   }
   qmemcpy(&igi2_frame.ptNewPos, &v12[6], sizeof(igi2_frame.ptNewPos));
   if ( ptHumanPlayer != (struct HumanPlayer_t *)-1368 )
-    LODWORD(ptHumanPlayer->tHuman.vIdealGamma) = v12[9].ptNext;
+    LODWORD(ptHumanPlayer->tHuman.vIdealGamma) = (unsigned int)(uintptr_t)(v12[9].ptNext);
   igi2_frame.ptDynCubeObj = sqrt(
                    ptHumanPlayer->tHuman.tBoneDynCubeObj.tRootTranslation.vX
                  * ptHumanPlayer->tHuman.tBoneDynCubeObj.tRootTranslation.vX
@@ -23159,6 +23153,7 @@ LABEL_42:
 // source: j/0/human/humanplayer.c:17640  [anchor-mhash]
 void __cdecl HumanPlayer_GetWeaponPrecisionHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct GetWeaponPrecisionContext_s *context;
   struct QTask_s *ptTail; // ecx
   DWORD PerformanceCounter; // eax
   DWORD TickCount; // eax
@@ -23166,8 +23161,9 @@ void __cdecl HumanPlayer_GetWeaponPrecisionHandler(struct QTask_s *ptQTask, void
   struct QTask_s *ptQTaska = *(struct QTask_s * *)&ptQTask; // [esp+Ch] [ebp+4h] ARGSLOT
 
   ptTail = ptQTask[33].tQTaskChildren.ptTail;
-  *(float *)pxContext = *(float *)&ptQTask[77].tQTaskRefList.ptMiddle + *(float *)&ptQTask[77].tQTaskChildren.ptTail;
-  *((_DWORD *)pxContext + 1) = ptTail[16].tQTaskChildren.ptHead;
+  context = pxContext;
+  context->vPrecision = *(float *)&ptQTask[77].tQTaskRefList.ptMiddle + *(float *)&ptQTask[77].tQTaskChildren.ptTail;
+  context->vSightFOV = *(float *)&ptTail[16].tQTaskChildren.ptHead;
   if ( Timer_isPerformanceCounter )
     PerformanceCounter = Timer_GetPerformanceCounter();
   else
@@ -23187,7 +23183,7 @@ void __cdecl HumanPlayer_GetWeaponPrecisionHandler(struct QTask_s *ptQTask, void
   v5 = (double)(int)ptQTaska * 0.0000008333333333333333;
   if ( v5 >= 1.0 )
     v5 = 1.0;
-  *(float *)pxContext = ((DEGRADE_PlayerAccuracy - 1.0) * v5 + 1.0) * *(float *)pxContext;
+  context->vPrecision = ((DEGRADE_PlayerAccuracy - 1.0) * v5 + 1.0) * context->vPrecision;
 }
 
 // source: j/0/human/humanplayer.c:17673  [anchor-callee]
@@ -23271,6 +23267,21 @@ void __cdecl HumanPlayer_DrawFlashbangEffect(struct HumanPlayer_t *ptHumanPlayer
 }
 
 // source: j/0/human/humanplayer.c:17770  [anchor-strings]
+static const char *HumanPlayer_InventoryCountLabel(int nLabelId)
+{
+  switch ( nLabelId )
+  {
+    case -1: return "2";
+    case -2: return "3";
+    case -3: return "4";
+    case -4: return "5";
+    case -5: return "6";
+    case -6: return "7";
+    case -7: return "9";
+    default: return "";
+  }
+}
+
 void __cdecl HumanPlayer_StatusDisplayHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   #pragma pack(push, 1)
@@ -23764,9 +23775,9 @@ LABEL_34:
           igi2_frame.v162[38] = 64;
           v45 = v42[1].ptNext;
           v46 = 4;
-          igi2_frame.v162[9] = "4";
-          igi2_frame.v162[14] = "4";
-          igi2_frame.v162[19] = "4";
+          igi2_frame.v162[9] = -3;
+          igi2_frame.v162[14] = -3;
+          igi2_frame.v162[19] = -3;
           igi2_frame.v156 = 3;
           igi2_frame.v157 = 1;
           igi2_frame.v158 = 0;
@@ -23776,11 +23787,11 @@ LABEL_34:
           igi2_frame.v161[1] = 1;
           igi2_frame.v161[2] = 0;
           igi2_frame.v161[3] = 72;
-          igi2_frame.v161[4] = "2";
+          igi2_frame.v161[4] = -1;
           igi2_frame.v162[0] = 1;
           igi2_frame.v162[1] = 0;
           igi2_frame.v162[2] = 0;
-          igi2_frame.v162[4] = "3";
+          igi2_frame.v162[4] = -2;
           igi2_frame.v162[5] = 4;
           igi2_frame.v162[6] = 1;
           igi2_frame.v162[7] = 1;
@@ -23793,19 +23804,19 @@ LABEL_34:
           igi2_frame.v162[20] = 9;
           igi2_frame.v162[21] = 0;
           igi2_frame.v162[22] = 0;
-          igi2_frame.v162[24] = "5";
+          igi2_frame.v162[24] = -4;
           igi2_frame.v162[25] = 5;
           igi2_frame.v162[26] = 1;
           igi2_frame.v162[27] = 1;
-          igi2_frame.v162[29] = "6";
+          igi2_frame.v162[29] = -5;
           igi2_frame.v162[30] = 10;
           igi2_frame.v162[31] = 0;
           igi2_frame.v162[32] = 0;
-          igi2_frame.v162[34] = "7";
+          igi2_frame.v162[34] = -6;
           igi2_frame.v162[35] = 8;
           igi2_frame.v162[36] = 1;
           igi2_frame.v162[37] = 1;
-          igi2_frame.v162[39] = "9";
+          igi2_frame.v162[39] = -7;
           igi2_frame.ptQSpriteb = 5;
           igi2_frame.vU1b = 4;
           igi2_frame.vX1 = 0;
@@ -23972,21 +23983,17 @@ LABEL_137:
             v71 = *v70;
             v72 = *((void **)*v70 + 3);
             v73 = 2 * (*v70)[3];
-            *(_DWORD *)igi2_frame.v143 = v70;
+            /* Keep this runtime pointer native: the following reads dereference it. */
+            __int16 ***ptTilemapTable = v70;
             memset(v72, 0, v73);
             memset(v71 + 8, 0, v71[3] * v71[2]);
-            v74 = **(struct QTilemap_s ***)igi2_frame.v143;
+            v74 = **(struct QTilemap_s ***)ptTilemapTable;
             v75 = *LocalizedStringForLanguage;
-            v76 = *(_DWORD *)(*(_DWORD *)(**(_DWORD **)igi2_frame.v143 + 8) + 12) + 16;
+            v76 = *(_DWORD *)(*(_DWORD *)(**(_DWORD **)ptTilemapTable + 8) + 12) + 16;
             if ( *LocalizedStringForLanguage )
             {
-              v77 = **(_DWORD **)igi2_frame.v143 + 16 - (_DWORD)LocalizedStringForLanguage;
-              do
-              {
-                LocalizedStringForLanguage[v77] = *(_BYTE *)(v75 + v76);
-                v75 = *++LocalizedStringForLanguage;
-              }
-              while ( v75 );
+              for (int k = 0; LocalizedStringForLanguage[k]; ++k)
+                v74->anID[k] = *(_BYTE *)((unsigned char)LocalizedStringForLanguage[k] + v76);
             }
             QTilemap_UpdateGraphicWidth(v74, 0);
             *(_QWORD *)igi2_frame.v143 = (__int64)(igi2_frame.vHeight + 1.0);
@@ -24067,7 +24074,7 @@ LABEL_154:
 LABEL_135:
           if ( v59 )
           {
-            Text_SetString(*(struct StaticTilemap_s **)(v2 + 1116), *(char **)((char *)&igi2_frame.v161[-1] + igi2_frame.v130));
+            Text_SetString(*(struct StaticTilemap_s **)(v2 + 1116), (char *)HumanPlayer_InventoryCountLabel(*(int *)((char *)&igi2_frame.v161[-1] + igi2_frame.v130)));
             *(float *)(*(_DWORD *)(v2 + 1116) + 4) = (float)(int)(__int64)(igi2_frame.vHeight + 1.0);
             *(float *)(*(_DWORD *)(v2 + 1116) + 8) = (float)(int)(__int64)(igi2_frame.v113 + 1.0);
             *(_DWORD *)(*(_DWORD *)(v2 + 1116) + 32) = 3;
@@ -24133,7 +24140,7 @@ LABEL_155:
     *(float *)&igi2_frame.v147 = igi2_frame.vX3c;
     *(_DWORD *)&igi2_frame.v143[8] = 3;
     *(_DWORD *)&igi2_frame.v143[12] = 2;
-    *(_DWORD *)&igi2_frame.v143[16] = &igi2_frame.nFireType;
+    *(_DWORD *)&igi2_frame.v143[16] = (unsigned int)(uintptr_t)(&igi2_frame.nFireType);
     *(_DWORD *)&igi2_frame.v143[4] = 0;
     RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](igi2_frame.v143);
     *(float *)&igi2_frame.nFireType.ptAmmoType = igi2_frame.vX1d;
@@ -24161,17 +24168,18 @@ void __cdecl HumanPlayer_DrawComputerObjectHandler(struct QTask_s *ptQTask, void
 {
   long double v2; // st7
 
-  *((_DWORD *)pxContext + 3) = ptQTask + 1;
-  *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+  struct DrawComputerObjectContext_s *pCtx = (struct DrawComputerObjectContext_s *)pxContext;
+  pCtx->ptPos = (struct real64x3_t *)&((struct QObj_s *)ptQTask)->tPos;
+  pCtx->ptOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
   v2 = sqrt(
          *(float *)&ptQTask[7].tQTaskChildren.ptTail * *(float *)&ptQTask[7].tQTaskChildren.ptTail
        + *(float *)&ptQTask[7].tQTaskRefList.ptHead * *(float *)&ptQTask[7].tQTaskRefList.ptHead
        + *(float *)&ptQTask[7].tQTaskRefList.ptMiddle * *(float *)&ptQTask[7].tQTaskRefList.ptMiddle)
      + *(float *)&ptQTask[8].ptNext;
-  *((_DWORD *)pxContext + 7) = 1;
-  *((_DWORD *)pxContext + 8) = 2;
-  *((float *)pxContext + 5) = v2;
-  ComputerObject_DrawMarker((struct DrawComputerObjectContext_s *)pxContext);
+  pCtx->eComputerObjectMarker = 1;
+  pCtx->eComputerObjectMarkerColor = 2;
+  pCtx->vRadius = v2;
+  ComputerObject_DrawMarker(pCtx);
 }
 
 // source: j/0/human/humanplayer.c:18563  [anchor-mhash]
@@ -24321,24 +24329,10 @@ void __cdecl HumanPlayer_UpdateParameters(struct HumanPlayerConfigItem_t *ptHuma
   HumanPlayer_tGeneral.nPeekTime = (__int64)(ptHumanPlayerConfigItem->vPeekTime * 30.0);
   HumanPlayer_tGeneral.vMaxDamageScale = ptHumanPlayerConfigItem->vMaxDamageScale;
   HumanPlayer_tGeneral.vElectricFenceDamageScale = ptHumanPlayerConfigItem->vElectricFenceDamageScale;
-  v1 = HumanPlayer_atDamagePartData;
-  avDamagePartMultiplier = ptHumanPlayerConfigItem->avDamagePartMultiplier;
-  do
-  {
-    v1->vDamageMultiplier = *avDamagePartMultiplier;
-    ++v1;
-    ++avDamagePartMultiplier;
-  }
-  while ( (int)v1 < 7049348 );
-  v3 = HumanPlayer_atDamagePartDataMultiplayer;
-  avDamagePartMultiplierMultiplayer = ptHumanPlayerConfigItem->avDamagePartMultiplierMultiplayer;
-  do
-  {
-    v3->vDamageMultiplier = *avDamagePartMultiplierMultiplayer;
-    ++v3;
-    ++avDamagePartMultiplierMultiplayer;
-  }
-  while ( (int)v3 < 7050372 );
+  for (int i = 0; i < 17; ++i)
+    HumanPlayer_atDamagePartData[i].vDamageMultiplier = ptHumanPlayerConfigItem->avDamagePartMultiplier[i];
+  for (int i = 0; i < 17; ++i)
+    HumanPlayer_atDamagePartDataMultiplayer[i].vDamageMultiplier = ptHumanPlayerConfigItem->avDamagePartMultiplierMultiplayer[i];
   HumanPlayer_tGeneral.vThrowingBaseVelocity = ptHumanPlayerConfigItem->vThrowingBaseVelocity;
 }
 
@@ -24742,14 +24736,7 @@ struct QTask_s *__cdecl HumanPlayer_New(
   p_ptParent = &v6[10].ptParent;
   qmemcpy(&v6[10], ptPosition, 0x18u);
   v9 = zModel;
-  v10 = (char *)p_ptParent - zModel;
-  do
-  {
-    v11 = *v9;
-    v9[v10] = *v9;
-    ++v9;
-  }
-  while ( v11 );
+  strcpy((char *)p_ptParent, zModel);
   v12 = HumanPlayerInput_eQTaskType;
   *(float *)&v7[10].tQTaskRefList.ptMiddle = vGamma;
   v7[10].tQTaskRefList.ptTail = (struct QReference_s *)eTeam;
@@ -25982,34 +25969,33 @@ void __cdecl HumanPlayer_MaintainFatigue(struct HumanPlayer_t *ptHumanPlayer)
   {
     v2 = -0.006666666828095913;
   }
-  vVolume = v2 + *(float *)&ptHumanPlayer->ptFatigueStopLoopRef;
-  *(float *)&ptHumanPlayer->ptFatigueStopLoopRef = vVolume;
+  vVolume = v2 + ptHumanPlayer->vFatigue;
+  ptHumanPlayer->vFatigue = vVolume;
   if ( v2 < 0.0 )
   {
-    if ( LODWORD(ptHumanPlayer->vVisibilityGamma) )
+    if ( ptHumanPlayer->ptFatigueBreatheLoopRef )
     {
-      QTask_DeleteQTaskAndQTaskRefSafe((struct QReference_s **)&ptHumanPlayer->vVisibilityGamma);
+      QTask_DeleteQTaskAndQTaskRefSafe(&ptHumanPlayer->ptFatigueBreatheLoopRef);
       v6 = SoundSys_NewSoundFn(
              ptHumanPlayer->tHuman.ptHumanViewQTask,
              (char *)&g_zMessage_0.tReceiveTimeBuffer.aReceiveTime[4]);
       if ( v6 )
-        LODWORD(ptHumanPlayer->vVisibilityMin) = QTask_NewQTaskRef(v6);
+        ptHumanPlayer->ptFatigueStopLoopRef = QTask_NewQTaskRef(v6);
     }
   }
   else
   {
-    vVisibilityGamma = ptHumanPlayer->vVisibilityGamma;
-    if ( vVisibilityGamma == 0.0 )
+    if ( !ptHumanPlayer->ptFatigueBreatheLoopRef )
       v4 = nullptr;
     else
-      v4 = *(struct QTask_s **)(LODWORD(vVisibilityGamma) + 8);
+      v4 = ptHumanPlayer->ptFatigueBreatheLoopRef->pxObject;
     v5 = (vVolume - 0.699999988079071) * 3.3333332538604736;
     if ( v5 >= 0.0 )
     {
       if ( v4
-        || (QTask_DeleteQTaskAndQTaskRefSafe((struct QReference_s **)&ptHumanPlayer->vVisibilityMin),
+        || (QTask_DeleteQTaskAndQTaskRefSafe(&ptHumanPlayer->ptFatigueStopLoopRef),
             v4 = SoundSys_NewSoundFn(ptHumanPlayer->tHuman.ptHumanViewQTask, (char *)&g_zMessage_0.anDR[2]),
-            LODWORD(ptHumanPlayer->vVisibilityGamma) = QTask_NewQTaskRef(v4),
+            ptHumanPlayer->ptFatigueBreatheLoopRef = QTask_NewQTaskRef(v4),
             v4) )
       {
         vVolumea = v5;
@@ -26018,7 +26004,7 @@ void __cdecl HumanPlayer_MaintainFatigue(struct HumanPlayer_t *ptHumanPlayer)
     }
     else
     {
-      QTask_DeleteQTaskAndQTaskRefSafe((struct QReference_s **)&ptHumanPlayer->vVisibilityGamma);
+      QTask_DeleteQTaskAndQTaskRefSafe(&ptHumanPlayer->ptFatigueBreatheLoopRef);
     }
   }
 }
@@ -26150,7 +26136,7 @@ void __cdecl HumanPlayer_CheckViewCollision(struct HumanPlayer_t *ptHumanPlayer)
         ptHumanPlayer->tHuman.avChannel[1] = v13;
         ptNext = ptHumanViewQTask[12].ptNext;
         ptHumanViewQTask[12].ptPrev = nullptr;
-        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = ptNext;
+        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = (unsigned int)(uintptr_t)(ptNext);
         HumanView_UpdateView(
           ptHumanPlayer->tHuman.ptHumanViewQTask,
           &ptHumanPlayer->tHuman.tBoneDynCubeObj.tModelObj.tDynCubeObj.tQObj.tQTask);
@@ -26183,7 +26169,7 @@ void __cdecl HumanPlayer_CheckViewCollision(struct HumanPlayer_t *ptHumanPlayer)
         else
           v22 = 0.0;
         ptHumanPlayer->tHuman.avChannel[1] = v22;
-        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = ptHumanViewQTask[12].ptNext;
+        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = (unsigned int)(uintptr_t)(ptHumanViewQTask[12].ptNext);
 LABEL_37:
         ptHumanViewQTask[12].ptPrev = nullptr;
         HumanView_UpdateView(
@@ -26203,7 +26189,7 @@ LABEL_37:
         else
           v24 = 0.0;
         ptHumanPlayer->tHuman.avChannel[1] = v24;
-        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = ptHumanViewQTask[12].ptNext;
+        *(_DWORD *)&ptHumanViewQTask[11].eQTaskType = (unsigned int)(uintptr_t)(ptHumanViewQTask[12].ptNext);
         goto LABEL_37;
       }
     }

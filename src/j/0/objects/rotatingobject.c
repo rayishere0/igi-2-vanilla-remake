@@ -380,7 +380,7 @@ void __cdecl RotatingObject_UpdateInternalDataHandler(struct QTask_s *ptQTask, v
   ptQTask[10].ptPrev = ptTail;
   ptQTask[10].tQTaskChildren.ptTail = ptTail;
   v11 = ptQTask[13].tQTaskChildren.ptTail;
-  *(_DWORD *)&ptQTask[9].eQTaskType = ptHead;
+  *(float *)&ptQTask[9].eQTaskType = *(float *)&ptQTask[9].tQTaskChildren.ptHead;
   ptQTask[10].ptNext = ptMiddle;
   ptQTask[10].tQTaskChildren.ptHead = ptHead;
   ptQTask[10].tQTaskChildren.ptMiddle = ptMiddle;
@@ -417,15 +417,16 @@ void __cdecl RotatingObject_WeaponHitHandler(struct QTask_s *ptQTask, void *pxCo
 // source: j/0/objects/rotatingobject.c:431  [size]
 void __cdecl RotatingObject_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 124;
-  *((_DWORD *)pxContext + 2) = ptQTask[13].tQTaskRefList.ptHead;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)(ptQTask + 1);
+  ctx->ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
+  ctx->ptChannelList = (struct SoundSysChannelList_t *)ptQTask[13].tQTaskRefList.ptHead;
 }
 
 // source: j/0/objects/rotatingobject.c:455  [size]
 void __cdecl RotatingObject_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = RotatingObject_ptParameterList;
+  *(struct ParameterList_s **)pxContext = RotatingObject_ptParameterList;
 }
 
 // source: j/0/objects/rotatingobject.c:530  [anchor-mhash]
@@ -593,7 +594,7 @@ void __cdecl RotatingObject_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v2 = ParameterList_New(12);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;

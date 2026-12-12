@@ -294,9 +294,10 @@ void __cdecl RadarDish_WeaponHitHandler(struct QTask_s *ptQTask, void *pxContext
 // source: j/0/objects/radardish.c:317  [size]
 void __cdecl RadarDish_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 124;
-  *((_DWORD *)pxContext + 2) = ptQTask[9].ptParent;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)(ptQTask + 1);
+  ctx->ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
+  ctx->ptChannelList = (struct SoundSysChannelList_t *)ptQTask[9].ptParent;
 }
 
 // source: j/0/objects/radardish.c:343  [anchor-strings]
@@ -304,7 +305,7 @@ void __cdecl RadarDish_Open()
 {
   unsigned __int16 v0; // si
   __int16 v1; // ax
-  _DWORD *v2; // esi
+  struct ParameterEnumItem_s *v2; // esi
 
   v0 = QTask_NewQTaskType("RadarDish", 400, RigidMagicObj_eQTaskType, 0, 0);
   RadarDish_eQTaskType = v0;
@@ -337,12 +338,12 @@ void __cdecl RadarDish_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "TASKTYPE_RADARDISH";
-  Wildcard_CreateNFA("TASKTYPE_RADARDISH", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v2 = Mem_AllocFn(sizeof(*v2), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "TASKTYPE_RADARDISH";
+  Wildcard_CreateNFA(v2->zPattern, (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/objects/radardish.c:379  [size]

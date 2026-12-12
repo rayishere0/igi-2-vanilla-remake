@@ -58,7 +58,7 @@ void __cdecl AIGraph_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 // source: i/0/aigraph.c:1043  [size]
 void __cdecl AIGraph_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AIGraph_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AIGraph_ptParameterList;
 }
 
 // source: i/0/aigraph.c:1061  [size]
@@ -232,13 +232,10 @@ void __cdecl AIGraph_Open()
   AIGraph_bDoorNodeCriteria = GraphNode_RegisterCriteria("NODECRITERIA_DOOR");
   AIGraph_bViewNodeCriteria = GraphNode_RegisterCriteria("NODECRITERIA_VIEW");
   AIGraph_bStairNodeCriteria = GraphNode_RegisterCriteria("NODECRITERIA_STAIR");
-  p_isTaken = &AIGraphAStarSearch_atTakenAStarSearchNodeBuffer[0].isTaken;
-  do
+  for (int i = 0; i < 10000; ++i)
   {
-    *p_isTaken = 0;
-    p_isTaken += 32;
+    AIGraphAStarSearch_atTakenAStarSearchNodeBuffer[i].isTaken = 0;
   }
-  while ( (int)p_isTaken < 129798804 );
   AIGraph_ptCreatePathProfileRegion = nullptr;
 }
 
@@ -463,12 +460,12 @@ void __cdecl AIGraphAStarSearch_AddNodeToSearchPrioriyList(
       if ( !ptHead->ptNext || !ptHead )
         goto LABEL_6;
     }
-    Node_InsertBefore(ptNode, (int)ptHead);
+    Node_InsertBefore(ptNode, (intptr_t)ptHead);
   }
   else
   {
 LABEL_6:
-    List_AddTail(ptNode, (int)ptList);
+    List_AddTail(ptNode, (intptr_t)ptList);
   }
 }
 
@@ -497,7 +494,7 @@ LABEL_14:
   v4->vCostToNode = ptDestNode->vCostToNode;
   v4->vEstimatedCostToDest = ptDestNode->vEstimatedCostToDest;
   v4->vEstimatedTotalCost = ptDestNode->vEstimatedTotalCost;
-  List_AddHead(v4, (int)&ptSearchData->tCurrentPath);
+  List_AddHead(v4, (intptr_t)&ptSearchData->tCurrentPath);
   p_ptParentNode = &ptDestNode->ptParentNode;
   if ( ptDestNode->ptParentNode )
   {
@@ -512,7 +509,7 @@ LABEL_14:
       v7->vCostToNode = v6->vCostToNode;
       v7->vEstimatedCostToDest = v6->vEstimatedCostToDest;
       v7->vEstimatedTotalCost = v6->vEstimatedTotalCost;
-      List_AddHead(v7, (int)&ptSearchData->tCurrentPath);
+      List_AddHead(v7, (intptr_t)&ptSearchData->tCurrentPath);
       p_ptParentNode = &v6->ptParentNode;
     }
     while ( v6->ptParentNode );
@@ -745,12 +742,12 @@ LABEL_51:
                 if ( !v26->ptNext || !v26 )
                   goto LABEL_56;
               }
-              Node_InsertBefore(v23, (int)v26);
+              Node_InsertBefore(v23, (intptr_t)v26);
             }
             else
             {
 LABEL_56:
-              List_AddTail(v23, (int)ptSearchData);
+              List_AddTail(v23, (intptr_t)ptSearchData);
             }
             AIGraphAStarSearch_aptOpenTable[nID1] = v23;
           }
@@ -763,7 +760,7 @@ LABEL_56:
     v27 = Node_Remove(v14);
     v14->ptPrev = nullptr;
     v14->ptNext = nullptr;
-    List_AddHead(v27, (int)&ptSearchData->tClosedList);
+    List_AddHead(v27, (intptr_t)&ptSearchData->tClosedList);
     AIGraphAStarSearch_aptClosedTable[v14->nNodeId] = v14;
     v14 = ptSearchData->tOpenList.ptHead->ptNext != nullptr ? ptSearchData->tOpenList.ptHead : nullptr;
     ++unNodesChecked;
@@ -960,11 +957,10 @@ void __cdecl AIGraph_DecideCoverItemForNode(struct AIGraph_t *ptAIGraph, struct 
   v2 = 0;
   memset(igi2_frame.abCoverInfo, 0, sizeof(igi2_frame.abCoverInfo));
   v3 = 0;
-  v4 = AIGraph_avNodeCoverHeight;
-  do
+  for (int iCover = 0; iCover < 4; ++iCover)
   {
     v5 = 0;
-    igi2_frame.v25 = *v4;
+    igi2_frame.v25 = AIGraph_avNodeCoverHeight[iCover];
     igi2_frame.iJ = 0;
     do
     {
@@ -982,9 +978,7 @@ void __cdecl AIGraph_DecideCoverItemForNode(struct AIGraph_t *ptAIGraph, struct 
       *(double *)&igi2_frame.abCoverInfo[v3 / 4 + 30] = v7;
     }
     while ( v5 < 32 );
-    ++v4;
   }
-  while ( (int)v4 < 7014284 );
   World_TraceLines(
     World_ptActiveWorld,
     igi2_frame.atQIntersection,
@@ -1082,7 +1076,7 @@ void __cdecl AIGraph_DecideCoverItemForNode(struct AIGraph_t *ptAIGraph, struct 
       *v23 = 0;
       qmemcpy(v23 + 3, igi2_frame.abCoverInfo, 0x80u);
       v23[35] = ptGraphNode->nID;
-      List_AddTail(v23, (int)&ptAIGraph->tNodeCoverItemList);
+      List_AddTail(v23, (intptr_t)&ptAIGraph->tNodeCoverItemList);
     }
   }
 }
@@ -1143,14 +1137,14 @@ void __cdecl AIGraph_SaveNodeCoverData(struct AIGraph_t *ptAIGraph)
   igi2_frame.tILFHeader.nVersion = 1;
   v2 = Mem_AllocFn(40, 4);
   memset(v2, 0, 0x28u);
-  v2[9] = &igi2_frame.tILFHeader;
+  v2[9] = (unsigned int)(uintptr_t)&igi2_frame.tILFHeader;
   v2[2] = 1212369217;
   v2[8] = 0;
   v2[1] = 0;
   *v2 = 0;
   v2[7] = 8;
   v2[5] = 0;
-  List_AddTail(v2, (int)&igi2_frame.ptContainerNode->tChunkNodeList);
+  List_AddTail(v2, (intptr_t)&igi2_frame.ptContainerNode->tChunkNodeList);
   if ( v1 )
   {
     do
@@ -1161,10 +1155,10 @@ void __cdecl AIGraph_SaveNodeCoverData(struct AIGraph_t *ptAIGraph)
       v3[8] = 0;
       v3[1] = 0;
       *v3 = 0;
-      v3[9] = v1;
+      v3[9] = (unsigned int)(uintptr_t)v1;
       v3[7] = 144;
       v3[5] = 0;
-      List_AddTail(v3, (int)&igi2_frame.ptContainerNode->tChunkNodeList);
+      List_AddTail(v3, (intptr_t)&igi2_frame.ptContainerNode->tChunkNodeList);
       v1 = v1->ptNext;
     }
     while ( v1->ptNext && v1 );
@@ -1663,7 +1657,7 @@ LABEL_18:
   igi2_frame.fpFilea = v4;
   if ( v4 )
   {
-    fprintf(v4, (int)&unk_6860B0, ptAIGraph->tGraph.nGraphID);
+    fprintf(v4, (const char *)&unk_6860B0, ptAIGraph->tGraph.nGraphID);
     v5 = ptAIGraph->tGraph.nMaxNodes;
     v6 = 0;
     memset(igi2_frame.aiLeastConnected, 0xFFu, sizeof(igi2_frame.aiLeastConnected));
@@ -1694,7 +1688,7 @@ LABEL_41:
     {
       v22 = igi2_frame.aiLeastConnected[m];
       if ( v22 != -1 )
-        fprintf(igi2_frame.fpFilea, (int)&unk_6860A4, v22);
+        fprintf(igi2_frame.fpFilea, (const char *)&unk_6860A4, v22);
     }
     fclose(igi2_frame.fpFilea);
   }

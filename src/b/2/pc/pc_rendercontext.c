@@ -114,7 +114,7 @@ struct RenderContext_s *__cdecl RenderContext_SetActiveRenderContext(
   {
     ptRenderContext->ptPrev = nullptr;
     ptRenderContext->ptNext = nullptr;
-    return (struct RenderContext_s *)List_AddTail(ptRenderContext, (int)&RenderContext_tDrawList);
+    return (struct RenderContext_s *)List_AddTail(ptRenderContext, (intptr_t)&RenderContext_tDrawList);
   }
   return ptRenderContext;
 }

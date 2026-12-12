@@ -30,14 +30,15 @@ int __cdecl StationaryGun_Fire(struct QTask_s *ptQTask, int isFire)
 // source: j/0/weapons/stationarygun.c:99  [size]
 void __cdecl StationaryGun_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = 0;
-  *(_DWORD *)pxContext = ptQTask[8].ptNext;
+  struct GetWeaponObjectContext_t *ctx = (struct GetWeaponObjectContext_t *)pxContext;
+  ctx->isFirstPerson = false;
+  ctx->ptWeaponObject = (struct RigidDynCubeObj_t *)ptQTask[8].ptNext;
 }
 
 // source: j/0/weapons/stationarygun.c:119  [size]
 void __cdecl StationaryGun_GetWeaponPrecisionHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask[13].tQTaskRefList.ptHead;
+  ((struct GetWeaponPrecisionContext_s *)pxContext)->vPrecision = *(float *)&ptQTask[13].tQTaskRefList.ptHead;
 }
 
 // source: j/0/weapons/stationarygun.c:142  [size]
@@ -391,15 +392,15 @@ void __cdecl StationaryGun_CreateHandler(struct QTask_s *ptQTask, void *pxContex
 LABEL_22:
   v13 = QTask_NewFn(ptQTask, Weapon_eQTaskType, nullptr);
   v13[16].tQTaskRefList.ptTail = (struct QReference_s *)v10;
-  *(_DWORD *)&ptQTask[14].eQTaskType = v13;
+  *(struct QTask_s **)&ptQTask[14].eQTaskType = v13;
   v13[2].tQTaskRefList.ptHead = (struct QReference_s *)1050253722;
-  v14 = *(_DWORD *)&ptQTask[14].eQTaskType;
+  v14 = (uintptr_t)v13;
   v15 = *(struct QReference_s **)(v14 + 96);
   if ( v15 )
     QReference_Delete(v15, &QTask_tQTaskRefPool);
   v16 = Attach_eAttachEvent;
   *(_DWORD *)(v14 + 96) = 0;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[14].eQTaskType + 92) = -1;
+  *(_DWORD *)(v14 + 92) = -1;
   ptQTask[5].tQTaskChildren.ptTail = (struct QTask_s *)-1;
   ptQTask[5].tQTaskRefList.ptHead = nullptr;
   QTask_TriggerQTaskEventParent(ptQTask, v16, &ptQTask[5].tQTaskChildren.ptTail);
@@ -896,7 +897,7 @@ void __cdecl StationaryGun_ActivateHandler(struct QTask_s *ptQTask, void *pxCont
     v3 = *(struct QTask_s **)&ptQTask[14].eQTaskType;
     ptQTask[14].tQTaskRefList.ptHead = v2;
     Weapon_SetHumanOperator(v3, (struct QTask_s *)v2);
-    *(_DWORD *)(*(_DWORD *)&ptQTask[14].eQTaskType + 92) = v2[35].pxObject;
+    *(_DWORD *)((uintptr_t)v3 + 92) = (uint32_t)(uintptr_t)v2[35].pxObject;
   }
   LOBYTE(ptQTask[14].ptParent) = 1;
 }
@@ -904,7 +905,7 @@ void __cdecl StationaryGun_ActivateHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/weapons/stationarygun.c:851  [size]
 void __cdecl StationaryGun_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = StationaryGun_ptParameterList;
+  *(struct ParameterList_s **)pxContext = StationaryGun_ptParameterList;
 }
 
 // source: j/0/weapons/stationarygun.c:867  [size]
@@ -1031,9 +1032,10 @@ void __cdecl StationaryGun_GetParentPositionHandler(struct QTask_s *ptQTask, voi
 // source: j/0/weapons/stationarygun.c:987  [size]
 void __cdecl StationaryGun_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 124;
-  *((_DWORD *)pxContext + 2) = 0;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)(ptQTask + 1);
+  ctx->ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
+  ctx->ptChannelList = nullptr;
 }
 
 // source: j/0/weapons/stationarygun.c:1013  [size]
@@ -1173,7 +1175,7 @@ void __cdecl StationaryGun_Open()
     v0,
     Level_eUpdateInternalDataAfterLoadEvent,
     StationaryGun_UpdateInternalDataAfterLoadHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v2 = ParameterList_New(8);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

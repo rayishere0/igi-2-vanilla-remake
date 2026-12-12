@@ -1,6 +1,8 @@
 /* h/2/scriptdebugger.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+static struct QVector_s *s_ptWatchVector = nullptr;
+
 // source: h/2/scriptdebugger.c:76  [anchor-strings]
 void __cdecl ScriptDebugger_EnumerateScriptSymbolsCallback(char *zSymbol, void *pxScriptSymbol, void *pxContext)
 {
@@ -13,31 +15,31 @@ void __cdecl ScriptDebugger_EnumerateScriptSymbolsCallback(char *zSymbol, void *
     char igi2_extent[1300];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  int v3; // eax
+  struct ScriptSymbol_s *sym = (struct ScriptSymbol_s *)pxScriptSymbol;
+  struct ScriptSymbolEnumFilter_s *ctx = (struct ScriptSymbolEnumFilter_s *)pxContext;
   int v4; // eax
-  int v5; // ecx
+  char **v5; // ecx
   int v6; // eax
   double v7; // st7
   char *v8; // eax
   double v9; // st7
   int v10; // eax
 
-  v3 = *(_DWORD *)pxScriptSymbol;
-  if ( (!*(_DWORD *)pxScriptSymbol || v3 == 2 || v3 == 1)
-    && Wildcard_MatchSimple(*(void **)pxContext, nullptr, nullptr, (void *)zSymbol, 1) )
+  if ( (sym->eClass == 0 || sym->eClass == 2 || sym->eClass == 1)
+    && Wildcard_MatchSimple((void *)ctx->zPattern, nullptr, nullptr, (void *)zSymbol, 1) )
   {
-    if ( *((_DWORD *)pxContext + 2) )
+    if ( ctx->isAssign )
     {
-      if ( *(_DWORD *)pxScriptSymbol )
+      if ( sym->eClass != 0 )
       {
         DebugConsole_printf("ERROR: Can't assign to function or constant.\n");
         goto LABEL_20;
       }
-      v4 = *((_DWORD *)pxContext + 3);
-      v5 = *((_DWORD *)pxContext + 4);
+      v4 = ctx->argc;
+      v5 = ctx->argv;
       if ( v4 > 2 )
       {
-        if ( **(_BYTE **)(v5 + 8) == 61 )
+        if ( *(v5[2]) == '=' )
         {
           if ( v4 <= 3 )
             goto LABEL_20;
@@ -47,19 +49,19 @@ void __cdecl ScriptDebugger_EnumerateScriptSymbolsCallback(char *zSymbol, void *
         {
           v6 = 2;
         }
-        switch ( *((_DWORD *)pxScriptSymbol + 1) )
+        switch ( sym->eType )
         {
           case 1:
-            igi2_frame.v11 = atoi(*(char **)(v5 + 4 * v6));
+            igi2_frame.v11 = atoi(v5[v6]);
             sprintf(igi2_frame.zTemp, "%s = %d", zSymbol, igi2_frame.v11);
             goto LABEL_16;
           case 2:
-            v7 = atof((char *)*(_DWORD *)(v5 + 4 * v6));
+            v7 = atof(v5[v6]);
             sprintf(igi2_frame.zTemp, "%s = %f", zSymbol, v7);
             Script_ParseLineInt32(igi2_frame.zTemp);
             break;
           case 3:
-            sprintf(igi2_frame.zTemp, "%s = \"%s\"", zSymbol, *(_DWORD *)(v5 + 4 * v6));
+            sprintf(igi2_frame.zTemp, "%s = \"%s\"", zSymbol, v5[v6]);
 LABEL_16:
             Script_ParseLineInt32(igi2_frame.zTemp);
             break;
@@ -67,9 +69,9 @@ LABEL_16:
       }
     }
 LABEL_20:
-    if ( *((_DWORD *)pxContext + 1) && (!*(_DWORD *)pxScriptSymbol || *(_DWORD *)pxScriptSymbol == 2) )
+    if ( ctx->isEvaluate && (sym->eClass == 0 || sym->eClass == 2) )
     {
-      switch ( *((_DWORD *)pxScriptSymbol + 1) )
+      switch ( sym->eType )
       {
         case 1:
           v10 = Script_ParseLineInt32(zSymbol);
@@ -116,19 +118,19 @@ enum bool __cdecl ScriptDebugger_InspectScriptSymbols(
 void __cdecl ScriptDebugger_ParseListScriptSymbols(int argc, char **argv, void *pxCommandContext)
 {
   char *v3; // eax
-  _DWORD pxContext[5]; // [esp+0h] [ebp-14h] BYREF
+  struct ScriptSymbolEnumFilter_s tFilter;
 
   DebugConsole_printf((char *)&stru_6A4CDC);
   if ( argc <= 1 )
     v3 = "*";
   else
     v3 = argv[1];
-  pxContext[1] = 0;
-  pxContext[2] = 0;
-  pxContext[0] = v3;
-  pxContext[3] = argc;
-  pxContext[4] = argv;
-  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, pxContext);
+  tFilter.zPattern = v3;
+  tFilter.isEvaluate = false;
+  tFilter.isAssign = false;
+  tFilter.argc = argc;
+  tFilter.argv = argv;
+  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, &tFilter);
 }
 
 // source: h/2/scriptdebugger.c:224  [anchor-caller]
@@ -157,11 +159,7 @@ void __cdecl ScriptDebugger_ParseEvaluateExpression(int argc, char **argv, void 
         qmemcpy(&v5[strlen(v5)], argv[i], &argv[i][strlen(argv[i]) + 1] - argv[i]);
       ScriptDebugger_EvaluateExpression(v5, &v);
       DebugConsole_printf("%f\n", v);
-      v7 = *(_DWORD *)((unsigned int)(v5 - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v7);
-      memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-      free((void *)v7);
+      Mem_DeAllocFn(v5);
     }
   }
 }
@@ -170,38 +168,38 @@ void __cdecl ScriptDebugger_ParseEvaluateExpression(int argc, char **argv, void 
 void __cdecl ScriptDebugger_ParseInspectScriptSymbols(int argc, char **argv, void *pxCommandContext)
 {
   char *v3; // eax
-  _DWORD pxContext[5]; // [esp+0h] [ebp-14h] BYREF
+  struct ScriptSymbolEnumFilter_s tFilter;
 
   DebugConsole_printf((char *)&stru_6A4CDC);
   if ( argc <= 1 )
     v3 = "*";
   else
     v3 = argv[1];
-  pxContext[1] = 1;
-  pxContext[2] = 0;
-  pxContext[0] = v3;
-  pxContext[3] = argc;
-  pxContext[4] = argv;
-  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, pxContext);
+  tFilter.zPattern = v3;
+  tFilter.isEvaluate = true;
+  tFilter.isAssign = false;
+  tFilter.argc = argc;
+  tFilter.argv = argv;
+  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, &tFilter);
 }
 
 // source: h/2/scriptdebugger.c:284  [size]
 void __cdecl ScriptDebugger_ParseSetScriptSymbols(int argc, char **argv, void *pxCommandContext)
 {
   char *v3; // eax
-  _DWORD pxContext[5]; // [esp+0h] [ebp-14h] BYREF
+  struct ScriptSymbolEnumFilter_s tFilter;
 
   DebugConsole_printf((char *)&stru_6A4CDC);
   if ( argc <= 1 )
     v3 = "*";
   else
     v3 = argv[1];
-  pxContext[1] = 1;
-  pxContext[2] = 1;
-  pxContext[0] = v3;
-  pxContext[3] = argc;
-  pxContext[4] = argv;
-  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, pxContext);
+  tFilter.zPattern = v3;
+  tFilter.isEvaluate = true;
+  tFilter.isAssign = true;
+  tFilter.argc = argc;
+  tFilter.argv = argv;
+  Script_EnumerateSymbols(ScriptDebugger_EnumerateScriptSymbolsCallback, &tFilter);
 }
 
 // source: h/2/scriptdebugger.c:298  [anchor-mhash]
@@ -212,21 +210,19 @@ void __cdecl ScriptDebugger_ParseWatch(int argc, char **argv, void *pxCommandCon
   char **v5; // edi
   char *v6; // ebp
   unsigned int v7; // edi
-  float vZ; // ebx
-  int v9; // edx
 
-  if ( argc > 1 )
+  if ( argc > 1 && s_ptWatchVector )
   {
     v3 = argv;
     v4 = 0;
-    if ( *(_DWORD *)LODWORD(g_ptRotationMatrix.tZ.vZ) )
+    if ( s_ptWatchVector->tPrivate.nElements )
     {
-      v5 = *(char ***)(LODWORD(g_ptRotationMatrix.tZ.vZ) + 16);
+      v5 = (char **)s_ptWatchVector->tPrivate.papxElement;
       while ( strcmp(argv[1], *v5) )
       {
         ++v4;
         ++v5;
-        if ( v4 >= *(_DWORD *)LODWORD(g_ptRotationMatrix.tZ.vZ) )
+        if ( v4 >= s_ptWatchVector->tPrivate.nElements )
         {
           v3 = argv;
           goto LABEL_7;
@@ -238,18 +234,16 @@ void __cdecl ScriptDebugger_ParseWatch(int argc, char **argv, void *pxCommandCon
 LABEL_7:
       v6 = (char *)Mem_AllocFn(strlen(v3[1]) + 1, 4);
       strcpy(v6, v3[1]);
-      v7 = *(_DWORD *)LODWORD(g_ptRotationMatrix.tZ.vZ);
-      vZ = g_ptRotationMatrix.tZ.vZ;
-      if ( *(_DWORD *)LODWORD(g_ptRotationMatrix.tZ.vZ) == *(_DWORD *)(LODWORD(g_ptRotationMatrix.tZ.vZ) + 4) )
-        QVector_Realloc((struct QVector_s *)LODWORD(g_ptRotationMatrix.tZ.vZ), 1u);
-      if ( v7 < *(_DWORD *)LODWORD(vZ) - 1 )
+      v7 = s_ptWatchVector->tPrivate.nElements;
+      if ( s_ptWatchVector->tPrivate.nElements == s_ptWatchVector->tPrivate.nArraySize )
+        QVector_Realloc(s_ptWatchVector, 1u);
+      if ( v7 < s_ptWatchVector->tPrivate.nElements - 1 )
         memmove(
-          (void *)(*(_DWORD *)(LODWORD(vZ) + 16) + 4 * v7 + 4),
-          (void *)(*(_DWORD *)(LODWORD(vZ) + 16) + 4 * v7),
-          4 * (*(_DWORD *)LODWORD(vZ) - v7));
-      v9 = *(_DWORD *)(LODWORD(vZ) + 16);
-      ++*(_DWORD *)LODWORD(vZ);
-      *(_DWORD *)(v9 + 4 * v7) = v6;
+          &s_ptWatchVector->tPrivate.papxElement[v7 + 1],
+          &s_ptWatchVector->tPrivate.papxElement[v7],
+          sizeof(void *) * (s_ptWatchVector->tPrivate.nElements - v7));
+      ++s_ptWatchVector->tPrivate.nElements;
+      s_ptWatchVector->tPrivate.papxElement[v7] = v6;
     }
   }
 }
@@ -257,44 +251,34 @@ LABEL_7:
 // source: h/2/scriptdebugger.c:332  [anchor-callee]
 void __cdecl ScriptDebugger_ParseUnwatch(int argc, char **argv, void *pxCommandContext)
 {
-  float vZ; // edi
   unsigned int i; // ebp
-  int v5; // eax
-  int v6; // esi
   unsigned int v7; // edx
-  int v8; // ecx
 
-  vZ = g_ptRotationMatrix.tZ.vZ;
-  for ( i = 0; i < *(_DWORD *)LODWORD(vZ); ++i )
+  if ( !s_ptWatchVector )
+    return;
+  for ( i = 0; i < s_ptWatchVector->tPrivate.nElements; ++i )
   {
-    if ( argc < 2 || !strcmp(argv[1], *(char **)(*(_DWORD *)(LODWORD(vZ) + 16) + 4 * i)) )
+    if ( argc < 2 || !strcmp(argv[1], (char *)s_ptWatchVector->tPrivate.papxElement[i]) )
     {
-      v5 = *(_DWORD *)(*(_DWORD *)(LODWORD(vZ) + 16) + 4 * i);
+      char *v5 = (char *)s_ptWatchVector->tPrivate.papxElement[i];
       if ( v5 )
       {
-        v6 = *(_DWORD *)((v5 - 4) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v6);
-        memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-        free((void *)v6);
-        vZ = g_ptRotationMatrix.tZ.vZ;
+        Mem_DeAllocFn(v5);
       }
-      v7 = *(_DWORD *)LODWORD(vZ) - 1;
-      *(_DWORD *)LODWORD(vZ) = v7;
+      v7 = s_ptWatchVector->tPrivate.nElements - 1;
+      s_ptWatchVector->tPrivate.nElements = v7;
       if ( i < v7 )
       {
-        v8 = *(_DWORD *)(LODWORD(vZ) + 16);
-        if ( *(_DWORD *)(LODWORD(vZ) + 20) )
+        if ( s_ptWatchVector->tPrivate.isStrictOrder )
         {
-          memmove((void *)(v8 + 4 * i), (void *)(v8 + 4 * i + 4), 4 * (v7 - i));
-          vZ = g_ptRotationMatrix.tZ.vZ;
+          memmove(&s_ptWatchVector->tPrivate.papxElement[i], &s_ptWatchVector->tPrivate.papxElement[i + 1], sizeof(void *) * (v7 - i));
         }
         else
         {
-          *(_DWORD *)(v8 + 4 * i) = *(_DWORD *)(v8 + 4 * v7);
+          s_ptWatchVector->tPrivate.papxElement[i] = s_ptWatchVector->tPrivate.papxElement[v7];
         }
+        --i;
       }
-      --i;
     }
   }
 }
@@ -357,28 +341,32 @@ void __cdecl ScriptDebugger_UpdateWatchConsole()
 
   DebugConsole_PushActiveConsole(g_ptRotationMatrix.nOps);
   DebugConsole_ClearAll(DebugConsole_ptActiveDebugConsole, true);
-  vZ = g_ptRotationMatrix.tZ.vZ;
-  for ( i = 0; i < *(_DWORD *)LODWORD(vZ); ++i )
+  if ( s_ptWatchVector )
   {
-    v2 = *(_DWORD *)(*(_DWORD *)(LODWORD(vZ) + 16) + 4 * i);
-    nElements = Symbol_ptSymbolVector->tPrivate.nElements;
-    v4 = 0;
-    v5 = Symbol_ptSymbolVector->tPrivate.nElements == 0;
-    pxContext[1] = 1;
-    memset(&pxContext[2], 0, 12);
-    pxContext[0] = v2;
-    if ( !v5 )
+    for ( i = 0; i < s_ptWatchVector->tPrivate.nElements; ++i )
     {
-      do
+      struct ScriptSymbolEnumFilter_s tFilter;
+      tFilter.zPattern = (char *)s_ptWatchVector->tPrivate.papxElement[i];
+      tFilter.isEvaluate = true;
+      tFilter.isAssign = false;
+      tFilter.argc = 0;
+      tFilter.argv = nullptr;
+      nElements = Symbol_ptSymbolVector->tPrivate.nElements;
+      v4 = 0;
+      v5 = Symbol_ptSymbolVector->tPrivate.nElements == 0;
+      if ( !v5 )
       {
-        ScriptDebugger_EnumerateScriptSymbolsCallback(
-          *((char **)Symbol_ptSymbolVector->tPrivate.papxElement[v4] + 5),
-          Symbol_ptSymbolVector->tPrivate.papxElement[v4],
-          pxContext);
-        ++v4;
+        do
+        {
+          struct ScriptSymbol_s *sym = (struct ScriptSymbol_s *)Symbol_ptSymbolVector->tPrivate.papxElement[v4];
+          ScriptDebugger_EnumerateScriptSymbolsCallback(
+            (char *)sym->zSymbolName,
+            sym,
+            &tFilter);
+          ++v4;
+        }
+        while ( v4 < nElements );
       }
-      while ( v4 < nElements );
-      vZ = g_ptRotationMatrix.tZ.vZ;
     }
   }
   v6 = --DebugConsole_nStackPointer;
@@ -414,7 +402,7 @@ LABEL_11:
 void __cdecl ScriptDebugger_Open()
 {
   void *v0; // esi
-  _DWORD *v1; // eax
+  struct QVector_s *v1; // eax
 
   LODWORD(g_ptRotationMatrix.tZ.vY) = DebugConsole_Alloc("ScriptDebugger", 100);
   g_ptRotationMatrix.nOps = DebugConsole_Alloc("Watch Window", 100);
@@ -470,22 +458,26 @@ void __cdecl ScriptDebugger_Open()
     ScriptDebugger_ParseUnwatch,
     nullptr);
   DebugConsole_PopActiveConsole();
-  v0 = Mem_AllocFn(128, 4);
-  v1 = Mem_AllocFn(24, 4);
-  v1[1] = 32;
-  v1[2] = 32;
-  *v1 = 0;
-  v1[3] = 0;
-  v1[4] = v0;
-  v1[5] = 1;
-  LODWORD(g_ptRotationMatrix.tZ.vZ) = v1;
+  v0 = Mem_AllocFn(32 * sizeof(void *), 4);
+  v1 = (struct QVector_s *)Mem_AllocFn(sizeof(struct QVector_s), 4);
+  v1->tPrivate.nArraySize = 32;
+  v1->tPrivate.nReallocSize = 32;
+  v1->tPrivate.nElements = 0;
+  v1->tPrivate.papxElement = (void **)v0;
+  v1->tPrivate.isPrivateMem = false;
+  v1->tPrivate.isStrictOrder = true;
+  s_ptWatchVector = v1;
 }
 
 // source: h/2/scriptdebugger.c:474  [anchor-hash]
 void __cdecl ScriptDebugger_Close()
 {
   ScriptDebugger_ParseUnwatch(0, nullptr, nullptr);
-  QVector_Delete((struct QVector_s *)LODWORD(g_ptRotationMatrix.tZ.vZ));
+  if ( s_ptWatchVector )
+  {
+    QVector_Delete(s_ptWatchVector);
+    s_ptWatchVector = nullptr;
+  }
   DebugConsole_PushActiveConsole(SLODWORD(g_ptRotationMatrix.tZ.vY));
   DebugConsoleCommand_Remove("ls");
   DebugConsoleCommand_Remove("inspect");

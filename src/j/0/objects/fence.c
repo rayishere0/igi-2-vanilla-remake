@@ -193,7 +193,7 @@ void __cdecl Fence_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/fence.c:219  [size]
 void __cdecl Fence_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Fence_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Fence_ptParameterList;
 }
 
 // source: j/0/objects/fence.c:235  [anchor-mhash]
@@ -399,13 +399,11 @@ void __cdecl Fence_EvaluateActivateHandler(struct QTask_s *ptQTask, void *pxCont
       v6 = *((float *)pxContext + 12);
       v7 = *((float *)pxContext + 15);
       igi2_frame.tMagicPos0.vX = *((float *)pxContext + 9);
-      LODWORD(igi2_frame.tMagicPos1.vX) = ptQTask[3].tQTaskChildren.ptHead;
+      igi2_frame.tMagicPos1.vX = *(float *)&ptQTask[3].tQTaskChildren.ptHead;
       igi2_frame.tMagicPos0.vY = v6;
-      ptHead = ptQTask[3].tQTaskRefList.ptHead;
       igi2_frame.tMagicPos0.vZ = v7;
-      ptParent = ptQTask[3].ptParent;
-      LODWORD(igi2_frame.tMagicPos1.vY) = ptHead;
-      LODWORD(igi2_frame.tMagicPos1.vZ) = ptParent;
+      igi2_frame.tMagicPos1.vY = *(float *)&ptQTask[3].tQTaskRefList.ptHead;
+      igi2_frame.tMagicPos1.vZ = *(float *)&ptQTask[3].ptParent;
       if ( igi2_frame.Real64x3_RotateInverse_tTemp.vY > 0.0 )
       {
         igi2_frame.tMagicPos1.vX = -igi2_frame.tMagicPos1.vX;
@@ -414,9 +412,11 @@ void __cdecl Fence_EvaluateActivateHandler(struct QTask_s *ptQTask, void *pxCont
       }
       if ( Real32x3_Angle(&igi2_frame.tMagicPos0, &igi2_frame.tMagicPos1) < 1.0471975803375244 )
       {
-        *((_DWORD *)pxContext + 28) = 0;
-        *((_DWORD *)pxContext + 29) = 0;
-        *((_DWORD *)pxContext + 32) = ptQTask;
+        struct EvaluateActivateContext_t *ptEvalContext = (struct EvaluateActivateContext_t *)pxContext;
+        ptEvalContext->vBestAlpha = 0.0f;
+        ptEvalContext->vBestGamma = 0.0f;
+        ptEvalContext->vBestLength = 0.0;
+        ptEvalContext->ptBestQTask = ptQTask;
       }
     }
   }
@@ -487,7 +487,7 @@ void __cdecl Fence_Open()
   }
   QTask_LinkQTaskEventHandlerFn(v0, v1, nullptr);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Attach_eUpdateAttachmentEvent, Fence_UpdateAttachmentHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;

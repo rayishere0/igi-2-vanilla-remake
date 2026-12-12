@@ -458,7 +458,7 @@ void __cdecl AsciiBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/asciibox.c:522  [size]
 void __cdecl AsciiBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AsciiBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AsciiBox_ptParameterList;
 }
 
 // source: j/0/menusystem/asciibox.c:538  [size]
@@ -584,7 +584,7 @@ void __cdecl AsciiBox_Open()
     Level_eRemoveLevelScriptSymbolsEvent,
     (void (__cdecl *)(struct QTask_s *))AsciiBox_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eChangeLanguageEvent, AsciiBox_ChangeLanguageHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

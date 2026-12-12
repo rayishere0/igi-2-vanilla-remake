@@ -1,6 +1,9 @@
 /* h/2/texturemodifier.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+extern unsigned char *World_GetMaterialBitmapData(struct World_s *ptWorld, unsigned int iMaterial);
+extern void World_SetMaterialBitmapData(struct World_s *ptWorld, unsigned int iMaterial, unsigned char *ptBitmap);
+
 // source: h/2/texturemodifier.c:270  [anchor-strings]
 struct World_s *__cdecl TextureModifier_SaveBitmap(struct World_s *ptWorld)
 {
@@ -18,9 +21,8 @@ struct World_s *__cdecl TextureModifier_SaveBitmap(struct World_s *ptWorld)
   char v3; // cl
   char *v4; // edi
   struct File_s *v6; // esi
-  struct Terrain_MaterialBitmap_t *v7; // eax
-  int v8; // ecx
-  struct Terrain_MaterialBitmap_t *v9; // edi
+  unsigned int iMaterial; // ecx
+  int nBitmapSize; // eax
   struct World_s *result; // eax
   char *RealFilename; // eax
 
@@ -39,31 +41,22 @@ struct World_s *__cdecl TextureModifier_SaveBitmap(struct World_s *ptWorld)
   v6 = File_New(igi2_frame.zFileName, "w");
   if ( v6 )
   {
-    v7 = ptMaterialBitmap;
-    v8 = 256;
-    do
+    for ( iMaterial = 0; iMaterial < 256; ++iMaterial )
     {
-      if ( !v7->ptBitmap )
-        v7->nSize = 0;
-      ++v7;
-      --v8;
+      if ( !World_GetMaterialBitmapData(ptWorld, iMaterial) )
+        *(int *)((char *)ptMaterialBitmap + 12 * iMaterial + 8) = 0;
     }
-    while ( v8 );
     File_atDevice[v6->eDeviceID].pfWrite(v6->eDeviceID, v6, ptMaterialBitmap, 3072u);
     File_atDevice[v6->eDeviceID].pfSync(v6->eDeviceID, v6, FILE_SYNC_WAIT);
-    v9 = ptMaterialBitmap;
-    igi2_frame.v12 = 256;
-    do
+    for ( iMaterial = 0; iMaterial < 256; ++iMaterial )
     {
-      if ( v9->ptBitmap )
+      nBitmapSize = *(int *)((char *)ptMaterialBitmap + 12 * iMaterial + 8);
+      if ( World_GetMaterialBitmapData(ptWorld, iMaterial) )
       {
-        File_atDevice[v6->eDeviceID].pfWrite(v6->eDeviceID, v6, v9->ptBitmap, v9->nSize * v9->nSize / 8);
+        File_atDevice[v6->eDeviceID].pfWrite(v6->eDeviceID, v6, World_GetMaterialBitmapData(ptWorld, iMaterial), nBitmapSize * nBitmapSize / 8);
         File_atDevice[v6->eDeviceID].pfSync(v6->eDeviceID, v6, FILE_SYNC_WAIT);
       }
-      ++v9;
-      result = (struct World_s *)--igi2_frame.v12;
     }
-    while ( igi2_frame.v12 );
     if ( v6 == &File_tDummyAsyncFile )
       File_tDummyAsyncFile.isAsync = false;
     else
@@ -200,7 +193,7 @@ void __cdecl TextureModifier_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/texturemodifier.c:844  [size]
 void __cdecl TextureModifier_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TextureModifier_ptParameterList;
+  *(struct ParameterList_s **)pxContext = TextureModifier_ptParameterList;
 }
 
 // source: h/2/texturemodifier.c:1328  [anchor-callee]
@@ -409,7 +402,7 @@ LABEL_18:
         v14 = (struct QReference_s *)TextureModifier_SnapSize((int)ptQTask[5].tQTaskRefList.ptMiddle);
         ptQTask[5].tQTaskRefList.ptMiddle = v14;
         igi2_frame.nCubeSizea = (int)v14;
-        if ( *((_DWORD *)&igi2_frame.ptMaterialBitmap->ptNext + 3 * (_DWORD)v13) )
+        if ( World_GetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)v13) )
         {
           if ( HIBYTE(ptQTask[5].tQTaskChildren.ptTail) )
             BYTE2(ptQTask[5].tQTaskChildren.ptTail) = 1;
@@ -429,7 +422,7 @@ LABEL_18:
               }
               *((_DWORD *)v18 + 2) = igi2_frame.nCubeSizea;
               v19 = Mem_AllocFn(igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8, 4);
-              *((_DWORD *)&igi2_frame.ptMaterialBitmap->ptNext + 3 * (_DWORD)v13) = v19;
+              World_SetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)v13, v19);
               memset(v19, 0, igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8);
               World_aisMaterialBitmapResource[(_DWORD)v13] = 0;
             }
@@ -491,7 +484,7 @@ LABEL_18:
             v15 = 255;
           *((_DWORD *)&igi2_frame.ptMaterialBitmap->tQTaskChildren.ptHead + 3 * v15) = igi2_frame.nCubeSizea;
           v17 = Mem_AllocFn(igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8, 4);
-          *((_DWORD *)&igi2_frame.ptMaterialBitmap->ptNext + 3 * v15) = v17;
+          World_SetMaterialBitmapData(Game_ptGame->ptWorld, v15, v17);
           memset(v17, 0, igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8);
           World_aisMaterialBitmapResource[v15] = 0;
           *(_DWORD *)&ptQTask[4].eQTaskType = v15;
@@ -533,10 +526,10 @@ LABEL_8:
         v23 = igi2_frame.ptMaterialBitmap;
         if ( !World_aisMaterialBitmapResource[(_DWORD)ptNext] )
         {
-          Mem_DeAllocFn(*((void **)&igi2_frame.ptMaterialBitmap->ptNext + 3 * (_DWORD)ptNext));
-          *((_DWORD *)&igi2_frame.ptMaterialBitmap->ptNext + 3 * (int)ptQTask[5].ptNext) = 0;
+          Mem_DeAllocFn(World_GetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)ptNext));
+          World_SetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)ptQTask[5].ptNext, nullptr);
         }
-        *((_DWORD *)&igi2_frame.ptMaterialBitmap->ptNext + 3 * (int)ptQTask[5].ptNext) = 0;
+        World_SetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)ptQTask[5].ptNext, nullptr);
       }
       ptTail = (char)ptQTask[5].tQTaskChildren.ptTail;
       v25 = *(struct QTask_s **)&ptQTask[4].eQTaskType;
@@ -732,7 +725,7 @@ void __cdecl TextureModifier_Open()
   QTask_LinkQTaskEventHandlerFn(v0, 9, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 5, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 6, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v1 = ParameterList_New(9);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

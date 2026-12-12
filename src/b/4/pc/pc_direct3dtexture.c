@@ -5,32 +5,24 @@
 enum bool __cdecl Direct3DTexture_D3DXCheckFileFormat(
         struct AllocTextureContext_s *ptAllocTextureContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v5; };
-    struct { char igi2_o1[4]; int v6; };
-    struct { char igi2_o2[16]; int v7; };
-    char igi2_extent[28];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   int v1; // ecx
   int v2; // eax
   int v3; // ecx
   enum bool result; // eax
+  struct _D3DXIMAGE_INFO tImageInfo;
 
   if ( D3DXGetImageInfoFromFileInMemory(
-         (int)ptAllocTextureContext->pxFileInMemory,
+         ptAllocTextureContext->pxFileInMemory,
          ptAllocTextureContext->nSizeOfFileInMemory,
-         (int)&igi2_frame.v5) )
+         &tImageInfo) )
   {
     return false;
   }
-  v1 = igi2_frame.v6;
-  v2 = igi2_frame.v5;
-  ptAllocTextureContext->nHeight = igi2_frame.v6;
+  v1 = tImageInfo.Height;
+  v2 = tImageInfo.Width;
+  ptAllocTextureContext->nHeight = v1;
   ptAllocTextureContext->nSourceHeight = v1;
-  v3 = igi2_frame.v7 - 20;
+  v3 = tImageInfo.Format - 20;
   ptAllocTextureContext->nWidth = v2;
   ptAllocTextureContext->nSourceWidth = v2;
   switch ( v3 )

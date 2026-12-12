@@ -4,13 +4,13 @@
 // source: j/0/objects/scamera.c:289  [size]
 void __cdecl SCamera_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SCamera_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SCamera_ptSerializeParameterList;
 }
 
 // source: j/0/objects/scamera.c:307  [size]
 void __cdecl SCameraLens_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SCameraLens_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SCameraLens_ptSerializeParameterList;
 }
 
 // source: j/0/objects/scamera.c:325  [anchor-mhash]
@@ -131,7 +131,7 @@ void __cdecl SCamera_SCameraLensPlayDetectionSound(struct QTask_s *ptQTask)
       else
         v6 = "camera_beep_l";
       v7 = SoundSys_NewSoundFn(ptQTask, v6);
-      *(_DWORD *)&ptQTask[512].eQTaskType = QTask_NewQTaskRef(v7);
+      *(struct QReference_s **)&ptQTask[512].eQTaskType = QTask_NewQTaskRef(v7);
     }
   }
   else
@@ -1183,7 +1183,7 @@ LABEL_9:
 // source: j/0/objects/scamera.c:1509  [size]
 void __cdecl SCamera_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SCamera_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SCamera_ptParameterList;
 }
 
 // source: j/0/objects/scamera.c:1525  [anchor-mhash]
@@ -1757,9 +1757,12 @@ void __cdecl SCamera_SCameraLensDrawCameraConeHandler(struct QTask_s *ptQTask, v
       while ( v4 );
       QVertex_ptActiveTexture = nullptr;
       QVertex_ptActivePalette = nullptr;
-      igi2_frame.tDelta.vX = 3.5;
-      *(_QWORD *)&igi2_frame.tDelta.vY = 0x3FFFFFFFFLL;
-      LODWORD(igi2_frame.tDelta.vZ) = igi2_frame.atQVertex;
+      struct QVertexStripContext_s tStripContext;
+      tStripContext.isLine = 0;
+      tStripContext.bFlags = 0x400C0000;
+      tStripContext.nDepth = -1;
+      tStripContext.nStripLength = 3;
+      tStripContext.atQVertex = igi2_frame.atQVertex;
       ComputerObject_ProjectWorldPos(
         &igi2_frame.vAlpha,
         (float *)&igi2_frame.ptSCamera,
@@ -1806,7 +1809,7 @@ void __cdecl SCamera_SCameraLensDrawCameraConeHandler(struct QTask_s *ptQTask, v
         igi2_frame.atQVertex[2].vA = 0.3499999940395355;
         igi2_frame.atQVertex[2].vU = 0.0;
         igi2_frame.atQVertex[2].vV = 0.0;
-        RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tDelta);
+        RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tStripContext);
         ++v8;
         --igi2_frame.vGamma;
       }
@@ -2016,7 +2019,7 @@ void __cdecl SCamera_Open()
     AIDetection_eLineOfSightQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SCamera_AIDetectionLineOfSightHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Attach_eUpdateAttachmentEvent, SCamera_UpdateAttachmentHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(352, 4);
+  v1 = ParameterList_New(17);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

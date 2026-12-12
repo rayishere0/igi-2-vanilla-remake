@@ -26,14 +26,10 @@ struct QVMParserPatternList_s *__cdecl QVMParserPatternList_DeAlloc(
   {
     do
     {
-      v3 = Node_Remove(result);
+      v3 = (void *)Node_Remove((void **)result);
       if ( v3 )
       {
-        v4 = *(_DWORD *)((unsigned int)(v3 - 1) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v4);
-        memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-        free((void *)v4);
+        Mem_DeAllocFn(v3);
       }
       result = ptHead;
       ptHead = (struct QVMParserPatternList_s *)ptHead->ptHead;
@@ -61,15 +57,11 @@ void __cdecl QVMParserPatternList_AddToken(
   v5[4674] = isUnique;
   if ( Wildcard_CreateNFA(zToken, v5 + 66, (char *)v5 + 10504) )
   {
-    List_AddTail(v5, (int)ptQVMParserPatternList);
+    List_AddTail(v5, (intptr_t)ptQVMParserPatternList);
   }
   else
   {
-    v6 = *(_DWORD *)((unsigned int)(v5 - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v6);
-    memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-    free((void *)v6);
+    Mem_DeAllocFn(v5);
   }
 }
 
@@ -101,14 +93,10 @@ struct QVMParser_s *__cdecl QVMParser_DeAlloc(struct QVMParser_s *ptQVMParser)
   {
     do
     {
-      v3 = Node_Remove(result);
+      v3 = (void *)Node_Remove((void **)result);
       if ( v3 )
       {
-        v4 = *(_DWORD *)((unsigned int)(v3 - 1) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v4);
-        memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-        free((void *)v4);
+        Mem_DeAllocFn(v3);
       }
       result = ptQVMParserPatternList;
       ptQVMParserPatternList = (struct QVMParser_s *)ptQVMParserPatternList->ptQVMParserPatternList;
@@ -141,11 +129,7 @@ void __cdecl QVMParser_DeAllocToken(struct QVMParserToken_s *ptQVMParserToken)
     zToken = ptQVMParserToken->zToken;
     if ( zToken )
     {
-      v2 = *(_DWORD *)((unsigned int)(zToken - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v2);
-      memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-      free((void *)v2);
+      Mem_DeAllocFn(zToken);
     }
     ptQVMParserToken->zToken = nullptr;
     ptQVMParserToken->nMaxTokenSize = 0;
@@ -159,7 +143,6 @@ void __cdecl QVMParser_CopyStringToToken(
         unsigned int nMaxCharacters)
 {
   char *zAlloc; // eax
-  int v4; // ebx
   char *v5; // eax
 
   if ( nMaxCharacters >= ptQVMParserToken->nMaxTokenSize )
@@ -167,11 +150,7 @@ void __cdecl QVMParser_CopyStringToToken(
     zAlloc = ptQVMParserToken->zAlloc;
     if ( zAlloc )
     {
-      --Mem_nCurrentAllocations;
-      v4 = *(_DWORD *)((unsigned int)(zAlloc - 4) & 0xFFFFFFFC);
-      Node_Remove((_DWORD **)v4);
-      memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-      free((void *)v4);
+      Mem_DeAllocFn(zAlloc);
       ptQVMParserToken->zAlloc = nullptr;
     }
     v5 = (char *)Mem_AllocFn(nMaxCharacters + 1, 4);
@@ -229,8 +208,8 @@ LABEL_6:
                &igi2_frame.nMatched,
                nullptr,
                ptQVMParser->ptInputStream->zData,
-               (int)v6->atNFA,
-               (int)v6->atCharClass,
+               (uintptr_t)v6->atNFA,
+               (uintptr_t)v6->atCharClass,
                0) )
         {
           if ( igi2_frame.nMatched >= v8 )
@@ -283,5 +262,5 @@ void __cdecl QVMParser_PutToken(struct QVMParser_s *ptQVMParser, struct QVMParse
   v2->zAlloc = nullptr;
   QVMParser_CopyStringToToken(v2, ptQVMParserToken->zToken, strlen(ptQVMParserToken->zToken));
   v2->nTokenID = ptQVMParserToken->nTokenID;
-  List_AddHead(v2, (int)&ptQVMParser->tQVMParserTokenList);
+  List_AddHead(v2, (intptr_t)&ptQVMParser->tQVMParserTokenList);
 }

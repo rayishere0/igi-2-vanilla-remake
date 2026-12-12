@@ -194,7 +194,7 @@ void __cdecl DiscardTerrainTask_UpdateInternalDataHandler(struct QTask_s *ptQTas
 // source: h/2/discardterraintask.c:235  [size]
 void __cdecl DiscardTerrainTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DiscardTerrainTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DiscardTerrainTask_ptParameterList;
 }
 
 // source: h/2/discardterraintask.c:252  [size]
@@ -286,7 +286,7 @@ void __cdecl DiscardTerrainTask_Open()
   QTask_LinkQTaskEventHandlerFn(v0, 10, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 9, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 11, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v1 = ParameterList_New(2);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

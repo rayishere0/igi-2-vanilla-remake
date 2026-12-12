@@ -25,53 +25,35 @@ void __cdecl ElevatorFloorIndicator_SetRelativeOrientation(
                                RigidDynCubeObj_eQTaskType);
   if ( FirstParentDerivedOfType )
   {
+    struct RigidDynCubeObj_t *ptParentRigid = (struct RigidDynCubeObj_t *)FirstParentDerivedOfType;
     ptElevatorFloorIndicator->tRelativePos.vX = ptElevatorFloorIndicator->tOriginalPos.vX
-                                              - *(double *)&FirstParentDerivedOfType[1].ptNext;
+                                              - ptParentRigid->tModelObj.tDynCubeObj.tQObj.tPos.vX;
     ptElevatorFloorIndicator->tRelativePos.vY = ptElevatorFloorIndicator->tOriginalPos.vY
-                                              - *(double *)&FirstParentDerivedOfType[1].tQTaskChildren.ptHead;
-    v2 = ptElevatorFloorIndicator->tOriginalPos.vZ - *(double *)&FirstParentDerivedOfType[1].tQTaskChildren.ptTail;
+                                              - ptParentRigid->tModelObj.tDynCubeObj.tQObj.tPos.vY;
+    v2 = ptElevatorFloorIndicator->tOriginalPos.vZ - ptParentRigid->tModelObj.tDynCubeObj.tQObj.tPos.vZ;
     ptElevatorFloorIndicator->tRelativePos.vZ = v2;
-    *(double *)Real64x3_RotateInverse_tTemp = *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptTail * v2
-                                            + *(float *)&FirstParentDerivedOfType[3].ptPrev
+    *(double *)Real64x3_RotateInverse_tTemp = ptParentRigid->tModelObj.tOrientation.tX.vZ * v2
+                                            + ptParentRigid->tModelObj.tOrientation.tX.vX
                                             * ptElevatorFloorIndicator->tRelativePos.vX
-                                            + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptTail
+                                            + ptParentRigid->tModelObj.tOrientation.tX.vY
                                             * ptElevatorFloorIndicator->tRelativePos.vY;
-    *(double *)&Real64x3_RotateInverse_tTemp[8] = *(float *)&FirstParentDerivedOfType[3].ptParent * v2
-                                                + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptHead
+    *(double *)&Real64x3_RotateInverse_tTemp[8] = ptParentRigid->tModelObj.tOrientation.tY.vZ * v2
+                                                + ptParentRigid->tModelObj.tOrientation.tY.vX
                                                 * ptElevatorFloorIndicator->tRelativePos.vX
-                                                + *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptHead
+                                                + ptParentRigid->tModelObj.tOrientation.tY.vY
                                                 * ptElevatorFloorIndicator->tRelativePos.vY;
-    *(double *)&Real64x3_RotateInverse_tTemp[16] = *(float *)&FirstParentDerivedOfType[3].eQTaskType * v2
-                                                 + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptMiddle
+    *(double *)&Real64x3_RotateInverse_tTemp[16] = ptParentRigid->tModelObj.tOrientation.tZ.vZ * v2
+                                                 + ptParentRigid->tModelObj.tOrientation.tZ.vX
                                                  * ptElevatorFloorIndicator->tRelativePos.vX
-                                                 + *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptMiddle
+                                                 + ptParentRigid->tModelObj.tOrientation.tZ.vY
                                                  * ptElevatorFloorIndicator->tRelativePos.vY;
     qmemcpy(
       &ptElevatorFloorIndicator->tRelativePos,
       Real64x3_RotateInverse_tTemp,
       sizeof(ptElevatorFloorIndicator->tRelativePos));
-    ptTail = FirstParentDerivedOfType[3].tQTaskChildren.ptTail;
-    *(_DWORD *)Real64x3_RotateInverse_tTemp = FirstParentDerivedOfType[3].ptPrev;
-    v4 = FirstParentDerivedOfType[3].tQTaskRefList.ptTail;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[4] = ptTail;
-    ptHead = FirstParentDerivedOfType[3].tQTaskChildren.ptHead;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[8] = v4;
-    v6 = FirstParentDerivedOfType[3].tQTaskRefList.ptHead;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[12] = ptHead;
-    ptParent = FirstParentDerivedOfType[3].ptParent;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[16] = v6;
-    ptMiddle = FirstParentDerivedOfType[3].tQTaskChildren.ptMiddle;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[20] = ptParent;
-    v9 = FirstParentDerivedOfType[3].tQTaskRefList.ptMiddle;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[24] = ptMiddle;
-    v10 = *(_DWORD *)&FirstParentDerivedOfType[3].eQTaskType;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[28] = v9;
-    ptNext = FirstParentDerivedOfType[4].ptNext;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[32] = v10;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[36] = ptNext;
     qmemcpy(
       &ptElevatorFloorIndicator->tRelativeOrientation,
-      Real64x3_RotateInverse_tTemp,
+      &ptParentRigid->tModelObj.tOrientation,
       sizeof(ptElevatorFloorIndicator->tRelativeOrientation));
     *(float *)Real64x3_RotateInverse_tTemp = ptElevatorFloorIndicator->tRelativeOrientation.tY.vX
                                            * ptElevatorFloorIndicator->tOriginalOrientation.tX.vY
@@ -325,7 +307,7 @@ void __cdecl ElevatorFloorIndicator_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/elevatorfloorindicator.c:268  [size]
 void __cdecl ElevatorFloorIndicator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ElevatorFloorIndicator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ElevatorFloorIndicator_ptParameterList;
 }
 
 // source: j/0/objects/elevatorfloorindicator.c:284  [anchor-mhash]
@@ -416,7 +398,7 @@ void __cdecl ElevatorFloorIndicator_Open()
     GameFunctions_eWeaponHitQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))ElevatorFloorIndicator_WeaponHitHandler);
   QTask_LinkQTaskEventHandlerFn(v0, BulletHole_eCreateBulletHoleTaskEvent, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v1 = ParameterList_New(7);
   v1->nParameters = 0;
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

@@ -145,157 +145,45 @@ LABEL_28:
 // source: j/0/objects/glasscontainer.c:177  [anchor-mhash]
 void __cdecl GlassContainer_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *v2; // esi
-  struct QTask_s *v3; // eax
-  struct QTask_s *v4; // esi
-  struct QTask_s *v5; // edi
-  unsigned int v6; // eax
-  struct QTask_s *v7; // esi
-  struct QTask_s *v8; // edi
-  unsigned int v9; // eax
-
   GlassContainer_ptGlassContainer = (struct GlassContainer_s *)ptQTask;
-  v2 = (struct QTask_s *)Mem_AllocFn(256, 4);
-  v3 = (struct QTask_s *)Mem_AllocFn(24, 4);
-  v3->ptPrev = (struct QTask_s *)64;
-  v3->tQTaskChildren.ptHead = (struct QTask_s *)32;
-  v3->ptNext = nullptr;
-  v3->tQTaskChildren.ptMiddle = nullptr;
-  v3->tQTaskChildren.ptTail = v2;
-  v3->tQTaskRefList.ptHead = nullptr;
-  ptQTask[1].ptNext = v3;
-  v4 = (struct QTask_s *)Mem_AllocFn(40, 4);
-  v4->ptPrev = (struct QTask_s *)1024;
-  v4->tQTaskChildren.ptMiddle = (struct QTask_s *)QHashTable_StringHashFunction;
-  v4->tQTaskChildren.ptTail = (struct QTask_s *)QHashTable_StringCompareKeyFunction;
-  v4->tQTaskRefList.ptHead = (struct QReference_s *)QHashTable_StringDuplicateKeyFunction;
-  v4->tQTaskRefList.ptMiddle = (struct QReference_s *)QHashTable_CreateElementChained;
-  v4->tQTaskRefList.ptTail = (struct QReference_s *)QHashTable_FindElementChained;
-  v4->ptParent = (struct QTask_s *)QHashTable_DeleteElementChained;
-  *(_DWORD *)&v4->eQTaskType = QHashTable_MapChained;
-  v4->ptNext = nullptr;
-  v5 = (struct QTask_s *)Mem_AllocFn(12288, 4);
-  v6 = 0;
-  v4->tQTaskChildren.ptHead = v5;
-  memset(v5, 0, 0x3000u);
-  do
-  {
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead->ptNext + v6) = (struct QTask_s *)((char *)&v4->tQTaskChildren.ptHead->ptPrev
-                                                                                             + v6);
-    *(char **)((char *)&v4->tQTaskChildren.ptHead->tQTaskChildren.ptHead + v6) = (char *)v4->tQTaskChildren.ptHead + v6;
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead->ptPrev + v6) = nullptr;
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead->tQTaskChildren.ptMiddle + v6) = (struct QTask_s *)((char *)&v4->tQTaskChildren.ptHead->tQTaskChildren.ptTail + v6);
-    (&v4->tQTaskChildren.ptHead->tQTaskRefList.ptHead)[v6 / 4] = (struct QReference_s *)((char *)&v4->tQTaskChildren.ptHead->tQTaskChildren.ptMiddle
-                                                                                       + v6);
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead->tQTaskChildren.ptTail + v6) = nullptr;
-    (&v4->tQTaskChildren.ptHead->tQTaskRefList.ptMiddle)[v6 / 4] = (struct QReference_s *)&(&v4->tQTaskChildren.ptHead->tQTaskRefList.ptTail)[v6 / 4];
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead->ptParent + v6) = (struct QTask_s *)&(&v4->tQTaskChildren.ptHead->tQTaskRefList.ptMiddle)[v6 / 4];
-    (&v4->tQTaskChildren.ptHead->tQTaskRefList.ptTail)[v6 / 4] = nullptr;
-    *(_DWORD *)((char *)&v4->tQTaskChildren.ptHead->eQTaskType + v6) = (char *)v4->tQTaskChildren.ptHead + v6 + 40;
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead[1].ptPrev + v6) = (struct QTask_s *)((char *)&v4->tQTaskChildren.ptHead->eQTaskType
-                                                                                               + v6);
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead[1].ptNext + v6) = nullptr;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[1].tQTaskChildren.ptHead + v6) = (char *)v4->tQTaskChildren.ptHead
-                                                                                 + v6
-                                                                                 + 52;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[1].tQTaskChildren.ptTail + v6) = (char *)v4->tQTaskChildren.ptHead
-                                                                                 + v6
-                                                                                 + 48;
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead[1].tQTaskChildren.ptMiddle + v6) = nullptr;
-    (&v4->tQTaskChildren.ptHead[1].tQTaskRefList.ptHead)[v6 / 4] = (struct QReference_s *)&(&v4->tQTaskChildren.ptHead[1].tQTaskRefList.ptMiddle)[v6 / 4];
-    (&v4->tQTaskChildren.ptHead[1].tQTaskRefList.ptTail)[v6 / 4] = (struct QReference_s *)((char *)&v4->tQTaskChildren.ptHead[1].tQTaskRefList
-                                                                                         + v6);
-    (&v4->tQTaskChildren.ptHead[1].tQTaskRefList.ptMiddle)[v6 / 4] = nullptr;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[1].ptParent + v6) = (char *)v4->tQTaskChildren.ptHead + v6 + 76;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[2].ptNext + v6) = (char *)v4->tQTaskChildren.ptHead + v6 + 72;
-    *(_DWORD *)((char *)&v4->tQTaskChildren.ptHead[1].eQTaskType + v6) = 0;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[2].ptPrev + v6) = (char *)v4->tQTaskChildren.ptHead + v6 + 88;
-    *(char **)((char *)&v4->tQTaskChildren.ptHead[2].tQTaskChildren.ptMiddle + v6) = (char *)v4->tQTaskChildren.ptHead
-                                                                                   + v6
-                                                                                   + 84;
-    *(struct QTask_s **)((char *)&v4->tQTaskChildren.ptHead[2].tQTaskChildren.ptHead + v6) = nullptr;
-    v6 += 96;
-  }
-  while ( v6 < 0x3000 );
-  ptQTask[1].tQTaskChildren.ptHead = v4;
-  v7 = (struct QTask_s *)Mem_AllocFn(40, 4);
-  v7->ptPrev = (struct QTask_s *)1024;
-  v7->tQTaskChildren.ptMiddle = (struct QTask_s *)QHashTable_StringHashFunction;
-  v7->tQTaskChildren.ptTail = (struct QTask_s *)QHashTable_StringCompareKeyFunction;
-  v7->tQTaskRefList.ptHead = (struct QReference_s *)QHashTable_StringDuplicateKeyFunction;
-  v7->tQTaskRefList.ptMiddle = (struct QReference_s *)QHashTable_CreateElementChained;
-  v7->tQTaskRefList.ptTail = (struct QReference_s *)QHashTable_FindElementChained;
-  v7->ptParent = (struct QTask_s *)QHashTable_DeleteElementChained;
-  *(_DWORD *)&v7->eQTaskType = QHashTable_MapChained;
-  v7->ptNext = nullptr;
-  v8 = (struct QTask_s *)Mem_AllocFn(12288, 4);
-  v9 = 0;
-  v7->tQTaskChildren.ptHead = v8;
-  memset(v8, 0, 0x3000u);
-  do
-  {
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead->ptNext + v9) = (struct QTask_s *)((char *)&v7->tQTaskChildren.ptHead->ptPrev
-                                                                                             + v9);
-    *(char **)((char *)&v7->tQTaskChildren.ptHead->tQTaskChildren.ptHead + v9) = (char *)v7->tQTaskChildren.ptHead + v9;
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead->ptPrev + v9) = nullptr;
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead->tQTaskChildren.ptMiddle + v9) = (struct QTask_s *)((char *)&v7->tQTaskChildren.ptHead->tQTaskChildren.ptTail + v9);
-    (&v7->tQTaskChildren.ptHead->tQTaskRefList.ptHead)[v9 / 4] = (struct QReference_s *)((char *)&v7->tQTaskChildren.ptHead->tQTaskChildren.ptMiddle
-                                                                                       + v9);
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead->tQTaskChildren.ptTail + v9) = nullptr;
-    (&v7->tQTaskChildren.ptHead->tQTaskRefList.ptMiddle)[v9 / 4] = (struct QReference_s *)&(&v7->tQTaskChildren.ptHead->tQTaskRefList.ptTail)[v9 / 4];
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead->ptParent + v9) = (struct QTask_s *)&(&v7->tQTaskChildren.ptHead->tQTaskRefList.ptMiddle)[v9 / 4];
-    (&v7->tQTaskChildren.ptHead->tQTaskRefList.ptTail)[v9 / 4] = nullptr;
-    *(_DWORD *)((char *)&v7->tQTaskChildren.ptHead->eQTaskType + v9) = (char *)v7->tQTaskChildren.ptHead + v9 + 40;
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead[1].ptPrev + v9) = (struct QTask_s *)((char *)&v7->tQTaskChildren.ptHead->eQTaskType
-                                                                                               + v9);
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead[1].ptNext + v9) = nullptr;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[1].tQTaskChildren.ptHead + v9) = (char *)v7->tQTaskChildren.ptHead
-                                                                                 + v9
-                                                                                 + 52;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[1].tQTaskChildren.ptTail + v9) = (char *)v7->tQTaskChildren.ptHead
-                                                                                 + v9
-                                                                                 + 48;
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead[1].tQTaskChildren.ptMiddle + v9) = nullptr;
-    (&v7->tQTaskChildren.ptHead[1].tQTaskRefList.ptHead)[v9 / 4] = (struct QReference_s *)&(&v7->tQTaskChildren.ptHead[1].tQTaskRefList.ptMiddle)[v9 / 4];
-    (&v7->tQTaskChildren.ptHead[1].tQTaskRefList.ptTail)[v9 / 4] = (struct QReference_s *)((char *)&v7->tQTaskChildren.ptHead[1].tQTaskRefList
-                                                                                         + v9);
-    (&v7->tQTaskChildren.ptHead[1].tQTaskRefList.ptMiddle)[v9 / 4] = nullptr;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[1].ptParent + v9) = (char *)v7->tQTaskChildren.ptHead + v9 + 76;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[2].ptNext + v9) = (char *)v7->tQTaskChildren.ptHead + v9 + 72;
-    *(_DWORD *)((char *)&v7->tQTaskChildren.ptHead[1].eQTaskType + v9) = 0;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[2].ptPrev + v9) = (char *)v7->tQTaskChildren.ptHead + v9 + 88;
-    *(char **)((char *)&v7->tQTaskChildren.ptHead[2].tQTaskChildren.ptMiddle + v9) = (char *)v7->tQTaskChildren.ptHead
-                                                                                   + v9
-                                                                                   + 84;
-    *(struct QTask_s **)((char *)&v7->tQTaskChildren.ptHead[2].tQTaskChildren.ptHead + v9) = nullptr;
-    v9 += 96;
-  }
-  while ( v9 < 0x3000 );
-  ptQTask[1].ptPrev = v7;
+  GlassContainer_ptGlassContainer->ptQVector = QVector_New(64, 32, false);
+  GlassContainer_ptGlassContainer->ptDeSerializeQHashTable = QHashTable_NewEx(
+      1024,
+      QHashTable_StringHashFunction,
+      QHashTable_StringCompareKeyFunction,
+      QHashTable_StringDuplicateKeyFunction,
+      true);
+  GlassContainer_ptGlassContainer->ptQHashTable = QHashTable_NewEx(
+      1024,
+      QHashTable_StringHashFunction,
+      QHashTable_StringCompareKeyFunction,
+      QHashTable_StringDuplicateKeyFunction,
+      true);
 }
 
 // source: j/0/objects/glasscontainer.c:197  [anchor-mhash]
 void __cdecl GlassContainer_RunHandler(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptNext; // eax
-  struct QTask_s *i; // esi
-  int v3; // eax
+  struct GlassContainer_s *ptContainer;
+  struct QVector_s *ptQVector;
+  unsigned int i;
 
-  ptNext = ptQTask[1].ptNext;
-  for ( i = nullptr; i < ptNext->ptNext; i = (struct QTask_s *)((char *)i + 1) )
+  ptContainer = (struct GlassContainer_s *)ptQTask;
+  ptQVector = ptContainer->ptQVector;
+  for ( i = 0; i < ptQVector->tPrivate.nElements; ++i )
   {
-    v3 = *((_DWORD *)&ptNext->tQTaskChildren.ptTail->ptNext + (_DWORD)i);
-    ((void (__cdecl *)(int))QTask_aatQTaskFinalEvent[GlassContainer_eGlassRunEvent][*(unsigned __int16 *)(v3 + 36)].pfHandler)(v3);
-    ptNext = ptQTask[1].ptNext;
+    struct QTask_s *v3 = (struct QTask_s *)ptQVector->tPrivate.papxElement[i];
+    ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[GlassContainer_eGlassRunEvent][*(unsigned __int16 *)((char *)v3 + 36)].pfHandler)(v3);
   }
 }
 
 // source: j/0/objects/glasscontainer.c:224  [anchor-mhash]
 void __cdecl GlassContainer_DeleteHandler(struct QTask_s *ptQTask)
 {
-  QVector_Delete((struct QVector_s *)ptQTask[1].ptNext);
-  QHashTable_Delete((struct QHashTable_s *)ptQTask[1].tQTaskChildren.ptHead);
-  QHashTable_Delete((struct QHashTable_s *)ptQTask[1].ptPrev);
+  struct GlassContainer_s *ptContainer = (struct GlassContainer_s *)ptQTask;
+  QVector_Delete(ptContainer->ptQVector);
+  QHashTable_Delete(ptContainer->ptDeSerializeQHashTable);
+  QHashTable_Delete(ptContainer->ptQHashTable);
   GlassContainer_ptGlassContainer = nullptr;
 }
 
@@ -310,11 +198,13 @@ void __cdecl GlassContainer_SerializeGlassCallback(
 // source: j/0/objects/glasscontainer.c:263  [anchor-mhash]
 void __cdecl GlassContainer_SerializeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *ptNext; // ebx
-  struct QTask_s *i; // edi
+  struct GlassContainer_s *ptContainer;
+  struct QVector_s *ptQVector;
+  unsigned int i;
 
-  ptNext = ptQTask[1].ptNext;
-  for ( i = nullptr; i < ptNext->ptNext; i = (struct QTask_s *)((char *)i + 1) )
+  ptContainer = (struct GlassContainer_s *)ptQTask;
+  ptQVector = ptContainer->ptQVector;
+  for ( i = 0; i < ptQVector->tPrivate.nElements; ++i )
     File_printf(*((struct File_s **)pxContext + 2), (char *)&stru_68C1E0);
 }
 
@@ -395,7 +285,7 @@ void __cdecl GlassContainer_DeSerializeDoneHandler(struct QTask_s *ptQTask, void
   }
   v9 = v2->ptDeSerializeQHashTable;
   if ( v9->tPrivate.nEntries )
-    v9->tPrivate.pfMap(v9, QHashTable_DeleteElementCallback, nullptr);
+    v9->tPrivate.pfMap(v9, (void (*)(struct QHashTable_s *, const void *, void *, void *))QHashTable_DeleteElementCallback, nullptr);
 }
 
 // source: j/0/objects/glasscontainer.c:343  [anchor-mhash]

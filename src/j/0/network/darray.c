@@ -188,7 +188,8 @@ struct DArrayImplementation *__cdecl ArraySort(
         struct DArrayImplementation *array,
         int (__cdecl *comparator)(void *, void *))
 {
-  qsort(array->list, array->count, array->elemsize, comparator);
+  qsort(array->list, array->count, array->elemsize,
+        (int (*)(const void *, const void *))comparator);
   return 0;
 }
 

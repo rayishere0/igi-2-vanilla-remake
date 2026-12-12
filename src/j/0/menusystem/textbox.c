@@ -221,7 +221,7 @@ void __cdecl TextBox_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
     if ( Font )
     {
       v5 = Text_New((struct QSprite_s *)Font, 0.0, 0.0, (char *)&g_zInitialValue);
-      *(_DWORD *)&ptQTask[3].eQTaskType = v5;
+      *(struct StaticTilemap_s **)&ptQTask[3].eQTaskType = v5;
       v5->nPri = 0;
     }
   }
@@ -310,7 +310,7 @@ void __cdecl TextBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/textbox.c:447  [size]
 void __cdecl TextBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TextBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = TextBox_ptParameterList;
 }
 
 // source: j/0/menusystem/textbox.c:463  [size]
@@ -438,7 +438,7 @@ void __cdecl TextBox_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))TextBox_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, TextBox_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v1 = ParameterList_New(5);
   v1->nParameters = 0;
   v1->nMaxParameters = 5;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
@@ -496,14 +496,8 @@ char *__cdecl TextBox_AddItem(char *zItemName, int nItemID)
   {
 LABEL_5:
     TextBox_ptActiveTextBox->atTextBoxItem[TextBox_ptActiveTextBox->nTextItem].nItemID = nItemID;
-    v6 = (char *)v3 - zItemName;
-    do
-    {
-      v7 = *zItemName;
-      zItemName[v6] = *zItemName;
-      ++zItemName;
-    }
-    while ( v7 );
+    strcpy(v3->zItem, zItemName);
+    zItemName += strlen(zItemName) + 1;
     ++v2->nTextItem;
   }
   else

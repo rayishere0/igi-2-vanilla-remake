@@ -1,6 +1,9 @@
 /* e/3/pc/pc_billboard.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+/* The retail two-entry texture cache cannot hold native pointers in DWORD slots. */
+static struct TexInfo_s *Billboard_aptCachedTexture[2];
+
 // source: e/3/pc/pc_billboard.c:58  [size]
 void __cdecl Billboard_SetTextureState(void *pxContext)
 {
@@ -120,8 +123,8 @@ void __cdecl Billboard_DrawSorted(struct Billboard_t *ptBillboard)
   unsigned int v27; // ecx
   int v28; // eax
 
-  v1 = (void *)(4 * dword_834DAE4 + 137630900);
-  v2 = (struct TexInfo_s **)(4 * (dword_834DAE4 ^ 1) + 137630900);
+  v1 = &Billboard_aptCachedTexture[dword_834DAE4];
+  v2 = &Billboard_aptCachedTexture[dword_834DAE4 ^ 1];
   igi2_frame.atVertices[0].tUV.vX = 0.0;
   igi2_frame.atVertices[0].tUV.vY = 1.0;
   igi2_frame.atVertices[1].tUV.vX = 1.0;
@@ -136,16 +139,13 @@ void __cdecl Billboard_DrawSorted(struct Billboard_t *ptBillboard)
   igi2_frame.aiIndices[3] = 1;
   igi2_frame.aiIndices[4] = 2;
   igi2_frame.aiIndices[5] = 3;
-  dword_83414B0 = (int)v1;
-  dword_83414C0 = (int)v2;
   if ( ptBillboard )
   {
     ptTexture = ptBillboard->ptTexture;
-    dword_83414B4[dword_834DAE4] = ptTexture;
+    Billboard_aptCachedTexture[dword_834DAE4] = ptTexture;
     if ( ptTexture != *v2 )
     {
       Batch_Flush((unsigned int *)&dword_83414BC, v2);
-      v1 = (void *)dword_83414B0;
     }
     Batch_GetLockedVertex(
       BATCH_XYZDIFFUSETEX1,

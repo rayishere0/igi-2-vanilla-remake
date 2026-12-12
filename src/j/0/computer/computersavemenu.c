@@ -800,8 +800,8 @@ void __cdecl ComputerSaveMenu_RunHandler(struct QTask_s *ptQTask)
         pxObject = nullptr;
       v18 = (char *)&ptQTask[2].tQTaskChildren.ptHead->ptNext + 1;
       v19 = Game_eGameMode != GAME_GAMEMODE_SINGLEPLAYER;
-      pxObject[853] = v18;
-      pxObject[854] = v19 ? nullptr : v18;
+      pxObject[853] = (unsigned int)(uintptr_t)v18;
+      pxObject[854] = v19 ? 0 : (unsigned int)(uintptr_t)v18;
       if ( Level_atLevelQTaskID[0] )
         v20 = Level_atLevelQTaskID[0]->pxObject;
       else
@@ -881,7 +881,7 @@ void __cdecl ComputerSaveMenu_RunHandler(struct QTask_s *ptQTask)
       memset(igi2_frame.v90, 0, sizeof(igi2_frame.v90));
       v73 = 511 * MenuItem_eActivateQTaskEvent + v72->eQTaskType;
       if ( v71 )
-        igi2_frame.v90[0] = v71 + 9;
+        igi2_frame.v90[0] = (unsigned int)(uintptr_t)(v71 + 9);
       else
         igi2_frame.v90[0] = 7;
       ((void (__cdecl *)(struct QTask_s *, _DWORD *))QTask_aatQTaskFinalEvent[0][v73].pfHandler)(v72, igi2_frame.v90);
@@ -901,7 +901,7 @@ void __cdecl ComputerSaveMenu_RunHandler(struct QTask_s *ptQTask)
       else
         v25 = nullptr;
       v26 = v25[805] + 1;
-      v25[851] = (char *)&ptQTask[2].tQTaskChildren.ptHead->ptNext + 1;
+      v25[851] = (unsigned int)(uintptr_t)((char *)&ptQTask[2].tQTaskChildren.ptHead->ptNext + 1);
       v25[805] = v26;
       if ( Level_atLevelQTaskID[0] )
         *(float *)&ptQTask[2].tQTaskChildren.ptMiddle = HumanPlayer_GetBatteryLevel((struct QTask_s *)Level_atLevelQTaskID[0]->pxObject);
@@ -1014,7 +1014,7 @@ void __cdecl ComputerSaveMenu_RunHandler(struct QTask_s *ptQTask)
       v52[1].ptParent = (struct QTask_s *)6;
       ptQTask[2].ptPrev[2].ptNext = (struct QTask_s *)6;
       v50->ptNext[1].tQTaskRefList.ptTail = (struct QReference_s *)(6 - (v49 != false));
-      *(_DWORD *)&v50->ptNext[1].eQTaskType = v50->ptNext[1].tQTaskRefList.ptTail;
+      *(_DWORD *)&v50->ptNext[1].eQTaskType = (unsigned int)(uintptr_t)v50->ptNext[1].tQTaskRefList.ptTail;
       if ( v49 )
         ptMiddle = 5;
       else

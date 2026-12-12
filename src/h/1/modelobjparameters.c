@@ -114,7 +114,7 @@ void __cdecl ModelObjParameters_Open()
     SectorInteriorObject_eQTaskType,
     Serialize_eDeSerializeDoneQTaskEvent,
     SectorInteriorObject_DeSerializeDoneHandler);
-  v0 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v0 = ParameterList_New(5);
   v1 = Level_eParameterTypeReal64x3;
   v0->ptParameterListItem = (struct ParameterListItem_s *)&v0[1];
   v0->nParameters = 0;

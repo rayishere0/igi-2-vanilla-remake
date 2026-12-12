@@ -72,7 +72,7 @@ void __cdecl Gun_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/gun.c:201  [size]
 void __cdecl Gun_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Gun_ptParameterList;
+  *(void **)pxContext = Gun_ptParameterList;
 }
 
 // source: j/0/weapons/gun.c:219  [anchor-mhash]
@@ -94,10 +94,11 @@ void __cdecl Gun_UpdaterInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/gun.c:269  [size]
 void __cdecl Gun_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct WeaponTypeCreateParameterContext_s *ctx = (struct WeaponTypeCreateParameterContext_s *)pxContext;
   struct QTask_s *v2; // esi
 
-  v2 = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Gun_eQTaskType, nullptr);
-  *((_DWORD *)pxContext + 2) = v2;
+  v2 = QTask_NewFn(ctx->ptParent, Gun_eQTaskType, nullptr);
+  ctx->ptParametersQTask = v2;
   v2[3].ptPrev = (struct QTask_s *)WeaponType_CreateParameters(v2[2].eQTaskType, v2);
 }
 
@@ -110,7 +111,9 @@ void __cdecl Gun_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/weapons/gun.c:313  [size]
 void __cdecl Gun_DeleteWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  WeaponType_DeleteParameters((struct QReference_s **)(*(_DWORD *)pxContext + 124));
+  struct WeaponTypeDeleteParameterContext_s *ctx = (struct WeaponTypeDeleteParameterContext_s *)pxContext;
+  struct Gun_s *ptGun = (struct Gun_s *)ctx->ptParametersQTask;
+  WeaponType_DeleteParameters(&ptGun->ptProjectileParametersQTaskRef);
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][FireType_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
@@ -119,8 +122,9 @@ void __cdecl Gun_DeleteWeaponTypeParametersHandler(struct QTask_s *ptQTask, void
 // source: j/0/weapons/gun.c:336  [anchor-mhash]
 void __cdecl Gun_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
   struct WeaponType_s *v2; // edx
-  int v3; // ebp
+  char *v3; // ebp
   int v4; // esi
   double v5; // st7
   struct AnimHeader_s *Anim; // eax
@@ -149,79 +153,79 @@ void __cdecl Gun_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
   struct AnimHeader_s *v29; // eax
   struct AnimHeader_s *v30; // eax
 
-  v2 = *((struct WeaponType_s **)pxContext + 2);
-  v3 = *((_DWORD *)pxContext + 5);
-  v4 = *((_DWORD *)pxContext + 3);
+  v2 = (struct WeaponType_s *)ctx->tIn.ptWeaponType;
+  v3 = (char *)ctx->tIn.pxFireTypeParameters;
+  v4 = ctx->tIn.eAnimType;
   switch ( v4 )
   {
     case 4:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 212));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 212);
       return;
     case 5:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 244));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 244);
       return;
     case 6:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 276));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 276);
       return;
     case 7:
       v5 = 0.0;
-      if ( *(_BYTE *)(v3 + 340) )
+      if ( *(v3 + 340) )
       {
-        Anim = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 340));
+        Anim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 340);
         if ( Anim )
           v5 = (double)Anim->nTotalTime * 0.00020833333837799728 * (double)(*(_DWORD *)(v3 + 52) - 1);
-        v7 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 372));
+        v7 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 372);
         if ( v7 )
           v5 = v5 + (double)v7->nTotalTime * 0.00020833333837799728;
       }
-      v8 = (char *)(v3 + 308);
+      v8 = v3 + 308;
       goto LABEL_11;
     case 8:
       v10 = 0.0;
-      v11 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 372));
+      v11 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 372);
       if ( v11 )
         v10 = (double)v11->nTotalTime * 0.00020833333837799728;
-      v12 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 308));
+      v12 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 308);
       if ( v12 )
         v10 = v10 + (double)v12->nTotalTime * 0.00020833333837799728;
-      v13 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 340));
+      v13 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 340);
       if ( v13 )
         v10 = v10 + (double)v13->nTotalTime * 0.00020833333837799728 * (double)(*(_DWORD *)(v3 + 52) - 1);
-      *((_DWORD *)pxContext + 6) = v13;
-      *((float *)pxContext + 7) = v10 / *(float *)(v3 + 76);
+      ctx->tOut.ptAnim = v13;
+      ctx->tOut.vTimeScale = v10 / *(float *)(v3 + 76);
       return;
     case 9:
       v5 = 0.0;
-      v14 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 308));
+      v14 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 308);
       if ( v14 )
         v5 = (double)v14->nTotalTime * 0.00020833333837799728;
-      v15 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 340));
+      v15 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 340);
       if ( v15 )
         v5 = v5 + (double)v15->nTotalTime * 0.00020833333837799728 * (double)(*(_DWORD *)(v3 + 52) - 1);
-      v8 = (char *)(v3 + 372);
+      v8 = v3 + 372;
 LABEL_11:
-      v9 = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v8);
+      v9 = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v8);
       goto LABEL_12;
     case 17:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 404));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 404);
       return;
     case 18:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 436));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 436);
       return;
     case 19:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 468));
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 468);
       return;
     case 20:
     case 23:
       v16 = 0.0;
       if ( v2 )
       {
-        if ( *(_BYTE *)(v3 + 340) )
+        if ( *(v3 + 340) )
         {
-          v17 = *(unsigned __int8 **)pxContext;
+          v17 = ctx->tIn.ptHierarchy;
           AnimHeaderFromWeaponTypeAnim = WeaponType_GetAnimHeaderFromWeaponTypeAnim(
                                            v2,
-                                           *(unsigned __int8 **)pxContext,
+                                           ctx->tIn.ptHierarchy,
                                            (enum WeaponTypeAnim_e)(v4 == 23
                                                                  ? WEAPONTYPEANIM_FLAT_RELOADLOOP
                                                                  : WEAPONTYPEANIM_TENSE_RELOADLOOP));
@@ -234,26 +238,26 @@ LABEL_11:
           if ( v19 )
             v16 = v16 + (double)v19->nTotalTime * 0.00020833333837799728;
         }
-        v20 = *(unsigned __int8 **)pxContext;
+        v20 = ctx->tIn.ptHierarchy;
         v21 = v4 == 23 ? WEAPONTYPEANIM_FLAT_RELOAD : WEAPONTYPEANIM_TENSE_RELOAD;
-        v22 = WeaponType_GetAnimHeaderFromWeaponTypeAnim(v2, *(unsigned __int8 **)pxContext, v21);
+        v22 = WeaponType_GetAnimHeaderFromWeaponTypeAnim(v2, ctx->tIn.ptHierarchy, v21);
         if ( v22 )
           v16 = v16 + (double)v22->nTotalTime * 0.00020833333837799728;
-        *((_DWORD *)pxContext + 6) = WeaponType_GetAnimHeaderFromWeaponTypeAnim(v2, v20, v21);
-        *((float *)pxContext + 7) = v16 / *(float *)(v3 + 76);
+        ctx->tOut.ptAnim = WeaponType_GetAnimHeaderFromWeaponTypeAnim(v2, v20, v21);
+        ctx->tOut.vTimeScale = v16 / *(float *)(v3 + 76);
       }
       else
       {
-        *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 500));
+        ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 500);
       }
       return;
     case 21:
     case 24:
       v5 = 0.0;
-      v23 = *(unsigned __int8 **)pxContext;
+      v23 = ctx->tIn.ptHierarchy;
       if ( !v2 )
       {
-        *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(v23, (char *)(v3 + 532));
+        ctx->tOut.ptAnim = Hierarchy_GetAnim(v23, v3 + 532);
         return;
       }
       v24 = WeaponType_GetAnimHeaderFromWeaponTypeAnim(
@@ -276,8 +280,8 @@ LABEL_11:
       {
         nTotalTime = (double)v9->nTotalTime;
         v27 = *(_DWORD *)(v3 + 52) - 1;
-        *((_DWORD *)pxContext + 6) = v9;
-        *((float *)pxContext + 7) = (v5 + nTotalTime * 0.00020833333837799728 * (double)v27) / *(float *)(v3 + 76);
+        ctx->tOut.ptAnim = v9;
+        ctx->tOut.vTimeScale = (v5 + nTotalTime * 0.00020833333837799728 * (double)v27) / *(float *)(v3 + 76);
         return;
       }
       goto LABEL_14;
@@ -286,10 +290,10 @@ LABEL_11:
       v5 = 0.0;
       if ( v2 )
       {
-        v28 = *(unsigned __int8 **)pxContext;
+        v28 = ctx->tIn.ptHierarchy;
         v29 = WeaponType_GetAnimHeaderFromWeaponTypeAnim(
                 v2,
-                *(unsigned __int8 **)pxContext,
+                ctx->tIn.ptHierarchy,
                 (enum WeaponTypeAnim_e)(v4 == 25 ? WEAPONTYPEANIM_FLAT_RELOAD : WEAPONTYPEANIM_TENSE_RELOAD));
         if ( v29 )
           v5 = (double)v29->nTotalTime * 0.00020833333837799728;
@@ -307,12 +311,12 @@ LABEL_12:
         if ( v9 )
           v5 = v5 + (double)v9->nTotalTime * 0.00020833333837799728;
 LABEL_14:
-        *((_DWORD *)pxContext + 6) = v9;
-        *((float *)pxContext + 7) = v5 / *(float *)(v3 + 76);
+        ctx->tOut.ptAnim = v9;
+        ctx->tOut.vTimeScale = v5 / *(float *)(v3 + 76);
       }
       else
       {
-        *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 564));
+        ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v3 + 564);
       }
       return;
     default:
@@ -323,13 +327,14 @@ LABEL_14:
 // source: j/0/weapons/gun.c:551  [anchor-mhash]
 void __cdecl Gun_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int *v2; // eax
+  struct WeaponTypeFireTypeAmmoItem_s *item = (struct WeaponTypeFireTypeAmmoItem_s *)pxContext;
+  int *v2;
 
-  v2 = *(int **)pxContext;
-  *((_DWORD *)pxContext + 2) = 1;
-  *((_DWORD *)pxContext + 3) = v2[12];
-  *((_DWORD *)pxContext + 4) = v2[13];
-  *((_DWORD *)pxContext + 1) = AmmoType_GetAmmoTypeFromID(v2[10]);
+  v2 = (int *)item->tIn.ptParametersQTask;
+  item->tOut.nRoundsToFire = 1;
+  item->tOut.nBulletsPerRound = v2[12];
+  item->tOut.nRoundsPerClip = v2[13];
+  item->tOut.ptAmmoType = AmmoType_GetAmmoTypeFromID(v2[10]);
 }
 
 // source: j/0/weapons/gun.c:576  [anchor-caller]
@@ -363,7 +368,7 @@ void __cdecl Gun_WeaponFireHandler(struct QTask_s *ptQTask, void *pxContext)
     struct { char igi2_o22[172]; struct HumanAIEventContext_t ptEventContext; };
     struct { char igi2_o23[240]; struct QTask_s *v128; };
     struct { char igi2_o24[244]; float v129[10]; };
-    struct { char igi2_o25[284]; _DWORD v130[19]; };
+    struct { char igi2_o25[284]; uintptr_t v130[19]; };
     char igi2_extent[360];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -517,7 +522,6 @@ LABEL_6:
   }
   if ( v11 > 0 )
   {
-    LODWORD(igi2_frame.v123) = (char *)pxContext + 16;
     igi2_frame.v117 = v11;
     do
     {
@@ -534,23 +538,23 @@ LABEL_6:
         TargetQTask = nullptr;
       v17 = *((_DWORD *)pxContext + 1);
       v18 = *(_DWORD *)(v5 + 80);
-      igi2_frame.v130[0] = TargetQTask;
+      igi2_frame.v130[0] = (uintptr_t)TargetQTask;
       igi2_frame.v130[3] = v17;
       v19 = *(_DWORD *)(v5 + 72);
-      *(float *)&igi2_frame.v130[4] = igi2_frame.v123;
+      igi2_frame.v130[4] = (uintptr_t)((char *)pxContext + 16);
       v20 = *((_DWORD *)pxContext + 23);
       igi2_frame.v130[10] = v18;
       v21 = *((_DWORD *)pxContext + 26);
-      igi2_frame.v130[2] = v12;
+      igi2_frame.v130[2] = (uintptr_t)v12;
       v22 = *(_DWORD *)(v5 + 40);
-      igi2_frame.v130[9] = (char *)pxContext + 40;
-      igi2_frame.v130[8] = (char *)pxContext + 40;
+      igi2_frame.v130[9] = (uintptr_t)((char *)pxContext + 40);
+      igi2_frame.v130[8] = (uintptr_t)((char *)pxContext + 40);
       igi2_frame.v130[11] = v19;
       igi2_frame.v130[12] = v20;
       igi2_frame.v130[15] = v21;
       AmmoTypeFromID = AmmoType_GetAmmoTypeFromID(v22);
       v24 = *(_DWORD *)(v5 + 124);
-      igi2_frame.v130[16] = AmmoTypeFromID;
+      igi2_frame.v130[16] = (uintptr_t)AmmoTypeFromID;
       igi2_frame.v130[17] = *(_DWORD *)(v24 + 8);
       if ( igi2_frame.v106 > 1 )
       {
@@ -595,11 +599,11 @@ LABEL_6:
         *((float *)&igi2_frame.ptPos.vZ + 1) = igi2_frame.v109 * igi2_frame.v129[5] - igi2_frame.v110 * igi2_frame.v129[2];
         igi2_frame.vZ = igi2_frame.ptPos.vZ;
         *(float *)&igi2_frame.ptParent.ptNext = *(float *)&igi2_frame.ptPos.vZ * igi2_frame.v111 - *((float *)&igi2_frame.ptPos.vZ + 1) * igi2_frame.v110;
-        LODWORD(igi2_frame.ptPos.vX) = igi2_frame.ptParent.ptNext;
+        *(float *)&igi2_frame.ptPos.vX = *(float *)&igi2_frame.ptParent.ptNext;
         *(float *)&igi2_frame.ptParent.ptPrev = -(*((float *)&igi2_frame.ptPos.vY + 1) * igi2_frame.v111 - *((float *)&igi2_frame.ptPos.vZ + 1) * igi2_frame.v109);
-        HIDWORD(igi2_frame.ptPos.vX) = igi2_frame.ptParent.ptPrev;
+        *((float *)&igi2_frame.ptPos.vX + 1) = *(float *)&igi2_frame.ptParent.ptPrev;
         *(float *)&igi2_frame.ptParent.tQTaskChildren.ptHead = *((float *)&igi2_frame.ptPos.vY + 1) * igi2_frame.v110 - *(float *)&igi2_frame.ptPos.vZ * igi2_frame.v109;
-        LODWORD(igi2_frame.ptPos.vY) = igi2_frame.ptParent.tQTaskChildren.ptHead;
+        *(float *)&igi2_frame.ptPos.vY = *(float *)&igi2_frame.ptParent.tQTaskChildren.ptHead;
         if ( *((float *)&igi2_frame.ptPos.vY + 1) == 0.0 && *(float *)&igi2_frame.ptPos.vZ == 0.0 && *((float *)&igi2_frame.ptPos.vZ + 1) == 0.0 )
         {
           v45 = *((float *)&igi2_frame.vZ + 1);
@@ -751,9 +755,9 @@ LABEL_6:
     igi2_frame.ptEventContext.eEvent = 39;
     igi2_frame.ptEventContext.bFlags = 706;
     igi2_frame.ptEventContext.vRadius = 614400.0;
-    LODWORD(igi2_frame.ptEventContext.tDirection.vX) = igi2_frame.ptParent.ptNext;
-    LODWORD(igi2_frame.ptEventContext.tDirection.vY) = igi2_frame.ptParent.ptPrev;
-    LODWORD(igi2_frame.ptEventContext.tDirection.vZ) = igi2_frame.ptParent.tQTaskChildren.ptHead;
+    igi2_frame.ptEventContext.tDirection.vX = *(float *)&igi2_frame.ptParent.ptNext;
+    igi2_frame.ptEventContext.tDirection.vY = *(float *)&igi2_frame.ptParent.ptPrev;
+    igi2_frame.ptEventContext.tDirection.vZ = *(float *)&igi2_frame.ptParent.tQTaskChildren.ptHead;
     igi2_frame.ptEventContext.ptReferenceQTask = v73;
     igi2_frame.ptEventContext.eTeam = (int)v73[2].tQTaskChildren.ptMiddle;
     ptTail = v73[2].tQTaskChildren.ptTail;
@@ -771,9 +775,9 @@ LABEL_6:
   v76 = (struct real64x3_t *)(v55 + 4);
   v77 = *v55;
   igi2_frame.ptEventContext.ptPosition = v76;
-  LODWORD(igi2_frame.ptEventContext.tDirection.vX) = igi2_frame.ptParent.ptNext;
-  LODWORD(igi2_frame.ptEventContext.tDirection.vY) = igi2_frame.ptParent.ptPrev;
-  LODWORD(igi2_frame.ptEventContext.tDirection.vZ) = igi2_frame.ptParent.tQTaskChildren.ptHead;
+  igi2_frame.ptEventContext.tDirection.vX = *(float *)&igi2_frame.ptParent.ptNext;
+  igi2_frame.ptEventContext.tDirection.vY = *(float *)&igi2_frame.ptParent.ptPrev;
+  igi2_frame.ptEventContext.tDirection.vZ = *(float *)&igi2_frame.ptParent.tQTaskChildren.ptHead;
   igi2_frame.ptEventContext.ptReferenceQTask = (struct QTask_s *)v77;
   igi2_frame.ptEventContext.eTeam = *(_DWORD *)(v77 + 92);
   v78 = *(_DWORD *)(v77 + 96);
@@ -787,11 +791,11 @@ LABEL_6:
   igi2_frame.ptEventContext.bFlags = 1314;
   igi2_frame.ptEventContext.vRadius = *(float *)(v5 + 756);
   qmemcpy(&igi2_frame.ptEventContext.uEventSpecificData, v76, sizeof(igi2_frame.ptEventContext.uEventSpecificData));
-  LODWORD(igi2_frame.ptEventContext.tDirection.vX) = igi2_frame.ptParent.ptNext;
+  igi2_frame.ptEventContext.tDirection.vX = *(float *)&igi2_frame.ptParent.ptNext;
   igi2_frame.ptEventContext.ptPosition = (struct real64x3_t *)&igi2_frame.ptEventContext.uEventSpecificData;
-  LODWORD(igi2_frame.ptEventContext.tDirection.vY) = igi2_frame.ptParent.ptPrev;
+  igi2_frame.ptEventContext.tDirection.vY = *(float *)&igi2_frame.ptParent.ptPrev;
   v80 = *(struct QTask_s **)pxContext;
-  LODWORD(igi2_frame.ptEventContext.tDirection.vZ) = igi2_frame.ptParent.tQTaskChildren.ptHead;
+  igi2_frame.ptEventContext.tDirection.vZ = *(float *)&igi2_frame.ptParent.tQTaskChildren.ptHead;
   igi2_frame.ptEventContext.ptReferenceQTask = v80;
   igi2_frame.ptEventContext.eTeam = (int)v80[2].tQTaskChildren.ptMiddle;
   v81 = v80[2].tQTaskChildren.ptTail;
@@ -1039,7 +1043,7 @@ void __cdecl Gun_Open()
     v0,
     TagItem_eUpdateTagItemQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Gun_UpdateTagItemsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(892, 4);
+  v1 = ParameterList_New(44);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = ParameterEnumList_eParameterTypeInt32;
   v1->nParameters = 0;

@@ -177,16 +177,12 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
   QSprite_Load((struct QSprite_s *)&ptQTask[7].eQTaskType, "STATUSSCREEN:visibilitymeter.spr");
   QSprite_Load((struct QSprite_s *)&ptQTask[8].tQTaskRefList, "STATUSSCREEN:visibilitybar.spr");
   QSprite_Load((struct QSprite_s *)&ptQTask[9].ptPrev, "STATUSSCREEN:visibilityalert.spr");
-  v6 = StatusScreen_azQSpriteMessageIcon;
   p_ptTail = (struct QSprite_s *)&ptQTask[12].tQTaskRefList.ptTail;
-  do
-    QSprite_Load(p_ptTail++, *v6++);
-  while ( (int)v6 < 7050736 );
-  v8 = StatusScreen_azQSpriteActivateIcon;
+  for (int i = 0; i < 4; ++i)
+    QSprite_Load(&p_ptTail[i], StatusScreen_azQSpriteMessageIcon[i]);
   p_ptPrev = (struct QSprite_s *)&ptQTask[15].ptPrev;
-  do
-    QSprite_Load(p_ptPrev++, *v8++);
-  while ( (int)v8 < 7050820 );
+  for (int i = 0; i < 21; ++i)
+    QSprite_Load(&p_ptPrev[i], StatusScreen_azQSpriteActivateIcon[i]);
   FontByName = FontManager_FindFontByName("LOCAL:common/fonts/fontmp.fnt");
   if ( !FontByName )
   {
@@ -196,14 +192,7 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
       QObjectVector_Realloc(FontManager_ptQObjectVector, FontManager_ptQObjectVector->nReallocSize);
     v13 = (struct ManagedFont_s *)v12->papxElement[(*p_nAllocated)++];
     memset(v13, 0, sizeof(struct ManagedFont_s));
-    v14 = "LOCAL:common/fonts/fontmp.fnt";
-    do
-    {
-      v15 = *v14;
-      v14[(char *)v13 - "LOCAL:common/fonts/fontmp.fnt" + 4] = *v14;
-      ++v14;
-    }
-    while ( v15 );
+    strcpy((char *)v13 + 4, "LOCAL:common/fonts/fontmp.fnt");
     FontByName = v13;
   }
   ptFont = FontByName->ptFont;
@@ -235,10 +224,10 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
   ptQTask[27].ptParent->tQTaskRefList.ptMiddle = (struct QReference_s *)1117362586;
   ptQTask[27].ptParent->tQTaskRefList.ptTail = (struct QReference_s *)1124073472;
   v20 = Text_New(ComputerMenu_tComputerMenuResource.ptQSpriteFont3, 320.0, 240.0, "Test");
-  *(_DWORD *)&ptQTask[27].eQTaskType = v20;
+  *(struct StaticTilemap_s **)&ptQTask[27].eQTaskType = v20;
   v20->vR = 51.20000076293945;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[27].eQTaskType + 24) = 1117362586;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[27].eQTaskType + 28) = 1124073472;
+  *(int *)&v20->vG = 1117362586;
+  *(int *)&v20->vB = 1124073472;
   v21 = (struct QTask_s *)Text_New(
                             ComputerMenu_tComputerMenuResource.ptQSpriteFont1,
                             0.0,
@@ -312,7 +301,7 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
     igi2_frame.v99 = (double)Display_tActiveMode.nHeight * 0.30000001192092896;
     igi2_frame.v85 = (double)Display_tActiveMode.nWidth * 0.5;
     v30 = Text_New((struct QSprite_s *)ptQTask[27].tQTaskRefList.ptTail, igi2_frame.v85, igi2_frame.v99, "Multiplayer Mode");
-    *(_DWORD *)&ptQTask[28].eQTaskType = v30;
+    *(struct StaticTilemap_s **)&ptQTask[28].eQTaskType = v30;
     v30->bQGraphicFlags |= 0x80u;
     igi2_frame.v100 = (double)Display_tActiveMode.nHeight * 0.4000000059604645;
     igi2_frame.v86 = (double)Display_tActiveMode.nWidth * 0.5;
@@ -488,24 +477,21 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
                                                0.0,
                                                0.0,
                                                "----------------------------------------------------------------------");
-    v62 = &ptQTask[33].tQTaskChildren.ptMiddle;
-    igi2_frame.nX = 16;
-    do
+    struct StatusScreen_t *ptStatus = (struct StatusScreen_t *)ptQTask;
+    for ( int i = 0; i < 16; ++i )
     {
-      *(v62 - 1) = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "ID");
-      *(v62 - 4) = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Name");
-      *v62 = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Objectives");
-      *(v62 - 2) = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Kills/Deaths");
-      *(v62 - 3) = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Ping/PL");
-      v62[79] = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "ID");
-      v62[76] = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Name");
-      v62[80] = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Objectives");
-      v62[78] = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Kills/Deaths");
-      v62[77] = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Ping/PL");
-      v62 += 5;
-      --igi2_frame.nX;
+      ptStatus->atTeam1ScoreText[i].ptHostID = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "ID");
+      ptStatus->atTeam1ScoreText[i].ptName = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Name");
+      ptStatus->atTeam1ScoreText[i].ptObjectives = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Objectives");
+      ptStatus->atTeam1ScoreText[i].ptKills = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Kills/Deaths");
+      ptStatus->atTeam1ScoreText[i].ptPing = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Ping/PL");
+
+      ptStatus->atTeam2ScoreText[i].ptHostID = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "ID");
+      ptStatus->atTeam2ScoreText[i].ptName = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Name");
+      ptStatus->atTeam2ScoreText[i].ptObjectives = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Objectives");
+      ptStatus->atTeam2ScoreText[i].ptKills = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Kills/Deaths");
+      ptStatus->atTeam2ScoreText[i].ptPing = Text_New((struct QSprite_s *)ptTail, 0.0, 0.0, "Ping/PL");
     }
-    while ( *(float *)&igi2_frame.nX != 0.0 );
     *(_DWORD *)&ptQTask[48].eQTaskType = 0;
     v63 = Text_New(ComputerMenu_tComputerMenuResource.ptQSpriteFont1, 0.0, 0.0, off_6961B4);
     v63->bQGraphicFlags |= 0x80u;
@@ -529,7 +515,7 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
     v66->bQGraphicFlags |= 0x80u;
     v66->vR = 127.0;
     v66->vG = 127.0;
-    unk_74C648 = v66;
+    *(struct StaticTilemap_s **)IGI2_ADDR(0x74c648) = v66;
     v66->vB = 127.0;
     v67 = Text_New(ComputerMenu_tComputerMenuResource.ptQSpriteFont3, 0.0, 0.0, (char *)&g_zInitialValue);
     v67->bQGraphicFlags |= 0x80u;
@@ -1710,7 +1696,7 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
     if ( nScoreboardNumPlayers > 0 )
     {
       atTeam1ScoreText = ptStatusScreen->atTeam1ScoreText;
-      LODWORD(igi2_frame.v186) = ptStatusScreen->aptScoreClient;
+      LODWORD(igi2_frame.v186) = (uintptr_t)ptStatusScreen->aptScoreClient;
       do
       {
         v19 = *(_DWORD *)LODWORD(igi2_frame.v186);
@@ -1809,13 +1795,8 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
           v29 = igi2_frame.v183;
           if ( igi2_frame.v183[0] )
           {
-            v30 = v26->anID - (unsigned __int8 *)igi2_frame.v183;
-            do
-            {
-              v29[v30] = *(_BYTE *)(v27 + v28);
-              v27 = *++v29;
-            }
-            while ( v27 );
+            for (int i = 0; igi2_frame.v183[i]; ++i)
+              v26->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.v183[i] + v28);
             v26 = igi2_frame.v158;
           }
           QTilemap_UpdateGraphicWidth(v26, 0);
@@ -1844,14 +1825,9 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
           v36 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v37 = (char *)(*igi2_frame.v159 + 8) - igi2_frame.Buffer;
-            v38 = igi2_frame.Buffer[0];
-            do
-            {
-              v36[v37] = *(_BYTE *)(v38 + v35);
-              v38 = *++v36;
-            }
-            while ( v38 );
+            char *dst = (char *)(*igi2_frame.v159 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v35);
           }
           QTilemap_UpdateGraphicWidth(v34, 0);
           sprintf(igi2_frame.Buffer, "%d/%d", igi2_frame.v185->nPoints, *(_DWORD *)&igi2_frame.v185->isTalk);
@@ -1865,14 +1841,9 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
           v43 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v44 = (char *)(*igi2_frame.v160 + 8) - igi2_frame.Buffer;
-            v45 = igi2_frame.Buffer[0];
-            do
-            {
-              v43[v44] = *(_BYTE *)(v45 + v42);
-              v45 = *++v43;
-            }
-            while ( v45 );
+            char *dst = (char *)(*igi2_frame.v160 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v42);
           }
           QTilemap_UpdateGraphicWidth(v41, 0);
           sprintf(igi2_frame.Buffer, (char *const)&g_ptNetManager.tReceiveCounters.tCounters[9].nBytes, igi2_frame.v185->nTalkOffset);
@@ -1886,14 +1857,9 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
           v50 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v51 = (char *)(*igi2_frame.v161 + 8) - igi2_frame.Buffer;
-            v52 = igi2_frame.Buffer[0];
-            do
-            {
-              v50[v51] = *(_BYTE *)(v52 + v49);
-              v52 = *++v50;
-            }
-            while ( v52 );
+            char *dst = (char *)(*igi2_frame.v161 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v49);
           }
           QTilemap_UpdateGraphicWidth(v48, 0);
           v53 = *(_DWORD *)(LODWORD(v31) + 12);
@@ -2149,7 +2115,7 @@ void __cdecl StatusScreen_DisplayScoreboard(struct StatusScreen_t *ptStatusScree
     igi2_frame.v182 = v91 + (double)(v92 * v90);
     if ( v93 > 0 )
     {
-      LODWORD(igi2_frame.v186) = ptStatusScreen->atTeam2ScoreText;
+      LODWORD(igi2_frame.v186) = (uintptr_t)ptStatusScreen->atTeam2ScoreText;
       for ( igi2_frame.j = ptStatusScreen->aptScoreClient; ; ++igi2_frame.j )
       {
         v94 = *igi2_frame.j;
@@ -2225,14 +2191,9 @@ LABEL_67:
           v104 = igi2_frame.v183;
           if ( igi2_frame.v183[0] )
           {
-            v105 = (char *)(*igi2_frame.v166 + 8) - igi2_frame.v183;
-            v106 = igi2_frame.v183[0];
-            do
-            {
-              v104[v105] = *(_BYTE *)(v106 + v103);
-              v106 = *++v104;
-            }
-            while ( v106 );
+            char *dst = (char *)(*igi2_frame.v166 + 8);
+            for (int i = 0; igi2_frame.v183[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.v183[i] + v103);
           }
           QTilemap_UpdateGraphicWidth(v102, 0);
           v107 = **(_DWORD **)LODWORD(v96);
@@ -2245,13 +2206,8 @@ LABEL_67:
           anID = (int)(*igi2_frame.v167)->ptQSprite->ptQTilemap->anID;
           if ( v109 )
           {
-            v112 = (unsigned __int8 *)((*igi2_frame.v167)->anID - (unsigned __int8 *)zPlayerName);
-            do
-            {
-              v112[(_DWORD)zPlayerName] = *(_BYTE *)(v109 + anID);
-              v109 = *++zPlayerName;
-            }
-            while ( v109 );
+            for (int k = 0; zPlayerName[k]; ++k)
+              (*igi2_frame.v167)->anID[k] = *(_BYTE *)((unsigned char)zPlayerName[k] + anID);
           }
           QTilemap_UpdateGraphicWidth(v108, 0);
           igi2_frame.v150 = *(float *)&igi2_frame.v185->tStats.nLostPacks;
@@ -2277,14 +2233,9 @@ LABEL_67:
           v117 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v118 = (char *)(*igi2_frame.v168 + 8) - igi2_frame.Buffer;
-            v119 = igi2_frame.Buffer[0];
-            do
-            {
-              v117[v118] = *(_BYTE *)(v119 + v116);
-              v119 = *++v117;
-            }
-            while ( v119 );
+            char *dst = (char *)(*igi2_frame.v168 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v116);
           }
           QTilemap_UpdateGraphicWidth(v115, 0);
           sprintf(igi2_frame.Buffer, "%d/%d", igi2_frame.v185->nPoints, *(_DWORD *)&igi2_frame.v185->isTalk);
@@ -2298,14 +2249,9 @@ LABEL_67:
           v124 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v125 = (char *)(*igi2_frame.v169 + 8) - igi2_frame.Buffer;
-            v126 = igi2_frame.Buffer[0];
-            do
-            {
-              v124[v125] = *(_BYTE *)(v126 + v123);
-              v126 = *++v124;
-            }
-            while ( v126 );
+            char *dst = (char *)(*igi2_frame.v169 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v123);
           }
           QTilemap_UpdateGraphicWidth(v122, 0);
           sprintf(igi2_frame.Buffer, (char *const)&g_ptNetManager.tReceiveCounters.tCounters[9].nBytes, igi2_frame.v185->nTalkOffset);
@@ -2319,14 +2265,9 @@ LABEL_67:
           v131 = igi2_frame.Buffer;
           if ( igi2_frame.Buffer[0] )
           {
-            v132 = (char *)(*igi2_frame.v170 + 8) - igi2_frame.Buffer;
-            v133 = igi2_frame.Buffer[0];
-            do
-            {
-              v131[v132] = *(_BYTE *)(v133 + v130);
-              v133 = *++v131;
-            }
-            while ( v133 );
+            char *dst = (char *)(*igi2_frame.v170 + 8);
+            for (int i = 0; igi2_frame.Buffer[i]; ++i)
+              dst[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v130);
           }
           QTilemap_UpdateGraphicWidth(v129, 0);
           v134 = *(_DWORD *)(LODWORD(v96) + 12);
@@ -3118,13 +3059,8 @@ void __cdecl StatusScreen_DrawLowLevelStats()
   v18 = igi2_frame.Buffer;
   if ( igi2_frame.Buffer[0] )
   {
-    v19 = v13->ptQTilemap->anID - (unsigned __int8 *)igi2_frame.Buffer;
-    do
-    {
-      v18[v19] = *(_BYTE *)(v16 + anID);
-      v16 = *++v18;
-    }
-    while ( v16 );
+    for (int i = 0; igi2_frame.Buffer[i]; ++i)
+      v13->ptQTilemap->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + anID);
   }
   QTilemap_UpdateGraphicWidth(v15, 0);
   QTilemap_Register(
@@ -3155,13 +3091,8 @@ void __cdecl StatusScreen_DrawLowLevelStats()
     v26 = igi2_frame.Buffer;
     if ( igi2_frame.Buffer[0] )
     {
-      v27 = v21->ptQTilemap->anID - (unsigned __int8 *)igi2_frame.Buffer;
-      do
-      {
-        v26[v27] = *(_BYTE *)(v24 + v25);
-        v24 = *++v26;
-      }
-      while ( v24 );
+      for (int i = 0; igi2_frame.Buffer[i]; ++i)
+        v21->ptQTilemap->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v25);
     }
     QTilemap_UpdateGraphicWidth(v23, 0);
   }
@@ -3211,38 +3142,35 @@ void __cdecl StatusScreen_DrawLowLevelStats()
   v33 = 0.0;
 LABEL_47:
   _snprintf(igi2_frame.v79, 0xAu, "%2.1f%s", v33, "%");
-  v34 = dword_74C648;
-  v35 = *(__int16 **)dword_74C648;
-  memset(*(void **)(*(_DWORD *)dword_74C648 + 12), 0, 2 * *(__int16 *)(*(_DWORD *)dword_74C648 + 6));
-  memset(v35 + 8, 0, v35[3] * v35[2]);
-  v36 = *(struct QTilemap_s **)v34;
-  v37 = igi2_frame.v79[0];
-  v38 = *(_DWORD *)(*(_DWORD *)(*(_DWORD *)v34 + 8) + 12) + 16;
-  v39 = igi2_frame.v79;
-  if ( igi2_frame.v79[0] )
+  struct StaticTilemap_s *pPL = *(struct StaticTilemap_s **)IGI2_ADDR(0x74c648);
+  if ( pPL )
   {
-    v40 = *(_DWORD *)v34 + 16 - (_DWORD)igi2_frame.v79;
-    do
+    struct QTilemap_s *qtilemap = pPL->ptQTilemap;
+    memset(qtilemap->anGraphicWidth, 0, 2 * qtilemap->nHeight);
+    memset(qtilemap->anID, 0, qtilemap->nHeight * qtilemap->nWidth);
+    v37 = igi2_frame.v79[0];
+    v38 = (uintptr_t)qtilemap->ptQSprite->ptQTilemap->anID;
+    v39 = igi2_frame.v79;
+    if ( igi2_frame.v79[0] )
     {
-      v39[v40] = *(_BYTE *)(v37 + v38);
-      v37 = *++v39;
+      for (int i = 0; igi2_frame.v79[i]; ++i)
+        qtilemap->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.v79[i] + v38);
     }
-    while ( v37 );
+    QTilemap_UpdateGraphicWidth(qtilemap, 0);
+    pPL->vX = igi2_frame.v68;
+    pPL->vY = 85.0f;
+    QTilemap_Register(
+      pPL->ptQTilemap,
+      pPL->vX,
+      85.0,
+      pPL->vR,
+      pPL->vG,
+      pPL->vB,
+      pPL->vA,
+      pPL->vZ,
+      pPL->bQGraphicFlags | 0x40000000,
+      pPL->nPri);
   }
-  QTilemap_UpdateGraphicWidth(v36, 0);
-  *(float *)(v34 + 4) = igi2_frame.v68;
-  *(_DWORD *)(v34 + 8) = 1118437376;
-  QTilemap_Register(
-    *(struct QTilemap_s **)v34,
-    *(float *)(v34 + 4),
-    85.0,
-    *(float *)(v34 + 20),
-    *(float *)(v34 + 24),
-    *(float *)(v34 + 28),
-    *(float *)(v34 + 16),
-    *(float *)(v34 + 12),
-    *(_DWORD *)(v34 + 36) | 0x40000000,
-    *(_DWORD *)(v34 + 32));
   v41 = (double)igi2_frame.v74;
   if ( igi2_frame.v77 )
     v42 = v41 * 1000.0 / (double)(int)(igi2_frame.v76 - Network_aSendStat[igi2_frame.v73 % 200].nTime);
@@ -3271,13 +3199,8 @@ LABEL_47:
   v51 = igi2_frame.Buffer;
   if ( igi2_frame.Buffer[0] )
   {
-    v52 = v46->ptQTilemap->anID - (unsigned __int8 *)igi2_frame.Buffer;
-    do
-    {
-      v51[v52] = *(_BYTE *)(v49 + v50);
-      v49 = *++v51;
-    }
-    while ( v49 );
+    for (int i = 0; igi2_frame.Buffer[i]; ++i)
+      v46->ptQTilemap->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v50);
   }
   QTilemap_UpdateGraphicWidth(v48, 0);
   QTilemap_Register(
@@ -3317,13 +3240,8 @@ LABEL_65:
   v60 = igi2_frame.Buffer;
   if ( igi2_frame.Buffer[0] )
   {
-    v61 = v55->ptQTilemap->anID - (unsigned __int8 *)igi2_frame.Buffer;
-    do
-    {
-      v60[v61] = *(_BYTE *)(v58 + v59);
-      v58 = *++v60;
-    }
-    while ( v58 );
+    for (int i = 0; igi2_frame.Buffer[i]; ++i)
+      v55->ptQTilemap->anID[i] = *(_BYTE *)((unsigned char)igi2_frame.Buffer[i] + v59);
   }
   QTilemap_UpdateGraphicWidth(v57, 0);
   QTilemap_Register(
@@ -3508,7 +3426,7 @@ void __cdecl StatusScreen_DrawHandler(struct QTask_s *ptQTask)
   ++RenderContext_nActiveRenderContextTimeStamp;
   ptQTask[1].ptPrev = nullptr;
   ptQTask[1].ptNext = nullptr;
-  List_AddTail(&ptQTask[1].ptNext, (int)&RenderContext_tDrawList);
+  List_AddTail(&ptQTask[1].ptNext, (intptr_t)&RenderContext_tDrawList);
   ptHead = ptQTask->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
   {
@@ -4183,9 +4101,15 @@ void __cdecl StatusScreen_AddScoreClient(struct Client_s *ptClient)
   struct QTask_s *v1; // eax
 
   v1 = StatusScreen_ptStatusScreenQTask;
-  *((_DWORD *)&StatusScreen_ptStatusScreenQTask[49].tQTaskChildren.ptHead
-  + *(_DWORD *)&StatusScreen_ptStatusScreenQTask[48].eQTaskType) = ptClient;
-  ++*(_DWORD *)&v1[48].eQTaskType;
+  if ( StatusScreen_ptStatusScreenQTask )
+  {
+    int idx = *(_DWORD *)&StatusScreen_ptStatusScreenQTask[48].eQTaskType;
+    if ( idx >= 0 && idx < 32 )
+    {
+      *((struct Client_s **)&StatusScreen_ptStatusScreenQTask[49].tQTaskChildren.ptHead + idx) = ptClient;
+      ++*(_DWORD *)&v1[48].eQTaskType;
+    }
+  }
 }
 
 // source: j/0/screens/statusscreen/statusscreen.c:3623  [anchor-callee]
@@ -4212,9 +4136,9 @@ LABEL_9:
     v2 = 1;
 LABEL_6:
     if ( v3 == 31 )
-      v1[52].tQTaskChildren.ptMiddle = nullptr;
+      *((struct Client_s **)&v1[49].tQTaskChildren.ptHead + 31) = nullptr;
     else
-      *((_DWORD *)&v1[49].tQTaskChildren.ptHead + v3) = *((_DWORD *)&v1[49].tQTaskChildren.ptMiddle + v3);
+      *((struct Client_s **)&v1[49].tQTaskChildren.ptHead + v3) = *((struct Client_s **)&v1[49].tQTaskChildren.ptHead + v3 + 1);
     goto LABEL_9;
   }
 }

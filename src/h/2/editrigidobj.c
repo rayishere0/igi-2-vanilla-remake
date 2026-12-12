@@ -4,7 +4,7 @@
 // source: h/2/editrigidobj.c:41  [size]
 void __cdecl EditRigidObj_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditRigidObj_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = EditRigidObj_ptSerializeParameterList;
 }
 
 // source: h/2/editrigidobj.c:57  [anchor-mhash]
@@ -261,7 +261,7 @@ void __cdecl EditRigidObj_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/editrigidobj.c:272  [size]
 void __cdecl EditRigidObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditRigidObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditRigidObj_ptParameterList;
 }
 
 // source: h/2/editrigidobj.c:288  [anchor-callee]
@@ -504,7 +504,7 @@ void __cdecl EditRigidObj_Open()
     Level_eUpdateInternalDataAfterLoadEvent,
     EditRigidObj_UpdateInternalDataAfterLoadHandler);
   QTask_LinkQTaskEventHandlerFn(v0, RigidDynCubeObj_eRenderStartEvent, EditRigidObj_RenderStartHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v1 = ParameterList_New(6);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

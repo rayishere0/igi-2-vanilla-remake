@@ -241,10 +241,10 @@ void __cdecl Network_PrintSocket(char *zString, int nLength, struct sockaddr_in 
     zString,
     0x16u,
     "%d.%d.%d.%d:%d",
-    ptSocket->sin_addr.S_un.S_un_b.s_b1,
-    ptSocket->sin_addr.S_un.S_un_b.s_b2,
-    ptSocket->sin_addr.S_un.S_un_b.s_b3,
-    ptSocket->sin_addr.S_un.S_un_b.s_b4,
+    ((unsigned char*)&ptSocket->sin_addr.s_addr)[0],
+    ((unsigned char*)&ptSocket->sin_addr.s_addr)[1],
+    ((unsigned char*)&ptSocket->sin_addr.s_addr)[2],
+    ((unsigned char*)&ptSocket->sin_addr.s_addr)[3],
     v3);
 }
 
@@ -255,10 +255,10 @@ struct sockaddr_in *__cdecl Network_PrintIP(char *zString, int nLength, struct s
                                  zString,
                                  0x10u,
                                  "%d.%d.%d.%d",
-                                 ptSocket->sin_addr.S_un.S_un_b.s_b1,
-                                 ptSocket->sin_addr.S_un.S_un_b.s_b2,
-                                 ptSocket->sin_addr.S_un.S_un_b.s_b3,
-                                 ptSocket->sin_addr.S_un.S_un_b.s_b4);
+                                 ((unsigned char*)&ptSocket->sin_addr.s_addr)[0],
+                                 ((unsigned char*)&ptSocket->sin_addr.s_addr)[1],
+                                 ((unsigned char*)&ptSocket->sin_addr.s_addr)[2],
+                                 ((unsigned char*)&ptSocket->sin_addr.s_addr)[3]);
 }
 
 // source: b/2/pc/pc_network.c:491  [size]
@@ -328,7 +328,7 @@ void __cdecl Network_StoreLocalAddress()
   u_short v1; // ax
 
   *(_DWORD *)&Network_LocalAddress.sin_family = 0;
-  Network_LocalAddress.sin_addr.S_un.S_addr = 0;
+  Network_LocalAddress.sin_addr.s_addr = 0;
   *(_DWORD *)Network_LocalAddress.sin_zero = 0;
   *(_DWORD *)&Network_LocalAddress.sin_zero[4] = 0;
   igi2_frame.nLength = 16;
@@ -344,10 +344,10 @@ void __cdecl Network_StoreLocalAddress()
       igi2_frame.zLocalAddress,
       0x16u,
       "%d.%d.%d.%d:%d",
-      Network_LocalAddress.sin_addr.S_un.S_un_b.s_b1,
-      Network_LocalAddress.sin_addr.S_un.S_un_b.s_b2,
-      Network_LocalAddress.sin_addr.S_un.S_un_b.s_b3,
-      Network_LocalAddress.sin_addr.S_un.S_un_b.s_b4,
+      ((unsigned char*)&Network_LocalAddress.sin_addr.s_addr)[0],
+      ((unsigned char*)&Network_LocalAddress.sin_addr.s_addr)[1],
+      ((unsigned char*)&Network_LocalAddress.sin_addr.s_addr)[2],
+      ((unsigned char*)&Network_LocalAddress.sin_addr.s_addr)[3],
       v1);
     _snprintf(igi2_frame.zTemp, 0xFFu, "Network: Bound to [%s]\n", igi2_frame.zLocalAddress);
     NetManager_LogMessage(igi2_frame.zTemp);
@@ -383,7 +383,7 @@ int __cdecl Network_ClientBindGlobalUDPSocket(struct NetworkAdapterItem_s *ptAda
   {
     igi2_frame.tInetAddr.sin_family = 2;
     igi2_frame.tInetAddr.sin_port = htons(v2);
-    igi2_frame.tInetAddr.sin_addr.S_un.S_addr = *(_DWORD *)ptAdapter->pnAddress;
+    igi2_frame.tInetAddr.sin_addr.s_addr = *(_DWORD *)ptAdapter->pnAddress;
     if ( bind(Network_UDPSocket, (struct sockaddr *)&igi2_frame.tInetAddr, 16) != -1 )
       break;
     Error = WSAGetLastError();
@@ -459,7 +459,7 @@ enum bool __cdecl Network_AddIDItem(int eID, struct sockaddr_in *ptSockAddr)
   {
 LABEL_4:
     v4 = (struct sockaddr_in *)Mem_AllocFn(32, 4);
-    v4->sin_addr.S_un.S_addr = 0;
+    v4->sin_addr.s_addr = 0;
     *(_DWORD *)&v4->sin_family = 0;
     *(_DWORD *)v4->sin_zero = eID;
     v4[1] = *ptSockAddr;
@@ -468,7 +468,7 @@ LABEL_4:
     else
       PerformanceCounter = GetTickCount();
     *(_DWORD *)&v4->sin_zero[4] = PerformanceCounter - Timer_nStartTime;
-    List_AddTail(v4, (int)&Network_tIDList);
+    List_AddTail(v4, (intptr_t)&Network_tIDList);
     return true;
   }
 }
@@ -682,7 +682,7 @@ void __cdecl Network_FreeQueues()
     ++igi2_frame.iQueue;
     igi2_frame.v8 = v0;
   }
-  while ( (int)v0 < 7587040 );
+  while ( igi2_frame.iQueue < 4 );
 }
 
 // source: b/2/pc/pc_network.c:1006  [anchor-strings]
@@ -793,15 +793,14 @@ void __cdecl Network_EnumAdapters()
         {
           if ( v1->h_addrtype == 2 || v1->h_addrtype == 23 )
           {
-            v4 = Mem_AllocFn(16, 4);
-            v4[1] = 0;
-            *v4 = 0;
-            *((_WORD *)v4 + 4) = v1->h_addrtype;
-            *((_WORD *)v4 + 5) = v1->h_length;
-            v5 = Mem_AllocFn(v1->h_length, 4);
-            v4[3] = v5;
+            struct NetworkAdapterItem_s *pAdapterItem = (struct NetworkAdapterItem_s *)Mem_AllocFn(sizeof(struct NetworkAdapterItem_s), 4);
+            memset(pAdapterItem, 0, sizeof(*pAdapterItem));
+            pAdapterItem->nType = v1->h_addrtype;
+            pAdapterItem->nSize = v1->h_length;
+            void *v5 = Mem_AllocFn(v1->h_length, 4);
+            pAdapterItem->pnAddress = (char *)v5;
             qmemcpy(v5, v3, v1->h_length);
-            List_AddTail(v4, (int)&Network_tAdapterList);
+            List_AddTail((struct Node_s *)pAdapterItem, (intptr_t)&Network_tAdapterList);
           }
           v3 = *igi2_frame.v7;
         }
@@ -913,7 +912,7 @@ enum bool __cdecl Network_AddToBannedList(unsigned __int8 *nIP)
     v2[11] = nIP[3];
     *((_DWORD *)v2 + 1) = 0;
     *(_DWORD *)v2 = 0;
-    List_AddTail(v2, (int)&Network_tBannedList);
+    List_AddTail(v2, (intptr_t)&Network_tBannedList);
     return true;
   }
 }
@@ -1605,7 +1604,7 @@ int __cdecl Network_Send(char *buf, int nLen, struct sockaddr *ptSockAddr, int n
   {
     struct { struct timeval timeout; };
     struct { char igi2_o1[8]; char Buffer[256]; };
-    struct { char igi2_o2[264]; fd_set writefds; };
+    struct { char igi2_o2[264]; struct fd_set writefds; };
     char igi2_extent[524];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -2036,11 +2035,11 @@ LABEL_9:
         v11[1] = 0;
         *v11 = 0;
         v11[2] = *(_DWORD *)&ptSockAddr->sin_family;
-        v11[3] = ptSockAddr->sin_addr.S_un.S_addr;
+        v11[3] = ptSockAddr->sin_addr.s_addr;
         v11[4] = *(_DWORD *)ptSockAddr->sin_zero;
         v11[5] = *(_DWORD *)&ptSockAddr->sin_zero[4];
         qmemcpy(v11 + 6, ptThreadContext, 0x404Cu);
-        List_AddTail(v11, (int)&Network_tWaitingGuaranteedPackets);
+        List_AddTail(v11, (intptr_t)&Network_tWaitingGuaranteedPackets);
       }
     }
     return false;
@@ -2086,7 +2085,7 @@ void __cdecl Network_ClientHandleReceivedPacket(
   IDItemFromAddr = Network_GetIDItemFromAddr(ptSockAddr);
   if ( IDItemFromAddr )
     igi2_frame.eNetworkID[0] = IDItemFromAddr->eID;
-  S_addr = ptSockAddr->sin_addr.S_un.S_addr;
+  S_addr = ptSockAddr->sin_addr.s_addr;
   igi2_frame.eNetworkID[1] = *(_DWORD *)&ptSockAddr->sin_family;
   v7 = *(_DWORD *)ptSockAddr->sin_zero;
   igi2_frame.eNetworkID[2] = S_addr;
@@ -2278,11 +2277,11 @@ void __cdecl Network_SometimesSendQuit(struct sockaddr_in *ptSockAddr)
   if ( Network_IsShouldSendQuit() )
   {
     v1 = ntohs(ptSockAddr->sin_port);
-    s_b1 = ptSockAddr->sin_addr.S_un.S_un_b.s_b1;
-    igi2_frame.nIP_1 = ptSockAddr->sin_addr.S_un.S_un_b.s_b2;
+    s_b1 = ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[0];
+    igi2_frame.nIP_1 = ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[1];
     v3 = v1;
-    igi2_frame.nIP_2 = ptSockAddr->sin_addr.S_un.S_un_b.s_b3;
-    igi2_frame.nIP_3 = ptSockAddr->sin_addr.S_un.S_un_b.s_b4;
+    igi2_frame.nIP_2 = ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[2];
+    igi2_frame.nIP_3 = ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[3];
     Network_SendQuitMessage(ptSockAddr);
     _snprintf(igi2_frame.zTemp, 0xFFu, "Network: QUIT message sent to %u.%u.%u.%u:%d\n", s_b1, igi2_frame.nIP_1, igi2_frame.nIP_2, igi2_frame.nIP_3, v3);
     NetManager_LogMessage(igi2_frame.zTemp);
@@ -2397,10 +2396,10 @@ void __cdecl Network_AddToLoadQueue(struct sockaddr_in *ptSockAddr)
     Buffer,
     0xFFu,
     "Network_AddToLoadQueue: [%u.%u.%u.%u:%d]\n",
-    ptSockAddr->sin_addr.S_un.S_un_b.s_b1,
-    ptSockAddr->sin_addr.S_un.S_un_b.s_b2,
-    ptSockAddr->sin_addr.S_un.S_un_b.s_b3,
-    ptSockAddr->sin_addr.S_un.S_un_b.s_b4,
+    ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[0],
+    ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[1],
+    ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[2],
+    ((unsigned char*)&ptSockAddr->sin_addr.s_addr)[3],
     v1);
   NetManager_LogMessage(Buffer);
   Queue = Network_GetFromLoadQueue(ptSockAddr);
@@ -2475,7 +2474,7 @@ void __cdecl Network_ServerHandleReceivedPacket(
     *(_DWORD *)&igi2_frame.ptSocket.sin_zero[4] = IDItemFromAddr->eID;
   else
     *(_DWORD *)&igi2_frame.ptSocket.sin_zero[4] = -1;
-  S_addr = ptSockAddr->sin_addr.S_un.S_addr;
+  S_addr = ptSockAddr->sin_addr.s_addr;
   igi2_frame.v31 = *(_DWORD *)&ptSockAddr->sin_family;
   v6 = *(_DWORD *)ptSockAddr->sin_zero;
   igi2_frame.v32 = S_addr;
@@ -2499,7 +2498,7 @@ void __cdecl Network_ServerHandleReceivedPacket(
       *(_DWORD *)&igi2_frame.ptSocket.sin_family = igi2_frame.nIP[3];
       *(_DWORD *)igi2_frame.ptSocket.sin_zero = igi2_frame.nIP[2];
       *(_DWORD *)igi2_frame.nIP = igi2_frame.nIP[1];
-      igi2_frame.ptSocket.sin_addr.S_un.S_addr = igi2_frame.v22;
+      igi2_frame.ptSocket.sin_addr.s_addr = igi2_frame.v22;
       _snprintf(
         igi2_frame.Buffer,
         0xFFu,
@@ -2524,7 +2523,7 @@ void __cdecl Network_ServerHandleReceivedPacket(
         {
           v15 = Network_GetIDItemFromAddr(ptSockAddr);
           igi2_frame.v28 = *(_DWORD *)&igi2_frame.ptSocket.sin_family;
-          v16 = igi2_frame.ptSocket.sin_addr.S_un.S_addr;
+          v16 = igi2_frame.ptSocket.sin_addr.s_addr;
           igi2_frame.v26 = *(_DWORD *)igi2_frame.ptSocket.sin_zero;
           v12[1].eDestinationID = v15->eID;
           igi2_frame.v24 = *(_DWORD *)igi2_frame.nIP;
@@ -2546,7 +2545,7 @@ void __cdecl Network_ServerHandleReceivedPacket(
             igi2_frame.Buffer,
             0xFFu,
             "NETWORKCONNECTIONRESPONSE FAILED [%u.%u.%u.%u:%d]\n",
-            igi2_frame.ptSocket.sin_addr.S_un.S_addr,
+            igi2_frame.ptSocket.sin_addr.s_addr,
             *(_DWORD *)igi2_frame.nIP,
             *(_DWORD *)igi2_frame.ptSocket.sin_zero,
             *(_DWORD *)&igi2_frame.ptSocket.sin_family,
@@ -2561,7 +2560,7 @@ void __cdecl Network_ServerHandleReceivedPacket(
           igi2_frame.Buffer,
           0xFFu,
           "NETWORKCONNECTIONRESPONSE_SUCCESS [%u.%u.%u.%u:%d]\n",
-          igi2_frame.ptSocket.sin_addr.S_un.S_addr,
+          igi2_frame.ptSocket.sin_addr.s_addr,
           *(_DWORD *)igi2_frame.nIP,
           *(_DWORD *)igi2_frame.ptSocket.sin_zero,
           *(_DWORD *)&igi2_frame.ptSocket.sin_family,
@@ -2786,9 +2785,9 @@ void *__cdecl Network_StartServer(
   igi2_frame.argp = 1;
   v3 = Mem_AllocFn(16460, 4);
   memset(v3, 0, 0x404Cu);
-  v3[7] = pfHandler__;
-  v3[8] = pxHandlerContext;
-  v3[9] = ptServerContext->pxApplicationData;
+  v3[7] = (uintptr_t)pfHandler__;
+  v3[8] = (uintptr_t)pxHandlerContext;
+  v3[9] = (uintptr_t)ptServerContext->pxApplicationData;
   v3[10] = ptServerContext->nApplicationDataSize;
   v4 = Network_ptLoadingHosts;
   v3[15] = 0;
@@ -2803,16 +2802,13 @@ void *__cdecl Network_StartServer(
     NetManager_LogMessage("Network_StartServer: Cleared non-empty loading queue\n");
     QObjectVector_Delete(Network_ptLoadingHosts);
   }
-  v5 = Network_atQueues;
-  do
+  for (int i = 0; i < 4; ++i)
   {
-    p_ptMiddle = &v5->tList.ptMiddle;
-    v5->tList.ptHead = (struct Node_s *)&v5->tList.ptMiddle;
-    v5->tList.ptTail = (struct Node_s *)v5;
-    ++v5;
-    *p_ptMiddle = nullptr;
+    struct Queue_s *q = &Network_atQueues[i];
+    q->tList.ptHead = (struct Node_s *)&q->tList.ptMiddle;
+    q->tList.ptTail = (struct Node_s *)q;
+    q->tList.ptMiddle = nullptr;
   }
-  while ( (int)v5 < 7587040 );
   memset(Network_nLastReceivedGuaranteedPacketID, 0, sizeof(Network_nLastReceivedGuaranteedPacketID));
   Network_tWaitingGuaranteedPackets.ptHead = (struct Node_s *)&Network_tWaitingGuaranteedPackets.ptMiddle;
   Network_tWaitingGuaranteedPackets.ptTail = (struct Node_s *)&Network_tWaitingGuaranteedPackets;
@@ -2906,7 +2902,7 @@ LABEL_22:
     goto LABEL_22;
   }
   Network_StoreLocalAddress();
-  v3[4114] = Mem_AllocFn(0x4000, 4);
+  v3[4114] = (uintptr_t)Mem_AllocFn(0x4000, 4);
   Network_AddIDItem(0, (struct sockaddr_in *)&igi2_frame.name);
   v23 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
   v23->nElementSize = 24;
@@ -2936,11 +2932,11 @@ LABEL_22:
   v23->tMemPool.tMemPoolFreeList.ptHead = pxData;
   v29 = (char *)v24->pxData;
   nBlockSize = v23->tMemPool.nBlockSize;
-  *(_DWORD *)&v29[nBlockSize] = v23->tMemPool.tMemPoolFreeList.ptHead;
+  ((struct MemPoolFreeItem_s *)&v29[nBlockSize])->ptNext = v23->tMemPool.tMemPoolFreeList.ptHead;
   v23->tMemPool.tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)&v29[nBlockSize];
   v31 = (char *)v24->pxData;
   v32 = v23->tMemPool.nBlockSize;
-  *(_DWORD *)&v31[2 * v32] = v23->tMemPool.tMemPoolFreeList.ptHead;
+  ((struct MemPoolFreeItem_s *)&v31[2 * v32])->ptNext = v23->tMemPool.tMemPoolFreeList.ptHead;
   v23->tMemPool.tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)&v31[2 * v32];
   v33 = (struct MemPoolFreeItem_s *)((char *)v24->pxData + 3 * v23->tMemPool.nBlockSize);
   v33->ptNext = v23->tMemPool.tMemPoolFreeList.ptHead;
@@ -2969,7 +2965,7 @@ int __cdecl Network_Receive(unsigned int socket_, char *buf, struct sockaddr_in 
     struct { int fromlen; };
     struct { char igi2_o1[4]; struct timeval timeout; };
     struct { char igi2_o2[12]; char Buffer[256]; };
-    struct { char igi2_o3[268]; fd_set readfds; };
+    struct { char igi2_o3[268]; struct fd_set readfds; };
     char igi2_extent[528];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -3272,7 +3268,7 @@ void *__cdecl Network_StartClient(
     char igi2_extent[276];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  _DWORD *v3; // esi
+  struct NetworkThreadContext_s *v3; // esi
   struct Queue_s *v4; // eax
   struct Node_s **p_ptMiddle; // ecx
   int Error; // eax
@@ -3282,31 +3278,25 @@ void *__cdecl Network_StartClient(
   int v10; // esi
 
   igi2_frame.BlockStat = 1;
-  v3 = Mem_AllocFn(16460, 4);
-  memset(v3, 0, 0x404Cu);
-  v3[7] = pfHandler__;
-  *v3 = 1;
-  v3[8] = pxHandlerContext;
-  v3[9] = 0;
-  v3[10] = 0;
-  v3[15] = 0;
-  v3[16] = 0;
-  v3[14] = 0;
-  *(struct sockaddr_in *)(v3 + 3) = ptClientContext->tSockAddr;
+  v3 = (struct NetworkThreadContext_s *)Mem_AllocFn(sizeof(struct NetworkThreadContext_s), 4);
+  memset(v3, 0, sizeof(struct NetworkThreadContext_s));
+  v3->pfHandler = pfHandler__;
+  v3->eStatus = (enum NetworkThreadStatus_e)1;
+  v3->pxHandlerContext = pxHandlerContext;
+  v3->pxApplicationData = 0;
+  v3->nApplicationDataSize = 0;
+  v3->tSockAddr = ptClientContext->tSockAddr;
   Network_nLastConnectionResponse = 8;
   Network_tIDList.ptHead = (struct Node_s *)&Network_tIDList.ptMiddle;
   Network_tIDList.ptTail = (struct Node_s *)&Network_tIDList;
   Network_tIDList.ptMiddle = nullptr;
-  v4 = Network_atQueues;
-  do
+  for (int i = 0; i < 4; ++i)
   {
-    p_ptMiddle = &v4->tList.ptMiddle;
-    v4->tList.ptHead = (struct Node_s *)&v4->tList.ptMiddle;
-    v4->tList.ptTail = (struct Node_s *)v4;
-    ++v4;
-    *p_ptMiddle = nullptr;
+    struct Queue_s *q = &Network_atQueues[i];
+    q->tList.ptHead = (struct Node_s *)&q->tList.ptMiddle;
+    q->tList.ptTail = (struct Node_s *)q;
+    q->tList.ptMiddle = nullptr;
   }
-  while ( (int)v4 < 7587040 );
   memset(Network_nLastReceivedGuaranteedPacketID, 0, sizeof(Network_nLastReceivedGuaranteedPacketID));
   memset32(Network_nGuaranteedPacketID, 1, 0x23u);
   Network_tWaitingGuaranteedPackets.ptHead = (struct Node_s *)&Network_tWaitingGuaranteedPackets.ptMiddle;
@@ -3328,7 +3318,7 @@ LABEL_9:
   {
     if ( ioctlsocket(Network_UDPSocket, -2147195266, &igi2_frame.BlockStat) != -1 )
     {
-      v3[4114] = Mem_AllocFn(0x4000, 4);
+      v3->pnReceiveBuffer = (char *)Mem_AllocFn(0x4000, 4);
       return v3;
     }
     v8 = WSAGetLastError();
@@ -3803,31 +3793,14 @@ LABEL_4:
 // source: b/2/pc/pc_network.c:4460  [anchor-mhash]
 void __cdecl Network_Open()
 {
-  int *p_nSize; // eax
   int *v1; // eax
   struct WSAData tData; // [esp+4h] [ebp-190h] BYREF
 
-  p_nSize = &Network_aSendStat[0].nSize;
-  do
-  {
-    p_nSize[1] = 0;
-    *p_nSize = 0;
-    p_nSize[2] = 0;
-    *(p_nSize - 1) = 0;
-    p_nSize += 4;
-  }
-  while ( (int)p_nSize < 7590388 );
+  for (int i = 0; i < 200; ++i)
+    memset(&Network_aSendStat[i], 0, sizeof(struct NetworkStat_s));
   Network_nSendStatIndex = 0;
-  v1 = &Network_aReceiveStat[0].nSize;
-  do
-  {
-    v1[1] = 0;
-    *v1 = 0;
-    v1[2] = 0;
-    *(v1 - 1) = 0;
-    v1 += 4;
-  }
-  while ( (int)v1 < 7586956 );
+  for (int i = 0; i < 200; ++i)
+    memset(&Network_aReceiveStat[i], 0, sizeof(struct NetworkStat_s));
   Network_nReceiveStatIndex = 0;
   Network_tAdapterList.ptHead = (struct Node_s *)&Network_tAdapterList.ptMiddle;
   Network_tAdapterList.ptTail = (struct Node_s *)&Network_tAdapterList;
@@ -3871,7 +3844,7 @@ void __cdecl Network_AddPacketToQueue(
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   _WORD *v5; // ebx
-  _DWORD *v6; // eax
+  struct Node_s *v6; // eax
   struct Node_s *ptNext; // eax
   struct NetworkPacket_s *v8; // ebx
   unsigned int v9; // eax
@@ -3922,15 +3895,16 @@ LABEL_6:
     *((_BYTE *)v5 + 16) = 3;
     *(_DWORD *)((char *)v5 + nDataSize + 20) = htonl(0xBADEABEE);
     qmemcpy(v5 + 10, pnData, nDataSize);
-    v6 = Mem_AllocFn(28, 4);
-    v6[1] = 0;
-    *v6 = 0;
-    v6[2] = eNetworkID;
-    v6[6] = v5;
-    v6[3] = Network_nGuaranteedPacketID[eNetworkID]++;
-    v6[5] = 0;
-    v6[4] = -1;
-    List_AddTail(v6, (int)Network_atQueues);
+    v6 = (struct Node_s *)Mem_AllocFn(sizeof(struct Node_s) * 4, 4);
+    v6[0].ptNext = nullptr;
+    v6[0].ptPrev = nullptr;
+    v6[1].ptNext = (struct Node_s *)(uintptr_t)eNetworkID;
+    v6[1].ptPrev = (struct Node_s *)(uintptr_t)Network_nGuaranteedPacketID[eNetworkID]++;
+    v6[2].ptNext = (struct Node_s *)-1;
+    v6[2].ptPrev = nullptr;
+    v6[3].ptNext = (struct Node_s *)v5;
+    v6[3].ptPrev = nullptr;
+    List_AddTail((struct Node_s **)v6, (intptr_t)Network_atQueues);
   }
 }
 
@@ -3978,7 +3952,7 @@ LABEL_6:
   }
   while ( 1 )
   {
-    igi2_frame.tMessageContext.tSockAddr.sin_addr.S_un.S_addr = igi2_frame.tSockAddr.sin_addr.S_un.S_addr;
+    igi2_frame.tMessageContext.tSockAddr.sin_addr.s_addr = igi2_frame.tSockAddr.sin_addr.s_addr;
     v3 = *((unsigned __int16 *)pxInterface + 43);
     *(_DWORD *)&igi2_frame.tMessageContext.tSockAddr.sin_family = *(_DWORD *)&igi2_frame.tSockAddr.sin_family;
     *(_DWORD *)igi2_frame.tMessageContext.tSockAddr.sin_zero = *(_DWORD *)igi2_frame.tSockAddr.sin_zero;
@@ -4034,21 +4008,20 @@ void *__cdecl Network_FindServer(
         int nPort,
         int nClientPort)
 {
-  _DWORD *v5; // esi
+  struct NetworkThreadContext_s *v5; // esi
   int Error; // eax
   int v8; // esi
 
-  v5 = Mem_AllocFn(16460, 4);
-  memset(v5, 0, 0x404Cu);
-  v5[7] = pfHandler__;
-  *v5 = 1;
-  v5[8] = 0;
-  v5[15] = 0;
-  v5[16] = 0;
-  v5[14] = 0;
-  *((_WORD *)v5 + 6) = 2;
-  *((_WORD *)v5 + 7) = htons(nPort);
-  v5[4] = *(_DWORD *)zIpString;
+  v5 = (struct NetworkThreadContext_s *)Mem_AllocFn(sizeof(struct NetworkThreadContext_s), 4);
+  memset(v5, 0, sizeof(struct NetworkThreadContext_s));
+  v5->pfHandler = pfHandler__;
+  v5->eStatus = (enum NetworkThreadStatus_e)1;
+  v5->pxHandlerContext = 0;
+  v5->pxApplicationData = 0;
+  v5->nApplicationDataSize = 0;
+  v5->tSockAddr.sin_family = 2;
+  v5->tSockAddr.sin_port = htons(nPort);
+  *(uint32_t *)&v5->tSockAddr.sin_addr = *(uint32_t *)zIpString;
   Network_UDPSocket = socket(2, 2, 17);
   if ( Network_UDPSocket == -1 )
   {
@@ -4059,7 +4032,7 @@ void *__cdecl Network_FindServer(
   {
     if ( Network_ClientBindGlobalUDPSocket(ptAdapter, nClientPort) > 0 )
     {
-      v5[4114] = Mem_AllocFn(0x4000, 4);
+      v5->pnReceiveBuffer = (char *)Mem_AllocFn(0x4000, 4);
       return v5;
     }
     NetManager_LogMessage("Failed to bind to client socket\n");
@@ -4073,11 +4046,7 @@ void *__cdecl Network_FindServer(
     closesocket(Network_UDPSocket);
     NetManager_LogMessage("Network_CloseUDPSocket: Socket closed\n");
   }
-  v8 = *(_DWORD *)((unsigned int)(v5 - 1) & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v8);
-  memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-  free((void *)v8);
+  Mem_DeAllocFn(v5);
   return nullptr;
 }
 

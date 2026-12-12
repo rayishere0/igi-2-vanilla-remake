@@ -155,7 +155,7 @@ void __cdecl QCube_Open()
     v17 += 8;
     v16 += 256;
   }
-  while ( (int)v17 < 7061780 );
+  while ( v17 < &World_abOrientationData[8][1] );
   v20 = 0;
   nTempa = 0;
   for ( iZa = 0; iZa < 3; ++iZa )
@@ -202,14 +202,11 @@ void __cdecl QCube_AllocHashCubeData()
 {
   void **p_ptHashCubeData; // eax
 
-  p_ptHashCubeData = &QCube_atCubeHash[0].ptHashCubeData;
-  do
+  for (int i = 0; i < 2048; ++i)
   {
-    *(p_ptHashCubeData - 2) = (void *)-1;
-    *p_ptHashCubeData = nullptr;
-    p_ptHashCubeData += 7;
+    QCube_atCubeHash[i].nFrame = -1;
+    QCube_atCubeHash[i].ptHashCubeData = nullptr;
   }
-  while ( (int)p_ptHashCubeData < 139693560 );
 }
 
 // source: e/2/qcube.c:574  [size]
@@ -217,14 +214,11 @@ void __cdecl QCube_FreeHashCubeData()
 {
   void **p_ptHashCubeData; // eax
 
-  p_ptHashCubeData = &QCube_atCubeHash[0].ptHashCubeData;
-  do
+  for (int i = 0; i < 2048; ++i)
   {
-    *(p_ptHashCubeData - 2) = (void *)-1;
-    *p_ptHashCubeData = nullptr;
-    p_ptHashCubeData += 7;
+    QCube_atCubeHash[i].nFrame = -1;
+    QCube_atCubeHash[i].ptHashCubeData = nullptr;
   }
-  while ( (int)p_ptHashCubeData < 139693560 );
 }
 
 // source: e/2/qcube.c:594  [anchor-hash]
@@ -462,6 +456,7 @@ void __cdecl QCube_ProcessCube(struct World_s *ptWorld)
   int v50; // ecx
   int v51; // esi
   int *v52; // eax
+  uint32_t nHashCubeRetailAddress;
   int v53; // esi
   struct TerrainMesh_HashCubeData_t *v54; // ecx
   double *v55; // edx
@@ -630,8 +625,8 @@ void __cdecl QCube_ProcessCube(struct World_s *ptWorld)
               v30->uEvent.eQTaskEvent = 5;
               v30->isNoContext = false;
               v30->ptNext = nullptr;
-              **(_DWORD **)(igi2_frame.iCubeb + 4) = v30;
-              *(_DWORD *)(igi2_frame.iCubeb + 4) = v30;
+              **(_DWORD **)(igi2_frame.iCubeb + 4) = (unsigned int)(uintptr_t)v30;
+              *(_DWORD *)(igi2_frame.iCubeb + 4) = (unsigned int)(uintptr_t)v30;
               v22 = igi2_frame.ptCurrentCubeStack;
               ++QCube_nNumObjects;
             }
@@ -748,7 +743,8 @@ LABEL_79:
                         v49 = ((_WORD)v49 + 1) & 0x7FF;
                         v50 = v49;
                       }
-                      v52 = (int *)(28 * v49 + 139636192);
+                      v52 = (int *)&QCube_atCubeHash[v49];
+                      nHashCubeRetailAddress = 0x852ADE0u + 28u * (uint32_t)v49;
                       v53 = 1;
                       if ( igi2_frame.nPrevFrame == v52[4] )
                       {
@@ -782,7 +778,9 @@ LABEL_94:
                       {
                         if ( v53 )
                         {
-                          *((_DWORD *)v3 - 1) = v52;
+                          /* The fast-cube record stores the retail image address,
+                           * while v52 above is the native pointer used to access it. */
+                          *((_DWORD *)v3 - 1) = nHashCubeRetailAddress;
                           v55 = (double *)((char *)v3 - 4);
                           *((_DWORD *)v55 - 1) = 0;
                           v55 = (double *)((char *)v55 - 4);
@@ -919,7 +917,7 @@ void __cdecl World_DrawManualDynCubeObj(struct DynCubeObj_s *ptDynCubeObj)
   v5 = *(struct CallQueueItem_s ***)(v4 + 4);
   CallQueue_ptFirstFreeItem = ptNext;
   *v5 = v2;
-  *(_DWORD *)(v4 + 4) = v2;
+  *(_DWORD *)(v4 + 4) = (unsigned int)(uintptr_t)v2;
 }
 
 // source: e/2/qcube.c:1839  [anchor-caller]
@@ -941,14 +939,11 @@ void __cdecl World_Draw(
   struct CallQueueItem_s *ptNext; // ecx
   bool v14; // zf
 
-  v3 = QCube_atCallQueues;
-  do
+  for (int i = 0; i < 16; ++i)
   {
-    v3->pptLast = &v3->ptFirst;
-    v3->ptFirst = nullptr;
-    ++v3;
+    QCube_atCallQueues[i].pptLast = &QCube_atCallQueues[i].ptFirst;
+    QCube_atCallQueues[i].ptFirst = nullptr;
   }
-  while ( (int)v3 < 128714560 );
   QCube_nCubesLastRegistered = QCube_nCubesRegistered;
   QCube_nCubesRegistered = 0;
   CubeOcclusion_ResetList();
@@ -1012,11 +1007,10 @@ void __cdecl World_Draw(
     }
     else
     {
-      v11 = QCube_atCallQueues;
-      do
+      for (int i = 0; i < 16; ++i)
       {
-        ptFirst = v11->ptFirst;
-        if ( v11->ptFirst )
+        ptFirst = QCube_atCallQueues[i].ptFirst;
+        if ( ptFirst )
         {
           do
           {
@@ -1028,11 +1022,9 @@ void __cdecl World_Draw(
           }
           while ( !v14 );
         }
-        v11->pptLast = &v11->ptFirst;
-        v11->ptFirst = nullptr;
-        ++v11;
+        QCube_atCallQueues[i].pptLast = &QCube_atCallQueues[i].ptFirst;
+        QCube_atCallQueues[i].ptFirst = nullptr;
       }
-      while ( (int)v11 < 128714560 );
       CallQueue_ptFirstFreeItem = v7;
     }
   }

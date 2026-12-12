@@ -129,23 +129,8 @@ void __cdecl SoundDefGraph_CreateHandler(struct QTask_s *ptQTask, void *pxContex
     ptQTask[6].tQTaskRefList.ptHead = *(struct QReference_s **)(v2 + 260);
     qmemcpy(&ptQTask[6].tQTaskRefList.ptMiddle, (void *)(v2 + 264), 0x2Cu);
     qmemcpy(&ptQTask[7].tQTaskRefList.ptTail, (void *)(v2 + 308), 0x2Cu);
-    v3 = (char *)(v2 + 352);
-    do
-    {
-      v4 = *v3;
-      v3[(_DWORD)ptQTask - v2] = *v3;
-      ++v3;
-    }
-    while ( v4 );
-    v5 = (char *)(v2 + 384);
-    v6 = (char *)&ptQTask[9].tQTaskRefList.ptMiddle - v5;
-    do
-    {
-      v7 = *v5;
-      v5[v6] = *v5;
-      ++v5;
-    }
-    while ( v7 );
+    strcpy((char *)ptQTask + 352, (char *)(v2 + 352));
+    strcpy((char *)&ptQTask[9].tQTaskRefList.ptMiddle, (char *)(v2 + 384));
     LOBYTE(ptQTask[6].ptPrev) = *((_BYTE *)pxContext + 4);
   }
   else
@@ -243,7 +228,7 @@ void __cdecl SoundDefGraph_SaveHandler(struct QTask_s *ptQTask, void *pxContext)
     {
       while ( *++v6 )
         ;
-      *(_WORD *)v6 = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+      memcpy(v6, &g_zSpriteName_0.tQTaskChildren.ptMiddle, sizeof(uint16_t));
     }
     else
     {
@@ -261,15 +246,17 @@ void __cdecl SoundDefGraph_SaveHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: f/1/sound/sounddefgraph.c:360  [size]
 void __cdecl SoundDefGraph_FindSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  if ( !*((_DWORD *)pxContext + 1) && !strcmp(*(char **)pxContext, (char *)&ptQTask[8].ptParent) )
-    *((_DWORD *)pxContext + 1) = ptQTask;
+  struct SoundDefFindContext_s { char *zName; struct QTask_s *ptFound; } *context = pxContext;
+
+  if ( !context->ptFound && !strcmp(context->zName, (char *)&ptQTask[8].ptParent) )
+    context->ptFound = ptQTask;
 }
 
 // source: f/1/sound/sounddefgraph.c:390  [size]
 void __cdecl SoundDefGraph_RequestSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   if ( LOBYTE(ptQTask[8].ptParent) )
-    *(_DWORD *)pxContext = (char *)ptQTask + 352;
+    *(char **)pxContext = (char *)ptQTask + 352;
 }
 
 // source: f/1/sound/sounddefgraph.c:415  [size]
@@ -775,13 +762,13 @@ _BYTE *__cdecl String_Tokenize(_BYTE *a1, char *a2)
   v3 = 0;
   v4 = strlen(a2);
   if ( a1 )
-    dword_7B778E4 = (int)a1;
+    dword_7B778E4 = (uintptr_t)a1;
   else
     a1 = (_BYTE *)dword_7B778E4;
   v5 = *a1;
   v6 = *a1 == 0;
   v7 = a1;
-  dword_7B778E8 = (int)a1;
+  dword_7B778E8 = (uintptr_t)a1;
   if ( v6 )
     return v7 == a1 ? nullptr : v7;
   while ( 1 )
@@ -796,7 +783,7 @@ _BYTE *__cdecl String_Tokenize(_BYTE *a1, char *a2)
     }
 LABEL_11:
     v5 = *++a1;
-    dword_7B778E4 = (int)a1;
+    dword_7B778E4 = (uintptr_t)a1;
     if ( !v5 )
       return v7 == a1 ? nullptr : v7;
   }
@@ -808,7 +795,7 @@ LABEL_11:
   *a1 = 0;
   v10 = a1[1];
   v11 = a1 + 1;
-  dword_7B778E4 = (int)v11;
+  dword_7B778E4 = (uintptr_t)v11;
   if ( v10 )
   {
     for ( i = 0; i < v4; ++i )
@@ -816,12 +803,12 @@ LABEL_11:
       if ( *v11 == a2[i] )
         ++v11;
     }
-    dword_7B778E4 = (int)v11;
+    dword_7B778E4 = (uintptr_t)v11;
   }
   return v7;
 }
 
-int __cdecl String_GetWordEx(int a1, _BYTE *a2, _DWORD *a3, int a4, int a5)
+int __cdecl String_GetWordEx(const char *a1, _BYTE *a2, void *a3, int a4, int a5)
 {
   int v5; // ebp
   int v6; // esi
@@ -1083,28 +1070,28 @@ LABEL_28:
 LABEL_29:
   a2[v6] = 0;
   if ( a3 )
-    *a3 = a1 + v7;
+    *(char **)a3 = (char *)a1 + v7;
   return a4a;
 }
 
-int __cdecl String_GetInteger(int a1, int a2)
+int __cdecl String_GetInteger(int a1, const char *a2)
 {
   char v2; // al
   int result; // eax
-  unsigned __int8 *v4; // edx
+  const unsigned __int8 *v4; // edx
   int v5; // ecx
   int v6; // eax
 
-  if ( *(_BYTE *)a2 != 36 )
+  if ( *(const _BYTE *)a2 != 36 )
   {
-    if ( *(_BYTE *)a2 != 48 )
-      return atoi((char *)a2);
-    v2 = *(_BYTE *)(a2 + 1);
+    if ( *(const _BYTE *)a2 != 48 )
+      return atoi(a2);
+    v2 = a2[1];
     if ( v2 != 120 && v2 != 88 )
-      return atoi((char *)a2);
+      return atoi(a2);
     ++a2;
   }
-  v4 = (unsigned __int8 *)(a2 + 1);
+  v4 = (const unsigned __int8 *)(a2 + 1);
   v5 = *v4;
   for ( result = 0; (_BYTE)v5; ++v4 )
   {

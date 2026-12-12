@@ -4,87 +4,49 @@
 // source: j/0/effects/tracerbullet.c:122  [anchor-mhash]
 void __cdecl Tracerbullet_InitRandomPolys(struct QTask_s *ptQTask)
 {
-  _DWORD *p_eQTaskType; // edi
-  struct QTask_s **p_ptParent; // esi
-  float *v3; // ebx
-  float *p_vY; // ecx
-  struct TracerbulletPoly_s *v5; // edx
-  _DWORD *p_ptPrev; // eax
-
-  p_eQTaskType = &ptQTask[6].eQTaskType;
-  p_ptParent = &ptQTask[5].ptParent;
-  v3 = &Tracerbullet_atTracerbulletPoly[0].avAlpha[1];
-  p_vY = &Tracerbullet_atTracerbulletPoly[0].atMapPos[0].vY;
-  v5 = Tracerbullet_atTracerbulletPoly;
-  p_ptPrev = &ptQTask[5].ptPrev;
-  do
+  struct RandomPoly_t *polys = (struct RandomPoly_t *)&ptQTask[5].ptPrev;
+  for ( int i = 0; i < 4; ++i )
   {
-    *p_ptPrev = v5;
-    p_ptPrev[3] = v5->atColor;
-    *(p_ptParent - 1) = *((struct QTask_s **)p_vY - 1);
-    *p_ptParent = *(struct QTask_s **)p_vY;
-    p_ptPrev[12] = *((_DWORD *)v3 - 1);
-    p_ptPrev[4] = &v5->atColor[1];
-    p_ptPrev[1] = &v5->atPos[1];
-    p_ptParent[1] = *((struct QTask_s **)p_vY + 1);
-    p_ptParent[2] = *((struct QTask_s **)p_vY + 2);
-    p_ptPrev[13] = *(_DWORD *)v3;
-    p_ptPrev[5] = &v5->atColor[2];
-    p_ptPrev[2] = &v5->atPos[2];
-    p_ptParent[3] = *((struct QTask_s **)p_vY + 3);
-    p_ptParent[4] = *((struct QTask_s **)p_vY + 4);
-    p_ptPrev[14] = *((_DWORD *)v3 + 1);
-    p_eQTaskType[1] = ptQTask[13].tQTaskChildren.ptHead;
-    *p_eQTaskType = ptQTask[13].ptPrev;
-    *(p_eQTaskType - 3) = 0;
-    *(p_eQTaskType - 2) = 0;
-    *(p_eQTaskType - 1) = 1065353216;
-    p_vY += 30;
-    ++v5;
-    p_ptParent += 20;
-    v3 += 30;
-    p_ptPrev += 20;
-    p_eQTaskType += 20;
+    struct TracerbulletPoly_s *v5 = &Tracerbullet_atTracerbulletPoly[i];
+    polys[i].aptPos[0] = &v5->atPos[0];
+    polys[i].aptPos[1] = &v5->atPos[1];
+    polys[i].aptPos[2] = &v5->atPos[2];
+    polys[i].aptColor[0] = &v5->atColor[0];
+    polys[i].aptColor[1] = &v5->atColor[1];
+    polys[i].aptColor[2] = &v5->atColor[2];
+    polys[i].atMapPos[0] = v5->atMapPos[0];
+    polys[i].atMapPos[1] = v5->atMapPos[1];
+    polys[i].atMapPos[2] = v5->atMapPos[2];
+    polys[i].avAlpha[0] = v5->avAlpha[0];
+    polys[i].avAlpha[1] = v5->avAlpha[1];
+    polys[i].avAlpha[2] = v5->avAlpha[2];
+    polys[i].tNormal.vX = 0.0f;
+    polys[i].tNormal.vY = 0.0f;
+    polys[i].tNormal.vZ = 1.0f;
+    polys[i].ptTexInfo = (struct TexInfo_s *)ptQTask[13].ptPrev;
+    polys[i].ptPalInfo = (struct PalInfo *)ptQTask[13].tQTaskChildren.ptHead;
   }
-  while ( (int)p_vY < 7676112 );
 }
 
 // source: j/0/effects/tracerbullet.c:157  [anchor-mhash]
 void __cdecl Tracerbullet_InitTracerbulletPolys()
 {
-  float *p_vY; // eax
-  _DWORD *v1; // esi
-  _DWORD *v2; // ecx
-  float *v3; // edx
-  int v4; // edi
-
-  p_vY = &Tracerbullet_atTracerbulletPoly[0].tNormal.vY;
-  do
+  for (int i = 0; i < 4; ++i)
   {
-    v1 = p_vY + 8;
-    v2 = p_vY + 3;
-    v3 = p_vY - 10;
-    v4 = 3;
-    do
+    struct TracerbulletPoly_s *poly = &Tracerbullet_atTracerbulletPoly[i];
+    poly->tNormal.vX = 0.0f;
+    poly->tNormal.vY = 0.0f;
+    poly->tNormal.vZ = 1.0f;
+    for (int j = 0; j < 3; ++j)
     {
-      *v3 = 1.0;
-      v3[1] = 1.0;
-      v3[2] = 1.0;
-      *(v2 - 1) = 0;
-      *v2 = 0;
-      *(p_vY - 1) = 0.0;
-      *p_vY = 0.0;
-      p_vY[1] = 1.0;
-      *v1 = 1056964608;
-      v3 += 3;
-      v2 += 2;
-      ++v1;
-      --v4;
+      poly->atColor[j].vX = 1.0f;
+      poly->atColor[j].vY = 1.0f;
+      poly->atColor[j].vZ = 1.0f;
+      poly->atMapPos[j].vX = 0.0f;
+      poly->atMapPos[j].vY = 0.0f;
+      poly->avAlpha[j] = 0.5f;
     }
-    while ( v4 );
-    p_vY += 30;
   }
-  while ( (int)p_vY < 7676100 );
   Tracerbullet_atTracerbulletPoly[0].atMapPos[0].vX = 0.0;
   Tracerbullet_atTracerbulletPoly[0].atMapPos[0].vY = 0.0;
   Tracerbullet_atTracerbulletTexCoord[1].vX = 1.0;
@@ -285,7 +247,7 @@ void __cdecl Tracerbullet_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
     qmemcpy(&igi2_frame.tReal64x3, &ptQTask[3].ptParent, sizeof(igi2_frame.tReal64x3));
     TransContext_ProjectWorldPos2(&TransContext_tActiveTransContext, igi2_frame.atReal32x2, igi2_frame.avReal32, &igi2_frame.tReal64x3);
     v2 = *(float *)&ptQTask[2].eQTaskType;
-    LODWORD(igi2_frame.tReal32x3.vZ) = ptQTask[3].tQTaskRefList.ptHead;
+    igi2_frame.tReal32x3.vZ = *(float *)&ptQTask[3].tQTaskRefList.ptHead;
     v3 = v2;
     v4 = *(float *)&ptQTask[3].tQTaskChildren.ptHead;
     igi2_frame.tReal32x3.vX = v3 * 61440.0;

@@ -16,13 +16,13 @@ void __cdecl ThermoSight_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/thermosight.c:90  [size]
 void __cdecl ThermoSight_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ThermoSight_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ThermoSight_ptParameterList;
 }
 
 // source: j/0/weapons/thermosight.c:111  [size]
 void __cdecl ThermoSight_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), ThermoSight_eQTaskType, nullptr);
+  ((struct QTask_s **)pxContext)[2] = QTask_NewFn(((struct QTask_s **)pxContext)[1], ThermoSight_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/thermosight.c:130  [anchor-mhash]
@@ -50,18 +50,15 @@ void __cdecl ThermoSight_WeaponFireHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/weapons/thermosight.c:163  [anchor-mhash]
 void __cdecl ThermoSight_WeaponDeactivateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *v2; // ecx
-  int v3; // edi
-  enum WeaponOverlayStatus_e v4; // [esp+0h] [ebp-Ch]
+  struct WeaponDeActivateContext_s *pContext = (struct WeaponDeActivateContext_s *)pxContext;
 
-  v2 = (struct QTask_s *)(Zoom_eQTaskType + 511 * Weapon_eReleaseQTaskEvent);
-  if ( QTask_aatQTaskFinalEvent[0][(_DWORD)v2].pfHandler )
+  if ( QTask_aatQTaskFinalEvent[Weapon_eDeActivateQTaskEvent][Zoom_eQTaskType].pfHandler )
     ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[Weapon_eDeActivateQTaskEvent][Zoom_eQTaskType].pfHandler)(
       ptQTask,
       pxContext);
-  v3 = *(_DWORD *)pxContext;
   isInfraEnabled = 0;
-  Weapon_SetOverlayStatus(v2, v4, 0, v3);
+  if ( pContext && pContext->tIn.ptWeaponQTask )
+    Weapon_SetOverlayStatus(pContext->tIn.ptWeaponQTask, (enum WeaponOverlayStatus_e)0, 0, (intptr_t)pContext->tIn.ptWeaponQTask);
 }
 
 // source: j/0/weapons/thermosight.c:189  [size]
@@ -77,7 +74,7 @@ void __cdecl ThermoSight_Open()
   __int16 v1; // di
   __int16 v2; // si
   unsigned __int16 v3; // di
-  int nMaxParameters; // [esp+Ch] [ebp-4h] BYREF
+  struct ParameterList_s *ptBaseParameterList;
 
   v0 = QTask_NewQTaskType("ThermoSight", 120, Zoom_eQTaskType, 0, 0);
   ThermoSight_eQTaskType = v0;
@@ -94,9 +91,9 @@ void __cdecl ThermoSight_Open()
   QTask_LinkQTaskEventHandlerFn(v0, Weapon_eFireQTaskEvent, ThermoSight_WeaponFireHandler);
   QTask_LinkQTaskEventHandlerFn(v0, Weapon_eDeActivateQTaskEvent, ThermoSight_WeaponDeactivateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, 2, (void (__cdecl *)(struct QTask_s *))ThermoSight_DeleteHandler);
-  nMaxParameters = 0;
-  ((void (__cdecl *)(_DWORD, int *))QTask_aatQTaskFinalEvent[v1][Zoom_eQTaskType].pfHandler)(0, &nMaxParameters);
-  ThermoSight_ptParameterList = ParameterList_Derive((struct ParameterList_s *)nMaxParameters, 0);
+  ptBaseParameterList = nullptr;
+  ((void (__cdecl *)(_DWORD, struct ParameterList_s **))QTask_aatQTaskFinalEvent[v1][Zoom_eQTaskType].pfHandler)(0, &ptBaseParameterList);
+  ThermoSight_ptParameterList = ParameterList_Derive(ptBaseParameterList, 0);
   Symbol_Register(
     "TASKTYPE_THERMOSIGHT",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,

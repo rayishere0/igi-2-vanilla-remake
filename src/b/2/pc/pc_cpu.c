@@ -4,6 +4,13 @@
 // source: b/2/pc/pc_cpu.c:32  [override: the original runs cpuid inline]
 void __cdecl CPU_TestCPU()
 {
+#if defined(__aarch64__)
+  /* These flags describe x86-only instruction sets and cannot be probed on ARM64. */
+  CPU_tCaps.isCPUID = false;
+  CPU_tCaps.isMMX = false;
+  CPU_tCaps.isSSE = false;
+  CPU_tCaps.isSSE2 = false;
+#else
   unsigned int eflags; // the AC flag (bit 18) toggles only on CPUs that have CPUID
   int regs[4];
 
@@ -24,6 +31,7 @@ void __cdecl CPU_TestCPU()
     CPU_tCaps.isSSE = false;
     CPU_tCaps.isSSE2 = false;
   }
+#endif
 }
 
 // source: b/2/pc/pc_cpu.c:110  [size]

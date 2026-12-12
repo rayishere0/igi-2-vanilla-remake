@@ -50,11 +50,11 @@ int __cdecl TextureUtility_ShrinkToHalf8(void *pxDestination, void *pxSource, in
       if ( result > 0 )
       {
         v9 = (char *)pxSource + v7;
-        v10 = (char *)((_BYTE *)pxSource - v9);
+        v10 = (char *)((char *)pxSource - v9);
         v11 = (unsigned __int8 *)(v9 + 1);
         while ( 1 )
         {
-          *((_BYTE *)pxDestination + v8) = (v11[(_DWORD)v10]
+          *((_BYTE *)pxDestination + v8) = (v11[(ptrdiff_t)v10]
                                           + *(v11 - 1)
                                           + *v11
                                           + (unsigned int)*((unsigned __int8 *)pxSource + 2 * v8)
@@ -64,7 +64,7 @@ int __cdecl TextureUtility_ShrinkToHalf8(void *pxDestination, void *pxSource, in
           v11 += 2;
           if ( v8 >= nWidth / 2 )
             break;
-          v10 = (char *)((_BYTE *)pxSource - v9);
+          v10 = (char *)((char *)pxSource - v9);
         }
         v7 = nWidth;
       }
@@ -262,7 +262,7 @@ int __cdecl TextureUtility_ShrinkToHalf32(
               | ((v12 & 0xFF0000) + (v11 & 0xFF0000) + (v14 & 0xFF0000) + (v10 & 0xFF0000) + 0x20000) & 0x3FC0000;
           v16 = (unsigned __int8)v12 + (unsigned __int8)v11 + (unsigned __int8)v14;
           v17 = (unsigned __int8)v10;
-          v18 = (unsigned int)&MTP_atLODVirModel[3].atBoneVertexRefs[26].atVertexRefs[479]
+          v18 = 0x00800000u
               + ((v12 >> 2) & 0x3FC00000)
               + ((v11 >> 2) & 0x3FC00000)
               + ((v14 >> 2) & 0x3FC00000)
@@ -998,7 +998,7 @@ void __cdecl TextureUtility_Fit32bitTexture(
       if ( nDestinationWidth > 0 )
       {
         v15 = pxDestination;
-        v16 = v13 - (_BYTE *)pxDestination;
+        v16 = v13 - (char *)pxDestination;
         do
         {
           if ( v14 >= nWidth || v11 >= nHeight )
@@ -1078,7 +1078,7 @@ void __cdecl TextureUtility_Fit16bitTexture(
       if ( nDestinationWidth > 0 )
       {
         v15 = pxDestination;
-        v16 = v13 - (_BYTE *)pxDestination;
+        v16 = v13 - (char *)pxDestination;
         do
         {
           if ( v14 >= nWidth || v11 >= nHeight )
@@ -1615,7 +1615,7 @@ void __cdecl TextureUtility_FilterARGB8888(
           v10 += 4;
           --v7;
           *(v10 - 4) = (__int64)(vR * 255.0);
-          v11[v9 - (_BYTE *)pxSource - 4] = (__int64)(vG * 255.0);
+          v11[v9 - (char *)pxSource - 4] = (__int64)(vG * 255.0);
           *(v10 - 6) = (__int64)(255.0 * v12);
         }
         while ( v7 );

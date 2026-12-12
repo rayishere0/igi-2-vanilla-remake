@@ -587,7 +587,7 @@ LABEL_65:
         {
           v21 = QTask_NewQTaskRef(v19);
           v22 = 511 * SoundSys_eSetPositionQTaskEvent;
-          *(_DWORD *)&ptQTask[41].eQTaskType = v21;
+          *(struct QReference_s **)&ptQTask[41].eQTaskType = v21;
           ((void (__cdecl *)(struct QTask_s *, struct QTask_s *))QTask_aatQTaskFinalEvent[0][v20->eQTaskType + v22].pfHandler)(
             v20,
             &ptQTask[1]);
@@ -711,7 +711,7 @@ LABEL_9:
 // source: j/0/objects/elevator.c:730  [size]
 void __cdecl Elevator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Elevator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Elevator_ptParameterList;
 }
 
 // source: j/0/objects/elevator.c:746  [anchor-mhash]
@@ -947,7 +947,7 @@ void __cdecl Elevator_Open()
   Elevator_tParameterReal32ContextMaxSpeed.vMax = 10000.0;
   Elevator_tParameterReal32ContextInertia.vMin = 0.0;
   Elevator_tParameterReal32ContextInertia.vMax = 1.0;
-  v1 = (struct ParameterList_s *)Mem_AllocFn(512, 4);
+  v1 = ParameterList_New(25);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -995,18 +995,12 @@ void __cdecl Elevator_Open()
   ParameterList_AddParameter(Elevator_ptParameterList, 0x584u, Level_eParameterTypeVarString, "Floor down", 7u, nullptr);
   ParameterList_AddParameter(Elevator_ptParameterList, 0x534u, Level_eParameterTypeVarString, "Floor up", 7u, nullptr);
   ParameterList_AddParameter(Elevator_ptParameterList, 0x5D4u, Level_eParameterTypeVarString, "Can start", 7u, nullptr);
-  v3 = 0;
-  v4 = 532;
-  v5 = byte_79EE368;
-  do
+  for (int j = 0; j < 10; ++j)
   {
-    sprintf(v5, "Wanted floor %d", v3);
-    ParameterList_AddParameter(Elevator_ptParameterList, v4, Level_eParameterTypeVarString, v5, 7u, nullptr);
-    v5 += 32;
-    ++v3;
-    v4 += 80;
+    char *pFloor = &byte_79EE368[j * 32];
+    sprintf(pFloor, "Wanted floor %d", j);
+    ParameterList_AddParameter(Elevator_ptParameterList, 532 + j * 80, Level_eParameterTypeVarString, pFloor, 7u, nullptr);
   }
-  while ( (int)v5 < 127853736 );
   for ( i = 1577; i < 1673; i += 32 )
     ParameterList_AddParameter(
       Elevator_ptParameterList,

@@ -104,6 +104,7 @@ struct real32x3_t *__cdecl DrawTerrainMesh_SetAmbientColor(struct real32x3_t *pt
   result = (struct real32x3_t *)LODWORD(ptColor->vZ);
   DrawTerrainMesh_tAmbientColor.vX = vX;
   DrawTerrainMesh_tAmbientColor.vY = vY;
-  LODWORD(DrawTerrainMesh_tAmbientColor.vZ) = result;
+  /* result is a pointer-shaped view of the original float bits, not a runtime pointer value. */
+  DrawTerrainMesh_tAmbientColor.vZ = ptColor->vZ;
   return result;
 }

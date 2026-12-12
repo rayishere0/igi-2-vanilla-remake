@@ -47,7 +47,7 @@ void __cdecl FadeOutQTask_EndDraw(struct FadeOutQTaskData_s *ptData, int nR, int
     ++RenderContext_nActiveRenderContextTimeStamp;
     ptData->tRenderContext.ptPrev = nullptr;
     ptData->tRenderContext.ptNext = nullptr;
-    List_AddTail(&ptData->tRenderContext.ptNext, (int)&RenderContext_tDrawList);
+    List_AddTail(&ptData->tRenderContext.ptNext, (intptr_t)&RenderContext_tDrawList);
     if ( v5 )
     {
       vR = (float)(unsigned __int8)v5;

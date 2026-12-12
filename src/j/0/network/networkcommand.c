@@ -159,7 +159,8 @@ struct NetManagerGameMessageList *__cdecl NetworkCommand_SetupEval(char *zEval)
   v2 = Flow_ptFlow;
   *((_DWORD *)v1 + 3) = 11;
   *((_DWORD *)v1 + 11) = 1;
-  *((_DWORD *)v1 + 4) = v2->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
+  /* This pointer-shaped task slot stores the small client network id. */
+  *((_DWORD *)v1 + 4) = (int)(intptr_t)v2->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
   strncpy((char *)v1 + 56, zEval, 0x28u);
   return (struct NetManagerGameMessageList *)v1;
 }
@@ -222,7 +223,8 @@ void __cdecl NetworkCommand_Eval_ProcessRequest(struct NetManagerGameMessageList
     *((_DWORD *)v3 + 11) = 1;
     *((_DWORD *)v3 + 3) = 12;
     *((_DWORD *)v3 + 4) = ptListMessage->nA;
-    *((_DWORD *)v3 + 5) = v4->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
+    /* This pointer-shaped task slot stores the small client network id. */
+    *((_DWORD *)v3 + 5) = (int)(intptr_t)v4->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
     v3[24] = ptListMessage->isConsole;
     *(struct sockaddr *)(v3 + 26) = ptListMessage->tSockAddr;
     strncpy(v3 + 56, NetworkCommand_zEvalResponse, 0x28u);
@@ -468,7 +470,7 @@ LABEL_29:
         *(_WORD *)&v8[strlen(v8)] = 44;
       qmemcpy(&v8[strlen(v8)], argv[v9], &argv[v9][strlen(argv[v9]) + 1] - argv[v9]);
     }
-    *(_WORD *)&v8[strlen(v8)] = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+    memcpy(&v8[strlen(v8)], &g_zSpriteName_0.tQTaskChildren.ptMiddle, sizeof(uint16_t));
     if ( !strcmp("lo", *argv) )
     {
       v10 = LODWORD(igi2_frame.zEval);

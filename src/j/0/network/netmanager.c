@@ -219,64 +219,75 @@ LABEL_40:
 // source: j/0/network/netmanager.c:602  [size]
 enum bool __cdecl NetManager_IsBuffering()
 {
-  return *((_DWORD *)&Flow_ptFlow->ptNetManagerQTask[31].tQTaskChildren.ptTail
-         + (int)Flow_ptFlow->ptNetManagerQTask[32].tQTaskChildren.ptTail);
+  struct NetManager_s *ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( !ptNetManager || ptNetManager->nBufferStateIndex < 0 || ptNetManager->nBufferStateIndex >= 10 )
+    return false;
+  return ptNetManager->aBufferState[ptNetManager->nBufferStateIndex];
 }
 
 // source: j/0/network/netmanager.c:631  [size]
 void __cdecl NetManager_PushBufferingState(enum bool isBuffering, char *zDesc)
 {
-  struct QTask_s *ptNetManagerQTask; // eax
-  int v3; // ecx
-
-  ptNetManagerQTask = Flow_ptFlow->ptNetManagerQTask;
-  v3 = (int)&ptNetManagerQTask[32].tQTaskChildren.ptTail->ptNext + 1;
-  ptNetManagerQTask[32].tQTaskChildren.ptTail = (struct QTask_s *)v3;
-  *((_DWORD *)&ptNetManagerQTask[31].tQTaskChildren.ptTail + v3) = isBuffering;
+  struct NetManager_s *ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( ptNetManager && ptNetManager->nBufferStateIndex < 9 )
+  {
+    ++ptNetManager->nBufferStateIndex;
+    ptNetManager->aBufferState[ptNetManager->nBufferStateIndex] = isBuffering;
+  }
 }
 
 // source: j/0/network/netmanager.c:658  [size]
 void __cdecl NetManager_PopBufferingState(char *zDesc)
 {
-  --Flow_ptFlow->ptNetManagerQTask[32].tQTaskChildren.ptTail;
+  struct NetManager_s *ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( ptNetManager && ptNetManager->nBufferStateIndex >= 0 )
+  {
+    --ptNetManager->nBufferStateIndex;
+  }
 }
 
 // source: j/0/network/netmanager.c:683  [size]
 enum bool __cdecl NetManager_IsBufferStateEmpty()
 {
-  return Flow_ptFlow->ptNetManagerQTask[32].tQTaskChildren.ptTail == (struct QTask_s *)-1;
+  struct NetManager_s *ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  return !ptNetManager || ptNetManager->nBufferStateIndex == -1;
 }
 
 // source: j/0/network/netmanager.c:702  [anchor-strings]
 void __cdecl NetManager_LogBufferState(char *zDesc)
 {
-  struct QTask_s *ptNetManagerQTask; // eax
-  struct QTask_s *ptTail; // edx
-  char zTemp[256]; // [esp+4h] [ebp-100h] BYREF
+  struct NetManager_s *ptNetManager;
+  int ptTail;
+  char zTemp[256];
 
-  ptNetManagerQTask = Flow_ptFlow->ptNetManagerQTask;
-  ptTail = ptNetManagerQTask[32].tQTaskChildren.ptTail;
-  if ( *((_DWORD *)&ptNetManagerQTask[31].tQTaskChildren.ptTail + (_DWORD)ptTail) )
+  ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( !ptNetManager )
+    return;
+  ptTail = ptNetManager->nBufferStateIndex;
+  if ( ptTail >= 0 && ptTail < 10 && ptNetManager->aBufferState[ptTail] )
     _snprintf(zTemp, 0xFFu, "[%s]: Buffering state TRUE. [l=%d]\n", zDesc, ptTail);
   else
-    _snprintf(zTemp, 0xFFu, "[%s]: Buffering state FALSE. [l=%d]\n", zDesc, ptNetManagerQTask[32].tQTaskChildren.ptTail);
+    _snprintf(zTemp, 0xFFu, "[%s]: Buffering state FALSE. [l=%d]\n", zDesc, ptTail);
   NetManager_LogMessage(zTemp);
 }
 
 // source: j/0/network/netmanager.c:734  [anchor-strings]
 void __cdecl NetManager_ClearBuffer()
 {
-  struct QTask_s *ptMiddle; // eax
-  char *v1; // ecx
-  char Buffer[256]; // [esp+0h] [ebp-100h] BYREF
+  struct NetManager_s *ptNetManager;
+  int v1;
+  char Buffer[256];
 
-  ptMiddle = Flow_ptFlow->ptNetManagerQTask[31].tQTaskChildren.ptMiddle;
-  v1 = *(char **)&ptMiddle->eQTaskType;
-  *(_DWORD *)&ptMiddle->eQTaskType = 0;
-  if ( (int)v1 > 0 )
+  ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( ptNetManager && ptNetManager->ptReceiveVector )
   {
-    _snprintf(Buffer, 0xFFu, "ClearBuffer: Deleted %s packet(s) in receive buffer\n", v1);
-    NetManager_LogMessage(Buffer);
+    v1 = ptNetManager->ptReceiveVector->nSize;
+    ptNetManager->ptReceiveVector->nSize = 0;
+    if ( v1 > 0 )
+    {
+      _snprintf(Buffer, 0xFFu, "ClearBuffer: Deleted %d packet(s) in receive buffer\n", v1);
+      NetManager_LogMessage(Buffer);
+    }
   }
 }
 
@@ -437,7 +448,7 @@ void __cdecl NetManager_UpdateServerSettings()
         }
         if ( NextSiblingOfType[5].tQTaskRefList.ptTail )
         {
-          *((_BYTE *)&ptNetManagerQTask[3].tQTaskChildren.ptHead + v15 + 3) = NextSiblingOfType[5].ptPrev;
+          *((_BYTE *)&ptNetManagerQTask[3].tQTaskChildren.ptHead + v15 + 3) = (unsigned int)(uintptr_t)(NextSiblingOfType[5].ptPrev);
         }
         else if ( NextSiblingOfType[5].ptParent )
         {
@@ -447,7 +458,7 @@ void __cdecl NetManager_UpdateServerSettings()
         {
           *((_BYTE *)&ptNetManagerQTask[3].tQTaskChildren.ptHead + v15 + 3) = -1;
         }
-        *p_ptHead = NextSiblingOfType[5].tQTaskChildren.ptTail;
+        *p_ptHead = (unsigned int)(uintptr_t)(NextSiblingOfType[5].tQTaskChildren.ptTail);
       }
 LABEL_29:
       ++v15;
@@ -487,7 +498,9 @@ LABEL_29:
 // source: j/0/network/netmanager.c:1101  [size]
 void __cdecl NetManager_SetLocalPingCB(void (__cdecl *pfLocalPing)(int, int, int, int))
 {
-  Flow_ptFlow->ptNetManagerQTask[36].ptNext = (struct QTask_s *)pfLocalPing;
+  struct NetManager_s *ptNetManager = (struct NetManager_s *)Flow_ptFlow->ptNetManagerQTask;
+  if ( ptNetManager )
+    ptNetManager->pfLocalPing = pfLocalPing;
 }
 
 void __cdecl sub_417370(int a1, _DWORD *a2)
@@ -602,14 +615,14 @@ void __cdecl NetManager_Synchronize(struct NetManagerGameMessage_s *ptGameMessag
       {
         if ( (int)ptHead[1].ptNext > (int)(v7[2]) )
         {
-          v7 = Node_InsertBefore(v7, (int)ptHead);
+          v7 = Node_InsertBefore(v7, (intptr_t)ptHead);
 LABEL_10:
           v2 = 1;
           goto LABEL_11;
         }
         if ( !ptHead->ptNext->ptNext )
         {
-          v7 = Node_InsertAfter(v7, (int)ptHead);
+          v7 = Node_InsertAfter(v7, (intptr_t)ptHead);
           goto LABEL_10;
         }
       }
@@ -755,32 +768,32 @@ struct Result_s *__cdecl NetManager_GetRandomCB(
 // source: j/0/network/netmanager.c:1338  [anchor-callee]
 void __cdecl NetManager_EnumMissionsCB(struct Mission_s *ptMission)
 {
-  _DWORD *v1; // eax
+  struct Node_s *v1; // eax
   struct Node_s *ptHead; // ecx
   struct Node_s *ptNext; // edx
 
-  v1 = Mem_AllocFn(16, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[2] = ptMission->iID;
-  v1[3] = ptMission;
+  v1 = (struct Node_s *)Mem_AllocFn(2 * sizeof(struct Node_s), 4);
+  v1[0].ptNext = nullptr;
+  v1[0].ptPrev = nullptr;
+  v1[1].ptNext = (struct Node_s *)(uintptr_t)ptMission->iID;
+  v1[1].ptPrev = (struct Node_s *)ptMission;
   ptHead = NetManager_tMapList.ptHead;
   if ( NetManager_tMapList.ptHead == (struct Node_s *)&NetManager_tMapList.ptMiddle
     || (ptNext = NetManager_tMapList.ptHead->ptNext) == nullptr )
   {
 LABEL_2:
-    List_AddTail(v1, (int)&NetManager_tMapList);
+    List_AddTail(v1, (intptr_t)&NetManager_tMapList);
   }
   else
   {
-    while ( (int)ptHead[1].ptNext <= (int)(v1[2]) )
+    while ( (int)(uintptr_t)ptHead[1].ptNext <= (int)(uintptr_t)v1[1].ptNext )
     {
       ptHead = ptNext;
       ptNext = ptNext->ptNext;
       if ( !ptNext )
         goto LABEL_2;
     }
-    Node_InsertBefore(v1, (int)ptHead);
+    Node_InsertBefore(v1, (intptr_t)ptHead);
   }
 }
 
@@ -875,7 +888,7 @@ struct Result_s *__cdecl NetManager_MoveItemToActiveListCB(
 {
   struct ArgList_s *v3; // edi
   struct ArgList_s *v4; // esi
-  _DWORD *v5; // eax
+  struct Node_s *v5; // eax
   struct Node_s *ptHead; // edx
   struct Node_s *ptNext; // ecx
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
@@ -891,10 +904,10 @@ struct Result_s *__cdecl NetManager_MoveItemToActiveListCB(
   {
     v4 = (struct ArgList_s *)Expression_EvalInt(ptArgList->aptExpression[1]);
   }
-  v5 = Mem_AllocFn(16, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[2] = v4;
+  v5 = (struct Node_s *)Mem_AllocFn(2 * sizeof(struct Node_s), 4);
+  v5[0].ptNext = nullptr;
+  v5[0].ptPrev = nullptr;
+  v5[1].ptNext = (struct Node_s *)(uintptr_t)v4;
   ptHead = Mission_tMissions.ptHead;
   ptNext = Mission_tMissions.ptHead->ptNext;
   if ( Mission_tMissions.ptHead->ptNext )
@@ -912,8 +925,8 @@ struct Result_s *__cdecl NetManager_MoveItemToActiveListCB(
 LABEL_7:
     ptHead = nullptr;
   }
-  v5[3] = ptHead;
-  List_AddTail(v5, (int)&NetManager_tActiveMapList);
+  v5[1].ptPrev = ptHead;
+  List_AddTail(v5, (intptr_t)&NetManager_tActiveMapList);
   Rs.nResult = 2;
   Rs.vResult = 2.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -1083,7 +1096,7 @@ struct Result_s *__cdecl NetManager_MoveActiveListItemDownCB(
         if ( ptNext )
         {
           v8 = Node_Remove(ptHead);
-          Node_InsertAfter(v8, (int)ptNext);
+          Node_InsertAfter(v8, (intptr_t)ptNext);
         }
       }
     }
@@ -1617,13 +1630,8 @@ struct Result_s *__cdecl NetManager_FillTeamsCB(
   char **p_pzName; // esi
   struct Result_s Rs; // [esp+Ch] [ebp-18h] BYREF
 
-  p_pzName = &NetManager_atTeams[0].pzName;
-  do
-  {
-    ListBox_AddItem(*p_pzName, (int)*(p_pzName - 1));
-    p_pzName += 2;
-  }
-  while ( (int)p_pzName < 7061368 );
+  for (int i = 0; i < 2; ++i)
+    ListBox_AddItem(NetManager_atTeams[i].pzName, NetManager_atTeams[i].eTeam);
   Rs.nResult = 0;
   Rs.vResult = 0.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -2349,7 +2357,7 @@ enum bool __cdecl NetManager_SetMapActive(int iID)
   struct Node_s *ptNext; // eax
   struct Node_s *v3; // ecx
   struct Node_s *v4; // eax
-  _DWORD *v6; // eax
+  struct Node_s *v6; // eax
   struct Node_s *v7; // edx
   struct Node_s *v8; // ecx
 
@@ -2378,10 +2386,10 @@ LABEL_4:
     if ( !v4 )
       return false;
   }
-  v6 = Mem_AllocFn(16, 4);
-  v6[1] = 0;
-  *v6 = 0;
-  v6[2] = iID;
+  v6 = (struct Node_s *)Mem_AllocFn(2 * sizeof(struct Node_s), 4);
+  v6[0].ptNext = nullptr;
+  v6[0].ptPrev = nullptr;
+  v6[1].ptNext = (struct Node_s *)(uintptr_t)iID;
   v7 = Mission_tMissions.ptHead;
   v8 = Mission_tMissions.ptHead->ptNext;
   if ( Mission_tMissions.ptHead->ptNext )
@@ -2399,8 +2407,8 @@ LABEL_4:
 LABEL_11:
     v7 = nullptr;
   }
-  v6[3] = v7;
-  List_AddTail(v6, (int)&NetManager_tActiveMapList);
+  v6[1].ptPrev = v7;
+  List_AddTail(v6, (intptr_t)&NetManager_tActiveMapList);
   return true;
 }
 
@@ -3328,7 +3336,7 @@ int __cdecl pfHandler__(void *a1, enum NetworkMessage_e a2, struct NetworkMessag
       v6 = NetManager_ptEnumerateGamesDestinationList;
       *(_DWORD *)(v5 + 4) = 0;
       *(_DWORD *)v5 = 0;
-      List_AddTail((_DWORD *)v5, (int)v6);
+      List_AddTail((_DWORD *)v5, (intptr_t)v6);
       return 0;
     }
     NetManager_LogMessage(&g_ptClient.zPlayerName[24]);
@@ -3409,29 +3417,23 @@ enum bool __cdecl NetManager_IsLocalRoundPlayedFor(struct NetManager_s *ptNetMan
 // source: j/0/network/netmanager.c:4447  [anchor-strings]
 void __cdecl NetManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *v2; // edi
-  struct QObjectVector_s *v3; // esi
-  int v4; // eax
-  DWORD PerformanceCounter; // eax
-  unsigned __int16 v6; // ax
-  struct QTask_s **p_ptTail; // eax
-  int v8; // ecx
-  struct QTask_s **p_ptPrev; // eax
-  int v10; // ecx
-  unsigned __int16 v11; // ax
-  _DWORD *v12; // eax
-  int v13; // ebp
-  struct Node_s *ptHead; // edx
-  struct Node_s *ptNext; // ecx
-  int v16; // eax
-  struct QReferenceList_s *p_tQTaskRefList; // ecx
-  unsigned __int16 v18; // ax
+  struct NetManager_s *ptNetManager;
+  struct QObjectVector_s *v3;
+  DWORD PerformanceCounter;
+  int v8;
+  int v10;
+  int v16;
+  struct Node_s *v12;
+  int v13;
+  struct Node_s *ptHead;
+  struct Node_s *ptNext;
 
-  v2 = ptQTask;
-  ptQTask[36].ptPrev = nullptr;
+  ptNetManager = (struct NetManager_s *)ptQTask;
+  ptNetManager->isTrigAlways = false;
   NetManager_LogTimeAndVersion();
   Network_StartSockLib();
-  v3 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
+
+  v3 = (struct QObjectVector_s *)Mem_AllocFn(sizeof(struct QObjectVector_s), 4);
   v3->nSize = 0;
   v3->nAllocated = 0;
   v3->papxElement = nullptr;
@@ -3447,76 +3449,65 @@ void __cdecl NetManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v3->tMemPool.nReAllocBlocks = 3;
   MemPool_ReAlloc(&v3->tMemPool, 0xAu);
   QObjectVector_Realloc(v3, 0xAu);
-  v4 = Timer_isPerformanceCounter;
-  v2[31].tQTaskChildren.ptMiddle = (struct QTask_s *)v3;
-  v2[36].ptNext = nullptr;
-  v2[6].tQTaskChildren.ptMiddle = (struct QTask_s *)-1;
-  v2[6].tQTaskChildren.ptTail = (struct QTask_s *)-1;
-  v2[32].tQTaskChildren.ptTail = (struct QTask_s *)-1;
-  if ( v4 )
+
+  ptNetManager->ptReceiveVector = v3;
+  ptNetManager->pfLocalPing = nullptr;
+  ptNetManager->pxServerInterface = nullptr;
+  ptNetManager->pxClientInterface = nullptr;
+  ptNetManager->eLocalNetworkID = -1;
+  ptNetManager->eSpectateNetworkID = -1;
+  ptNetManager->nBufferStateIndex = -1;
+
+  if ( Timer_isPerformanceCounter )
     PerformanceCounter = Timer_GetPerformanceCounter();
   else
     PerformanceCounter = GetTickCount();
-  v2[9].tQTaskChildren.ptMiddle = (struct QTask_s *)(PerformanceCounter - Timer_nStartTime);
-  v6 = MapControl_eQTaskType;
-  v2[8].tQTaskRefList.ptMiddle = nullptr;
-  v2[9].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
-  QTask_NewFn(v2, v6, &ptQTask);
+
+  ptNetManager->nRoundStartTime = PerformanceCounter - Timer_nStartTime;
+
+  QTask_NewFn(&ptNetManager->tQTask, MapControl_eQTaskType, (void **)&ptQTask);
   Network_ClearNetworkStats();
-  p_ptTail = &v2[10].tQTaskChildren.ptTail;
-  v8 = 30;
-  do
+
+  for ( v8 = 0; v8 < 30; ++v8 )
   {
-    p_ptTail[1] = nullptr;
-    p_ptTail[2] = nullptr;
-    *p_ptTail = (struct QTask_s *)-1;
-    p_ptTail += 3;
-    --v8;
+    ptNetManager->tReceiveCounters.tCounters[v8].eGameMessage = (unsigned long)-1;
+    ptNetManager->tReceiveCounters.tCounters[v8].nCounter = 0;
+    ptNetManager->tReceiveCounters.tCounters[v8].nBytes = 0;
   }
-  while ( v8 );
-  strncpy((char *)&v2[9].tQTaskRefList.ptTail, (char *)&g_ptClient.eModel, 0x14u);
-  v2[10].tQTaskChildren.ptMiddle = (struct QTask_s *)100000;
-  v2[10].tQTaskChildren.ptHead = nullptr;
-  v2[31].ptPrev = nullptr;
-  v2[35].tQTaskRefList.ptTail = nullptr;
-  v2[35].ptParent = nullptr;
-  *(_DWORD *)&v2[35].eQTaskType = 0;
-  v2[8].tQTaskRefList.ptHead = nullptr;
-  v2[7].tQTaskChildren.ptHead = nullptr;
-  v2[7].tQTaskChildren.ptMiddle = nullptr;
-  p_ptPrev = &v2[20].ptPrev;
-  v10 = 30;
-  do
+  strncpy(ptNetManager->tReceiveCounters.zName, "RECEIVE", sizeof(ptNetManager->tReceiveCounters.zName));
+  ptNetManager->tReceiveCounters.nStartTime = 0;
+  ptNetManager->tReceiveCounters.nPeriod = 100000;
+
+  ptNetManager->nClientConnectCheckTimer = 0;
+  ptNetManager->nTrafficControlTimer = 0;
+
+  for ( v10 = 0; v10 < 30; ++v10 )
   {
-    p_ptPrev[1] = nullptr;
-    p_ptPrev[2] = nullptr;
-    *p_ptPrev = (struct QTask_s *)-1;
-    p_ptPrev += 3;
-    --v10;
+    ptNetManager->tSendCounters.tCounters[v10].eGameMessage = (unsigned long)-1;
+    ptNetManager->tSendCounters.tCounters[v10].nCounter = 0;
+    ptNetManager->tSendCounters.tCounters[v10].nBytes = 0;
   }
-  while ( v10 );
-  strncpy((char *)&v2[19].tQTaskChildren.ptTail, (char *)&g_ptClient.nCreateTime, 0x14u);
-  v11 = NetworkGameItem_eQTaskType;
-  v2[20].ptNext = (struct QTask_s *)100000;
-  *(_DWORD *)&v2[19].eQTaskType = 0;
-  v2[6].tQTaskRefList.ptHead = (struct QReference_s *)QTask_NewFn(v2, v11, nullptr);
-  v2[1].ptNext = nullptr;
-  v2[6].tQTaskChildren.ptHead = nullptr;
-  BYTE1(v2[3].ptPrev) = 0;
-  BYTE2(v2[3].tQTaskChildren.ptHead) = 0;
-  v2[31].tQTaskChildren.ptHead = (struct QTask_s *)-1;
+  strncpy(ptNetManager->tSendCounters.zName, "SEND", sizeof(ptNetManager->tSendCounters.zName));
+  ptNetManager->tSendCounters.nStartTime = 0;
+  ptNetManager->tSendCounters.nPeriod = 100000;
+
+  ptNetManager->ptGameItemServer = (struct QTask_s *)QTask_NewFn(&ptNetManager->tQTask, NetworkGameItem_eQTaskType, nullptr);
+
+  ptNetManager->tServerGameSettings.nNumPlayers = 0;
+  ptNetManager->tServerGameSettings.nNumLoadingPlayers = 0;
+
   if ( AppContext_tAppContext.isDrawingDisabled || AppContext_tAppContext.isServer )
   {
-    v12 = Mem_AllocFn(16, 4);
+    v12 = (struct Node_s *)Mem_AllocFn(2 * sizeof(struct Node_s), 4);
     v13 = Game_iMissionID;
-    v12[1] = 0;
-    *v12 = 0;
-    v12[2] = v13;
+    v12[0].ptNext = nullptr;
+    v12[0].ptPrev = nullptr;
+    v12[1].ptNext = (struct Node_s *)(uintptr_t)v13;
     ptHead = Mission_tMissions.ptHead;
     ptNext = Mission_tMissions.ptHead->ptNext;
     if ( Mission_tMissions.ptHead->ptNext )
     {
-      while ( ptHead[1].ptNext != (struct Node_s *)v13 )
+      while ( ptHead[1].ptNext != (struct Node_s *)(uintptr_t)v13 )
       {
         ptHead = ptNext;
         ptNext = ptNext->ptNext;
@@ -3529,41 +3520,29 @@ void __cdecl NetManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 LABEL_13:
       ptHead = nullptr;
     }
-    v12[3] = ptHead;
-    List_AddTail(v12, (int)&NetManager_tActiveMapList);
+    v12[1].ptPrev = ptHead;
+    List_AddTail(v12, (intptr_t)&NetManager_tActiveMapList);
   }
-  QTask_NewFn(v2, RadioCom_eQTaskType, &ptQTask);
-  QTask_NewFn(v2, Netshop_eQTaskType, &ptQTask);
-  QTask_NewFn(v2, TeamManager_eQTaskType, &ptQTask);
-  v2[8].ptParent = nullptr;
-  v2[8].tQTaskRefList.ptTail = nullptr;
-  *(_DWORD *)&v2[8].eQTaskType = 0;
-  v2[9].ptNext = (struct QTask_s *)1;
-  v2[9].tQTaskChildren.ptTail = nullptr;
-  v2[9].tQTaskRefList.ptHead = (struct QReference_s *)-1;
-  v2[31].tQTaskChildren.ptHead = (struct QTask_s *)-1;
-  v2[9].ptPrev = nullptr;
-  v16 = 0;
-  p_tQTaskRefList = &v2[3].tQTaskRefList;
-  do
+
+  QTask_NewFn(&ptNetManager->tQTask, RadioCom_eQTaskType, (void **)&ptQTask);
+  QTask_NewFn(&ptNetManager->tQTask, Netshop_eQTaskType, (void **)&ptQTask);
+  QTask_NewFn(&ptNetManager->tQTask, TeamManager_eQTaskType, (void **)&ptQTask);
+
+  for ( v16 = 0; v16 < 8; ++v16 )
   {
-    *((_BYTE *)&v2[3].tQTaskChildren.ptHead + v16 + 3) = -1;
-    p_tQTaskRefList->ptHead = (struct QReference_s *)-1;
-    ++v16;
-    p_tQTaskRefList = (struct QReferenceList_s *)((char *)p_tQTaskRefList + 4);
+    ptNetManager->tServerGameSettings.anObjectiveWinTeam[v16] = -1;
+    ptNetManager->tServerGameSettings.anObjectiveWhoDidIt[v16] = -1;
   }
-  while ( v16 < 8 );
-  v2[35].tQTaskRefList.ptMiddle = nullptr;
-  v2[36].tQTaskChildren.ptHead = nullptr;
-  v2[7].tQTaskRefList.ptHead = nullptr;
-  v2[7].tQTaskRefList.ptMiddle = nullptr;
-  v2[7].tQTaskRefList.ptTail = nullptr;
-  v2[7].ptParent = nullptr;
-  *(_DWORD *)&v2[7].eQTaskType = 0;
-  v18 = SpyBrowser_eQTaskType;
-  v2[7].tQTaskChildren.ptTail = nullptr;
-  QTask_NewFn(v2, v18, nullptr);
-  QTaskList_Register(Flow_ptDrawInterpolateQTaskList, (struct QTaskList_s *)v2);
+
+  ptNetManager->nClientConnectWarn = 0;
+  ptNetManager->isGameStarted = 0;
+  ptNetManager->isSynchronized = 0;
+  ptNetManager->isForceSpawnMode = 0;
+  ptNetManager->isUpdateSettings = 0;
+  ptNetManager->isFirstRound = 0;
+
+  QTask_NewFn(&ptNetManager->tQTask, SpyBrowser_eQTaskType, nullptr);
+  QTaskList_Register(Flow_ptDrawInterpolateQTaskList, (struct QTaskList_s *)ptNetManager);
 }
 
 // source: j/0/network/netmanager.c:4570  [anchor-hash]
@@ -3809,7 +3788,7 @@ void __cdecl NetManager_UpdateSpawnCamera()
     v8[16].tQTaskRefList.ptMiddle = nullptr;
     *(float *)&v8[16].tQTaskChildren.ptHead = tan(0.7853981852531433);
     *(float *)&v8[16].tQTaskRefList.ptHead = tan(0.5235987901687622);
-    LOBYTE(v8) = v0[80].tQTaskChildren.ptTail;
+    LOBYTE(v8) = (unsigned int)(uintptr_t)(v0[80].tQTaskChildren.ptTail);
     v1[33].tQTaskRefList.ptHead = (struct QReference_s *)4;
     if ( !(_BYTE)v8 )
     {
@@ -3883,7 +3862,7 @@ LABEL_15:
 }
 
 // source: j/0/network/netmanager.c:4841  [anchor-strings]
-void __cdecl NetManager_UpdateSpawn(struct NetManager_s *ptNetManager, unsigned __int64 nInputPort)
+void __cdecl NetManager_UpdateSpawn(struct NetManager_s *ptNetManager, uint64_t nInputPort)
 {
   #pragma pack(push, 1)
   union
@@ -4154,7 +4133,7 @@ struct Client_s *__cdecl NetManager_FindNextSpectateClientTarget(
 }
 
 // source: j/0/network/netmanager.c:5217  [anchor-caller]
-void __cdecl NetManager_UpdateSpectating(struct NetManager_s *ptNetManager, unsigned __int64 nInputPort)
+void __cdecl NetManager_UpdateSpectating(struct NetManager_s *ptNetManager, uint64_t nInputPort)
 {
   #pragma pack(push, 1)
   union
@@ -5232,7 +5211,7 @@ enum bool __cdecl NetManager_PrintFPS(char *zText)
 }
 
 // source: j/0/network/netmanager.c:6436  [anchor-strings]
-void __cdecl NetManager_KeyPressedHandler(unsigned __int64 nInputPort)
+void __cdecl NetManager_KeyPressedHandler(uint64_t nInputPort)
 {
   #pragma pack(push, 1)
   union
@@ -6052,7 +6031,7 @@ LABEL_6:
   }
   *(float *)&ptNetManager[1].tServerGameSettings.zServerName[16] = sub_447A40(500);
   sub_447CF0(500);
-  *(_DWORD *)igi2_frame.zEnd = &v2[-ptNetManager->anRunTimer[1]];
+  *(_DWORD *)igi2_frame.zEnd = (unsigned int)(uintptr_t)(&v2[-ptNetManager->anRunTimer[1]]);
   if ( (double)*(int *)igi2_frame.zEnd > 33.33333206176758 )
   {
     v5 = (StatusScreen_nCurrentClientStat + 1) & 0x800000FF;
@@ -6082,7 +6061,7 @@ LABEL_6:
   if ( (int)&v2[-*(_DWORD *)ptNetManager[1].tServerGameSettings.zServerName] > 30000 )
   {
     NetManager_LogClients();
-    *(_DWORD *)ptNetManager[1].tServerGameSettings.zServerName = v2;
+    *(_DWORD *)ptNetManager[1].tServerGameSettings.zServerName = (unsigned int)(uintptr_t)(v2);
   }
   if ( (int)&v2[-ptNetManager->nTrafficControlTimer] > 25000 )
   {
@@ -6202,7 +6181,7 @@ LABEL_6:
           nIdleMax = ServerConfig_tServerConfig.nIdleMax;
           ClientFromNetworkID = NetManager_GetClientFromNetworkID((int)Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle);
           v27 = 1000 * ServerConfig_tServerConfig.nAutoKick;
-          *(_DWORD *)igi2_frame.zEnd = ClientFromNetworkID;
+          *(_DWORD *)igi2_frame.zEnd = (unsigned int)(uintptr_t)(ClientFromNetworkID);
           if ( NetManager_IsLocalRoundPlayedFor(ptNetManager, 20000) )
           {
             v28 = igi2_frame.v39;
@@ -7106,11 +7085,11 @@ LABEL_18:
       v22 = v15[1].tQTaskRefList.ptHead;
       igi2_frame.v57[32] = v21;
       v23 = v15 + 2;
-      igi2_frame.v57[0] = v22;
+      igi2_frame.v57[0] = (unsigned int)(uintptr_t)(v22);
       do
       {
         v24 = (char)v23->ptNext;
-        *((_BYTE *)&v23->ptNext + ((char *)&igi2_frame.v57[33] - (char *)&v15[2])) = v23->ptNext;
+        *((_BYTE *)&v23->ptNext + ((char *)&igi2_frame.v57[33] - (char *)&v15[2])) = (unsigned int)(uintptr_t)(v23->ptNext);
         v23 = (struct QTask_s *)((char *)v23 + 1);
       }
       while ( v24 );
@@ -7118,7 +7097,7 @@ LABEL_18:
       do
       {
         v26 = (char)p_tQTaskChildren->ptHead;
-        *((_BYTE *)&p_tQTaskChildren->ptHead + ((char *)&igi2_frame.v57[49] - (char *)&v15[5].tQTaskChildren)) = p_tQTaskChildren->ptHead;
+        *((_BYTE *)&p_tQTaskChildren->ptHead + ((char *)&igi2_frame.v57[49] - (char *)&v15[5].tQTaskChildren)) = (unsigned int)(uintptr_t)(p_tQTaskChildren->ptHead);
         p_tQTaskChildren = (struct QTaskNodeList_s *)((char *)p_tQTaskChildren + 1);
       }
       while ( v26 );
@@ -7143,11 +7122,11 @@ LABEL_38:
         if ( ++v29 >= WEAPONCATEGORIES )
         {
           if ( igi2_frame.ptTail )
-            igi2_frame.v57[3] = igi2_frame.ptTail[3].tQTaskRefList.ptTail;
+            igi2_frame.v57[3] = (unsigned int)(uintptr_t)(igi2_frame.ptTail[3].tQTaskRefList.ptTail);
           else
             igi2_frame.v57[3] = -1;
           ptMiddle = Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle;
-          igi2_frame.v57[30] = igi2_frame.v54[16].tQTaskChildren.ptHead;
+          igi2_frame.v57[30] = (unsigned int)(uintptr_t)(igi2_frame.v54[16].tQTaskChildren.ptHead);
           NetManager_SendGameMessage(*(_DWORD *)(v4 + 8), (int)ptMiddle, NETWORKQUEUE_GUARANTEED, &igi2_frame.Buffer, 0xE0u);
           v10 = Flow_ptFlow;
           v11 = Client_eQTaskType;
@@ -7193,7 +7172,7 @@ LABEL_37:
   v39 = (struct QTask_s **)(v4 + 80);
   do
   {
-    igi2_frame.v60[v38] = *(v39 - 13);
+    igi2_frame.v60[v38] = (unsigned int)(uintptr_t)(*(v39 - 13));
     *(struct QTask_s **)((char *)v39 + (_DWORD)&igi2_frame.ptParent.tQTaskChildren.ptTail - v4) = *v39;
     ++v38;
     ++v39;
@@ -7577,8 +7556,8 @@ void __cdecl NetManager_StatsHandler(struct QTask_s *ptQTask, void *pxContext)
           {
             v8[6].tQTaskRefList.ptTail = (struct QReference_s *)v7[2];
             v8[6].ptParent = v7[3];
-            *(_DWORD *)&v8[6].eQTaskType = v7[4];
-            *(_DWORD *)&v8[7].eQTaskType = v7[14];
+            *(_DWORD *)&v8[6].eQTaskType = (unsigned int)(uintptr_t)(v7[4]);
+            *(_DWORD *)&v8[7].eQTaskType = (unsigned int)(uintptr_t)(v7[14]);
             v8[7].tQTaskChildren.ptTail = v7[9];
             v8[7].tQTaskChildren.ptMiddle = v7[8];
             v8[6].tQTaskRefList.ptMiddle = (struct QReference_s *)v7[1];
@@ -7895,11 +7874,11 @@ void __cdecl NetManager_InitSessionData()
   NetManager_UpdateServerSettings();
   MapControl_LoadServerConfig(&ServerConfig_tServerConfig);
   FirstChildOfType = QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, MapControl_eQTaskType);
-  BYTE1(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = FirstChildOfType[1].ptNext;
+  BYTE1(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = (unsigned int)(uintptr_t)(FirstChildOfType[1].ptNext);
   ptNetManagerQTask[5].ptNext = FirstChildOfType[1].ptPrev;
-  BYTE2(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = FirstChildOfType[1].tQTaskChildren.ptHead;
-  LOBYTE(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = FirstChildOfType[1].tQTaskChildren.ptMiddle;
-  *(_DWORD *)&ptNetManagerQTask[4].eQTaskType = FirstChildOfType[1].tQTaskChildren.ptTail;
+  BYTE2(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = (unsigned int)(uintptr_t)(FirstChildOfType[1].tQTaskChildren.ptHead);
+  LOBYTE(ptNetManagerQTask[4].tQTaskChildren.ptMiddle) = (unsigned int)(uintptr_t)(FirstChildOfType[1].tQTaskChildren.ptMiddle);
+  *(_DWORD *)&ptNetManagerQTask[4].eQTaskType = (unsigned int)(uintptr_t)(FirstChildOfType[1].tQTaskChildren.ptTail);
 }
 
 // source: j/0/network/netmanager.c:9256  [anchor-hash]
@@ -8023,15 +8002,14 @@ void __cdecl NetManager_InitData()
   NetManager_tPingList.ptHead = (struct Node_s *)&NetManager_tPingList.ptMiddle;
   NetManager_tPingList.ptTail = (struct Node_s *)&NetManager_tPingList;
   NetManager_tPingList.ptMiddle = nullptr;
-  v1 = NetManager_atPingNode;
-  do
+  for (int i = 0; i < 32; ++i)
   {
-    v1->tNode.ptPrev = nullptr;
-    v1->tNode.ptNext = nullptr;
-    v1->nPingTime = 3000;
-    v1 = (struct NetManagerPingNode_t *)(List_AddTail(v1, (int)&NetManager_tPingList) + 3);
+    struct NetManagerPingNode_t *node = &NetManager_atPingNode[i];
+    node->tNode.ptPrev = nullptr;
+    node->tNode.ptNext = nullptr;
+    node->nPingTime = 3000;
+    List_AddTail(&node->tNode, (intptr_t)&NetManager_tPingList);
   }
-  while ( (int)v1 < 7374920 );
 }
 
 // source: j/0/network/netmanager.c:9411  [anchor-caller]
@@ -8057,7 +8035,7 @@ void __cdecl NetManager_SetupLocalClientNetwork()
   v3 = *((_DWORD *)&unk_704AC0 + 60 * NetManager_nSelectedSession);
   *(_DWORD *)&tNetworkClient.tSockAddr.sin_family = *((_DWORD *)&unk_704ABC + 60 * NetManager_nSelectedSession);
   v4 = *((_DWORD *)&unk_704AC4 + 60 * NetManager_nSelectedSession);
-  tNetworkClient.tSockAddr.sin_addr.S_un.S_addr = v3;
+  tNetworkClient.tSockAddr.sin_addr.s_addr = v3;
   v5 = *((_DWORD *)&unk_704AC8 + 60 * NetManager_nSelectedSession);
   *(_DWORD *)tNetworkClient.tSockAddr.sin_zero = v4;
   *(_DWORD *)&tNetworkClient.tSockAddr.sin_zero[4] = v5;
@@ -8098,8 +8076,8 @@ _DWORD *__cdecl NetManager_RegisterGameMessage(
 {
   struct Node_s *ptHead; // ecx
   struct Node_s *i; // eax
-  _DWORD *v5; // eax
-  _DWORD *result; // eax
+  struct Node_s *v5; // eax
+  struct Node_s *result; // eax
 
   ptHead = result_7086a8.ptHead;
   for ( i = result_7086a8.ptHead->ptNext; i; i = i->ptNext )
@@ -8111,14 +8089,13 @@ _DWORD *__cdecl NetManager_RegisterGameMessage(
     }
     ptHead = i;
   }
-  v5 = Mem_AllocFn(20, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  result = List_AddTail(v5, (int)&result_7086a8);
-  result[2] = a1;
-  *((_WORD *)result + 6) = eGameMessageID;
-  result[4] = eQTaskEvent;
-  return result;
+  v5 = (struct Node_s *)Mem_AllocFn(sizeof(struct Node_s) * 2, 4);
+  v5[0].ptNext = 0;
+  v5[0].ptPrev = 0;
+  result = (struct Node_s *)List_AddTail(v5, (intptr_t)&result_7086a8);
+  result[1].ptNext = a1;
+  result[1].ptPrev = (struct Node_s *)(intptr_t)eGameMessageID;
+  return (_DWORD *)result;
 }
 
 // source: j/0/network/netmanager.c:9526  [anchor-callee]
@@ -8126,24 +8103,20 @@ void __cdecl NetManager_RemoveGameMessage(unsigned int eGameMessageID)
 {
   struct Node_s *ptHead; // eax
   struct Node_s *ptNext; // ecx
-  int v3; // esi
 
   ptHead = result_7086a8.ptHead;
   ptNext = result_7086a8.ptHead->ptNext;
   if ( result_7086a8.ptHead->ptNext )
   {
-    while ( ptHead[1].ptNext != (struct Node_s *)eGameMessageID )
+    while ( ptHead[1].ptNext != (struct Node_s *)(uintptr_t)eGameMessageID )
     {
       ptHead = ptNext;
       ptNext = ptNext->ptNext;
       if ( !ptNext )
         return;
     }
-    v3 = *(_DWORD *)((unsigned int)(Node_Remove(ptHead) - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    Node_Remove(ptHead);
+    Mem_DeAllocFn(ptHead);
   }
 }
 
@@ -8157,14 +8130,14 @@ __int16 __cdecl NetManager_GetGameMessageQTaskEvent(unsigned int eGameMessageID)
   ptNext = result_7086a8.ptHead->ptNext;
   if ( !result_7086a8.ptHead->ptNext )
     return 512;
-  while ( ptHead[1].ptNext != (struct Node_s *)eGameMessageID )
+  while ( ptHead[1].ptNext != (struct Node_s *)(uintptr_t)eGameMessageID )
   {
     ptHead = ptNext;
     ptNext = ptNext->ptNext;
     if ( !ptNext )
       return 512;
   }
-  return (__int16)ptHead[1].ptPrev;
+  return (__int16)(uintptr_t)ptHead[1].ptPrev;
 }
 
 // source: j/0/network/netmanager.c:9588  [anchor-callee]
@@ -8198,7 +8171,7 @@ LABEL_5:
     v4[3] = eDestination;
     v4[2] = eSource;
     v4[4] = 0;
-    return List_AddTail(v4, (int)&NetManager_tClientPacketIDs)[4];
+    return (int)(intptr_t)((_DWORD *)List_AddTail(v4, (intptr_t)&NetManager_tClientPacketIDs))[4];
   }
   return result;
 }
@@ -8827,7 +8800,7 @@ void __cdecl NetManager_FillScoreboard()
   v0 = Client_eQTaskType;
   v1 = StatusScreen_ptStatusScreenQTask;
   v2 = Flow_ptFlow;
-  for ( i = nullptr; ; *((_DWORD *)&v1[49].tQTaskChildren.ptHead + (*(_DWORD *)&v1[48].eQTaskType)++) = i )
+  for ( i = nullptr; ; *((uintptr_t *)&v1[49].tQTaskChildren.ptHead + (*(_DWORD *)&v1[48].eQTaskType)++) = (uintptr_t)i )
   {
     i = i ? QTask_GetNextSiblingOfType(i, v0) : QTask_GetFirstChildOfType(v2->ptNetManagerQTask, v0);
     if ( !i )
@@ -9307,7 +9280,7 @@ LABEL_6:
   v7[0] = 0;
   v7[2] = 0;
   v7[3] = 0;
-  v7[4] = &g_zInitialValue;
+  *(char **)&v7[4] = (char *)&g_zInitialValue;
   qmemcpy(retstr, v7, sizeof(struct Result_s));
   return retstr;
 }
@@ -9491,7 +9464,7 @@ void __cdecl NetManager_CountKickVotes()
       while ( 1 )
       {
         if ( igi2_frame.v11[v4] == -1 )
-          igi2_frame.v11[v4] = ptParent;
+          igi2_frame.v11[v4] = (unsigned int)(uintptr_t)(ptParent);
         if ( (struct QTask_s *)igi2_frame.v11[v4] == ptParent )
           break;
         if ( ++v4 >= 32 )
@@ -9924,7 +9897,7 @@ struct Result_s *__cdecl NetManager_ShowVotesCB(
   *(_DWORD *)igi2_frame.zTemp = 0;
   *(_DWORD *)&igi2_frame.zTemp[8] = 0;
   *(_DWORD *)&igi2_frame.zTemp[12] = 0;
-  *(_DWORD *)&igi2_frame.zTemp[16] = &g_zInitialValue;
+  *(char **)&igi2_frame.zTemp[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, igi2_frame.zTemp, sizeof(struct Result_s));
   return retstr;
 }
@@ -10080,7 +10053,7 @@ struct Result_s *__cdecl NetManager_FingerCB(
   *(_DWORD *)igi2_frame.zIP = 0;
   *(_DWORD *)&igi2_frame.zIP[8] = 0;
   *(_DWORD *)&igi2_frame.zIP[12] = 0;
-  *(_DWORD *)&igi2_frame.zIP[16] = &g_zInitialValue;
+  *(char **)&igi2_frame.zIP[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, igi2_frame.zIP, sizeof(struct Result_s));
   return retstr;
 }
@@ -10135,7 +10108,7 @@ struct Result_s *__cdecl NetManager_RConCB(
   *(_DWORD *)zTemp = 1;
   *(_DWORD *)&zTemp[8] = 0;
   *(_DWORD *)&zTemp[12] = 1072693248;
-  *(_DWORD *)&zTemp[16] = &g_zInitialValue;
+  *(char **)&zTemp[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, zTemp, sizeof(struct Result_s));
   return retstr;
 }
@@ -10241,7 +10214,7 @@ LABEL_9:
   *(_DWORD *)igi2_frame.zTemp = 0;
   *(_DWORD *)&igi2_frame.zTemp[8] = 0;
   *(_DWORD *)&igi2_frame.zTemp[12] = 0;
-  *(_DWORD *)&igi2_frame.zTemp[16] = &g_zInitialValue;
+  *(char **)&igi2_frame.zTemp[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, igi2_frame.zTemp, sizeof(struct Result_s));
   return retstr;
 }
@@ -10448,7 +10421,7 @@ LABEL_18:
   NetManager_LogMessage("Kick message received from unknown host. Skipping\n");
   *(_DWORD *)igi2_frame.zResponse = 0;
 LABEL_22:
-  *(_DWORD *)&igi2_frame.zResponse[16] = &g_zInitialValue;
+  *(char **)&igi2_frame.zResponse[16] = (char *)&g_zInitialValue;
   *(_DWORD *)&igi2_frame.zResponse[12] = 0;
   *(_DWORD *)&igi2_frame.zResponse[8] = 0;
   qmemcpy(retstr, igi2_frame.zResponse, sizeof(struct Result_s));
@@ -10577,7 +10550,7 @@ struct Result_s *__cdecl NetManager_KillSelfCB(
   *(_DWORD *)zTemp = 0;
   *(_DWORD *)&zTemp[8] = 0;
   *(_DWORD *)&zTemp[12] = 0;
-  *(_DWORD *)&zTemp[16] = &g_zInitialValue;
+  *(char **)&zTemp[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, zTemp, sizeof(struct Result_s));
   return retstr;
 }
@@ -10779,7 +10752,7 @@ struct Result_s *__cdecl NetManager_ListBanCB(
   *(_DWORD *)zTemp = 0;
   *(_DWORD *)&zTemp[8] = 0;
   *(_DWORD *)&zTemp[12] = 0;
-  *(_DWORD *)&zTemp[16] = &g_zInitialValue;
+  *(char **)&zTemp[16] = (char *)&g_zInitialValue;
   qmemcpy(retstr, zTemp, sizeof(struct Result_s));
   return retstr;
 }
@@ -10838,7 +10811,11 @@ void __cdecl NetManager_Open()
   struct Node_s *i; // esi
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+  #if defined(__ANDROID__) || defined(ANDROID)
+  NetManager_eQTaskType = QTask_NewQTaskType("NetManager", sizeof(struct NetManager_s), BaseQTaskType, 0, 0);
+#else
   NetManager_eQTaskType = QTask_NewQTaskType("NetManager", 1452, BaseQTaskType, 0, 0);
+#endif
   NetManager_eGameMessageCreatePlayerQTaskEvent = QTask_NewQTaskEventFn(0, "NetManager-GMCreatePlayer");
   NetManager_eGameMessageDestroyPlayerQTaskEvent = QTask_NewQTaskEventFn(0, "NetManager-GMDestroyPlayer");
   NetManager_eGameMessageInitGameSettingsQTaskEvent = QTask_NewQTaskEventFn(0, "NetManager-GMInitGameSettings");

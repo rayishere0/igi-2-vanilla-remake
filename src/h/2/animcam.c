@@ -527,7 +527,7 @@ void __cdecl AnimCam_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/animcam.c:698  [size]
 void __cdecl AnimCam_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AnimCam_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AnimCam_ptParameterList;
 }
 
 // source: h/2/animcam.c:714  [anchor-strings]
@@ -573,14 +573,11 @@ void __cdecl AnimCam_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxCont
       break;
     case 1LL:
       ptQTask[6].ptParent = (struct QTask_s *)AnimCam_RunCircleCamera;
-      v4 = ptQTask + 11;
-      ptQTask[11].ptNext = (struct QTask_s *)unk_6839E0;
-      LOWORD(ptQTask[11].ptPrev) = unk_6839E4;
-      v5 = unk_6839E6;
-      goto LABEL_9;
+      strcpy((char *)&ptQTask[11], "Circle");
+      break;
     case 2LL:
       ptQTask[6].ptParent = (struct QTask_s *)AnimCam_RunAimCamera;
-      ptQTask[11].ptNext = (struct QTask_s *)&QTask_aaisHandlerSetDirectly[89705];
+      strcpy((char *)&ptQTask[11], "Aim");
       break;
     case 3LL:
       ptQTask[6].ptParent = (struct QTask_s *)AnimCam_RunRelativeCamera;
@@ -588,12 +585,7 @@ void __cdecl AnimCam_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxCont
       break;
     case 4LL:
       ptQTask[6].ptParent = (struct QTask_s *)AnimCam_RunNoneCamera;
-      v4 = ptQTask + 11;
-      ptQTask[11].ptNext = (struct QTask_s *)unk_6839D8;
-      LOWORD(ptQTask[11].ptPrev) = unk_6839DC;
-      v5 = unk_6839DE;
-LABEL_9:
-      BYTE2(v4->ptPrev) = v5;
+      strcpy((char *)&ptQTask[11], "None");
       break;
     default:
       break;
@@ -714,9 +706,9 @@ struct AnimCam_s *__cdecl AnimCam_ChangeReadChannelsParameters(
     if ( (Keyboard_tKeyboard.anCurrentKey[8] & 0x80) != 0 )
       LODWORD(p_tEditDisplacement->vX) = ptAnimCam->aiQTaskRef[9];
     if ( (Keyboard_tKeyboard.anCurrentKey[9] & 0x80) != 0 )
-      LODWORD(p_tEditDisplacement->vX) = ptAnimCam->tAnimCamState.pfRunAnimCam;
+      LODWORD(p_tEditDisplacement->vX) = (uint32_t)(uintptr_t)ptAnimCam->tAnimCamState.pfRunAnimCam;
     if ( (Keyboard_tKeyboard.anCurrentKey[10] & 0x80) != 0 )
-      LODWORD(p_tEditDisplacement->vX) = ptAnimCam->tAnimCamState.pfLastRunAnimCam;
+      LODWORD(p_tEditDisplacement->vX) = (uint32_t)(uintptr_t)ptAnimCam->tAnimCamState.pfLastRunAnimCam;
   }
   if ( (Keyboard_tKeyboard.anCurrentKey[10] & 0x80) != 0 )
     ptAnimCam->vEditDeltaAlpha = 0.0;
@@ -936,7 +928,7 @@ void __cdecl AnimCam_Open()
     AnimQTask_eRestoreKeyframeEvent,
     (void (__cdecl *)(struct QTask_s *, void *))AnimCam_RestoreKeyframeHandler);
   QTask_LinkQTaskEventHandlerFn(v0, AnimQTask_eReadChannelsEvent, AnimCam_ReadChannelsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

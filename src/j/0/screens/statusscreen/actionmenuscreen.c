@@ -36,7 +36,7 @@ int __cdecl ActionMenuScreen_DoScroll(struct QTask_s *ptQTask, int nScroll)
             while ( v6 < *p_tQTaskChildren - 1 );
           }
           nScroll = *p_tQTaskChildren;
-          *((_DWORD *)&ptQTask[4].tQTaskChildren.ptMiddle + *p_tQTaskChildren) = ptTail;
+          *(&ptQTask[4].tQTaskChildren.ptMiddle + *p_tQTaskChildren) = ptTail;
         }
         return nScroll;
       }
@@ -254,19 +254,19 @@ void __cdecl ActionMenuScreen_RegisterActionItem(
         if ( v10 )
         {
           QReference_Delete(v10, &QTask_tQTaskRefPool);
-          *((_DWORD *)v9 + 12) = 0;
+          *((struct QReference_s **)v9 + 12) = nullptr;
         }
         v9[57] = 1;
         if ( ptDrawQTask )
         {
           v11 = QTask_NewQTaskRef(ptDrawQTask);
-          *((_DWORD *)v9 + 13) = pxContext;
-          *((_DWORD *)v9 + 12) = v11;
+          *((void **)v9 + 13) = pxContext;
+          *((struct QReference_s **)v9 + 12) = v11;
         }
         else
         {
-          *((_DWORD *)v9 + 13) = pxContext;
-          *((_DWORD *)v9 + 12) = 0;
+          *((void **)v9 + 13) = pxContext;
+          *((struct QReference_s **)v9 + 12) = nullptr;
         }
         return;
       }
@@ -292,7 +292,7 @@ void __cdecl ActionMenuScreen_RegisterActionItem(
     --QTask_tQTaskRefPool.nAllocatedBlocks;
     v12->ptNext = QTask_tQTaskRefPool.tMemPoolFreeList.ptHead;
     QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = v12;
-    *((_DWORD *)v13 + 11) = 0;
+    *((struct QReference_s **)v13 + 11) = nullptr;
   }
   v14 = *((struct MemPoolFreeItem_s **)v13 + 12);
   if ( v14 )
@@ -302,18 +302,18 @@ void __cdecl ActionMenuScreen_RegisterActionItem(
     --QTask_tQTaskRefPool.nAllocatedBlocks;
     v14->ptNext = QTask_tQTaskRefPool.tMemPoolFreeList.ptHead;
     QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = v14;
-    *((_DWORD *)v13 + 12) = 0;
+    *((struct QReference_s **)v13 + 12) = nullptr;
   }
   v13[58] = 1;
   v13[57] = 1;
-  *((_DWORD *)v13 + 11) = QTask_NewQTaskRef(ptActionItem);
+  *((struct QReference_s **)v13 + 11) = QTask_NewQTaskRef(ptActionItem);
   if ( ptDrawQTask )
     v15 = QTask_NewQTaskRef(ptDrawQTask);
   else
     v15 = nullptr;
-  *((_DWORD *)v13 + 12) = v15;
+  *((struct QReference_s **)v13 + 12) = v15;
   *((_DWORD *)&ptQTask[1].ptNext + 5 * v8) = Flow_ptFlow->nTicks;
-  *((_DWORD *)v13 + 13) = pxContext;
+  *((void **)v13 + 13) = pxContext;
 }
 
 // source: j/0/screens/statusscreen/actionmenuscreen.c:426  [anchor-mhash]

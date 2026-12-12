@@ -16,7 +16,7 @@ void __cdecl HumanPlayerConfig_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/human/humanplayerconfig.c:96  [size]
 void __cdecl HumanPlayerConfig_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanPlayerConfig_ptParameterList;
+  *(struct ParameterList_s **)pxContext = HumanPlayerConfig_ptParameterList;
 }
 
 // source: j/0/human/humanplayerconfig.c:112  [size]
@@ -72,7 +72,7 @@ void __cdecl HumanPlayerConfigItem_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/human/humanplayerconfig.c:188  [size]
 void __cdecl HumanPlayerConfigItem_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanPlayerConfigItem_ptParameterList;
+  *(struct ParameterList_s **)pxContext = HumanPlayerConfigItem_ptParameterList;
 }
 
 // source: j/0/human/humanplayerconfig.c:204  [anchor-mhash]
@@ -126,7 +126,7 @@ void __cdecl HumanPlayerConfig_Open()
     v3,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v4 = ParameterList_New(1);
   v5 = Level_eParameterTypePushButton;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;
@@ -152,7 +152,7 @@ void __cdecl HumanPlayerConfig_Open()
     v6,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveNoChildrenHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(1012, 4);
+  v7 = ParameterList_New(50);
   v8 = Level_eParameterTypeReal32;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;

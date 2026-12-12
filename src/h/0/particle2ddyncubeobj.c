@@ -143,7 +143,7 @@ void __cdecl Particle2DDynCubeObj_EnterHandler(struct QTask_s *ptQTask, void *px
   {
     vX = *(float *)&ptQTask[5].tQTaskChildren.ptTail;
     v12 = *(float *)&ptQTask[5].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.tRGB.vZ) = ptQTask[5].tQTaskRefList.ptMiddle;
+    igi2_frame.tRGB.vZ = *(float *)&ptQTask[5].tQTaskRefList.ptMiddle;
   }
   else
   {
@@ -277,10 +277,10 @@ void __cdecl Particle2DDynCubeObj_EnterHandler(struct QTask_s *ptQTask, void *px
           }
           else
           {
-            LODWORD(igi2_frame.tRGB.vX) = v2[5].tQTaskChildren.ptTail;
+            igi2_frame.tRGB.vX = *(float *)&v2[5].tQTaskChildren.ptTail;
             v26 = igi2_frame.tRGB.vX * *(float *)(v13 + 48);
             v27 = *(float *)&v2[5].tQTaskRefList.ptMiddle;
-            LODWORD(igi2_frame.tRGB.vY) = v2[5].tQTaskRefList.ptHead;
+            igi2_frame.tRGB.vY = *(float *)&v2[5].tQTaskRefList.ptHead;
             igi2_frame.tRGB.vX = v26;
             vX = igi2_frame.tRGB.vX;
             igi2_frame.tRGB.vZ = v27;
@@ -961,7 +961,7 @@ struct QTask_s *__cdecl Particle2DDynCubeObj_New(
   v13[2].ptParent = (struct QTask_s *)Mem_AllocFn(88 * nMaxParticles, 4);
   v14 = Mem_AllocFn(4 * (int)v13[6].tQTaskChildren.ptTail, 4);
   v15 = 4 * (int)v13[6].tQTaskChildren.ptTail;
-  *(_DWORD *)&v13[2].eQTaskType = v14;
+  *(_DWORD *)&v13[2].eQTaskType = (unsigned int)(uintptr_t)v14;
   v16 = (struct QTask_s *)Mem_AllocFn(v15, 4);
   v17 = 120 * (int)v13[6].tQTaskChildren.ptTail;
   v13[3].tQTaskChildren.ptMiddle = v16;
@@ -976,7 +976,7 @@ struct QTask_s *__cdecl Particle2DDynCubeObj_New(
     v21 = 0;
     do
     {
-      *(_DWORD *)(*(_DWORD *)&v13[2].eQTaskType + 4 * v20++) = (char *)v13[2].ptParent + v21;
+      *(_DWORD *)(*(_DWORD *)&v13[2].eQTaskType + 4 * v20++) = (unsigned int)(uintptr_t)((char *)v13[2].ptParent + v21);
       v21 += 88;
     }
     while ( v20 < (int)v13[6].tQTaskChildren.ptTail );

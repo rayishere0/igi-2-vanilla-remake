@@ -10,18 +10,14 @@ void __cdecl Display_ParseQuietCmd(char *zUnused)
 // source: b/2/pc/pc_display.c:135  [anchor-hash]
 void __cdecl Display_InitCallback()
 {
-  void (__cdecl **p_pfCallback)(); // eax
-
   Display_ptSetModeCallback = nullptr;
   Display_ptStartFrameCallback = nullptr;
   Display_ptEndFrameCallback = nullptr;
-  p_pfCallback = &Display_atCallback[0].pfCallback;
-  do
+  for ( int i = 0; i < 32; i++ )
   {
-    *p_pfCallback = nullptr;
-    p_pfCallback += 2;
+    Display_atCallback[i].pfCallback = nullptr;
+    Display_atCallback[i].ptNext = nullptr;
   }
-  while ( (int)p_pfCallback < 137688964 );
 }
 
 // source: b/2/pc/pc_display.c:157  [size]
@@ -49,7 +45,7 @@ void __cdecl Display_RegisterCallback(void (__cdecl *pfCB_)(), struct DisplayCal
       abort();
     }
   }
-  v3 = (struct DisplayCallbackChain_s *)(8 * v2 + 137688704);
+  v3 = &Display_atCallback[v2];
   v3->ptNext = *pptFirst;
   Display_atCallback[v2].pfCallback = pfCB_;
   *pptFirst = v3;
@@ -266,6 +262,7 @@ void __cdecl Display_Open()
   RenderMode_EnumerateRenderModes(
     (void (__cdecl *)(struct RenderModeEnumerateContext_s *, void *))Display_RenderModeEnumerateCallback,
     &tDisplayEnumerateContext);
+#if !defined(__ANDROID__) && !defined(ANDROID)
   LDebug_SetPrint(Display_MsgWinFatal);
   AppMain_FindPrefix(AppContext_tAppContext.zCmdLine, "quiet", (void (__cdecl *)(char *))Display_ParseQuietCmd);
   if ( Display_isQuiet == false )
@@ -273,6 +270,7 @@ void __cdecl Display_Open()
     LDebug_SetWarning(Display_MsgWinRestore);
     LDebug_SetMessage(Display_MsgWinRestore);
   }
+#endif
   Display_isOpen = 1;
 }
 

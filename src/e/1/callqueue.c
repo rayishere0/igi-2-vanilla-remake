@@ -166,15 +166,10 @@ void __cdecl CallQueue_Empty(struct CallQueue_t *ptQueue)
 // source: e/1/callqueue.c:322  [anchor-hash]
 void __cdecl CallQueue_Open()
 {
-  struct CallQueueItem_s *v0; // eax
-
-  v0 = CallQueue_atCallQueueItem;
-  do
+  for (int i = 0; i < 7999; ++i)
   {
-    v0->ptNext = v0 + 1;
-    ++v0;
+    CallQueue_atCallQueueItem[i].ptNext = &CallQueue_atCallQueueItem[i + 1];
   }
-  while ( (int)v0 < 128876752 );
   CallQueue_atCallQueueItem[7999].ptNext = nullptr;
   CallQueue_ptFirstFreeItem = CallQueue_atCallQueueItem;
 }

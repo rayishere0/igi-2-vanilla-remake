@@ -37,7 +37,7 @@ void __cdecl MipMapTask_CreateHandler(struct QTask_s *ptQTask, void *pxUnused)
 // source: h/2/mipmaptask.c:134  [size]
 void __cdecl MipMapTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MipMapTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MipMapTask_ptParameterList;
 }
 
 // source: h/2/mipmaptask.c:151  [anchor-callee]
@@ -61,7 +61,7 @@ void __cdecl MipMapTask_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveNoChildrenHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v3 = Level_eParameterTypebool8;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

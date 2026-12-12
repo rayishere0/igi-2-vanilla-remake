@@ -187,7 +187,7 @@ void __cdecl AreaActivateQTask_UpdateInternalDataHandler(struct QTask_s *ptQTask
     ptQTask[4].tQTaskRefList.ptHead = (struct QReference_s *)Script_ParseLineInt32((char *)ptMiddle);
   ptQTask[3].ptParent = ptQTask[4].ptPrev;
   v3 = ptQTask[4].tQTaskChildren.ptMiddle;
-  *(_DWORD *)&ptQTask[3].eQTaskType = ptQTask[4].tQTaskChildren.ptHead;
+  *(float *)&ptQTask[3].eQTaskType = *(float *)&ptQTask[4].tQTaskChildren.ptHead;
   ptQTask[4].ptNext = v3;
   v4 = *(float *)&ptQTask[3].ptParent * 0.5;
   igi2_frame.ptNext = ptQTask[3].ptNext;
@@ -253,7 +253,7 @@ void __cdecl AreaActivateQTask_UpdateInternalDataHandler(struct QTask_s *ptQTask
 // source: h/2/areaactivateqtask.c:332  [size]
 void __cdecl AreaActivateQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AreaActivateQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AreaActivateQTask_ptParameterList;
 }
 
 // source: h/2/areaactivateqtask.c:348  [anchor-mhash]
@@ -269,25 +269,18 @@ void __cdecl AreaActivateQTask_RunHandler(struct QTask_s *ptQTask)
   int v8; // edx
   struct AreaActivateContext_s tContext; // [esp+10h] [ebp-Ch] BYREF
 
-  v1 = 0;
-  v2 = nullptr;
-  tContext.ptAreaActivateQTask = ptQTask;
-  tContext.nHitCount = 0;
-  p_pfAreaActivateCB = &AreaActivate_atCriteria[0].pfAreaActivateCB;
-  do
+  for (int v1 = 0; v1 < 31; ++v1)
   {
     if ( ((1 << v1) & (int)ptQTask[4].tQTaskRefList.ptHead) != 0 )
     {
-      (*p_pfAreaActivateCB)(&tContext);
+      if ( AreaActivate_atCriteria[v1].pfAreaActivateCB )
+        AreaActivate_atCriteria[v1].pfAreaActivateCB(&tContext);
       v2 = (struct QTask_s *)((char *)v2 + tContext.nHitCount);
       if ( tContext.nHitCount > 0 )
         ptQTask[4].ptParent = (struct QTask_s *)tContext.nClientID;
       tContext.nHitCount = 0;
     }
-    p_pfAreaActivateCB += 3;
-    ++v1;
   }
-  while ( (int)p_pfAreaActivateCB < 129476436 );
   if ( !HIBYTE(ptQTask[4].tQTaskRefList.ptTail) )
     ptQTask[4].tQTaskChildren.ptTail = v2;
   ptHead = ptQTask->tQTaskChildren.ptHead;
@@ -400,17 +393,14 @@ char __cdecl AreaActivateQTask_IsInsideArea(
 // source: h/2/areaactivateqtask.c:527  [anchor-mhash]
 void __cdecl AreaActivateQTask_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char *v2; // eax
+  struct GetCameraTargetInfoContext_s *ctx = pxContext;
 
-  qmemcpy(pxContext, &ptQTask[2].tQTaskChildren, 0x18u);
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 0;
-  *((_DWORD *)pxContext + 8) = 0;
-  qmemcpy((char *)pxContext + 36, &ptQTask[2].ptParent, 0x28u);
-  *((_DWORD *)pxContext + 19) = ptQTask[4].ptPrev;
-  v2 = *((char **)pxContext + 20);
-  if ( v2 )
-    strcpy(v2, "AreaActivate Task");
+  qmemcpy(&ctx->tPos, &ptQTask[2].tQTaskChildren, sizeof(ctx->tPos));
+  ctx->tSpeed = (struct real32x3_t){0};
+  qmemcpy(&ctx->tOrientation, &ptQTask[2].ptParent, sizeof(ctx->tOrientation));
+  ctx->vRadius = *(float *)&ptQTask[4].ptPrev;
+  if ( ctx->zName )
+    strcpy(ctx->zName, "AreaActivate Task");
 }
 
 // source: h/2/areaactivateqtask.c:565  [anchor-hash]
@@ -449,7 +439,7 @@ void __cdecl AreaActivateQTask_Open()
     Level_eRemoveLevelScriptSymbolsEvent,
     AreaActivateQTask_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerFn(v1, 8, AreaActivateQTask_GetCameraTargetInfoHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
   v2->nMaxParameters = 4;
@@ -488,37 +478,28 @@ void __cdecl AreaActivateQTask_Open()
     AreaActivateQTask_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))sub_5AC3D0);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v3 = ParameterList_New(1);
   v4 = Level_eParameterTypeInt32;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;
   v3->nMaxParameters = 1;
-  dword_7B7A74C = (int)v3;
+  dword_7B7A74C = (uintptr_t)v3;
   ParameterList_AddParameter(v3, 0xB0u, v4, "nActive", 7u, nullptr);
 }
 
 // source: h/2/areaactivateqtask.c:606  [anchor-hash]
 void __cdecl AreaActivateQTask_Close()
 {
-  int v0; // esi
-  int v1; // esi
-
   Symbol_Remove("AreaActivate_IdInArea");
   if ( AreaActivateQTask_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&AreaActivateQTask_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(AreaActivateQTask_ptParameterList);
+    AreaActivateQTask_ptParameterList = NULL;
   }
   if ( dword_7B7A74C )
   {
-    v1 = *(_DWORD *)((dword_7B7A74C - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    ParameterList_Delete((struct ParameterList_s *)dword_7B7A74C);
+    dword_7B7A74C = 0;
   }
   QTask_DeleteQTaskEvent(AreaActivateQTask_eQTaskEvent);
   AreaActivateQTask_eQTaskEvent = 512;
@@ -554,7 +535,7 @@ int __cdecl AreaActivateQTask_RegisterCriteria(
   {
     ++v4;
     ++v3;
-    if ( (int)v4 >= 129476428 )
+    if ( v3 >= 31 )
     {
       LDebug_Error("Unable to register AreaActivate criteria");
       abort();

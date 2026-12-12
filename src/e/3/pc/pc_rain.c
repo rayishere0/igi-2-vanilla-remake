@@ -1,6 +1,13 @@
 /* e/3/pc/pc_rain.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+#define RAIN_SORT_RECORD_COUNT (2097152u / 16u)
+struct RainSortPayload_s {
+  struct Rain_s *ptRain;
+  struct RainVertex_s *ptVertex;
+};
+static struct RainSortPayload_s Rain_aSortPayload[RAIN_SORT_RECORD_COUNT];
+
 // source: e/3/pc/pc_rain.c:273  [anchor-hash]
 void __cdecl Rain_DestroyCallback()
 {
@@ -197,7 +204,7 @@ void __cdecl Rain_UpdateVertexBuffer(struct Rain_s *ptRain)
 void __cdecl Rain_SortRenderCallbackVB(void *pxData)
 {
   double *v2; // ebx
-  int v3; // esi
+  char *v3; // esi
   double v4; // st7
   double v5; // st6
   double v6; // st7
@@ -217,11 +224,17 @@ void __cdecl Rain_SortRenderCallbackVB(void *pxData)
   struct RainParticleSystem_s *ptParticleSystem; // [esp+168h] [ebp-Ch]
   int i; // [esp+16Ch] [ebp-8h]
   float pxDataa = *(float *)&pxData; // [esp+178h] [ebp+4h] ARGSLOT
+  size_t nRecordIndex;
+  double vRecordDepth;
 
   if ( pxData && Rain_isEnabled )
   {
-    v2 = *((double **)pxData + 1);
-    v3 = *(_DWORD *)pxData;
+    nRecordIndex = ((uintptr_t)pxData - (uintptr_t)&SortRender_anSortBuffer[0]) / 16u;
+    if ( nRecordIndex >= RAIN_SORT_RECORD_COUNT )
+      return;
+    v2 = (double *)Rain_aSortPayload[nRecordIndex].ptVertex;
+    v3 = (char *)Rain_aSortPayload[nRecordIndex].ptRain;
+    memcpy(&vRecordDepth, (char *)pxData + 8, sizeof(vRecordDepth));
     if ( v2[2] <= v2[98] )
       v4 = v2[98];
     else
@@ -245,12 +258,12 @@ void __cdecl Rain_SortRenderCallbackVB(void *pxData)
     {
       v6 = v2[2];
     }
-    pxDataa = v6 - *((double *)pxData + 1) - 73728.0;
+    pxDataa = v6 - vRecordDepth - 73728.0;
     v7 = 2 * ((__int64)floor(v2[1] * 0.00009178218688807207) & 1);
     v8 = (__int64)floor(*v2 * 0.00009178218688807207) & 1 | v7;
     Direct3D_ptTextureStateBlock->eCurrentState = -1;
     v9 = Direct3D_ptGenericStateBlock;
-    ptParticleSystem = (struct RainParticleSystem_s *)(324 * v8 + v3 + 116);
+    ptParticleSystem = (struct RainParticleSystem_s *)(v3 + 324 * v8 + 116);
     Direct3D_ptBlendStateBlock->eCurrentState = -1;
     v10 = Direct3D_ptClippingStateBlock;
     v9->eCurrentState = -1;
@@ -314,7 +327,7 @@ void __cdecl Rain_SortRenderCallbackVB(void *pxData)
         if ( pxDataa > 24576.0 )
           continue;
         nParticle = 0;
-        v16 = (float *)(324 * v8 + v3 + 120);
+         v16 = (float *)(v3 + 324 * v8 + 120);
         if ( ptParticleSystem->nParticle <= 0 )
           continue;
         do
@@ -335,7 +348,7 @@ void __cdecl Rain_SortRenderCallbackVB(void *pxData)
         Direct3D_ptDevice->lpVtbl->SetTransform(
           Direct3D_ptDevice,
           (enum _D3DTRANSFORMSTATETYPE)256,
-          (struct _D3DMATRIX *)(v3 + 22112));
+           (struct _D3DMATRIX *)(v3 + 22112));
         Direct3D_ptDevice->lpVtbl->DrawPrimitive(
           Direct3D_ptDevice,
           D3DPT_TRIANGLELIST,
@@ -604,6 +617,7 @@ void __cdecl Rain_DrawGrid(struct Rain_s *ptRain)
   unsigned __int8 *v10; // eax
   int v11; // [esp+14h] [ebp-10h]
   double vZOffset; // [esp+18h] [ebp-Ch]
+  size_t nRecordIndex;
 
   v1 = &ptRain->atRainVert[24 * ptRain->iArrayX + 25 + ptRain->iArrayY];
   vZOffset = floor((TransContext_tActiveTransContext.tPos.vZ - 36864.0) * 4.0690104166666664e-05 + 0.5) * 24576.0;
@@ -651,9 +665,13 @@ void __cdecl Rain_DrawGrid(struct Rain_s *ptRain)
           v9->pfCallback = Rain_SortRenderCallbackVB;
           v10 = &SortRender_anSortBuffer[v3];
           *((double *)v10 + 1) = vZOffset;
+          nRecordIndex = (size_t)v3 / 16u;
+          if ( nRecordIndex < RAIN_SORT_RECORD_COUNT )
+          {
+            Rain_aSortPayload[nRecordIndex].ptRain = ptRain;
+            Rain_aSortPayload[nRecordIndex].ptVertex = v1;
+          }
           v3 += 16;
-          *(_DWORD *)v10 = ptRain;
-          *((_DWORD *)v10 + 1) = v1;
         }
       }
       ++v1;

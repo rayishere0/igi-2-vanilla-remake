@@ -228,7 +228,7 @@ void __cdecl Container_UpdateAttachmentHandler(struct QTask_s *ptQTask)
 // source: h/2/container.c:151  [size]
 void __cdecl Container_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Container_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Container_ptParameterList;
 }
 
 // source: h/2/container.c:167  [size]
@@ -300,7 +300,7 @@ void __cdecl Container_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Container_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v1, Lightmap_eEnumerateQTaskEvent, Container_EnumerateLightmapHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v3 = Level_eParameterTypebool8;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

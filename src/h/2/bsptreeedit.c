@@ -34,7 +34,7 @@ void __cdecl BspTreeEdit_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/bsptreeedit.c:120  [size]
 void __cdecl BspTreeEdit_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = BspTreeEdit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = BspTreeEdit_ptParameterList;
 }
 
 // source: h/2/bsptreeedit.c:140  [anchor-caller]
@@ -77,7 +77,7 @@ void __cdecl BspTreeEdit_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))BspTreeEdit_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, 2, (void (__cdecl *)(struct QTask_s *))BspTreeEdit_DeleteHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

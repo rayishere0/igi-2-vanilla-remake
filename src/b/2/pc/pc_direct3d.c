@@ -43,65 +43,43 @@ void __cdecl Direct3D_InitState()
 // source: b/2/pc/pc_direct3d.c:300  [anchor-hash]
 void __cdecl Direct3D_CreateDynamicVertexBuffers()
 {
-  #pragma pack(push, 1)
-  union
+  for (int i = 0; i < 5; ++i)
   {
-    struct { int v10; };
-    struct { char igi2_o1[36]; char zString[1024]; };
-    char igi2_extent[1060];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  int *p_nMaxVertices; // esi
-  int v1; // edi
-  unsigned int v2; // edx
-  unsigned int v3; // eax
-  unsigned int v4; // ecx
-  struct IDirect3DDevice8 *v5; // ebx
-  int v6; // ebp
-  struct IDirect3DDevice8 *v7; // eax
-  int v8; // ebx
-  char *ErrorString; // eax
-
-  p_nMaxVertices = &Direct3D_atDynamicVertexBuffer[0].nMaxVertices;
-  v1 = 0;
-  do
-  {
-    v2 = Direct3D_abDynamicVertexBufferFVF[v1];
-    v3 = Direct3D_anDynamicVertexBufferSize[v1];
-    v4 = Direct3D_anDynamicVertexBufferStride[v1];
-    v5 = Direct3D_ptDevice;
-    v6 = Direct3D_isHWTnL;
-    p_nMaxVertices[3] = v2;
-    *p_nMaxVertices = v3;
-    igi2_frame.v10 = v4 * v3;
-    v7 = Direct3D_ptDevice;
-    p_nMaxVertices[2] = v4;
-    p_nMaxVertices[1] = 0;
-    v8 = v5->lpVtbl->CreateVertexBuffer(
-           v7,
-           igi2_frame.v10,
-           (v6 != 0 ? 0 : 0x10) | 0x208,
+    unsigned int v2 = Direct3D_abDynamicVertexBufferFVF[i];
+    unsigned int v3 = Direct3D_anDynamicVertexBufferSize[i];
+    unsigned int v4 = Direct3D_anDynamicVertexBufferStride[i];
+    Direct3D_atDynamicVertexBuffer[i].nFVF = v2;
+    Direct3D_atDynamicVertexBuffer[i].nMaxVertices = v3;
+    Direct3D_atDynamicVertexBuffer[i].nStride = v4;
+    Direct3D_atDynamicVertexBuffer[i].nNumVertices = 0;
+#if !defined(__ANDROID__) && !defined(ANDROID)
+    int v8 = Direct3D_ptDevice->lpVtbl->CreateVertexBuffer(
+           Direct3D_ptDevice,
+           v4 * v3,
+           (Direct3D_isHWTnL != 0 ? 0 : 0x10) | 0x208,
            v2,
            D3DPOOL_DEFAULT,
-           (struct IDirect3DVertexBuffer8 **)p_nMaxVertices - 1);
+           &Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer);
     if ( v8 )
     {
-      sprintf(igi2_frame.zString, "Couldn't create dynamic vertex buffer");
-      ErrorString = Direct3D_GetErrorString(v8);
+      char zString[1024];
+      sprintf(zString, "Couldn't create dynamic vertex buffer");
+      char *ErrorString = Direct3D_GetErrorString(v8);
       LDebug_Error(
         "%s\n\nDirectX error message: %s\nFile: %s Line: %d",
-        igi2_frame.zString,
+        zString,
         ErrorString,
         "\\project\\igi2\\B\\2\\PC\\pc_direct3d.c",
         330);
       abort();
     }
-    p_nMaxVertices += 5;
-    ++v1;
+#else
+    Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer = nullptr;
+#endif
   }
-  while ( (int)p_nMaxVertices < 139166472 );
   Direct3D_tDynamicIndexBuffer.nMaxIndices = 500000;
   Direct3D_tDynamicIndexBuffer.bFormat = D3DFMT_INDEX16;
+#if !defined(__ANDROID__) && !defined(ANDROID)
   Direct3D_ptDevice->lpVtbl->CreateIndexBuffer(
     Direct3D_ptDevice,
     1000000u,
@@ -109,26 +87,27 @@ void __cdecl Direct3D_CreateDynamicVertexBuffers()
     D3DFMT_INDEX16,
     D3DPOOL_DEFAULT,
     (struct IDirect3DIndexBuffer8 **)&Direct3D_tDynamicIndexBuffer);
+#else
+  Direct3D_tDynamicIndexBuffer.ptIndexBuffer = nullptr;
+#endif
 }
 
 // source: b/2/pc/pc_direct3d.c:358  [anchor-hash]
 void __cdecl Direct3D_DeleteDynamicVertexBuffers()
 {
-  struct DynamicVertexBuffer_t *v0; // esi
-
-  v0 = Direct3D_atDynamicVertexBuffer;
-  do
+  for (int i = 0; i < 5; ++i)
   {
-    if ( v0->ptVertexBuffer )
+    if ( Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer )
     {
-      v0->ptVertexBuffer->lpVtbl->Release(v0->ptVertexBuffer);
-      v0->ptVertexBuffer = nullptr;
+      Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer->lpVtbl->Release(Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer);
+      Direct3D_atDynamicVertexBuffer[i].ptVertexBuffer = nullptr;
     }
-    ++v0;
   }
-  while ( (int)v0 < 139166468 );
-  Direct3D_tDynamicIndexBuffer.ptIndexBuffer->lpVtbl->Release(Direct3D_tDynamicIndexBuffer.ptIndexBuffer);
-  Direct3D_tDynamicIndexBuffer.ptIndexBuffer = nullptr;
+  if ( Direct3D_tDynamicIndexBuffer.ptIndexBuffer )
+  {
+    Direct3D_tDynamicIndexBuffer.ptIndexBuffer->lpVtbl->Release(Direct3D_tDynamicIndexBuffer.ptIndexBuffer);
+    Direct3D_tDynamicIndexBuffer.ptIndexBuffer = nullptr;
+  }
 }
 
 // source: b/2/pc/pc_direct3d.c:386  [size]
@@ -214,7 +193,7 @@ void __cdecl Direct3D_RegisterCallback(void (__cdecl *pfCB_)(), struct DisplayCa
       abort();
     }
   }
-  v3 = (struct DisplayCallbackChain_s *)(8 * v2 + 139166048);
+  v3 = &Direct3D_atCallback[v2];
   v3->ptNext = *pptFirst;
   Direct3D_atCallback[v2].pfCallback = pfCB_;
   *pptFirst = v3;
@@ -1372,11 +1351,11 @@ void __cdecl Direct3D_EnumDevices(struct EnumDisplayDevicesContext_t *ptContext,
             v9 = Direct3D_ptObject->lpVtbl->EnumAdapterModes(Direct3D_ptObject, v2, v8, (struct _D3DDISPLAYMODE *)&igi2_frame.v23);
             if ( v9 )
             {
-              sprintf(&igi2_frame.v28[544], "Couldn't enumerate display modes.");
+              snprintf(igi2_frame.v28, sizeof(igi2_frame.v28), "Couldn't enumerate display modes.");
               ErrorString = Direct3D_GetErrorString(v9);
               LDebug_Error(
                 "%s\n\nDirectX error message: %s\nFile: %s Line: %d",
-                &igi2_frame.v28[544],
+                igi2_frame.v28,
                 ErrorString,
                 "\\project\\igi2\\B\\2\\PC\\pc_direct3d.c",
                 1730);
@@ -1619,69 +1598,25 @@ char *__cdecl Direct3D_GetErrorString(int nD3DError)
 // source: b/2/pc/pc_direct3d.c:1945  [anchor-strings]
 void __cdecl Direct3D_New()
 {
-  unsigned __int32 v0; // eax
-  int v1; // ecx
-  unsigned __int32 v2; // edx
-  int v3; // ecx
-  unsigned __int32 v4; // edx
-  int v5; // ecx
-  unsigned __int32 v6; // edx
-  int v7; // ecx
-  unsigned __int32 v8; // edx
-  int v9; // ecx
-  unsigned __int32 v10; // edx
-  int v11; // ecx
-  unsigned __int32 v12; // edx
-  int v13; // ecx
-  unsigned __int32 v14; // edx
-  int v15; // ecx
-  unsigned __int32 v16; // edx
-  int v17; // ecx
-  unsigned __int32 v18; // edx
-  int v19; // ecx
-  unsigned __int32 v20; // edx
-  unsigned __int32 v21; // eax
-  struct RenderStateBlock_t *v22; // eax
-  struct RenderStateBlock_t *v23; // eax
-  struct RenderStateBlock_t *v24; // eax
-  struct RenderStateBlock_t *v25; // eax
-  int nNumStates; // ecx
+  struct RenderStateBlock_t *v22;
+  struct RenderStateBlock_t *v23;
+  struct RenderStateBlock_t *v24;
+  struct RenderStateBlock_t *v25;
+  int nNumStates;
 
   Direct3D_eRenderMode = RenderMode_New("Direct3D");
-  v0 = 130 * Direct3D_eRenderMode;
-  v1 = Display_eCloseMethod;
-  RenderMode_atRenderMode[v0 / 0x82].apfRenderModeMethod[Display_eOpenMethod] = (void (__cdecl *)(void *))Direct3D_Open;
-  v2 = v0 + v1;
-  v3 = Display_eSetModeMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v2] = Direct3D_Close;
-  v4 = v0 + v3;
-  v5 = Display_eUnsetModeMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v4] = (void (__cdecl *)(void *))Direct3D_SetMode;
-  v6 = v0 + v5;
-  v7 = Display_eWaitVBMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v6] = (void (__cdecl *)(void *))Direct3D_UnsetMode;
-  v8 = v0 + v7;
-  v9 = Display_eSwapBuffersMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v8] = (void (__cdecl *)(void *))Direct3D_WaitVB;
-  v10 = v0 + v9;
-  v11 = Display_eClearMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v10] = Direct3D_SwapBuffers;
-  v12 = v0 + v11;
-  v13 = Display_eEnumDevicesMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v12] = Direct3D_Clear;
-  v14 = v0 + v13;
-  v15 = Display_eBlitPrim;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v14] = (void (__cdecl *)(void *))Direct3D_EnumDevices;
-  v16 = v0 + v15;
-  v17 = Display_eClipWindowPrim;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v16] = (void (__cdecl *)(void *))Direct3D_Blit;
-  v18 = v0 + v17;
-  v19 = Display_eSnapshotPrim;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v18] = (void (__cdecl *)(void *))Direct3D_SetClippingWindow;
-  v20 = v0 + v19;
-  v21 = Display_eGetGFXCapsMethod + v0;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v20] = (void (__cdecl *)(void *))Direct3D_Snapshot;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v21] = (void (__cdecl *)(void *))Direct3D_GetGFXCaps;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eOpenMethod] = (void (__cdecl *)(void *))Direct3D_Open;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eCloseMethod] = Direct3D_Close;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eSetModeMethod] = (void (__cdecl *)(void *))Direct3D_SetMode;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eUnsetModeMethod] = (void (__cdecl *)(void *))Direct3D_UnsetMode;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eWaitVBMethod] = (void (__cdecl *)(void *))Direct3D_WaitVB;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eSwapBuffersMethod] = Direct3D_SwapBuffers;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eClearMethod] = Direct3D_Clear;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eEnumDevicesMethod] = (void (__cdecl *)(void *))Direct3D_EnumDevices;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eBlitPrim] = (void (__cdecl *)(void *))Direct3D_Blit;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eClipWindowPrim] = (void (__cdecl *)(void *))Direct3D_SetClippingWindow;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eSnapshotPrim] = (void (__cdecl *)(void *))Direct3D_Snapshot;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[Display_eGetGFXCapsMethod] = (void (__cdecl *)(void *))Direct3D_GetGFXCaps;
   Direct3D_bZBufferMode = 1;
   Direct3D_isInitialized = 1;
   memset(Direct3D_atCallback, 0, sizeof(Direct3D_atCallback));
@@ -2261,6 +2196,10 @@ int __cdecl Direct3D_VertexShadersForceSoftwareProcessing(int isSoftware)
 // source: b/2/pc/pc_direct3d.c:2566  [size~]
 enum bool __cdecl Direct3D_IsSoftwareVertexShadersByDefault()
 {
+#ifdef __ANDROID__
+  /* Android uses wgpu; there is no Direct3D adapter to query. */
+  return false;
+#else
   #pragma pack(push, 1)
   union
   {
@@ -2341,4 +2280,5 @@ LABEL_11:
     }
   }
   return true;
+#endif
 }

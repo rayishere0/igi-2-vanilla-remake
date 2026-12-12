@@ -21,40 +21,39 @@ void __cdecl Medipack_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/weapons/medipack.c:111  [size]
 void __cdecl Medipack_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Medipack_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Medipack_ptParameterList;
 }
 
 // source: j/0/weapons/medipack.c:129  [size]
 void __cdecl Medipack_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Medipack_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Medipack_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/medipack.c:148  [anchor-mhash]
 void __cdecl Medipack_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char *v2; // eax
-
-  v2 = *((char **)pxContext + 5);
-  switch ( *((_DWORD *)pxContext + 3) )
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
+  char *v2 = (char *)ctx->tIn.ptWeaponType;
+  switch ( ctx->tIn.eAnimType )
   {
     case 4:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 52);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 52);
       break;
     case 5:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 84);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 84);
       break;
     case 6:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 116);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 116);
       break;
     case 0x11:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 148);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 148);
       break;
     case 0x12:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 180);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 180);
       break;
     case 0x13:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v2 + 212);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, v2 + 212);
       break;
     default:
       return;
@@ -70,7 +69,7 @@ void __cdecl Medipack_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContex
   *((_DWORD *)pxContext + 2) = 1;
   *((_DWORD *)pxContext + 3) = 1;
   *((_DWORD *)pxContext + 4) = 1;
-  *((_DWORD *)pxContext + 1) = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 48));
+  *((struct AmmoType_s **)pxContext + 1) = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 48));
 }
 
 // source: j/0/weapons/medipack.c:229  [size]
@@ -214,7 +213,7 @@ void __cdecl Medipack_Open()
     v0,
     Weapon_eReleaseQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MediPack_WeaponReleaseHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v1 = ParameterList_New(12);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeReal32;
   v1->nParameters = 0;

@@ -4,7 +4,7 @@
 // source: j/0/objects/wire.c:44  [size]
 void __cdecl Wire_GetSerializeParameterlistHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Wire_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Wire_ptSerializeParameterList;
 }
 
 // source: j/0/objects/wire.c:60  [anchor-mhash]
@@ -86,7 +86,8 @@ void __cdecl Wire_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/objects/wire.c:108  [size]
 void __cdecl Wire_RunHandler(struct QTask_s *ptQTask)
 {
-  BYTE1(ptQTask[9].tQTaskRefList.ptMiddle) = ptQTask[9].tQTaskRefList.ptMiddle;
+  /* This slot is used as a packed flag word in Wire_RunHandler, not as a reference. */
+  BYTE1(ptQTask[9].tQTaskRefList.ptMiddle) = (uint8_t)(uintptr_t)ptQTask[9].tQTaskRefList.ptMiddle;
 }
 
 // source: j/0/objects/wire.c:128  [anchor-mhash]
@@ -123,7 +124,7 @@ LABEL_9:
 // source: j/0/objects/wire.c:158  [size]
 void __cdecl Wire_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Wire_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Wire_ptParameterList;
 }
 
 // source: j/0/objects/wire.c:174  [anchor-mhash]
@@ -438,7 +439,7 @@ void __cdecl Wire_Open()
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, Wire_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerFn(v0, 9, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, BulletHole_eCreateBulletHoleTaskEvent, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

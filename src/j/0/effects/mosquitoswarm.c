@@ -327,7 +327,7 @@ void __cdecl MosquitoSwarm_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
 // source: j/0/effects/mosquitoswarm.c:292  [size]
 void __cdecl MosquitoSwarm_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MosquitoSwarm_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MosquitoSwarm_ptParameterList;
 }
 
 // source: j/0/effects/mosquitoswarm.c:310  [size]
@@ -362,7 +362,7 @@ void __cdecl MosquitoSwarm_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v1->nParameters = 0;
   v1->nMaxParameters = 10;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

@@ -1,6 +1,15 @@
 /* h/2/editboneobj.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct ShadowVolumeProtectRequest_s
+{
+  void *pxVertexData;
+  void *pTaskSlot;
+  struct real64x3_t *ptPos;
+  struct real32x9_t *ptOrientation;
+  unsigned int nIndex;
+};
+
 // source: h/2/editboneobj.c:96  [anchor-callee]
 void __cdecl EditBoneObj_UpdateAnimation(struct EditBoneObj_s *ptEditBoneObj)
 {
@@ -376,7 +385,7 @@ void __cdecl EditBoneObj_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQT
 // source: h/2/editboneobj.c:444  [size]
 void __cdecl EditBoneObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditBoneObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditBoneObj_ptParameterList;
 }
 
 // source: h/2/editboneobj.c:460  [anchor-mhash]
@@ -394,12 +403,12 @@ void __cdecl EditBoneObj_GetShadowInfoHandler(struct QTask_s *ptQTask, void *pxD
          + *(float *)&ptQTask[7].tQTaskRefList.ptHead * *(float *)&ptQTask[7].tQTaskRefList.ptHead
          + *(float *)&ptQTask[7].tQTaskRefList.ptMiddle * *(float *)&ptQTask[7].tQTaskRefList.ptMiddle)
        + *(float *)&ptQTask[8].ptNext;
-    *((_DWORD *)pxData + 4) = ptQTask;
+    *((_DWORD *)pxData + 4) = (unsigned int)(uintptr_t)ptQTask;
     *((float *)pxData + 1) = v3 + v2;
   }
   else
   {
-    *((_DWORD *)pxData + 4) = ptQTask;
+    *((_DWORD *)pxData + 4) = (unsigned int)(uintptr_t)ptQTask;
   }
 }
 
@@ -551,7 +560,7 @@ void __cdecl EditBoneObj_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(232, 4);
+  v1 = ParameterList_New(11);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;
@@ -866,9 +875,9 @@ struct QObjectVector_s *sub_5C4290()
   #pragma pack(pop)
   struct QObjectVector_s *result; // eax
   unsigned int v1; // ebp
-  _DWORD *v2; // edi
-  int v3; // esi
-  struct IDirect3DIndexBuffer8 **v4; // ebx
+  struct ShadowVolumeProtectRequest_s *request; // edi
+  char *v3; // esi
+  struct IDirect3DIndexBuffer8 *indexBuffer; // ebx
   struct RenderStateBlock_t *v5; // edx
   struct RenderStateBlock_t *v6; // ecx
   struct RenderStateBlock_t *v7; // eax
@@ -877,7 +886,7 @@ struct QObjectVector_s *sub_5C4290()
   double v10; // st7
   double v11; // st6
   double v12; // st5
-  int v13; // eax
+  float *v13; // eax
   struct IDirect3DIndexBuffer8 *v14; // ecx
 
   igi2_frame.v16 = Direct3D_vScale;
@@ -886,9 +895,9 @@ struct QObjectVector_s *sub_5C4290()
   v1 = 0;
   for ( igi2_frame.i = Direct3D_vScale; v1 < ShadowVolume_ptProtectRequestVector->nAllocated; ++v1 )
   {
-    v2 = result->papxElement[v1];
-    v3 = *(_DWORD *)(*(_DWORD *)(*(_DWORD *)(*(_DWORD *)(*v2 + 4 * v2[4]) + 12) + 12) + 36);
-    v4 = (struct IDirect3DIndexBuffer8 **)v2[1];
+    request = result->papxElement[v1];
+    v3 = *(char **)(*(char **)(*(char **)(*(char **)((char *)request->pxVertexData + 4 * request->nIndex) + 12) + 12) + 36);
+    indexBuffer = *(struct IDirect3DIndexBuffer8 **)request->pTaskSlot;
     v5 = Direct3D_ptBlendStateBlock;
     Direct3D_ptTextureStateBlock->eCurrentState = -1;
     v6 = Direct3D_ptGenericStateBlock;
@@ -907,28 +916,28 @@ struct QObjectVector_s *sub_5C4290()
     Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_STENCILPASS, 3u);
     Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_STENCILZFAIL, 1u);
     Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_CULLMODE, 3u);
-    v9 = (double *)v2[2];
+    v9 = (double *)request->ptPos;
     v10 = *v9 - TransContext_tActiveTransContext.tPos.vX;
     v11 = v9[1] - TransContext_tActiveTransContext.tPos.vY;
     v12 = v9[2];
-    v13 = v2[3];
+    v13 = (float *)request->ptOrientation;
     igi2_frame.ptPos.vZ = v12 - TransContext_tActiveTransContext.tPos.vZ;
     igi2_frame.ptPos.vX = Direct3D_vScale * v10;
     igi2_frame.ptPos.vY = Direct3D_vScale * v11;
     igi2_frame.ptPos.vZ = Direct3D_vScale * igi2_frame.ptPos.vZ;
-    igi2_frame.ptSource.tX.vX = igi2_frame.v16 * *(float *)v13;
-    igi2_frame.ptSource.tX.vY = igi2_frame.v17 * *(float *)(v13 + 4);
-    igi2_frame.ptSource.tX.vZ = igi2_frame.i * *(float *)(v13 + 8);
-    igi2_frame.ptSource.tY.vX = igi2_frame.v16 * *(float *)(v13 + 12);
-    igi2_frame.ptSource.tY.vY = igi2_frame.v17 * *(float *)(v13 + 16);
-    igi2_frame.ptSource.tY.vZ = igi2_frame.i * *(float *)(v13 + 20);
-    igi2_frame.ptSource.tZ.vX = igi2_frame.v16 * *(float *)(v13 + 24);
-    igi2_frame.ptSource.tZ.vY = igi2_frame.v17 * *(float *)(v13 + 28);
-    igi2_frame.ptSource.tZ.vZ = igi2_frame.i * *(float *)(v13 + 32);
-    igi2_frame.ptSource.nOps = *(_DWORD *)(v13 + 36) + 1;
+    igi2_frame.ptSource.tX.vX = igi2_frame.v16 * v13[0];
+    igi2_frame.ptSource.tX.vY = igi2_frame.v17 * v13[1];
+    igi2_frame.ptSource.tX.vZ = igi2_frame.i * v13[2];
+    igi2_frame.ptSource.tY.vX = igi2_frame.v16 * v13[3];
+    igi2_frame.ptSource.tY.vY = igi2_frame.v17 * v13[4];
+    igi2_frame.ptSource.tY.vZ = igi2_frame.i * v13[5];
+    igi2_frame.ptSource.tZ.vX = igi2_frame.v16 * v13[6];
+    igi2_frame.ptSource.tZ.vY = igi2_frame.v17 * v13[7];
+    igi2_frame.ptSource.tZ.vZ = igi2_frame.i * v13[8];
+    igi2_frame.ptSource.nOps = *(unsigned int *)&v13[9] + 1;
     Direct3D_D3DMATRIXFromReal32x9(&igi2_frame.ptDest, &igi2_frame.ptSource, &igi2_frame.ptPos);
     Direct3D_ptDevice->lpVtbl->SetTransform(Direct3D_ptDevice, (enum _D3DTRANSFORMSTATETYPE)256, &igi2_frame.ptDest);
-    v14 = *v4;
+    v14 = indexBuffer;
     igi2_frame.v15 = *(unsigned __int16 *)(*(_DWORD *)(v3 + 36) + 12);
     Direct3D_tState.nBaseVertexIndex = igi2_frame.v15;
     Direct3D_tState.ptIndexData = v14;
@@ -943,8 +952,8 @@ struct QObjectVector_s *sub_5C4290()
       D3DPT_TRIANGLELIST,
       0,
       *(_DWORD *)(v3 + 16),
-      (unsigned int)v4[v2[4] + 1],
-      (unsigned int)v4[v2[4] + 6]);
+      (unsigned int)((unsigned int *)indexBuffer)[request->nIndex + 1],
+      (unsigned int)((unsigned int *)indexBuffer)[request->nIndex + 6]);
     result = ShadowVolume_ptProtectRequestVector;
   }
   return result;
@@ -1829,7 +1838,7 @@ int __cdecl sub_5C5600(int a2, int *a3, int a4, float *a5)
                   v12 = *(__int16 *)(a2 + 60);
                   ++v8;
                   ++v10;
-                  *(_DWORD *)v13 = v9;
+                  *(_DWORD *)v13 = (unsigned int)(uintptr_t)v9;
                 }
                 while ( v8 < v12 );
               }

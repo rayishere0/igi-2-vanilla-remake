@@ -223,7 +223,7 @@ struct QTask_s *__cdecl HintsScreen_New(
   int v10; // edi
   __int16 *anGraphicWidth; // esi
   unsigned int v12; // eax
-  _DWORD *p_ptPrev; // ebp
+  struct StaticTilemap_s **p_ptPrev; // ebp
   unsigned int v14; // ebx
   char *LocalizedStringForLanguage; // eax
   struct StaticTilemap_s *v16; // eax

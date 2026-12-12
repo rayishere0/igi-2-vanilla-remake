@@ -38,7 +38,7 @@ void __cdecl Envmap_RenderToSurface(struct QObjectVector_s *ptTaskVector)
     0);
   nAllocated = ptTaskVector->nAllocated;
   if ( nAllocated )
-    qsort(ptTaskVector->papxElement, nAllocated, 4, Envmap_RenderToSurface_QSortCallback);
+    qsort(ptTaskVector->papxElement, nAllocated, sizeof(void *), (int (*)(const void *, const void *))Envmap_RenderToSurface_QSortCallback);
   v2 = ptTaskVector->nAllocated;
   v3 = ShadowVolume_isEnabled;
   v4 = 0;
@@ -501,7 +501,7 @@ struct IDirect3DSurface8 *__cdecl Envmap_SaveSurface(
         struct Envmap_FileHeader_t *ptHeader,
         char *zFilename)
 {
-  return (struct IDirect3DSurface8 *)D3DXSaveSurfaceToFileA((int)zFilename, ptHeader->eFormat, (int)ptSurface, 0, 0);
+  return (struct IDirect3DSurface8 *)(uintptr_t)D3DXSaveSurfaceToFileA(zFilename, ptHeader->eFormat, ptSurface, 0, 0);
 }
 
 // source: e/3/pc/pc_envmap.c:673  [size]
@@ -571,12 +571,11 @@ struct Envmap_t *__cdecl Envmap_Draw(struct Envmap_t *ptEnvmap)
           ++v5;
           ++v4;
         }
-        while ( (int)v5 < 133165120 );
+        while ( v4 < 6 );
         v6 = igi2_frame.atTranslations;
         v7 = (struct IDirect3DBaseTexture8 **)&unk_7EFF028;
-        do
+        for (int iFace = 0; iFace < 6; ++iFace)
           Envmap_SpriteDraw(v6++, 256.0, 256.0, *v7++);
-        while ( (int)v7 < 133165120 );
         dword_834DAE8 = (int)ptCubemap;
       }
     }
@@ -612,7 +611,7 @@ void __cdecl Envmap_Save(struct Envmap_t *ptEnvmap, char *zPartialFilename)
     {
       sprintf(igi2_frame.zFilename, "%s_%d.%s", zPartialFilename, i, "bmp");
       ptEnvmap->ptCubemap->lpVtbl->GetCubeMapSurface(ptEnvmap->ptCubemap, i, 0, &igi2_frame.ptSurface);
-      D3DXSaveSurfaceToFileA((int)igi2_frame.zFilename, 0, (int)igi2_frame.ptSurface, 0, 0);
+      D3DXSaveSurfaceToFileA(igi2_frame.zFilename, 0, igi2_frame.ptSurface, 0, 0);
       igi2_frame.ptSurface->lpVtbl->Release(igi2_frame.ptSurface);
     }
   }
@@ -636,7 +635,7 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
   struct Envmap_t *result; // eax
   enum _D3DCUBEMAP_FACES i; // esi
 
-  D3DXGetImageInfoFromFileInMemory((int)*ppxRawData, nSize, (int)&igi2_frame.tImageInfo);
+  D3DXGetImageInfoFromFileInMemory(*ppxRawData, nSize, &igi2_frame.tImageInfo);
   eEnvmapType = ptEnvmap->eEnvmapType;
   if ( eEnvmapType )
   {
@@ -683,7 +682,7 @@ struct Envmap_t *__cdecl Envmap_LoadFromMemory(
 // source: e/3/pc/pc_envmap.c:830  [size]
 char *__cdecl Envmap_GetFileExtension(char *zExtension)
 {
-  *(_DWORD *)zExtension = &unk_706D62;
+  memcpy(zExtension, &unk_706D62, 4);
   return zExtension;
 }
 
@@ -747,11 +746,10 @@ void __cdecl Envmap_Create(struct Envmap_t *ptEnvmap, struct real32x3_t *ptPos, 
   v3->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
   MemPool_ReAlloc(&v3->tMemPool, 0x40u);
   QObjectVector_Realloc(v3, 0x40u);
-  v4 = *(float *)&ptEnvmap->eSource;
-  v5 = *(float *)&ptEnvmap->bTasksToRender;
-  LODWORD(tCameraPos.vX) = v3;
-  tCameraPos.vY = v4;
-  tCameraPos.vZ = v5;
+  struct Envmap_EnumerateContext_t tContext;
+  tContext.ptVector = v3;
+  tContext.eType = ptEnvmap->eSource;
+  tContext.bTasksToRender = ptEnvmap->bTasksToRender;
   ptHead = Level_ptQLevelQTask->tQTask.tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
   {
@@ -768,7 +766,7 @@ void __cdecl Envmap_Create(struct Envmap_t *ptEnvmap, struct real32x3_t *ptPos, 
       QTask_nProtectedQTaskStackOffset = v10;
       if ( pfHandler )
       {
-        pfHandler(ptHead, &tCameraPos);
+        pfHandler(ptHead, (struct real32x3_t *)&tContext);
         v10 = QTask_nProtectedQTaskStackOffset;
       }
       ptHead = (struct QTask_s *)dword_849C7DC[v10];

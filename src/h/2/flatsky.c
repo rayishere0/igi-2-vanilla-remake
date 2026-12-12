@@ -464,7 +464,7 @@ void __cdecl FlatSky_RunHandler(struct QTask_s *ptQTask)
 // source: h/2/flatsky.c:428  [size]
 void __cdecl FlatSky_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = FlatSky_ptParameterList;
+  *(struct ParameterList_s **)pxContext = FlatSky_ptParameterList;
 }
 
 // source: h/2/flatsky.c:444  [anchor-caller]
@@ -686,7 +686,7 @@ void __cdecl FlatSkyLayer_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: h/2/flatsky.c:649  [size]
 void __cdecl FlatSkyLayer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = FlatSkyLayer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = FlatSkyLayer_ptParameterList;
 }
 
 // source: h/2/flatsky.c:665  [size]
@@ -761,7 +761,7 @@ void __cdecl FlatSky_Open()
   QTask_LinkQTaskEventHandlerFn(v2, DynCubeObj_eDynCubeObjRemoveQTaskEvent, nullptr);
   QTask_LinkQTaskEventHandlerFn(v2, Envmap_eDrawQTaskEvent, FlatSky_DrawEnvmapHandler);
   QTask_LinkQTaskEventHandlerFn(v2, Envmap_eEnumerateQTaskEvent, FlatSky_EnumerateEnvmapHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(232, 4);
+  v6 = ParameterList_New(11);
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v7 = Level_eParameterTypeReal32;
   v6->nParameters = 0;
@@ -814,7 +814,7 @@ void __cdecl FlatSky_Open()
     "SkyDome Bottom Colour 2",
     7u,
     nullptr);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v8 = ParameterList_New(6);
   v9 = Level_eParameterTypeString256;
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v8->nParameters = 0;

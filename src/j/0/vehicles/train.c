@@ -4,7 +4,7 @@
 // source: j/0/vehicles/train.c:143  [size]
 void __cdecl Train_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Train_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Train_ptSerializeParameterList;
 }
 
 // source: j/0/vehicles/train.c:161  [anchor-mhash]
@@ -469,7 +469,7 @@ void __cdecl Train_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/vehicles/train.c:433  [size]
 void __cdecl Train_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Train_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Train_ptParameterList;
 }
 
 // source: j/0/vehicles/train.c:449  [anchor-mhash]
@@ -662,9 +662,9 @@ void __cdecl Train_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxContex
 // source: j/0/vehicles/train.c:659  [size]
 void __cdecl Train_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
+  *(struct QTask_s **)pxContext = ptQTask + 1;
   *((_DWORD *)pxContext + 1) = 0;
-  *((_DWORD *)pxContext + 2) = ptQTask[56].tQTaskChildren.ptTail;
+  *((_DWORD *)pxContext + 2) = (unsigned int)(uintptr_t)ptQTask[56].tQTaskChildren.ptTail;
 }
 
 // source: j/0/vehicles/train.c:683  [size]
@@ -1063,7 +1063,7 @@ void __cdecl Train_Open()
     v0,
     Level_eUpdateInternalDataAfterLoadEvent,
     Train_UpdateInternalDataAfterLoadHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v2 = ParameterList_New(10);
   v3 = Level_eParameterTypeReal32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

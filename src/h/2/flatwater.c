@@ -147,6 +147,7 @@ void __cdecl FlatWater_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   double v74; // st7
   double v75; // st7
   float v76; // ebx
+  struct QVertexStripContext_s tStripContext;
   int isTextureLoaded; // eax
   int v78; // ecx
   int v79; // esi
@@ -697,12 +698,12 @@ void __cdecl FlatWater_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
         if ( igi2_frame.nNumVerticesb > 2 )
         {
           isTextureLoaded = igi2_frame.ptLayer->isTextureLoaded;
-          LODWORD(igi2_frame.tMatrix.tY.vY) = igi2_frame.atQVertex;
+          tStripContext.atQVertex = igi2_frame.atQVertex;
           v78 = 0;
-          igi2_frame.tMatrix.tX.vY = 52076478464.0;
-          igi2_frame.tMatrix.tX.vX = 0.0;
-          igi2_frame.tMatrix.tX.vZ = IGI2_FLOAT_BITS(0xffffffffu);
-          LODWORD(igi2_frame.tMatrix.tY.vX) = igi2_frame.nNumVerticesb;
+          tStripContext.bFlags = 0x51420000;
+          tStripContext.isLine = 0;
+          tStripContext.nDepth = -1;
+          tStripContext.nStripLength = igi2_frame.nNumVerticesb;
           if ( isTextureLoaded )
             QVertex_ptActiveTexture = &igi2_frame.ptLayer->tTexInfo;
           else
@@ -790,17 +791,17 @@ void __cdecl FlatWater_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
             }
             while ( v78 < SLODWORD(v76) );
           }
-          RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tMatrix);
+          RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tStripContext);
         }
         if ( igi2_frame.ptLayer == (struct FlatWaterLayer_t *)QTask_GetLastChildOfType(ptQTask, FlatWaterLayer_eQTaskType)
           && SLODWORD(v76) > 2 )
         {
-          LODWORD(igi2_frame.tMatrix.tY.vY) = igi2_frame.atQVertex;
+          tStripContext.atQVertex = igi2_frame.atQVertex;
           v97 = 0;
-          igi2_frame.tMatrix.tX.vY = 51539607552.0;
-          igi2_frame.tMatrix.tX.vX = 0.0;
-          igi2_frame.tMatrix.tX.vZ = IGI2_FLOAT_BITS(0xffffffffu);
-          igi2_frame.tMatrix.tY.vX = v76;
+          tStripContext.bFlags = 0x51400000;
+          tStripContext.isLine = 0;
+          tStripContext.nDepth = -1;
+          tStripContext.nStripLength = SLODWORD(v76);
           QVertex_ptActiveTexture = nullptr;
           v98 = &igi2_frame.atQVertex[0].vR;
           do
@@ -821,7 +822,7 @@ void __cdecl FlatWater_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
             v98 += 9;
           }
           while ( v97 < SLODWORD(v76) );
-          RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tMatrix);
+          RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tStripContext);
         }
         igi2_frame.ptLayer = (struct FlatWaterLayer_t *)QTask_GetNextSiblingOfType(&igi2_frame.ptLayer->tQTask, FlatWaterLayer_eQTaskType);
       }
@@ -865,9 +866,7 @@ void __cdecl FlatWater_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     v3->ptManualRedrawList->ptPrev = nullptr;
   }
   v2->ptWater = &FlatWater_tWorldWater;
-  v6 = ptQTask[3].ptPrev;
-  LODWORD(FlatWater_tWorldWater.vWaterLevel) = ptQTask[3].ptNext;
-  HIDWORD(FlatWater_tWorldWater.vWaterLevel) = v6;
+  FlatWater_tWorldWater.vWaterLevel = *(double *)&ptQTask[3].ptNext;
 }
 
 // source: h/2/flatwater.c:822  [anchor-mhash]
@@ -926,14 +925,13 @@ void __cdecl FlatWater_RunHandler(struct QTask_s *ptQTask)
 // source: h/2/flatwater.c:858  [size]
 void __cdecl FlatWater_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = FlatWater_ptParameterList;
+  *(struct ParameterList_s **)pxContext = FlatWater_ptParameterList;
 }
 
 // source: h/2/flatwater.c:874  [anchor-mhash]
 void __cdecl FlatWater_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   unsigned __int16 v2; // dx
-  struct QTask_s *ptPrev; // ecx
   int v4; // edi
   struct QTask_s *FirstChildOfType; // eax
   double v6; // st7
@@ -941,10 +939,8 @@ void __cdecl FlatWater_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
   double v8; // st7
 
   v2 = FlatWaterLayer_eQTaskType;
-  ptPrev = ptQTask[3].ptPrev;
   v4 = 0;
-  LODWORD(FlatWater_tWorldWater.vWaterLevel) = ptQTask[3].ptNext;
-  HIDWORD(FlatWater_tWorldWater.vWaterLevel) = ptPrev;
+  FlatWater_tWorldWater.vWaterLevel = *(double *)&ptQTask[3].ptNext;
   FlatWater_tWorldWater.tColor.vX = 0.0;
   FlatWater_tWorldWater.tColor.vY = 0.0;
   FlatWater_tWorldWater.tColor.vZ = 0.0;
@@ -1158,7 +1154,7 @@ void __cdecl FlatWaterLayer_UpdateInternalDataHandler(struct QTask_s *ptQTask, v
 // source: h/2/flatwater.c:1052  [size]
 void __cdecl FlatWaterLayer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = FlatWaterLayer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = FlatWaterLayer_ptParameterList;
 }
 
 // source: h/2/flatwater.c:1070  [anchor-hash]
@@ -1202,7 +1198,7 @@ void __cdecl FlatWater_Open()
   QTask_LinkQTaskEventHandlerNoContextFn(v3, 1, (void (__cdecl *)(struct QTask_s *))FlatWaterLayer_RunHandler);
   QTask_LinkQTaskEventHandlerFn(v2, DynCubeObj_eDynCubeObjRegisterQTaskEvent, nullptr);
   QTask_LinkQTaskEventHandlerFn(v2, DynCubeObj_eDynCubeObjRemoveQTaskEvent, nullptr);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v6 = ParameterList_New(4);
   v7 = Level_eParameterTypeReal32;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v6->nParameters = 0;
@@ -1212,7 +1208,7 @@ void __cdecl FlatWater_Open()
   ParameterList_AddParameter(FlatWater_ptParameterList, 0x78u, Level_eParameterTypeReal64, "Z Pos", 7u, nullptr);
   ParameterList_AddParameter(FlatWater_ptParameterList, 0x80u, Level_eParameterTypeReal32, "Distance", 7u, nullptr);
   ParameterList_AddParameter(FlatWater_ptParameterList, 0x88u, Level_eParameterTypeRGB, "Fog Color", 7u, nullptr);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v8 = ParameterList_New(6);
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v9 = Level_eParameterTypeString256;
   v8->nParameters = 0;

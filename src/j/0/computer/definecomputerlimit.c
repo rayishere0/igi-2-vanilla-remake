@@ -16,7 +16,7 @@ void __cdecl DefineComputerLimit_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/computer/definecomputerlimit.c:95  [size]
 void __cdecl DefineComputerLimit_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DefineComputerLimit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DefineComputerLimit_ptParameterList;
 }
 
 // source: j/0/computer/definecomputerlimit.c:111  [size]
@@ -50,7 +50,7 @@ void __cdecl DefineComputerLimit_Open()
     v1,
     ParameterList_eUpdateInternalDataQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))DefineComputerLimit_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v2 = ParameterList_New(2);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

@@ -107,7 +107,7 @@ unsigned int __cdecl ILF_WriteChunk(
   #pragma pack(push, 1)
   union
   {
-    struct { unsigned __int8 nPad; };
+    struct { uint8_t nPad; };
     struct { char igi2_o1[1]; unsigned int nValue; };
     char igi2_extent[5];
   } igi2_frame; // the original stack frame: every local at its own offset
@@ -184,7 +184,7 @@ unsigned int __cdecl ILF_WriteContainer(
   struct ILFChunkNode_s *ptNext; // ebx
   unsigned int i; // ebp
   unsigned int v15; // eax
-  unsigned __int8 nPad; // [esp+13h] [ebp-1h] BYREF
+  uint8_t nPad; // [esp+13h] [ebp-1h] BYREF
 
   v3 = nOffset;
   v4 = ptFile;
@@ -255,7 +255,7 @@ struct ILFChunkNode_s *__cdecl ILF_NewChunkNode(unsigned int nId)
 {
   struct ILFChunkNode_s *v1; // edx
 
-  v1 = (struct ILFChunkNode_s *)Mem_AllocFn(40, 4);
+  v1 = (struct ILFChunkNode_s *)Mem_AllocFn(sizeof(struct ILFChunkNode_s), 4);
   memset(v1, 0, sizeof(struct ILFChunkNode_s));
   v1->nId = nId;
   v1->isContainer = 0;
@@ -282,7 +282,7 @@ struct ILFChunkNode_s *__cdecl ILF_AddChunk(
         struct ILFContainerNode_s *ptContainer,
         struct ILFChunkNode_s *ptChunk)
 {
-  return (struct ILFChunkNode_s *)List_AddTail(ptChunk, (int)&ptContainer->tChunkNodeList);
+  return (struct ILFChunkNode_s *)List_AddTail(ptChunk, (intptr_t)&ptContainer->tChunkNodeList);
 }
 
 // source: b/1/ilfcreate.c:350  [size]
@@ -305,7 +305,7 @@ struct ILFContainerNode_s *__cdecl ILF_AddContainer(
         struct ILFContainerNode_s *ptContainer,
         struct ILFContainerNode_s *ptContainerToAdd)
 {
-  return (struct ILFContainerNode_s *)List_AddTail(ptContainerToAdd, (int)&ptContainer->tChunkNodeList);
+  return (struct ILFContainerNode_s *)List_AddTail(ptContainerToAdd, (intptr_t)&ptContainer->tChunkNodeList);
 }
 
 // source: b/1/ilfcreate.c:394  [anchor-caller]
@@ -321,7 +321,7 @@ struct ILFContainerNode_s *__cdecl ILF_Parse(void *pxBuffer)
   int v8; // ebx
   struct ILFContainerNode_s *v9; // eax
   void *ChunkData; // ebp
-  _DWORD *v11; // edx
+  struct ILFChunkNode_s *v11; // edx
   bool v12; // zf
   int v13; // eax
   int v14; // eax
@@ -367,27 +367,24 @@ LABEL_9:
         v9 = ILF_Parse(v7);
         if ( !v9 )
           goto LABEL_9;
-        List_AddTail(v9, (int)&v4->tChunkNodeList);
+        List_AddTail(v9, (intptr_t)&v4->tChunkNodeList);
       }
       else
       {
         ChunkData = ILF_GetChunkData(v7, v1);
         if ( ILF_nLastError )
           goto LABEL_9;
-        v11 = Mem_AllocFn(40, 4);
-        memset(v11, 0, 0x28u);
-        v11[2] = v8;
+        v11 = Mem_AllocFn(sizeof(struct ILFChunkNode_s), _Alignof(struct ILFChunkNode_s));
+        memset(v11, 0, sizeof(struct ILFChunkNode_s));
+        v11->nId = v8;
         v12 = ILF_nLastError == 0;
-        v11[8] = 0;
-        v11[1] = 0;
-        *v11 = 0;
         v13 = v7[1];
         if ( !v12 )
           goto LABEL_9;
-        v11[5] = v7[2];
-        v11[7] = v13;
-        v11[9] = ChunkData;
-        List_AddTail(v11, (int)&ptNew->tChunkNodeList);
+        v11->nAlignment = v7[2];
+        v11->nSize = v13;
+        v11->pxData = ChunkData;
+        List_AddTail(v11, (intptr_t)&ptNew->tChunkNodeList);
         v1 = pxBuffer;
         v4 = ptNew;
       }

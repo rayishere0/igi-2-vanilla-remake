@@ -271,7 +271,7 @@ void __cdecl Wheel_UpdateAttachmentHandler(struct QTask_s *ptQTask)
   union
   {
     struct { float ptDynCubeObj; };
-    struct { char igi2_o1[20]; _BYTE tNewPos[40]; };
+    struct { char igi2_o1[20]; _BYTE tNewPos[48]; };
     struct { char igi2_o2[60]; struct real32x9_t tNewOrientation; };
     char igi2_extent[100];
   } igi2_frame; // the original stack frame: every local at its own offset
@@ -386,7 +386,10 @@ void __cdecl Wheel_UpdateAttachmentHandler(struct QTask_s *ptQTask)
                          + igi2_frame.tNewOrientation.tY.vY * *(float *)&v17[2].ptPrev;
   v19 = igi2_frame.tNewOrientation.tZ.vZ * *(float *)&v17[2].pxObject + igi2_frame.tNewOrientation.tX.vZ * *(float *)&v17[2].ptNext;
   v20 = igi2_frame.tNewOrientation.tY.vZ * *(float *)&v17[2].ptPrev;
-  *(_DWORD *)&igi2_frame.tNewPos[36] = (char *)&v18->ptNext + igi2_frame.tNewOrientation.nOps + 1;
+  {
+    char *nativeWheelData = (char *)&v18->ptNext + igi2_frame.tNewOrientation.nOps + 1;
+    memcpy(&igi2_frame.tNewPos[36], &nativeWheelData, sizeof(nativeWheelData));
+  }
   *(float *)&igi2_frame.tNewPos[32] = v19 + v20;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.tNewPos, sizeof(struct QTask_s));
   ModelObj_UpdateAttachments((struct ModelObj_s *)ptQTask);
@@ -435,7 +438,7 @@ void __cdecl Wheel_AILineOfSightHandler(struct QTask_s *ptQTask, void *pxContext
 void __cdecl Wheel_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("Wheel", 360, RigidMagicObj_eQTaskType, 0, 0);
   Wheel_eQTaskType = v0;
@@ -463,12 +466,12 @@ void __cdecl Wheel_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_WHEEL";
-  Wildcard_CreateNFA("TASKTYPE_WHEEL", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_WHEEL";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/wheel.c:752  [size]

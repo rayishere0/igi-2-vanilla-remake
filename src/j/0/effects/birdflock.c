@@ -87,7 +87,10 @@ void __cdecl BirdFlock_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   tOrientation.tZ.vZ = 1.0;
   tOrientation.nOps = 0;
   v11 = QTask_NewFn(nullptr, PolyListDynCubeObj_eQTaskType, nullptr);
-  *(_DWORD *)&v11[2].eQTaskType = (char *)ptQTask + 19372;
+  {
+    char *nativeFlockData = (char *)ptQTask + 19372;
+    memcpy(&v11[2].eQTaskType, &nativeFlockData, sizeof(nativeFlockData));
+  }
   v11[2].ptParent = (struct QTask_s *)v10;
   v11[4].tQTaskChildren.ptMiddle = (struct QTask_s *)1;
   v11[4].ptParent = (struct QTask_s *)1;
@@ -499,7 +502,7 @@ void __cdecl BirdFlock_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
 // source: j/0/effects/birdflock.c:428  [size]
 void __cdecl BirdFlock_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Flock_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Flock_ptParameterList;
 }
 
 // source: j/0/effects/birdflock.c:444  [anchor-mhash]
@@ -640,7 +643,7 @@ void __cdecl BirdFlock_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v1->nParameters = 0;
   v1->nMaxParameters = 10;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

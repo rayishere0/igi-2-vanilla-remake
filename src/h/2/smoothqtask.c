@@ -135,7 +135,7 @@ LABEL_9:
 // source: h/2/smoothqtask.c:242  [size]
 void __cdecl SmoothQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SmoothQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SmoothQTask_ptParameterList;
 }
 
 // source: h/2/smoothqtask.c:258  [anchor-mhash]
@@ -199,9 +199,7 @@ void __cdecl SmoothQTask_RunHandler(struct QTask_s *ptQTask)
       *(double *)&ptQTask[2].ptParent = v9;
       if ( v9 < *(double *)&ptQTask[2].tQTaskRefList.ptMiddle )
       {
-        ptTail = ptQTask[2].tQTaskRefList.ptTail;
-        ptQTask[2].ptParent = (struct QTask_s *)ptQTask[2].tQTaskRefList.ptMiddle;
-        *(_DWORD *)&ptQTask[2].eQTaskType = ptTail;
+        *(double *)&ptQTask[2].ptParent = *(double *)&ptQTask[2].tQTaskRefList.ptMiddle;
       }
     }
   }
@@ -211,9 +209,7 @@ void __cdecl SmoothQTask_RunHandler(struct QTask_s *ptQTask)
     *(double *)&ptQTask[2].ptParent = v7;
     if ( v7 > *(double *)&ptQTask[2].tQTaskRefList.ptMiddle )
     {
-      v8 = ptQTask[2].tQTaskRefList.ptTail;
-      ptQTask[2].ptParent = (struct QTask_s *)ptQTask[2].tQTaskRefList.ptMiddle;
-      *(_DWORD *)&ptQTask[2].eQTaskType = v8;
+      *(double *)&ptQTask[2].ptParent = *(double *)&ptQTask[2].tQTaskRefList.ptMiddle;
     }
   }
   if ( *(double *)&ptQTask[4].tQTaskChildren.ptHead != 0.0 )
@@ -224,16 +220,12 @@ void __cdecl SmoothQTask_RunHandler(struct QTask_s *ptQTask)
   {
     if ( *(double *)&ptQTask[2].ptParent > *(double *)&ptQTask[4].ptNext )
     {
-      v12 = ptQTask[4].ptPrev;
-      ptQTask[2].ptParent = ptQTask[4].ptNext;
-      *(_DWORD *)&ptQTask[2].eQTaskType = v12;
+      *(double *)&ptQTask[2].ptParent = *(double *)&ptQTask[4].ptNext;
     }
   }
   else
   {
-    v11 = *(_DWORD *)&ptQTask[3].eQTaskType;
-    ptQTask[2].ptParent = ptQTask[3].ptParent;
-    *(_DWORD *)&ptQTask[2].eQTaskType = v11;
+    *(double *)&ptQTask[2].ptParent = *(double *)&ptQTask[3].ptParent;
   }
 }
 
@@ -279,9 +271,7 @@ void __cdecl SmoothQTask_UpdateInternalDataHandler(struct QTask_s *ptQTask, void
     }
   }
   Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[4].tQTaskChildren.ptTail, ptQTask);
-  ptMiddle = ptQTask[3].tQTaskChildren.ptMiddle;
-  ptQTask[2].ptParent = ptQTask[3].tQTaskChildren.ptHead;
-  *(_DWORD *)&ptQTask[2].eQTaskType = ptMiddle;
+  *(double *)&ptQTask[2].ptParent = *(double *)&ptQTask[3].tQTaskChildren.ptHead;
 }
 
 // source: h/2/smoothqtask.c:379  [anchor-hash]
@@ -313,7 +303,7 @@ void __cdecl SmoothQTask_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     SmoothQTask_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

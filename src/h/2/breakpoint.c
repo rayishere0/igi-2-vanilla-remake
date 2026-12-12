@@ -28,7 +28,7 @@ void __cdecl BreakPoint_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   ptQTask[1].ptPrev = nullptr;
   ptQTask[1].tQTaskChildren.ptHead = ptQTask;
   ptQTask[1].ptNext = nullptr;
-  List_AddTail(&ptQTask[1].ptNext, (int)&BreakPoint_tBreakPointLinkNodeList);
+  List_AddTail(&ptQTask[1].ptNext, (intptr_t)&BreakPoint_tBreakPointLinkNodeList);
 }
 
 // source: h/2/breakpoint.c:125  [size]
@@ -85,7 +85,7 @@ void __cdecl BreakPoint_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
 // source: h/2/breakpoint.c:215  [size]
 void __cdecl BreakPoint_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = BreakPoint_ptParameterList;
+  *(struct ParameterList_s **)pxContext = BreakPoint_ptParameterList;
 }
 
 // source: h/2/breakpoint.c:231  [anchor-strings]
@@ -167,7 +167,7 @@ void __cdecl BreakPoint_Open()
   BreakPoint_tBreakPointLinkNodeList.ptMiddle = nullptr;
   BreakPoint_isBreakEnabled = true;
   DebugConsole_printf("BreakPoints %sabled.\n", "en");
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypebool8;
   v2->nParameters = 0;

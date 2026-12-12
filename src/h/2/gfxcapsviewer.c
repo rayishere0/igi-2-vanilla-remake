@@ -5,7 +5,7 @@
 void __cdecl GFXCapsViewer_PrintQTaskInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   RenderMode_tActiveRenderMode.apfRenderModeMethod[Display_eGetGFXCapsMethod](&unk_8341610);
-  *(_DWORD *)pxContext = &unk_8341610;
+  *(unsigned char **)pxContext = &unk_8341610[0];
 }
 
 // source: h/2/gfxcapsviewer.c:73  [anchor-hash]

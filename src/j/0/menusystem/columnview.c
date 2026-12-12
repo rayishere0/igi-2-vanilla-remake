@@ -166,7 +166,7 @@ void __cdecl ColumnView_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   LOBYTE(v3[4].tQTaskRefList.ptTail) = 0;
   v3[4].tQTaskRefList.ptHead = (struct QReference_s *)50;
   v3[16].ptParent = (struct QTask_s *)3;
-  *(_DWORD *)&ptQTask[18].eQTaskType = v3;
+  *(struct QTask_s **)&ptQTask[18].eQTaskType = v3;
   ptQTask[19].ptNext = QTask_NewFn(nullptr, MenuWindow_eQTaskType, *(void **)&ptQTask[1].eQTaskType);
   HIBYTE(ptQTask[4].tQTaskRefList.ptTail) = 0;
   v4 = (struct QTask_s *)Mem_AllocFn(52, 4);
@@ -687,7 +687,7 @@ void __cdecl ColumnView_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/columnview.c:725  [size]
 void __cdecl ColumnView_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ColumnView_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ColumnView_ptParameterList;
 }
 
 // source: j/0/menusystem/columnview.c:741  [anchor-mhash]
@@ -728,10 +728,10 @@ void __cdecl ColumnView_InitDataHandler(struct QTask_s *ptQTask)
     if ( v5 )
     {
       QReference_Delete(v5, &QTask_tQTaskRefPool);
-      *(_DWORD *)(v4 + 10236) = 0;
+      *(struct QReference_s **)(v4 + 10236) = nullptr;
     }
     if ( v6 )
-      *(_DWORD *)(v4 + 10236) = QTask_NewQTaskRef(v6);
+      *(struct QReference_s **)(v4 + 10236) = QTask_NewQTaskRef(v6);
   }
   ptHead = ptQTask->tQTaskChildren.ptHead;
   HIBYTE(ptQTask[4].tQTaskRefList.ptTail) = 0;
@@ -1142,7 +1142,7 @@ void __cdecl ColumnView_Open()
     v1,
     Level_eRemoveLevelScriptSymbolsEvent,
     ColumnView_RemoveScriptSymbolsHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v2 = ParameterList_New(10);
   v3 = Level_eParameterTypeString32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

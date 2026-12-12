@@ -109,24 +109,9 @@ void __cdecl SoundDefSound_CreateHandler(struct QTask_s *ptQTask, void *pxContex
     ptQTask[6].ptParent = *(struct QTask_s **)(v2 + 272);
     ptQTask[8].tQTaskRefList.ptTail = *(struct QReference_s **)(v2 + 348);
     LOBYTE(ptQTask[6].eQTaskType) = *(_BYTE *)(v2 + 276);
-    v3 = (char *)(v2 + 278);
     HIBYTE(ptQTask[6].eQTaskType) = *((_BYTE *)pxContext + 4);
-    do
-    {
-      v4 = *v3;
-      v3[(_DWORD)ptQTask - v2] = *v3;
-      ++v3;
-    }
-    while ( v4 );
-    v5 = (char *)(v2 + 310);
-    v6 = (char *)&ptQTask[7].tQTaskRefList.ptTail + 2 - v5;
-    do
-    {
-      v7 = *v5;
-      v5[v6] = *v5;
-      ++v5;
-    }
-    while ( v7 );
+    strcpy((char *)ptQTask + 278, (char *)(v2 + 278));
+    strcpy((char *)&ptQTask[7].tQTaskRefList.ptTail + 2, (char *)(v2 + 310));
   }
   else
   {
@@ -234,7 +219,7 @@ void __cdecl SoundDefSound_SaveHandler(struct QTask_s *ptQTask, void *pxContext)
     {
       while ( *++v5 )
         ;
-      *(_WORD *)v5 = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+      memcpy(v5, &g_zSpriteName_0.tQTaskChildren.ptMiddle, sizeof(uint16_t));
     }
     else
     {
@@ -252,15 +237,16 @@ void __cdecl SoundDefSound_SaveHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: f/1/sound/sounddefsound.c:369  [size]
 void __cdecl SoundDefSound_FindSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  if ( !*((_DWORD *)pxContext + 1) && !strcmp(*(char **)pxContext, &ptQTask[6].isInMemPool) )
-    *((_DWORD *)pxContext + 1) = ptQTask;
+  struct SoundSysFindSoundDefContext_t *ptContext = pxContext;
+  if ( !ptContext->ptSoundDef && !strcmp(ptContext->pzSoundDef, &ptQTask[6].isInMemPool) )
+    ptContext->ptSoundDef = ptQTask;
 }
 
 // source: f/1/sound/sounddefsound.c:399  [size]
 void __cdecl SoundDefSound_RequestSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   if ( ptQTask[6].isInMemPool )
-    *(_DWORD *)pxContext = (char *)ptQTask + 278;
+    *(char **)pxContext = (char *)ptQTask + 278;
 }
 
 // source: f/1/sound/sounddefsound.c:424  [anchor-mhash]

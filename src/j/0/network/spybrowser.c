@@ -34,7 +34,7 @@ void __cdecl SpyBrowser_RefreshUnresponsive()
   struct DArrayImplementation *servers; // eax
   int count; // ecx
   int i; // esi
-  struct in_addr *v4; // ebx
+  struct GServerImplementation *v4; // ebx
   char *v5; // eax
 
   ptNext = (struct GServerListImplementation *)QTask_GetFirstChildOfType(
@@ -47,14 +47,16 @@ void __cdecl SpyBrowser_RefreshUnresponsive()
     if ( i < 0 || i >= count )
       v4 = nullptr;
     else
-      v4 = *(struct in_addr **)((char *)servers->list + i * servers->elemsize);
+      v4 = *(struct GServerImplementation **)((char *)servers->list + i * servers->elemsize);
     if ( !ServerGetIntValue(
             (struct GServerImplementation *)v4,
             (char *)&g_zFileName.atSpriteResources[29].tSprite.nQAnimframes,
             0) )
     {
-      v5 = inet_ntoa(*v4);
-      ServerListAuxUpdate(ptNext, v5, v4[1].S_un.S_un_w.s_w1, 1, qt_info);
+      struct in_addr in;
+      in.s_addr = v4->ip;
+      v5 = inet_ntoa(in);
+      ServerListAuxUpdate(ptNext, v5, v4->port, 1, qt_info);
     }
     servers = ptNext->servers;
     count = servers->count;
@@ -68,7 +70,7 @@ void __cdecl SpyBrowser_StatusRefreshList()
   struct DArrayImplementation *servers; // eax
   int count; // ecx
   int i; // esi
-  struct in_addr *v4; // edi
+  struct GServerImplementation *v4; // edi
   char *v5; // eax
 
   ptNext = (struct GServerListImplementation *)QTask_GetFirstChildOfType(
@@ -81,9 +83,11 @@ void __cdecl SpyBrowser_StatusRefreshList()
     if ( i < 0 || i >= count )
       v4 = nullptr;
     else
-      v4 = *(struct in_addr **)((char *)servers->list + i * servers->elemsize);
-    v5 = inet_ntoa(*v4);
-    ServerListAuxUpdate(ptNext, v5, v4[1].S_un.S_un_w.s_w1, 1, qt_status);
+      v4 = *(struct GServerImplementation **)((char *)servers->list + i * servers->elemsize);
+    struct in_addr in;
+    in.s_addr = v4->ip;
+    v5 = inet_ntoa(in);
+    ServerListAuxUpdate(ptNext, v5, v4->port, 1, qt_status);
     servers = ptNext->servers;
     count = servers->count;
   }
@@ -96,7 +100,7 @@ void __cdecl SpyBrowser_RemoveUnresponsive()
   union
   {
     struct { struct QTask_s *v36; };
-    struct { char igi2_o1[4]; struct in_addr *v37; };
+    struct { char igi2_o1[4]; struct GServerImplementation *v37; };
     struct { char igi2_o2[8]; int v38; };
     struct { char igi2_o3[12]; int v39; };
     struct { char igi2_o4[16]; unsigned __int16 *p_nQAnimframes; };
@@ -110,7 +114,7 @@ void __cdecl SpyBrowser_RemoveUnresponsive()
   struct QTask_s *ptNext; // ebx
   int v1; // edx
   struct QTask_s *ptPrev; // eax
-  struct in_addr *v3; // ebp
+  struct GServerImplementation *v3; // ebp
   int s_w2; // eax
   ULONG S_addr; // ebx
   struct DArrayImplementation **v6; // eax
@@ -161,16 +165,16 @@ void __cdecl SpyBrowser_RemoveUnresponsive()
       }
       else
       {
-        v3 = *(struct in_addr **)((char *)&ptPrev->tQTaskRefList.ptHead->ptNext + v1
+        v3 = *(struct GServerImplementation **)((char *)&ptPrev->tQTaskRefList.ptHead->ptNext + v1
                                                                                 * (int)ptPrev->tQTaskChildren.ptHead);
         igi2_frame.v37 = v3;
       }
       if ( !strcmp((char *)&g_zFileName.atSpriteResources[29].tSprite.nQAnimframes, "ping") )
       {
-        s_w2 = (__int16)v3[1].S_un.S_un_w.s_w2;
+        s_w2 = (__int16)v3->ping;
         goto LABEL_28;
       }
-      S_addr = v3[4].S_un.S_addr;
+      S_addr = (ULONG)(uintptr_t)v3->keylist;
       igi2_frame.p_nQAnimframes = &g_zFileName.atSpriteResources[29].tSprite.nQAnimframes;
       v6 = (struct DArrayImplementation **)(*(int (__cdecl **)(unsigned __int16 **, _DWORD))(S_addr + 12))(
                                              &igi2_frame.p_nQAnimframes,
@@ -208,7 +212,7 @@ void __cdecl SpyBrowser_RemoveUnresponsive()
                   + v21 * *(_DWORD *)(*(_DWORD *)(*(_DWORD *)S_addr + 4 * (int)igi2_frame.table.buckets) + 8));
       if ( !v22 )
         break;
-      v23 = (struct HashImplementation *)igi2_frame.v37[3].S_un.S_addr;
+      v23 = igi2_frame.v37->keyvals;
       igi2_frame.table.nbuckets = *v22;
       v24 = (char **)TableLookup(v23, &igi2_frame.table.nbuckets);
       if ( !v24 )
@@ -222,16 +226,16 @@ LABEL_28:
         goto LABEL_18;
       if ( !strcmp("ping", "ping") )
       {
-        v25 = (__int16)v3[1].S_un.S_un_w.s_w2;
+        v25 = (__int16)v3->ping;
       }
       else
       {
-        v26 = (struct HashImplementation *)v3[4].S_un.S_addr;
+        v26 = v3->keylist;
         igi2_frame.table.buckets = (struct DArrayImplementation **)"ping";
         v27 = (int (__cdecl **)(void *, int))TableLookup(v26, &igi2_frame.table);
         if ( !v27
-          || (v28 = (struct HashImplementation *)v3[3].S_un.S_addr,
-              igi2_frame.table.hashfn = *v27,
+          || (v28 = v3->keyvals,
+              igi2_frame.table.hashfn = (int (*)(const void *, int))*v27,
               (v29 = (char **)TableLookup(v28, &igi2_frame.table.hashfn)) == nullptr) )
         {
           v1 = igi2_frame.v38;
@@ -252,8 +256,12 @@ LABEL_16:
 LABEL_17:
     ptNext = igi2_frame.v36;
 LABEL_18:
-    v12 = inet_ntoa(*v3);
-    s_w1 = v3[1].S_un.S_un_w.s_w1;
+    {
+      struct in_addr in;
+      in.s_addr = v3->ip;
+      v12 = inet_ntoa(in);
+      s_w1 = v3->port;
+    }
     v14 = (struct DArrayImplementation **)inet_addr(v12);
     v15 = ptNext->ptPrev;
     v16 = (int)v15->ptNext;
@@ -508,14 +516,18 @@ struct Result_s *__cdecl SpyBrowser_IsItemEnabledCB(
   port = v10->port;
   if ( !strcmp(StringValue, g_zPlayer1) )
     v6 = 1;
-  if ( port <= 0 || (LODWORD(v13[0]) = 1, !v6) )
+  if ( port > 0 && v6 )
+  {
+    retstr->nResult = 1;
+    retstr->vResult = 1.0;
+  }
+  else
+  {
 LABEL_11:
-    LODWORD(v13[0]) = 0;
-  if ( port <= 0 || (ptArgList = (struct ArgList_s *)1, !v6) )
-    ptArgList = nullptr;
-  v13[1] = (double)(int)ptArgList;
-  LODWORD(v13[2]) = &g_zInitialValue;
-  qmemcpy(retstr, v13, sizeof(struct Result_s));
+    retstr->nResult = 0;
+    retstr->vResult = 0.0;
+  }
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -541,11 +553,9 @@ struct Result_s *__cdecl SpyBrowser_SetSelectedCB(
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
   QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, SpyBrowser_eQTaskType)[1].tQTaskChildren.ptHead = (struct QTask_s *)v4;
-  v6[0] = 0;
-  v6[2] = 0;
-  v6[3] = 0;
-  v6[4] = &g_zInitialValue;
-  qmemcpy(retstr, v6, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -589,11 +599,9 @@ struct Result_s *__cdecl SpyBrowser_MasterListCB(
   _DWORD v4[6]; // [esp+8h] [ebp-18h] BYREF
 
   SpyBrowser_StartUpdate(SPYBROWSER_INTERNET, nullptr);
-  v4[0] = 0;
-  v4[2] = 0;
-  v4[3] = 0;
-  v4[4] = &g_zInitialValue;
-  qmemcpy(retstr, v4, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -672,12 +680,10 @@ LABEL_14:
       igi2_frame.v9 = IntKeyCompare;
 LABEL_15:
       g_sortserverlist = ptNext;
-      qsort(ptNext->servers->list, ptNext->servers->count, ptNext->servers->elemsize, igi2_frame.v9);
-      igi2_frame.v10[0] = 0;
-      igi2_frame.v10[2] = 0;
-      igi2_frame.v10[3] = 0;
-      igi2_frame.v10[4] = &g_zInitialValue;
-      qmemcpy(retstr, igi2_frame.v10, sizeof(struct Result_s));
+      qsort(ptNext->servers->list, ptNext->servers->count, ptNext->servers->elemsize, (int (*)(const void *, const void *))igi2_frame.v9);
+      retstr->nResult = 0;
+      retstr->vResult = 0.0;
+      retstr->zResult = (char *)&g_zInitialValue;
       return retstr;
     default:
       LDebug_Error("Bad sort method");
@@ -773,72 +779,55 @@ struct Result_s *__cdecl sub_492540(struct Result_s *retstr)
     _snprintf(igi2_frame.Buffer, 0x100u, LocalizedStringForLanguage);
   }
   MenuText_SetText(-1, igi2_frame.Buffer);
-  igi2_frame.v4[0] = 0;
-  igi2_frame.v4[2] = 0;
-  igi2_frame.v4[3] = 0;
-  igi2_frame.v4[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v4, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
 struct Result_s *__cdecl sub_492600(struct Result_s *retstr)
 {
   struct QTask_s *ptParent; // eax
-  _DWORD v3[6]; // [esp+8h] [ebp-18h] BYREF
 
   ptParent = QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, SpyBrowser_eQTaskType)[1].ptParent;
   if ( !ptParent || ptParent == (struct QTask_s *)4 )
   {
-    v3[0] = 0;
-    v3[3] = 0;
+    retstr->nResult = 0;
+    retstr->vResult = 0.0;
   }
   else
   {
-    v3[0] = 1;
-    v3[3] = 1072693248;
+    retstr->nResult = 1;
+    retstr->vResult = 1.0;
   }
-  v3[4] = &g_zInitialValue;
-  v3[2] = 0;
-  qmemcpy(retstr, v3, sizeof(struct Result_s));
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
 struct Result_s *__cdecl sub_492670(struct Result_s *retstr)
 {
-  _DWORD v2[6]; // [esp+8h] [ebp-18h] BYREF
-
   MenuText_SetText(-1, (char *)&key_694ffc.keyvals);
-  v2[0] = 0;
-  v2[2] = 0;
-  v2[3] = 0;
-  v2[4] = &g_zInitialValue;
-  qmemcpy(retstr, v2, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
 struct Result_s *__cdecl sub_4926C0(struct Result_s *retstr)
 {
-  _DWORD v2[6]; // [esp+8h] [ebp-18h] BYREF
-
   MenuText_SetText(-1, (char *)&key_694ffc.querytype);
-  v2[0] = 0;
-  v2[2] = 0;
-  v2[3] = 0;
-  v2[4] = &g_zInitialValue;
-  qmemcpy(retstr, v2, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
 struct Result_s *__cdecl sub_492710(struct Result_s *retstr)
 {
-  _DWORD v2[6]; // [esp+8h] [ebp-18h] BYREF
-
   MenuText_SetText(-1, (char *)&key_694ffc.port);
-  v2[0] = 0;
-  v2[2] = 0;
-  v2[3] = 0;
-  v2[4] = &g_zInitialValue;
-  qmemcpy(retstr, v2, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -912,11 +901,9 @@ struct Result_s *__cdecl sub_492760(struct Result_s *retstr)
     _snprintf(igi2_frame.zText, 0x100u, (char *const)&g_zInitialValue);
   }
   MenuText_SetText(-1, igi2_frame.zText);
-  igi2_frame.v15[0] = 0;
-  igi2_frame.v15[2] = 0;
-  igi2_frame.v15[3] = 0;
-  igi2_frame.v15[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v15, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -1038,7 +1025,7 @@ struct Result_s *__cdecl SpyBrowser_FillColumnViewCB(
       else
       {
         keylist = v7->keylist;
-        igi2_frame.table.hashfn = (int (__cdecl *)(void *, int))"hostname";
+        igi2_frame.table.hashfn = (int (*)(const void *, int))"hostname";
         v15 = (int *)TableLookup(keylist, &igi2_frame.table.hashfn);
         if ( v15 && (keyvals = v7->keyvals, igi2_frame.elemKey = *v15, (v17 = TableLookup(keyvals, &igi2_frame.elemKey)) != nullptr) )
           v13 = *((char **)v17 + 1);
@@ -1055,7 +1042,7 @@ struct Result_s *__cdecl SpyBrowser_FillColumnViewCB(
       else
       {
         v19 = v7->keylist;
-        igi2_frame.table.compfn = (int (__cdecl *)(void *, void *))"gamever";
+        igi2_frame.table.compfn = (int (*)(const void *, const void *))"gamever";
         v20 = (int *)TableLookup(v19, &igi2_frame.table.compfn);
         if ( v20 && (v21 = v7->keyvals, igi2_frame.v54 = *v20, (v22 = TableLookup(v21, &igi2_frame.v54)) != nullptr) )
           v18 = *((char **)v22 + 1);
@@ -1074,7 +1061,7 @@ struct Result_s *__cdecl SpyBrowser_FillColumnViewCB(
         v24 = v7->keylist;
         igi2_frame.table.freefn = (void (__cdecl *)(void *))"mapname";
         v25 = (int (__cdecl **)(void *, void *))TableLookup(v24, &igi2_frame.table.freefn);
-        if ( v25 && (v26 = v7->keyvals, igi2_frame.v53.compfn = *v25, (v27 = TableLookup(v26, &igi2_frame.v53.compfn)) != nullptr) )
+        if ( v25 && (v26 = v7->keyvals, igi2_frame.v53.compfn = (int (*)(const void *, const void *))*v25, (v27 = TableLookup(v26, &igi2_frame.v53.compfn)) != nullptr) )
           v23 = *((char **)v27 + 1);
         else
           v23 = "-";
@@ -1158,11 +1145,9 @@ struct Result_s *__cdecl SpyBrowser_FillColumnViewCB(
   }
   if ( v43->nActiveID == -1 || v43->nActiveEntry == -1 )
     QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, SpyBrowser_eQTaskType)[1].tQTaskChildren.ptHead = (struct QTask_s *)-1;
-  igi2_frame.v55[0] = 0;
-  igi2_frame.v55[2] = 0;
-  igi2_frame.v55[3] = 0;
-  igi2_frame.v55[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v55, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -1183,7 +1168,7 @@ struct Result_s *__cdecl SpyBrowser_SetSocketCB(
   struct QTask_s *FirstChildOfType; // eax
   struct QTask_s *ptPrev; // ecx
   int ptHead; // eax
-  struct in_addr *v6; // ebx
+  struct GServerImplementation *v6; // ebx
   char *v7; // eax
 
   FirstChildOfType = QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, SpyBrowser_eQTaskType);
@@ -1194,11 +1179,13 @@ struct Result_s *__cdecl SpyBrowser_SetSocketCB(
     if ( ptHead < 0 )
       v6 = nullptr;
     else
-      v6 = *(struct in_addr **)((char *)&ptPrev->tQTaskRefList.ptHead->ptNext
+      v6 = *(struct GServerImplementation **)((char *)&ptPrev->tQTaskRefList.ptHead->ptNext
                               + ptHead * (int)ptPrev->tQTaskChildren.ptHead);
-    v7 = inet_ntoa(*v6);
+    struct in_addr in;
+    in.s_addr = v6->ip;
+    v7 = inet_ntoa(in);
     strncpy(AppContext_tAppContext.zIP, v7, 0x10u);
-    AppContext_tAppContext.nPort = ServerGetIntValue((struct GServerImplementation *)v6, "hostport", 0);
+    AppContext_tAppContext.nPort = ServerGetIntValue(v6, "hostport", 0);
     strncpy(AppContext_tAppContext.zPlayer, ClientConfig_tClientConfig.zPlayerName, 0x40u);
     _snprintf(
       igi2_frame.Buffer,
@@ -1209,11 +1196,9 @@ struct Result_s *__cdecl SpyBrowser_SetSocketCB(
       AppContext_tAppContext.nPort);
     NetManager_LogMessage(igi2_frame.Buffer);
   }
-  igi2_frame.v9[0] = 0;
-  igi2_frame.v9[2] = 0;
-  igi2_frame.v9[3] = 0;
-  igi2_frame.v9[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v9, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 

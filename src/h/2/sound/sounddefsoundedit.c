@@ -39,27 +39,21 @@ void __cdecl SoundDefSoundEdit_UpdateInternalDataHandler(struct QTask_s *ptQTask
 // source: h/2/sound/sounddefsoundedit.c:148  [size]
 void __cdecl SoundDefSoundEdit_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundDefSoundEdit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundDefSoundEdit_ptParameterList;
 }
 
 // source: h/2/sound/sounddefsoundedit.c:164  [size]
 void __cdecl SoundDefSoundEdit_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  qmemcpy(pxContext, &ptQTask[4].ptParent, 0x18u);
-  *((_DWORD *)pxContext + 9) = 1065353216;
-  *((_DWORD *)pxContext + 13) = 1065353216;
-  *((_DWORD *)pxContext + 17) = 1065353216;
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 0;
-  *((_DWORD *)pxContext + 8) = 0;
-  *((_DWORD *)pxContext + 10) = 0;
-  *((_DWORD *)pxContext + 11) = 0;
-  *((_DWORD *)pxContext + 12) = 0;
-  *((_DWORD *)pxContext + 14) = 0;
-  *((_DWORD *)pxContext + 15) = 0;
-  *((_DWORD *)pxContext + 16) = 0;
-  *((_DWORD *)pxContext + 18) = 0;
-  *((_DWORD *)pxContext + 19) = ptQTask[6].ptParent;
+  struct GetCameraTargetInfoContext_s *ctx = pxContext;
+
+  qmemcpy(&ctx->tPos, &ptQTask[4].ptParent, sizeof(ctx->tPos));
+  ctx->tSpeed = (struct real32x3_t){0};
+  ctx->tOrientation = (struct real32x9_t){
+    .tX = {1.0f, 0.0f, 0.0f}, .tY = {0.0f, 1.0f, 0.0f},
+    .tZ = {0.0f, 0.0f, 1.0f}, .nOps = 0
+  };
+  ctx->vRadius = *(float *)&ptQTask[6].ptParent;
 }
 
 // source: h/2/sound/sounddefsoundedit.c:252  [anchor-callee]
@@ -86,7 +80,7 @@ void __cdecl SoundDefSoundEdit_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SoundDefSoundEdit_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, 8, SoundDefSoundEdit_GetCameraTargetInfoHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(292, 4);
+  v1 = ParameterList_New(14);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

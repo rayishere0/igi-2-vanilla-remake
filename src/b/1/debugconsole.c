@@ -6,7 +6,7 @@ struct DebugConsoleLine_s *__cdecl DebugConsoleLine_New()
 {
   struct DebugConsoleLine_s *result; // eax
 
-  result = (struct DebugConsoleLine_s *)Mem_AllocFn(28, 4);
+  result = (struct DebugConsoleLine_s *)Mem_AllocFn(sizeof(struct DebugConsoleLine_s), 4);
   result->ptPrev = nullptr;
   result->ptNext = nullptr;
   result->tQString.nLength = 0;
@@ -20,16 +20,10 @@ struct DebugConsoleLine_s *__cdecl DebugConsoleLine_New()
 // source: b/1/debugconsole.c:154  [anchor-hash]
 void __cdecl DebugConsoleLine_Delete(struct DebugConsoleLine_s *ptLine)
 {
-  int v2; // esi
-
-  QString_DeAlloc(&ptLine->tQString);
   if ( ptLine )
   {
-    v2 = *(_DWORD *)((unsigned int)&ptLine[-1].tQString.nLength & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    QString_DeAlloc(&ptLine->tQString);
+    Mem_DeAllocFn(ptLine);
   }
 }
 
@@ -84,8 +78,8 @@ struct DebugConsoleLine_s *__cdecl DebugConsole_ScrollUp(struct DebugConsole_s *
   result = nullptr;
   if ( ptHead != (struct DebugConsoleLine_s *)p_ptMiddle )
   {
-    v5 = List_RemHead((int)p_ptMiddle, p_tDebugConsoleLineList);
-    result = (struct DebugConsoleLine_s *)List_AddTail(v5, (int)p_tDebugConsoleLineList);
+    v5 = List_RemHead((int)(intptr_t)p_ptMiddle, p_tDebugConsoleLineList);
+    result = (struct DebugConsoleLine_s *)List_AddTail(v5, (intptr_t)p_tDebugConsoleLineList);
     if ( result->tQString.nLength )
       result->tQString.nLength = 0;
   }
@@ -144,15 +138,8 @@ void __cdecl DebugConsole_ClearAll(struct DebugConsole_s *ptConsole, enum bool i
     {
       Node_Remove(ptHead);
       QString_DeAlloc(&ptHead->tQString);
-      if ( ptHead )
-      {
-        v5 = *(_DWORD *)((unsigned int)&ptHead[-1].tQString.nLength & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v5);
-        memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-        free((void *)v5);
-        v2 = ptConsole;
-      }
+      Mem_DeAllocFn(ptHead);
+      v2 = ptConsole;
       --v2->nLines;
     }
     else if ( ptHead->tQString.nLength )
@@ -181,21 +168,16 @@ struct DebugConsoleLine_s *__cdecl DebugConsole_InsertNewLineAfterLine(
         struct DebugConsole_s *ptConsole,
         struct DebugConsoleLine_s *ptInsertAfter)
 {
-  _DWORD *v2; // eax
-  struct DebugConsoleLine_s *result; // eax
+  struct DebugConsoleLine_s *v2;
+  struct DebugConsoleLine_s *result;
 
-  v2 = Mem_AllocFn(28, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[6] = 0;
-  v2[3] = 0;
-  v2[2] = 64;
-  v2[4] = 0;
-  v2[5] = 0;
+  v2 = (struct DebugConsoleLine_s *)Mem_AllocFn(sizeof(struct DebugConsoleLine_s), 4);
+  memset(v2, 0, sizeof(*v2));
+  v2->tQString.tPrivate.nReallocSize = 64;
   if ( ptInsertAfter )
-    result = (struct DebugConsoleLine_s *)Node_InsertAfter(v2, (int)ptInsertAfter);
+    result = (struct DebugConsoleLine_s *)Node_InsertAfter(v2, (intptr_t)ptInsertAfter);
   else
-    result = (struct DebugConsoleLine_s *)List_AddTail(v2, (int)&ptConsole->tDebugConsoleLineList);
+    result = (struct DebugConsoleLine_s *)List_AddTail(v2, (intptr_t)&ptConsole->tDebugConsoleLineList);
   ++ptConsole->nLines;
   return result;
 }
@@ -211,7 +193,7 @@ struct DebugConsoleLine_s *__cdecl DebugConsole_GetLine(
   int v5; // esi
   struct DebugConsoleLine_s *v6; // edi
   int nMaxLines; // eax
-  _DWORD *v8; // eax
+  struct DebugConsoleLine_s *v8; // eax
   struct DebugConsoleLine_s *v9; // eax
 
   result = ptConsole->tDebugConsoleLineList.ptHead;
@@ -242,18 +224,13 @@ LABEL_4:
         nMaxLines = ptConsole->nMaxLines;
         if ( nMaxLines != -1 && nMaxLines <= v5 )
           break;
-        v8 = Mem_AllocFn(28, 4);
-        v8[1] = 0;
-        *v8 = 0;
-        v8[6] = 0;
-        v8[3] = 0;
-        v8[2] = 64;
-        v8[4] = 0;
-        v8[5] = 0;
+        v8 = (struct DebugConsoleLine_s *)Mem_AllocFn(sizeof(struct DebugConsoleLine_s), 4);
+        memset(v8, 0, sizeof(*v8));
+        v8->tQString.tPrivate.nReallocSize = 64;
         if ( v6 )
-          v9 = (struct DebugConsoleLine_s *)Node_InsertAfter(v8, (int)v6);
+          v9 = (struct DebugConsoleLine_s *)Node_InsertAfter(v8, (intptr_t)v6);
         else
-          v9 = (struct DebugConsoleLine_s *)List_AddTail(v8, (int)&ptConsole->tDebugConsoleLineList);
+          v9 = (struct DebugConsoleLine_s *)List_AddTail(v8, (intptr_t)&ptConsole->tDebugConsoleLineList);
         v6 = v9;
         ++v5;
         ++ptConsole->nLines;
@@ -294,8 +271,8 @@ struct DebugConsoleLine_s *__cdecl DebugConsole_SplitLine(
     v9 = nullptr;
     if ( ptHead != (struct DebugConsoleLine_s *)&ptConsole->tDebugConsoleLineList.ptMiddle )
     {
-      v10 = List_RemHead((int)ptHead, p_tDebugConsoleLineList);
-      v9 = (struct DebugConsoleLine_s *)List_AddTail(v10, (int)p_tDebugConsoleLineList);
+      v10 = List_RemHead((int)(intptr_t)ptHead, p_tDebugConsoleLineList);
+      v9 = (struct DebugConsoleLine_s *)List_AddTail(v10, (intptr_t)p_tDebugConsoleLineList);
       if ( v9->tQString.nLength )
         v9->tQString.nLength = 0;
     }
@@ -400,8 +377,8 @@ LABEL_3:
             v7 = nullptr;
             if ( ptHead != (struct DebugConsoleLine_s *)&ptConsole->tDebugConsoleLineList.ptMiddle )
             {
-              v8 = List_RemHead((int)&ptConsole->tDebugConsoleLineList.ptMiddle, &ptConsole->tDebugConsoleLineList);
-              v7 = (struct DebugConsoleLine_s *)List_AddTail(v8, (int)&ptConsole->tDebugConsoleLineList);
+              v8 = List_RemHead((int)(intptr_t)&ptConsole->tDebugConsoleLineList.ptMiddle, &ptConsole->tDebugConsoleLineList);
+              v7 = (struct DebugConsoleLine_s *)List_AddTail(v8, (intptr_t)&ptConsole->tDebugConsoleLineList);
               if ( v7->tQString.nLength )
                 v7->tQString.nLength = 0;
             }
@@ -428,30 +405,28 @@ LABEL_8:
 // source: b/1/debugconsole.c:535  [anchor-callee]
 int __cdecl DebugConsole_Alloc(char *zName, int nMaxLines)
 {
-  char *v3; // esi
-  int v4; // ecx
-  int v5; // eax
+  struct DebugConsole_s *ptConsole;
+  int v4;
+  int v5;
 
-  v3 = (char *)Mem_AllocFn(136, 4);
-  memset(v3, 0, 0x88u);
+  ptConsole = (struct DebugConsole_s *)Mem_AllocFn(sizeof(struct DebugConsole_s), 4);
+  memset(ptConsole, 0, sizeof(struct DebugConsole_s));
   v4 = DebugConsole_nAllocID;
-  *((_DWORD *)v3 + 14) = nMaxLines;
-  *((_DWORD *)v3 + 10) = v4;
-  strcpy(v3 + 72, zName);
-  *((_DWORD *)v3 + 2) = v3 + 12;
-  *((_DWORD *)v3 + 4) = v3 + 8;
-  *((_DWORD *)v3 + 3) = 0;
-  *((_DWORD *)v3 + 1) = 0;
-  *(_DWORD *)v3 = 0;
-  List_AddTail(v3, (int)&DebugConsole_tConsoleList);
+  ptConsole->nMaxLines = nMaxLines;
+  ptConsole->tConsoleID = v4;
+  if ( zName ) {
+    strncpy(ptConsole->zName, zName, sizeof(ptConsole->zName) - 1);
+  }
+  ptConsole->tDebugConsoleLineList.ptHead = (struct DebugConsoleLine_s *)&ptConsole->tDebugConsoleLineList.ptMiddle;
+  ptConsole->tDebugConsoleLineList.ptTail = (struct DebugConsoleLine_s *)&ptConsole->tDebugConsoleLineList;
+  ptConsole->tDebugConsoleLineList.ptMiddle = nullptr;
+  ptConsole->ptNext = nullptr;
+  ptConsole->ptPrev = nullptr;
+  List_AddTail(ptConsole, (intptr_t)&DebugConsole_tConsoleList);
   v5 = DebugConsole_nAllocID + 1;
-  *((_DWORD *)v3 + 9) = 0;
-  *((_DWORD *)v3 + 6) = 0;
-  *((_DWORD *)v3 + 7) = 0;
-  *((_DWORD *)v3 + 8) = 0;
-  *((_DWORD *)v3 + 5) = 64;
+  ptConsole->tWorkQString.tPrivate.nReallocSize = 64;
   DebugConsole_nAllocID = v5;
-  return *((_DWORD *)v3 + 10);
+  return ptConsole->tConsoleID;
 }
 
 // source: b/1/debugconsole.c:561  [anchor-strings]
@@ -503,11 +478,7 @@ LABEL_9:
   }
   QString_DeAlloc(&ptHead->tWorkQString);
   Node_Remove(ptHead);
-  v7 = *(_DWORD *)((unsigned int)&ptHead[-1].zName[60] & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v7);
-  memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-  free((void *)v7);
+  Mem_DeAllocFn(ptHead);
 }
 
 // source: b/1/debugconsole.c:605  [anchor-callee]
@@ -533,6 +504,9 @@ void __cdecl DebugConsole_PushActiveConsole(int tConsoleID)
 LABEL_4:
     ptHead = nullptr;
   }
+  if (DebugConsole_nStackPointer < 0 || DebugConsole_nStackPointer >= 15) {
+    DebugConsole_nStackPointer = 0;
+  }
   DebugConsole_atActiveConsoleStack[++DebugConsole_nStackPointer] = tConsoleID;
   DebugConsole_ptActiveDebugConsole = ptHead;
 }
@@ -545,14 +519,14 @@ void __cdecl DebugConsole_PopActiveConsole()
   struct DebugConsole_s *ptNext; // eax
   int v3; // edx
 
-  v0 = --DebugConsole_nStackPointer;
   if ( DebugConsole_nStackPointer <= 0 )
   {
+    DebugConsole_nStackPointer = 0;
     DebugConsole_ptActiveDebugConsole = nullptr;
+    return;
   }
-  else
-  {
-    ptHead = DebugConsole_tConsoleList.ptHead;
+  v0 = --DebugConsole_nStackPointer;
+  ptHead = DebugConsole_tConsoleList.ptHead;
     ptNext = DebugConsole_tConsoleList.ptHead->ptNext;
     if ( DebugConsole_tConsoleList.ptHead->ptNext )
     {
@@ -571,7 +545,6 @@ LABEL_6:
       ptHead = nullptr;
     }
     DebugConsole_ptActiveDebugConsole = ptHead;
-  }
 }
 
 // source: b/1/debugconsole.c:651  [anchor-hash]
@@ -649,7 +622,7 @@ void __cdecl DebugConsole_PrintCString(char *zString)
   void (__cdecl *pfDebugConsolePrintCallback)(char *, void *); // ecx
   struct DebugConsole_s *v2; // ebx
 
-  pfDebugConsolePrintCallback = DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
+  pfDebugConsolePrintCallback = (void (__cdecl *)(char *, void *))DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
   v2 = DebugConsole_ptActiveDebugConsole;
   if ( pfDebugConsolePrintCallback )
     pfDebugConsolePrintCallback(zString, DebugConsole_ptActiveDebugConsole->pxPrintCallbackContext);
@@ -704,18 +677,8 @@ char *__cdecl DebugConsole_GetName()
 // source: b/1/debugconsole.c:875  [anchor-hash]
 char *__cdecl DebugConsole_SetName(char *zName)
 {
-  int v1; // edx
-  char v2; // cl
-
-  v1 = DebugConsole_ptActiveDebugConsole->zName - zName;
-  do
-  {
-    v2 = *zName;
-    zName[v1] = *zName;
-    ++zName;
-  }
-  while ( v2 );
-  return zName;
+  strcpy(DebugConsole_ptActiveDebugConsole->zName, zName);
+  return zName + strlen(zName) + 1;
 }
 
 // source: b/1/debugconsole.c:893  [size]
@@ -792,8 +755,8 @@ char *__cdecl DebugConsole_vprintf(char *zFormat, char *arg)
   char *result; // eax
   char zTemp[1024]; // [esp+4h] [ebp-400h] BYREF
 
-  vsnprintf(zTemp, 0x400u, zFormat, arg);
-  pfDebugConsolePrintCallback = DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
+  vsnprintf(zTemp, 0x400u, zFormat, *(va_list *)arg);
+  pfDebugConsolePrintCallback = (void (__cdecl *)(char *, void *))DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
   v3 = DebugConsole_ptActiveDebugConsole;
   if ( pfDebugConsolePrintCallback )
     pfDebugConsolePrintCallback(zTemp, DebugConsole_ptActiveDebugConsole->pxPrintCallbackContext);
@@ -809,7 +772,7 @@ void DebugConsole_printf(char *zFormat, ...)
   va_list arg; // [esp+8h] [ebp+8h] BYREF ARGSLOT
 
   va_start(arg, zFormat);
-  DebugConsole_vprintf(zFormat, arg);
+  DebugConsole_vprintf(zFormat, (char *)&arg);
 }
 
 // source: b/1/debugconsole.c:1006  [size]
@@ -820,7 +783,7 @@ void __cdecl DebugConsole_RegisterPrintCallback(
   struct DebugConsole_s *v2; // eax
 
   v2 = DebugConsole_ptActiveDebugConsole;
-  DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback = pfDebugConsolePrintCallback;
+  DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback = (void (__cdecl *)(const char *, void *))pfDebugConsolePrintCallback;
   v2->pxPrintCallbackContext = pxContext;
 }
 

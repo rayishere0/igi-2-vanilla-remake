@@ -1,5 +1,8 @@
 /* d/0/qtask.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <android/log.h>
+#endif
 
 // source: d/0/qtask.c:537  [size]
 int __cdecl QTask_isProtectedQTaskStackEmpty()
@@ -99,19 +102,11 @@ unsigned __int16 __cdecl QTask_GetPropertiesStaticFn(unsigned __int16 eQTaskType
 // source: d/0/qtask.c:1106  [anchor-hash]
 void __cdecl QTask_CalculatePropertyBits()
 {
-  unsigned __int16 v0; // si
-  unsigned __int16 *p_bQTaskProperties; // edi
-
-  v0 = 0;
-  p_bQTaskProperties = &QTask_atQTaskType[0].bQTaskProperties;
-  do
+  for (unsigned __int16 v0 = 0; v0 < 511; ++v0)
   {
-    if ( *((_BYTE *)p_bQTaskProperties - 3) )
-      *p_bQTaskProperties = QTask_GetPropertiesStaticFn(v0);
-    p_bQTaskProperties += 26;
-    ++v0;
+    if ( QTask_atQTaskType[v0].isUsed )
+      QTask_atQTaskType[v0].bQTaskProperties = QTask_GetPropertiesStaticFn(v0);
   }
-  while ( (int)p_bQTaskProperties < 139052504 );
 }
 
 // source: d/0/qtask.c:1142  [anchor-callee]
@@ -130,6 +125,11 @@ struct QTask_s *__cdecl QTask_CreateNewTask(struct QTask_s *ptParent, unsigned _
   isUseMemPool = QTask_atQTaskType[v3].isUseMemPool;
   eQTaskTypea = 0;
   ++QTask_nQTask;
+  int taskSize = QTask_atQTaskType[v3].nSize;
+  if (taskSize < (int)sizeof(struct QTask_s)) {
+    taskSize = (int)sizeof(struct QTask_s);
+  }
+  taskSize += 128;
   if ( !isUseMemPool )
     goto LABEL_7;
   nAllocatedBlocks = QTask_atQTaskType[v3].tMemPool.nAllocatedBlocks;
@@ -138,7 +138,7 @@ struct QTask_s *__cdecl QTask_CreateNewTask(struct QTask_s *ptParent, unsigned _
   {
     eQTaskTypea = 0;
 LABEL_7:
-    result = (struct QTask_s *)Mem_AllocFn(QTask_atQTaskType[v3].nSize, 4);
+    result = (struct QTask_s *)Mem_AllocFn(taskSize, 4);
     goto LABEL_8;
   }
   eQTaskTypea = 1;
@@ -159,25 +159,18 @@ LABEL_8:
   result->ptPrev = nullptr;
   result->ptNext = nullptr;
   result->tQTaskRefList.ptTail = (struct QReference_s *)&result->tQTaskRefList;
-  v8 = 0;
-  for ( i = (char *)result + QTask_atQTaskType[0].nSize; v8 < QTask_atQTaskType[v3].nSize - QTask_atQTaskType[0].nSize; ++v8 )
-    i[v8] = 0;
+  memset((char *)result + sizeof(struct QTask_s), 0, taskSize - sizeof(struct QTask_s));
   return result;
 }
 
 // source: d/0/qtask.c:1278  [anchor-hash]
 void __cdecl QTask_OpenQTaskType()
 {
-  struct QTaskType_s *v0; // eax
-
-  v0 = QTask_atQTaskType;
-  do
+  for (int i = 0; i < 511; ++i)
   {
-    v0->isUsed = 0;
-    v0->zName = nullptr;
-    ++v0;
+    QTask_atQTaskType[i].isUsed = 0;
+    QTask_atQTaskType[i].zName = nullptr;
   }
-  while ( (int)v0 < 139052460 );
 }
 
 // source: d/0/qtask.c:1302  [anchor-callee]
@@ -189,16 +182,11 @@ void __cdecl QTask_CloseQTaskType()
 // source: d/0/qtask.c:1327  [anchor-hash]
 void __cdecl QTask_OpenEvent()
 {
-  char **p_zName; // eax
-
-  p_zName = &QTask_atQTaskEventType[0].zName;
-  do
+  for (int i = 0; i < 511; ++i)
   {
-    *((_BYTE *)p_zName - 6) = 0;
-    *p_zName = nullptr;
-    p_zName += 3;
+    QTask_atQTaskEventType[i].isUsed = 0;
+    QTask_atQTaskEventType[i].zName = nullptr;
   }
-  while ( (int)p_zName < 7347964 );
 }
 
 // source: d/0/qtask.c:1357  [size]
@@ -220,10 +208,18 @@ struct QTask_s *__cdecl QTask_NewFn(
   NewTask = QTask_CreateNewTask(ptParent, eQTaskType);
   v4 = NewTask;
   if ( ptParent )
-    List_AddTail(NewTask, (int)&ptParent->tQTaskChildren);
+    List_AddTail(NewTask, (intptr_t)&ptParent->tQTaskChildren);
   pfHandler = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[0][v4->eQTaskType].pfHandler;
+#if defined(__ANDROID__) || defined(ANDROID)
+  if (eQTaskType == Flow_eQTaskType)
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "QTask_NewFn dispatch task=%p requested=%u stored=%u handler=%p slot=%p", (void *)v4, (unsigned)eQTaskType, (unsigned)v4->eQTaskType, (void *)pfHandler, QTask_aatQTaskFinalEvent[0][v4->eQTaskType].pfHandler);
+#endif
   if ( pfHandler )
     pfHandler(v4, pxContext);
+#if defined(__ANDROID__) || defined(ANDROID)
+  if (eQTaskType == Flow_eQTaskType)
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "QTask_NewFn dispatch returned handler=%p flow=%p", (void *)pfHandler, (void *)Flow_ptFlow);
+#endif
   return v4;
 }
 
@@ -240,7 +236,7 @@ struct QTask_s *__cdecl QTask_NewFirstChildFn(
   NewTask = QTask_CreateNewTask(ptParent, eQTaskType);
   v4 = NewTask;
   if ( ptParent )
-    List_AddHead(NewTask, (int)&ptParent->tQTaskChildren);
+    List_AddHead(NewTask, (intptr_t)&ptParent->tQTaskChildren);
   pfHandler = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[0][v4->eQTaskType].pfHandler;
   if ( pfHandler )
     pfHandler(v4, pxContext);
@@ -253,28 +249,17 @@ void __cdecl QTask_LinkQTaskEventHandlerFn(
         __int16 eQTaskEvent,
         void (__cdecl *pfQTaskEvent__)(struct QTask_s *, void *))
 {
-  int v3; // esi
-  int v4; // eax
-  bool v5; // zf
-  int v6; // edi
-  unsigned __int16 *p_eBaseQTaskType; // ebx
-
   ++QTask_nHandlerTimeStamp;
-  v3 = 511 * eQTaskEvent;
-  v4 = v3 + eQTaskType;
-  v5 = dword_834E210++ == 0;
-  QTask_aatQTaskFinalEvent[0][v4].pfHandler = pfQTaskEvent__;
+  int v3 = 511 * eQTaskEvent;
+  int v4 = v3 + eQTaskType;
+  bool v5 = dword_834E210++ == 0;
+  QTask_aatQTaskFinalEvent[0][v4].pfHandler = (void *)pfQTaskEvent__;
   QTask_aaisHandlerSetDirectly[v4] = v5;
-  v6 = 0;
-  p_eBaseQTaskType = &QTask_atQTaskType[0].eBaseQTaskType;
-  do
+  for (int v6 = 0; v6 < 511; ++v6)
   {
-    if ( *((_BYTE *)p_eBaseQTaskType + 33) && *p_eBaseQTaskType == eQTaskType && !QTask_aaisHandlerSetDirectly[v3 + v6] )
+    if ( QTask_atQTaskType[v6].isUsed && QTask_atQTaskType[v6].eBaseQTaskType == eQTaskType && !QTask_aaisHandlerSetDirectly[v3 + v6] )
       QTask_LinkQTaskEventHandlerFn(v6, eQTaskEvent, pfQTaskEvent__);
-    p_eBaseQTaskType += 26;
-    ++v6;
   }
-  while ( (int)p_eBaseQTaskType < 139052468 );
   QTask_CalculatePropertyBits();
   --dword_834E210;
 }
@@ -285,30 +270,21 @@ void __cdecl QTask_LinkQTaskEventHandlerNoContextFn(
         int eQTaskEventNoContext,
         void (__cdecl *pfQTaskEventNoContext__)(struct QTask_s *))
 {
-  int v3; // eax
-  bool v4; // zf
-  int v5; // edi
-  unsigned __int16 *p_eBaseQTaskType; // ebx
-
   ++QTask_nHandlerTimeStamp;
-  v3 = 511 * eQTaskEventNoContext + eQTaskType;
-  v4 = dword_834E214++ == 0;
-  QTask_aatQTaskFinalEvent[0][v3].pfHandler = pfQTaskEventNoContext__;
-  QTask_aaisHandlerSetDirectly[v3] = v4;
-  v5 = 0;
-  p_eBaseQTaskType = &QTask_atQTaskType[0].eBaseQTaskType;
-  do
+  int v3 = 511 * eQTaskEventNoContext;
+  int v4 = v3 + eQTaskType;
+  bool v5 = dword_834E214++ == 0;
+  QTask_aatQTaskFinalEvent[0][v4].pfHandler = (void *)pfQTaskEventNoContext__;
+  QTask_aaisHandlerSetDirectly[v4] = v5;
+  for (int v5_idx = 0; v5_idx < 511; ++v5_idx)
   {
-    if ( *((_BYTE *)p_eBaseQTaskType + 33)
-      && *p_eBaseQTaskType == eQTaskType
-      && !QTask_aaisHandlerSetDirectly[511 * eQTaskEventNoContext + v5] )
+    if ( QTask_atQTaskType[v5_idx].isUsed
+      && QTask_atQTaskType[v5_idx].eBaseQTaskType == eQTaskType
+      && !QTask_aaisHandlerSetDirectly[v3 + v5_idx] )
     {
-      QTask_LinkQTaskEventHandlerNoContextFn(v5, eQTaskEventNoContext, pfQTaskEventNoContext__);
+      QTask_LinkQTaskEventHandlerNoContextFn(v5_idx, eQTaskEventNoContext, pfQTaskEventNoContext__);
     }
-    p_eBaseQTaskType += 26;
-    ++v5;
   }
-  while ( (int)p_eBaseQTaskType < 139052468 );
   QTask_CalculatePropertyBits();
   --dword_834E214;
 }
@@ -360,8 +336,6 @@ void __cdecl QTask_Delete(struct QTask_s *ptQTask)
   struct QReference_s *ptHead; // eax
   struct QReference_s *j; // esi
   _DWORD *v9; // eax
-  int v10; // eax
-  struct MemPoolFreeItem_s *v11; // edx
   int v12; // esi
 
   if ( ptQTask )
@@ -398,17 +372,15 @@ LABEL_10:
     for ( j = ptHead->ptNext; j; j = j->ptNext )
     {
       v9 = Node_Remove(ptHead);
-      List_AddTail(v9, (int)&QTask_tQTaskRefList)[2] = 0;
+      ((struct QReference_s *)List_AddTail(v9, (intptr_t)&QTask_tQTaskRefList))->pxObject = nullptr;
       ptHead = j;
     }
     QTask_RemoveFromParent(ptQTask);
     if ( ptQTask->isInMemPool )
     {
-      v10 = 52 * ptQTask->eQTaskType + 139025900;
-      v11 = QTask_atQTaskType[ptQTask->eQTaskType].tMemPool.tMemPoolFreeList.ptHead;
-      *(_DWORD *)(v10 + 4) = QTask_atQTaskType[ptQTask->eQTaskType].tMemPool.nAllocatedBlocks - 1;
-      ptQTask->ptNext = (struct QTask_s *)v11;
-      *(_DWORD *)(v10 + 20) = ptQTask;
+      QTask_atQTaskType[ptQTask->eQTaskType].tMemPool.nAllocatedBlocks--;
+      ptQTask->ptNext = (struct QTask_s *)QTask_atQTaskType[ptQTask->eQTaskType].tMemPool.tMemPoolFreeList.ptHead;
+      QTask_atQTaskType[ptQTask->eQTaskType].tMemPool.tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)ptQTask;
     }
     else
     {
@@ -450,7 +422,7 @@ struct QTask_s *__cdecl QTask_ChangeParent(struct QTask_s *ptQTask, struct QTask
     ptQTask = QTask_RemoveFromParent(ptQTask);
     ptQTask->ptParent = ptNewParent;
     if ( ptNewParent )
-      ptQTask = (struct QTask_s *)List_AddTail(ptQTask, (int)&ptNewParent->tQTaskChildren);
+      ptQTask = (struct QTask_s *)List_AddTail(ptQTask, (intptr_t)&ptNewParent->tQTaskChildren);
     pfHandler = (struct QTask_s *(__cdecl *)(struct QTask_s *, struct QTaskParentChangedContext_s *))QTask_aatQTaskFinalEvent[4][ptQTask->eQTaskType].pfHandler;
     if ( pfHandler )
       return pfHandler(ptQTask, &tQTaskParentChangedContext);
@@ -510,54 +482,48 @@ struct QTask_s *__cdecl QTask_TriggerQTaskEventParentNoContext(
 // source: d/0/qtask.c:3115  [anchor-callee]
 int __cdecl QTask_NewQTaskEventFn(unsigned __int16 eDefinedForQTaskType, char *zName)
 {
-  int result; // eax
-  char *p_isUsed; // ecx
-  int v4; // ecx
-
-  result = 32;
-  p_isUsed = &QTask_atQTaskEventType[32].isUsed;
-  while ( *p_isUsed )
+  int result = -1;
+  for (int i = 32; i < 511; ++i)
   {
-    p_isUsed += 12;
-    ++result;
-    if ( (int)p_isUsed >= 7347958 )
+    if (!QTask_atQTaskEventType[i].isUsed)
     {
-      LDebug_Error("Unable to allocate event");
-      abort();
+      result = i;
+      break;
     }
   }
-  v4 = result;
-  QTask_atQTaskEventType[v4].isUsed = 1;
-  QTask_atQTaskEventType[v4].isContext = 1;
-  QTask_atQTaskEventType[v4].eDefinedForQTaskType = eDefinedForQTaskType;
-  QTask_atQTaskEventType[v4].zName = zName;
+  if (result < 0)
+  {
+    LDebug_Error("Unable to allocate event");
+    abort();
+  }
+  QTask_atQTaskEventType[result].isUsed = 1;
+  QTask_atQTaskEventType[result].isContext = 1;
+  QTask_atQTaskEventType[result].eDefinedForQTaskType = eDefinedForQTaskType;
+  QTask_atQTaskEventType[result].zName = zName;
   return result;
 }
 
 // source: d/0/qtask.c:3178  [anchor-callee]
 int __cdecl QTask_NewQTaskEventNoContextFn(unsigned __int16 eDefinedForQTaskType, char *zName)
 {
-  int result; // eax
-  char *p_isUsed; // ecx
-  int v4; // ecx
-
-  result = 32;
-  p_isUsed = &QTask_atQTaskEventType[32].isUsed;
-  while ( *p_isUsed )
+  int result = -1;
+  for (int i = 32; i < 511; ++i)
   {
-    p_isUsed += 12;
-    ++result;
-    if ( (int)p_isUsed >= 7347958 )
+    if (!QTask_atQTaskEventType[i].isUsed)
     {
-      LDebug_Error("Unable to allocate event");
-      abort();
+      result = i;
+      break;
     }
   }
-  v4 = result;
-  QTask_atQTaskEventType[v4].eDefinedForQTaskType = eDefinedForQTaskType;
-  QTask_atQTaskEventType[v4].isUsed = 1;
-  QTask_atQTaskEventType[v4].isContext = 0;
-  QTask_atQTaskEventType[v4].zName = zName;
+  if (result < 0)
+  {
+    LDebug_Error("Unable to allocate event");
+    abort();
+  }
+  QTask_atQTaskEventType[result].eDefinedForQTaskType = eDefinedForQTaskType;
+  QTask_atQTaskEventType[result].isUsed = 1;
+  QTask_atQTaskEventType[result].isContext = 0;
+  QTask_atQTaskEventType[result].zName = zName;
   return result;
 }
 
@@ -622,33 +588,24 @@ unsigned __int16 __cdecl QTask_NewQTaskType(
         int nMemPoolItems,
         char isInheritMemPool)
 {
-  int v6; // ebp
-  char *p_isUsed; // eax
-  int v8; // edi
-  unsigned __int16 v9; // ax
-  struct MemPool_s *p_tMemPool; // esi
-  int v11; // eax
-  _DWORD *v12; // ecx
-  _DWORD *v13; // eax
-  int v14; // edx
-  _DWORD *v15; // eax
-  int v16; // ecx
-
-  v6 = 0;
-  p_isUsed = &QTask_atQTaskType[0].isUsed;
-  while ( *p_isUsed )
+  int v6 = -1;
+  for (int i = 0; i < 511; ++i)
   {
-    p_isUsed += 52;
-    ++v6;
-    if ( (int)p_isUsed >= 139052501 )
+    if (!QTask_atQTaskType[i].isUsed)
     {
-      LDebug_Error("Unable to allocate task type");
-      abort();
+      v6 = i;
+      break;
     }
   }
-  v8 = v6;
+  if (v6 < 0)
+  {
+    LDebug_Error("Unable to allocate task type");
+    abort();
+  }
+
+  int v8 = v6;
   QTask_atQTaskType[v8].zName = zName;
-  v9 = eBaseQTaskType;
+  unsigned __int16 v9 = eBaseQTaskType;
   QTask_atQTaskType[v8].isUsed = 1;
   QTask_atQTaskType[v8].nSize = nSize;
   QTask_atQTaskType[v8].eBaseQTaskType = eBaseQTaskType;
@@ -658,8 +615,8 @@ unsigned __int16 __cdecl QTask_NewQTaskType(
     QTask_atQTaskType[v6].bQTaskGroup = QTask_atQTaskType[eBaseQTaskType].bQTaskGroup;
   if ( nMemPoolItems )
   {
-    p_tMemPool = &QTask_atQTaskType[v8].tMemPool;
-    v11 = nSize;
+    struct MemPool_s *p_tMemPool = &QTask_atQTaskType[v8].tMemPool;
+    int v11 = nSize;
     if ( (unsigned int)nSize <= 4 )
       v11 = 4;
     p_tMemPool->nBlocks = 0;
@@ -679,29 +636,13 @@ unsigned __int16 __cdecl QTask_NewQTaskType(
   }
   if ( v9 == 512 )
   {
-    v15 = (_DWORD *)(4 * v6 + 137981376);
-    v16 = 511;
-    do
-    {
-      *v15 = 0;
-      v15 += 511;
-      --v16;
-    }
-    while ( v16 );
+    for (int e = 0; e < 511; ++e)
+      QTask_aatQTaskFinalEvent[e][v6].pfHandler = nullptr;
   }
   else
   {
-    v12 = (_DWORD *)(4 * v6 + 137981376);
-    v13 = (_DWORD *)(4 * v9 + 137981376);
-    v14 = 511;
-    do
-    {
-      *v12 = *v13;
-      v13 += 511;
-      v12 += 511;
-      --v14;
-    }
-    while ( v14 );
+    for (int e = 0; e < 511; ++e)
+      QTask_aatQTaskFinalEvent[e][v6].pfHandler = QTask_aatQTaskFinalEvent[e][v9].pfHandler;
   }
   QTask_CalculatePropertyBits();
   return v6;
@@ -727,40 +668,26 @@ int __cdecl QTask_GetNumberOfQTasks()
 // source: d/0/qtask.c:3636  [anchor-hash]
 unsigned __int16 __cdecl QTask_GetQTaskType(char *zName)
 {
-  unsigned __int16 v1; // bp
-  char *p_isUsed; // edi
-
-  v1 = 0;
-  p_isUsed = &QTask_atQTaskType[0].isUsed;
-  while ( !*p_isUsed || strcmp(QTask_GetQTaskTypeName(v1), zName) )
+  for (unsigned __int16 v1 = 0; v1 < 511; ++v1)
   {
-    p_isUsed += 52;
-    ++v1;
-    if ( (int)p_isUsed >= 139052501 )
-    {
-      LDebug_Error("QTask type \"%s\" not defined", zName);
-      abort();
-    }
+    if ( QTask_atQTaskType[v1].isUsed && QTask_atQTaskType[v1].zName && zName
+      && !strcmp(QTask_atQTaskType[v1].zName, zName) )
+      return v1;
   }
-  return v1;
+  LDebug_Error("QTask type \"%s\" not defined", zName);
+  abort();
 }
 
 // source: d/0/qtask.c:3685  [anchor-hash]
 unsigned __int16 __cdecl QTask_GetQTaskTypeSafe(char *zName)
 {
-  unsigned __int16 v1; // bp
-  char *p_isUsed; // edi
-
-  v1 = 0;
-  p_isUsed = &QTask_atQTaskType[0].isUsed;
-  while ( !*p_isUsed || strcmp(QTask_GetQTaskTypeName(v1), zName) )
+  for (unsigned __int16 v1 = 0; v1 < 511; ++v1)
   {
-    p_isUsed += 52;
-    ++v1;
-    if ( (int)p_isUsed >= 139052501 )
-      return 512;
+    if ( QTask_atQTaskType[v1].isUsed && QTask_atQTaskType[v1].zName && zName
+      && !strcmp(QTask_atQTaskType[v1].zName, zName) )
+      return v1;
   }
-  return v1;
+  return 512;
 }
 
 // source: d/0/qtask.c:3714  [anchor-mhash]
@@ -769,53 +696,29 @@ void __cdecl QTask_TriggerQTaskEventDerivedQTaskTypes(
         __int16 eQTaskEvent,
         void *pxContext)
 {
-  unsigned __int16 v3; // si
-  int v4; // edi
-  char *p_isUsed; // ebx
-  void (__cdecl *pfHandler)(_DWORD, void *); // eax
-
-  v3 = 0;
-  v4 = 0;
-  p_isUsed = &QTask_atQTaskType[0].isUsed;
-  do
+  for (unsigned __int16 v3 = 0; v3 < 511; ++v3)
   {
-    if ( *p_isUsed && QTask_IsQTaskTypeDerived(v3, eQTaskType) )
+    if ( QTask_atQTaskType[v3].isUsed && QTask_IsQTaskTypeDerived(v3, eQTaskType) )
     {
-      pfHandler = (void (__cdecl *)(_DWORD, void *))QTask_aatQTaskFinalEvent[eQTaskEvent][v4].pfHandler;
+      void (__cdecl *pfHandler)(_DWORD, void *) = (void (__cdecl *)(_DWORD, void *))QTask_aatQTaskFinalEvent[eQTaskEvent][v3].pfHandler;
       if ( pfHandler )
         pfHandler(0, pxContext);
     }
-    ++v3;
-    ++v4;
-    p_isUsed += 52;
   }
-  while ( v3 < 0x1FFu );
 }
 
 // source: d/0/qtask.c:3742  [anchor-mhash]
 void __cdecl QTask_TriggerQTaskEventDerivedQTaskTypesNoContext(unsigned __int16 eQTaskType, int eQTaskEvent)
 {
-  unsigned __int16 v2; // si
-  int v3; // edi
-  char *p_isUsed; // ebx
-  void (__cdecl *pfHandler)(_DWORD); // eax
-
-  v2 = 0;
-  v3 = 0;
-  p_isUsed = &QTask_atQTaskType[0].isUsed;
-  do
+  for (unsigned __int16 v2 = 0; v2 < 511; ++v2)
   {
-    if ( *p_isUsed && QTask_IsQTaskTypeDerived(v2, eQTaskType) )
+    if ( QTask_atQTaskType[v2].isUsed && QTask_IsQTaskTypeDerived(v2, eQTaskType) )
     {
-      pfHandler = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[eQTaskEvent][v3].pfHandler;
+      void (__cdecl *pfHandler)(_DWORD) = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[eQTaskEvent][v2].pfHandler;
       if ( pfHandler )
         pfHandler(0);
     }
-    ++v2;
-    ++v3;
-    p_isUsed += 52;
   }
-  while ( v2 < 0x1FFu );
 }
 
 // source: d/0/qtask.c:3878  [anchor-callee]
@@ -841,43 +744,25 @@ int __cdecl QTask_EnumerateQTaskTypes(
         void (__cdecl *pfCallback)(struct QTaskEnumerateQTaskTypeContext_s *, void *),
         void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int nQTaskTypes; };
-    struct { char igi2_o1[4]; struct QTaskEnumerateQTaskTypeContext_s tContext; };
-    char igi2_extent[16];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  unsigned __int16 v2; // di
-  struct QTaskType_s *v3; // esi
-  unsigned __int16 eBaseQTaskType; // cx
-  int nSize; // edx
+  struct QTaskEnumerateQTaskTypeContext_s tContext;
+  int nQTaskTypes = 0;
 
-  v2 = 0;
-  igi2_frame.nQTaskTypes = 0;
-  v3 = QTask_atQTaskType;
-  do
+  for (unsigned __int16 v2 = 0; v2 < 511; ++v2)
   {
-    if ( v3->isUsed )
+    if ( QTask_atQTaskType[v2].isUsed )
     {
       if ( pfCallback )
       {
-        eBaseQTaskType = v3->eBaseQTaskType;
-        nSize = v3->nSize;
-        igi2_frame.tContext.zName = v3->zName;
-        igi2_frame.tContext.eBaseQTaskType = eBaseQTaskType;
-        igi2_frame.tContext.nSize = nSize;
-        igi2_frame.tContext.eQTaskType = v2;
-        pfCallback(&igi2_frame.tContext, pxContext);
+        tContext.zName = QTask_atQTaskType[v2].zName;
+        tContext.eBaseQTaskType = QTask_atQTaskType[v2].eBaseQTaskType;
+        tContext.nSize = QTask_atQTaskType[v2].nSize;
+        tContext.eQTaskType = v2;
+        pfCallback(&tContext, pxContext);
       }
-      ++igi2_frame.nQTaskTypes;
+      ++nQTaskTypes;
     }
-    ++v3;
-    ++v2;
   }
-  while ( (int)v3 < 139052460 );
-  return igi2_frame.nQTaskTypes;
+  return nQTaskTypes;
 }
 
 // source: d/0/qtask.c:3974  [anchor-mhash]
@@ -885,37 +770,23 @@ int __cdecl QTask_EnumerateQTaskEvents(
         void (__cdecl *pfCallback)(struct QTaskEnumerateQTaskEventContext_s *, void *),
         void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int nQTaskEvents; };
-    struct { char igi2_o1[4]; struct QTaskEnumerateQTaskEventContext_s tContext; };
-    char igi2_extent[12];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  __int16 v2; // di
-  char **p_zName; // esi
+  struct QTaskEnumerateQTaskEventContext_s tContext;
+  int nQTaskEvents = 0;
 
-  v2 = 0;
-  igi2_frame.nQTaskEvents = 0;
-  p_zName = &QTask_atQTaskEventType[0].zName;
-  do
+  for (__int16 v2 = 0; v2 < 511; ++v2)
   {
-    if ( *((_BYTE *)p_zName - 6) )
+    if ( QTask_atQTaskEventType[v2].isUsed )
     {
       if ( pfCallback )
       {
-        igi2_frame.tContext.zName = *p_zName;
-        igi2_frame.tContext.eQTaskEvent = v2;
-        pfCallback(&igi2_frame.tContext, pxContext);
+        tContext.zName = QTask_atQTaskEventType[v2].zName;
+        tContext.eQTaskEvent = v2;
+        pfCallback(&tContext, pxContext);
       }
-      ++igi2_frame.nQTaskEvents;
+      ++nQTaskEvents;
     }
-    p_zName += 3;
-    ++v2;
   }
-  while ( (int)p_zName < 7347964 );
-  return igi2_frame.nQTaskEvents;
+  return nQTaskEvents;
 }
 
 // source: d/0/qtask.c:4020  [anchor-callee]
@@ -959,7 +830,7 @@ struct QTask_s *__cdecl QTask_InsertBeforeQTask(
   ptParent = ptQTask->ptParent;
   v3 = ptQTaskToInsert->ptParent;
   v4 = QTask_RemoveFromParent(ptQTaskToInsert);
-  result = (struct QTask_s *)Node_InsertBefore(v4, (int)ptQTask);
+  result = (struct QTask_s *)Node_InsertBefore(v4, (intptr_t)ptQTask);
   result->ptParent = ptParent;
   if ( ptParent != v3 )
   {
@@ -986,7 +857,7 @@ struct QTask_s *__cdecl QTask_InsertAfterQTask(
   ptParent = ptQTask->ptParent;
   v3 = ptQTaskToInsert->ptParent;
   v4 = QTask_RemoveFromParent(ptQTaskToInsert);
-  result = (struct QTask_s *)Node_InsertAfter(v4, (int)ptQTask);
+  result = (struct QTask_s *)Node_InsertAfter(v4, (intptr_t)ptQTask);
   result->ptParent = ptParent;
   if ( ptParent != v3 )
   {
@@ -1191,7 +1062,7 @@ void __cdecl QTask_TriggerQTaskEventRecursively(struct QTask_s *ptQTask, __int16
     pfHandler(ptQTask, pxContext);
     v5 = QTask_nProtectedQTaskStackOffset;
   }
-  if ( ptQTask == (struct QTask_s *)dword_849C7DC[v5] )
+  if ( ptQTask == QTask_atProtectedQTaskStack[v5 - 1].ptQTask )
   {
     ptHead = ptQTask->tQTaskChildren.ptHead;
     if ( ptHead->ptNext )
@@ -1205,7 +1076,7 @@ void __cdecl QTask_TriggerQTaskEventRecursively(struct QTask_s *ptQTask, __int16
         QTask_atProtectedQTaskStack[v5].ptQTask = v7;
         QTask_nProtectedQTaskStackOffset = v5 + 1;
         QTask_TriggerQTaskEventRecursively(ptHead, eQTaskEvent, pxContext);
-        ptHead = (struct QTask_s *)dword_849C7DC[QTask_nProtectedQTaskStackOffset];
+        ptHead = QTask_atProtectedQTaskStack[QTask_nProtectedQTaskStackOffset - 1].ptQTask;
       }
     }
   }
@@ -1284,7 +1155,7 @@ void __cdecl QTask_TriggerQTaskEventRecursivelySpecificQTaskType(
       v6 = QTask_nProtectedQTaskStackOffset;
     }
   }
-  if ( ptQTask == (struct QTask_s *)dword_849C7DC[v6] )
+  if ( ptQTask == QTask_atProtectedQTaskStack[v6 - 1].ptQTask )
   {
     ptHead = ptQTask->tQTaskChildren.ptHead;
     if ( ptHead->ptNext )
@@ -1298,7 +1169,7 @@ void __cdecl QTask_TriggerQTaskEventRecursivelySpecificQTaskType(
         QTask_atProtectedQTaskStack[v6].ptQTask = v9;
         QTask_nProtectedQTaskStackOffset = v6 + 1;
         QTask_TriggerQTaskEventRecursivelySpecificQTaskType(ptHead, eQTaskEvent, eQTaskType, pxContext);
-        ptHead = (struct QTask_s *)dword_849C7DC[QTask_nProtectedQTaskStackOffset];
+        ptHead = QTask_atProtectedQTaskStack[QTask_nProtectedQTaskStackOffset - 1].ptQTask;
       }
     }
   }
@@ -1420,7 +1291,7 @@ void __cdecl QTask_Open()
   struct MemPoolFreeItem_s *v9; // eax
 
   QTask_nProtectedQTaskStackOffset = 0;
-  memset(QTask_atProtectedQTaskStack, 0, sizeof(QTask_atProtectedQTaskStack));
+  memset(g_android_ProtectedQTaskStackStorage, 0, sizeof(g_android_ProtectedQTaskStackStorage));
   QTask_nNextQTaskID = 0;
   QTask_OpenEvent();
   QTask_OpenQTaskType();
@@ -1515,7 +1386,7 @@ struct QReference_s *__cdecl QTask_SetQTaskRef(
     ptQTaskRef = (struct QReference_s *)Node_Remove(ptQTaskRef);
   ptQTaskRef->pxObject = ptQTask;
   if ( ptQTask != (struct QTask_s *)-20 )
-    return (struct QReference_s *)List_AddTail(ptQTaskRef, (int)&ptQTask->tQTaskRefList);
+    return (struct QReference_s *)List_AddTail(ptQTaskRef, (intptr_t)&ptQTask->tQTaskRefList);
   return ptQTaskRef;
 }
 

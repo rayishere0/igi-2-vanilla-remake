@@ -119,7 +119,7 @@ void __cdecl OverlayHolder_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/overlayholder.c:219  [size]
 void __cdecl OverlayHolder_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = OverlayHolder_ptParameterList;
+  *(struct ParameterList_s **)pxContext = OverlayHolder_ptParameterList;
 }
 
 // source: j/0/weapons/overlayholder.c:235  [size]
@@ -161,10 +161,10 @@ void __cdecl OverlayHolder_Open()
 {
   unsigned __int16 BaseQTaskType; // ax
   unsigned __int16 v1; // si
-  _DWORD *v2; // esi
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
-  _DWORD *v5; // esi
+  struct ParameterEnumItem_s *v2; // esi
+  struct ParameterEnumItem_s *v3; // esi
+  struct ParameterEnumItem_s *v4; // esi
+  struct ParameterEnumItem_s *v5; // esi
   struct ParameterList_s *v6; // eax
   int v7; // edx
 
@@ -223,31 +223,31 @@ void __cdecl OverlayHolder_Open()
   OverlayHolder_tOverlayTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&OverlayHolder_tOverlayTypeEnumList.ptMiddle;
   OverlayHolder_tOverlayTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&OverlayHolder_tOverlayTypeEnumList;
   OverlayHolder_tOverlayTypeEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "OVERLAY_BINOCULAR";
-  Wildcard_CreateNFA("OVERLAY_BINOCULAR", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&OverlayHolder_tOverlayTypeEnumList);
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "OVERLAY_ZOOM";
-  Wildcard_CreateNFA("OVERLAY_ZOOM", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&OverlayHolder_tOverlayTypeEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "OVERLAY_SNIPER";
-  Wildcard_CreateNFA("OVERLAY_SNIPER", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&OverlayHolder_tOverlayTypeEnumList);
-  v5 = Mem_AllocFn(18444, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[4610] = "OVERLAY_LASERDESIGNATOR";
-  Wildcard_CreateNFA("OVERLAY_LASERDESIGNATOR", v5 + 2, (char *)v5 + 10248);
-  List_AddTail(v5, (int)&OverlayHolder_tOverlayTypeEnumList);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "OVERLAY_BINOCULAR";
+  Wildcard_CreateNFA((_BYTE *)"OVERLAY_BINOCULAR", (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&OverlayHolder_tOverlayTypeEnumList);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->ptNext = nullptr;
+  v3->ptPrev = nullptr;
+  v3->zPattern = "OVERLAY_ZOOM";
+  Wildcard_CreateNFA((_BYTE *)"OVERLAY_ZOOM", (int *)v3->atQMatchNFA, (char *)v3->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v3, (intptr_t)&OverlayHolder_tOverlayTypeEnumList);
+  v4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "OVERLAY_SNIPER";
+  Wildcard_CreateNFA((_BYTE *)"OVERLAY_SNIPER", (int *)v4->atQMatchNFA, (char *)v4->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v4, (intptr_t)&OverlayHolder_tOverlayTypeEnumList);
+  v5 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v5->ptNext = nullptr;
+  v5->ptPrev = nullptr;
+  v5->zPattern = "OVERLAY_LASERDESIGNATOR";
+  Wildcard_CreateNFA((_BYTE *)"OVERLAY_LASERDESIGNATOR", (int *)v5->atQMatchNFA, (char *)v5->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v5, (intptr_t)&OverlayHolder_tOverlayTypeEnumList);
+  v6 = ParameterList_New(4);
   v7 = Level_eParameterTypeVarString;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v6->nParameters = 0;

@@ -13,6 +13,10 @@ void __cdecl File_RegisterDevices()
   if ( v0 )
     File_atDevice[v0].isInitialised = true;
   File_eDefaultDevice = v0;
+#ifdef __ANDROID__
+  if (v0)
+    File_SetDeviceName(v0, "LOCAL:");
+#endif
   v1 = devNET_NewDevice("REMOTE:");
   if ( v1 )
   {

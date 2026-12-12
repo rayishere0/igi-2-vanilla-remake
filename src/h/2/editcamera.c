@@ -126,7 +126,7 @@ LABEL_9:
 // source: h/2/editcamera.c:346  [size]
 void __cdecl EditCamera_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditCamera_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditCamera_ptParameterList;
 }
 
 // source: h/2/editcamera.c:445  [size]
@@ -289,7 +289,7 @@ void __cdecl EditCamera_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
 // source: h/2/editcamera.c:690  [anchor-hash]
 void __cdecl EditCamera_Open()
 {
-  _DWORD *v0; // esi
+  struct ParameterEnumItem_s *v0; // esi
   struct ParameterList_s *v1; // eax
   int v2; // edx
 
@@ -297,12 +297,12 @@ void __cdecl EditCamera_Open()
   EditCamera_tFilterEnumList.ptHead = (struct ParameterEnumItem_s *)&EditCamera_tFilterEnumList.ptMiddle;
   EditCamera_tFilterEnumList.ptTail = (struct ParameterEnumItem_s *)&EditCamera_tFilterEnumList;
   EditCamera_tFilterEnumList.ptMiddle = nullptr;
-  v0 = Mem_AllocFn(18444, 4);
-  v0[1] = 0;
-  *v0 = 0;
-  v0[4610] = "CAMERAFILTER_TYPE_.*";
-  Wildcard_CreateNFA("CAMERAFILTER_TYPE_.*", v0 + 2, (char *)v0 + 10248);
-  List_AddTail(v0, (int)&EditCamera_tFilterEnumList);
+  v0 = Mem_AllocFn(sizeof(*v0), 4);
+  v0->ptNext = nullptr;
+  v0->ptPrev = nullptr;
+  v0->zPattern = "CAMERAFILTER_TYPE_.*";
+  Wildcard_CreateNFA(v0->zPattern, (int *)v0->atQMatchNFA, (char *)v0->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v0, (intptr_t)&EditCamera_tFilterEnumList);
   EditCamera_ptLODVirModel = MTP_GetLODVirModel("1717_01_1");
   LOWORD(v0) = QTask_NewQTaskType("EditCamera", 240, EditorRigidObj_eQTaskType, 0, 0);
   EditCamera_eQTaskType = (unsigned __int16)v0;
@@ -326,7 +326,7 @@ void __cdecl EditCamera_Open()
   QTask_LinkQTaskEventHandlerFn((unsigned __int16)v0, DynCubeObj_eDynCubeObjRegisterQTaskEvent, nullptr);
   QTask_LinkQTaskEventHandlerFn((unsigned __int16)v0, DynCubeObj_eDynCubeObjRemoveQTaskEvent, nullptr);
   QTask_LinkQTaskEventHandlerFn((unsigned __int16)v0, 5, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(352, 4);
+  v1 = ParameterList_New(17);
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;
   v1->nMaxParameters = 17;
@@ -408,21 +408,16 @@ void __cdecl EditCamera_Open()
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   QTask_SetQTaskTypeGroup(
     EditCamera_eQTaskType,
-    (unsigned int)&MTP_atLODVirModel[296].atBoneVertexRefs[36].atVertexRefs[609]);
+    0x04000000u);
 }
 
 // source: h/2/editcamera.c:775  [size]
 void __cdecl EditCamera_Close()
 {
-  int v0; // esi
-
   if ( EditCamera_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&EditCamera_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(EditCamera_ptParameterList);
+    EditCamera_ptParameterList = nullptr;
   }
   QTask_DeleteQTaskType(EditCamera_eQTaskType);
   ParameterEnumList_DeAlloc(&EditCamera_tFilterEnumList);

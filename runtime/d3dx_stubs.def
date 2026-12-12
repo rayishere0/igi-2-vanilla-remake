@@ -1,0 +1,12 @@
+LIBRARY "igi2"
+EXPORTS
+    D3DXLoadSurfaceFromFileInMemory@36 = MyD3DXLoadSurfaceFromFileInMemory @1
+    D3DXLoadSurfaceFromMemory@40 = MyD3DXLoadSurfaceFromMemory @2
+    D3DXCheckTextureRequirements@28 = MyD3DXCheckTextureRequirements @3
+    D3DXCreateTexture@32 = MyD3DXCreateTexture @4
+    D3DXLoadVolumeFromMemory@44 = MyD3DXLoadVolumeFromMemory @5
+    D3DXCreateCubeTextureFromFileExA@52 = MyD3DXCreateCubeTextureFromFileExA @6
+    D3DXCreateCubeTextureFromFileExW@52 = MyD3DXCreateCubeTextureFromFileExW @7
+    D3DXAssembleShader@24 = MyD3DXAssembleShader @8
+    D3DXCreateFontIndirect@12 = MyD3DXCreateFontIndirect @9
+    D3DXCreateSprite@8 = MyD3DXCreateSprite @10

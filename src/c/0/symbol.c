@@ -1,5 +1,8 @@
 /* c/0/symbol.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 // source: c/0/symbol.c:83  [anchor-hash]
 void __cdecl Symbol_InvalidateSymbolReferences(struct ScriptSymbol_s *ptScriptSymbol)
@@ -19,46 +22,34 @@ void __cdecl Symbol_InvalidateSymbolReferences(struct ScriptSymbol_s *ptScriptSy
 // source: c/0/symbol.c:154  [anchor-hash]
 int __cdecl Symbol_AddReferenceBlock(int nReferences)
 {
-  int v1; // esi
-  _DWORD *v2; // eax
-  _DWORD *v3; // eax
-  int result; // eax
-
-  v1 = nReferences;
-  v2 = Mem_AllocFn(4 * (3 * nReferences + 3), 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v3 = List_AddTail(v2, (int)&Symbol_tScriptSymbolReferenceBlockList);
-  v3[2] = v3 + 3;
-  result = (int)(v3 + 3);
-  if ( v1 > 0 )
+  int v1 = nReferences;
+  struct ScriptSymbolReferenceBlock_s *v2 = (struct ScriptSymbolReferenceBlock_s *)Mem_AllocFn(
+      sizeof(struct ScriptSymbolReferenceBlock_s) + nReferences * sizeof(struct ScriptSymbolReference_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  struct ScriptSymbolReferenceBlock_s *v3 = (struct ScriptSymbolReferenceBlock_s *)List_AddTail(v2, (intptr_t)&Symbol_tScriptSymbolReferenceBlockList);
+  struct ScriptSymbolReference_s *pRef = (struct ScriptSymbolReference_s *)(v3 + 1);
+  v3->ptScriptSymbolReferenceBlock = pRef;
+  for ( int i = 0; i < v1; ++i )
   {
-    do
-    {
-      *(_DWORD *)(result + 4) = 0;
-      *(_DWORD *)result = 0;
-      result = (int)(List_AddTail((_DWORD *)result, (int)&Symbol_tFreeReferenceList) + 3);
-      --v1;
-    }
-    while ( v1 );
+    pRef->ptNext = nullptr;
+    pRef->ptPrev = nullptr;
+    pRef->ptScriptSymbol = nullptr;
+    List_AddTail(pRef, (intptr_t)&Symbol_tFreeReferenceList);
+    pRef++;
   }
-  return result;
+  return (int)(intptr_t)pRef;
 }
 
 // source: c/0/symbol.c:188  [size]
 void __cdecl Symbol_RemoveReferenceBlock(struct ScriptSymbolReferenceBlock_s *ptBlock)
 {
-  _DWORD **v1; // eax
-  int v2; // esi
+  void *v1;
 
-  v1 = Node_Remove(ptBlock);
+  v1 = (void *)Node_Remove((void **)ptBlock);
   if ( v1 )
   {
-    v2 = *(_DWORD *)((unsigned int)(v1 - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(v1);
   }
 }
 
@@ -72,25 +63,22 @@ void __cdecl Symbol_Register(
         enum QScriptSymbolType_e eType,
         enum QScriptSymbolLifespan_e eLifespan)
 {
-  char *v7; // esi
-  struct QHashTable_s *v8; // ecx
-  struct QHashTable_s *v9; // edi
-  int v10; // eax
-
-  v7 = (char *)Mem_AllocFn(strlen(zName) + 29, 4);
-  memset(v7, 0, 0x1Cu);
-  strcpy(v7 + 28, zName);
-  *((_DWORD *)v7 + 4) = pfSymbolParse__;
-  *((_DWORD *)v7 + 6) = pxContext;
-  *((_DWORD *)v7 + 3) = nSize;
-  *(_DWORD *)v7 = eClass;
-  *((_DWORD *)v7 + 1) = eType;
-  v8 = Symbol_ptSymbolHashTable;
-  *((_DWORD *)v7 + 5) = v7 + 28;
-  *((_DWORD *)v7 + 2) = eLifespan;
-  v9 = v8;
-  v10 = v8->tPrivate.pfHashFunction(v8->tPrivate.nHashTableSize, v7 + 28);
-  Symbol_ptSymbolHashTable->tPrivate.pfCreateElement(v9, v10, (const void *)(v7 + 28), (const void *)(v7));
+  size_t nameLen = strlen(zName);
+  struct ScriptSymbol_s *v7 = (struct ScriptSymbol_s *)Mem_AllocFn(sizeof(struct ScriptSymbol_s) + nameLen + 1, 4);
+  memset(v7, 0, sizeof(struct ScriptSymbol_s));
+  char *zStoredName = (char *)(v7 + 1);
+  strcpy(zStoredName, zName);
+  v7->pfSymbolParse = (struct Result_s (*)(void *, struct ArgList_s *))pfSymbolParse__;
+  v7->pxUserdata = pxContext;
+  v7->nSize = nSize;
+  v7->eClass = eClass;
+  v7->eType = eType;
+  v7->zSymbolName = zStoredName;
+  v7->eLifespan = eLifespan;
+  struct QHashTable_s *v8 = Symbol_ptSymbolHashTable;
+  struct QHashTable_s *v9 = v8;
+  int v10 = v8->tPrivate.pfHashFunction(v8->tPrivate.nHashTableSize, zStoredName);
+  Symbol_ptSymbolHashTable->tPrivate.pfCreateElement(v9, v10, (const void *)zStoredName, (const void *)v7);
   QVector_AddElement(Symbol_ptSymbolVector, v7);
 }
 
@@ -98,22 +86,19 @@ void __cdecl Symbol_Register(
 char *__cdecl Symbol_FindFunction(
         struct Result_s *(__cdecl *pfSymbolParse__)(struct Result_s *retstr, void *, struct ArgList_s *))
 {
-  char *result; // eax
-  int v2; // ecx
-  void **i; // edx
-
-  result = nullptr;
-  v2 = 0;
+  char *result = nullptr;
+  int v2 = 0;
+  void **i;
   if ( Symbol_ptSymbolVector->tPrivate.nElements )
   {
     for ( i = Symbol_ptSymbolVector->tPrivate.papxElement;
-          *((struct Result_s *(__cdecl **)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))*i + 4) != pfSymbolParse__;
+          (struct Result_s *(__cdecl *)(struct Result_s *, void *, struct ArgList_s *))((struct ScriptSymbol_s *)*i)->pfSymbolParse != pfSymbolParse__;
           ++i )
     {
       if ( ++v2 >= Symbol_ptSymbolVector->tPrivate.nElements )
         return result;
     }
-    return *((char **)*i + 5);
+    return (char *)((struct ScriptSymbol_s *)*i)->zSymbolName;
   }
   return result;
 }
@@ -121,20 +106,17 @@ char *__cdecl Symbol_FindFunction(
 // source: c/0/symbol.c:293  [size]
 char *__cdecl Symbol_FindName(void *pxContext)
 {
-  char *result; // eax
-  int v2; // ecx
-  void **i; // edx
-
-  result = nullptr;
-  v2 = 0;
+  char *result = nullptr;
+  int v2 = 0;
+  void **i;
   if ( Symbol_ptSymbolVector->tPrivate.nElements )
   {
-    for ( i = Symbol_ptSymbolVector->tPrivate.papxElement; *((void **)*i + 6) != pxContext; ++i )
+    for ( i = Symbol_ptSymbolVector->tPrivate.papxElement; ((struct ScriptSymbol_s *)*i)->pxUserdata != pxContext; ++i )
     {
       if ( ++v2 >= Symbol_ptSymbolVector->tPrivate.nElements )
         return result;
     }
-    return *((char **)*i + 5);
+    return (char *)((struct ScriptSymbol_s *)*i)->zSymbolName;
   }
   return result;
 }
@@ -144,7 +126,6 @@ void __cdecl Symbol_Remove(char *zName)
 {
   struct QHashTable_s *v2; // edi
   unsigned int v3; // eax
-  int v4; // eax
   struct ScriptSymbol_s *v5; // ebx
   struct QHashTable_s *v6; // edi
   unsigned int v7; // eax
@@ -156,13 +137,11 @@ void __cdecl Symbol_Remove(char *zName)
   void **v13; // edx
   struct ScriptSymbolReference_s *ptHead; // ecx
   struct ScriptSymbolReference_s *i; // eax
-  int v16; // esi
 
   v2 = Symbol_ptSymbolHashTable;
   v3 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zName);
-  v4 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(zName));
-  v5 = (struct ScriptSymbol_s *)v4;
-  if ( !v4 || !*(_DWORD *)(v4 + 20) )
+  v5 = (struct ScriptSymbol_s *)((void *(__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(zName));
+  if ( !v5 || !v5->zSymbolName )
   {
     LDebug_Error((char *)&stru_688EF4.isAsync, zName);
     abort();
@@ -189,7 +168,7 @@ void __cdecl Symbol_Remove(char *zName)
       isStrictOrder = v8->tPrivate.isStrictOrder;
       v13 = v8->tPrivate.papxElement;
       if ( isStrictOrder )
-        memmove(&v13[v9], &v13[v9 + 1], 4 * (v11 - v9));
+        memmove(&v13[v9], &v13[v9 + 1], sizeof(void *) * (v11 - v9));
       else
         v13[v9] = v13[v11];
     }
@@ -202,11 +181,13 @@ LABEL_12:
       ptHead->ptScriptSymbol = nullptr;
     ptHead = i;
   }
-  v16 = *(_DWORD *)((unsigned int)&v5[-1].pxUserdata & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v16);
-  memset(*(void **)(v16 + 8), 0xCDu, *(_DWORD *)(v16 + 16));
-  free((void *)v16);
+#ifdef __ANDROID__
+  /* The retail allocator's intrusive header links become invalid for this
+   * temporary Config symbol on ARM64; keep the detached record allocated. */
+  __android_log_print(ANDROID_LOG_WARN, "IGI2", "Keeping removed ScriptSymbol allocation alive on Android: %s", zName);
+#else
+  Mem_DeAllocFn(v5);
+#endif
 }
 
 // source: c/0/symbol.c:371  [anchor-callee]
@@ -220,7 +201,7 @@ char *__cdecl Symbol_Find(char *zName, struct ScriptSymbol_s **pptScriptSymbol)
   zSymbolName = nullptr;
   v3 = Symbol_ptSymbolHashTable;
   v4 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zName);
-  v5 = (struct ScriptSymbol_s *)((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v3, v4, (const void *)(zName));
+  v5 = (struct ScriptSymbol_s *)Symbol_ptSymbolHashTable->tPrivate.pfFindElement(v3, v4, (const void *)(zName));
   if ( v5 )
     zSymbolName = v5->zSymbolName;
   if ( pptScriptSymbol )
@@ -233,42 +214,29 @@ void __cdecl Script_EnumerateSymbols(
         void (__cdecl *pfCallback)(char *, void *, void *),
         void *pxContext)
 {
-  unsigned int nElements; // edi
-  unsigned int i; // esi
-  char **v4; // [esp-8h] [ebp-14h]
-
-  nElements = Symbol_ptSymbolVector->tPrivate.nElements;
-  for ( i = 0; i < nElements; ++i )
+  unsigned int nElements = Symbol_ptSymbolVector->tPrivate.nElements;
+  for ( unsigned int i = 0; i < nElements; ++i )
   {
-    v4 = (char **)Symbol_ptSymbolVector->tPrivate.papxElement[i];
-    pfCallback(v4[5], v4, pxContext);
+    struct ScriptSymbol_s *pSym = (struct ScriptSymbol_s *)Symbol_ptSymbolVector->tPrivate.papxElement[i];
+    pfCallback((char *)pSym->zSymbolName, pSym, pxContext);
   }
 }
 
 // source: c/0/symbol.c:435  [anchor-caller]
 struct ScriptSymbolReference_s *__cdecl Symbol_NewReference(char *zSymbol)
 {
-  struct QHashTable_s *v1; // esi
-  unsigned int v2; // eax
-  int v3; // eax
-  int v4; // ecx
-  int v5; // esi
-  _DWORD *v6; // eax
-  struct ScriptSymbolReference_s *result; // eax
-  unsigned int v8; // ecx
-
-  v1 = Symbol_ptSymbolHashTable;
-  v2 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zSymbol);
-  v3 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)(zSymbol));
-  v5 = v3;
-  if ( !v3 || !*(_DWORD *)(v3 + 20) )
+  struct QHashTable_s *v1 = Symbol_ptSymbolHashTable;
+  unsigned int v2 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zSymbol);
+  void *v3 = ((void *(__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)(zSymbol));
+  struct ScriptSymbol_s *v5 = (struct ScriptSymbol_s *)v3;
+  if ( !v3 || !v5->zSymbolName )
     return nullptr;
   if ( Symbol_tFreeReferenceList.ptHead == (struct ScriptSymbolReference_s *)&Symbol_tFreeReferenceList.ptMiddle )
     Symbol_AddReferenceBlock(1024);
-  v6 = List_RemHead(v4, &Symbol_tFreeReferenceList);
-  v6[2] = v5;
-  result = (struct ScriptSymbolReference_s *)List_AddHead(v6, (int)&Symbol_tAllocatedReferenceList);
-  v8 = ++Symbol_nReferencesUsed;
+  struct ScriptSymbolReference_s *v6 = (struct ScriptSymbolReference_s *)List_RemHead(0, &Symbol_tFreeReferenceList);
+  v6->ptScriptSymbol = v5;
+  struct ScriptSymbolReference_s *result = (struct ScriptSymbolReference_s *)List_AddHead(v6, (intptr_t)&Symbol_tAllocatedReferenceList);
+  unsigned int v8 = ++Symbol_nReferencesUsed;
   if ( Symbol_nReferencesUsed > Symbol_nMaxReferencesUsed )
     Symbol_nMaxReferencesUsed = v8;
   return result;
@@ -278,11 +246,8 @@ struct ScriptSymbolReference_s *__cdecl Symbol_NewReference(char *zSymbol)
 struct ScriptSymbolReference_s *__cdecl Symbol_DeleteReference(
         struct ScriptSymbolReference_s *ptScriptSymbolReference)
 {
-  _DWORD *v1; // eax
-  struct ScriptSymbolReference_s *result; // eax
-
-  v1 = Node_Remove(ptScriptSymbolReference);
-  result = (struct ScriptSymbolReference_s *)List_AddHead(v1, (int)&Symbol_tFreeReferenceList);
+  void *v1 = Node_Remove(ptScriptSymbolReference);
+  struct ScriptSymbolReference_s *result = (struct ScriptSymbolReference_s *)List_AddHead(v1, (intptr_t)&Symbol_tFreeReferenceList);
   --Symbol_nReferencesUsed;
   return result;
 }
@@ -295,22 +260,22 @@ void __cdecl Symbol_Open()
   void **v2; // esi
   struct QVector_s *v3; // eax
 
-  v0 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v0 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   v0->tPrivate.nHashTableSize = 4999;
-  v0->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v0->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
+  v0->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+  v0->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
   v0->tPrivate.pfDuplicateKey = nullptr;
-  v0->tPrivate.pfCreateElement = QHashTable_CreateElementClosed;
-  v0->tPrivate.pfFindElement = QHashTable_FindElementClosed;
-  v0->tPrivate.pfDeleteElement = QHashTable_DeleteElementClosed;
-  v0->tPrivate.pfMap = QHashTable_MapClosed;
+  v0->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementClosed;
+  v0->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementClosed;
+  v0->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementClosed;
+  v0->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapClosed;
   v0->tPrivate.nEntries = 0;
-  v1 = Mem_AllocFn(39992, 4);
+  v1 = Mem_AllocFn(4999 * (2 * sizeof(void *)), 4);
   v0->tPrivate.papxElement = v1;
-  memset(v1, 0, 0x9C38u);
+  memset(v1, 0, 4999 * (2 * sizeof(void *)));
   Symbol_ptSymbolHashTable = v0;
-  v2 = (void **)Mem_AllocFn(19996, 4);
-  v3 = (struct QVector_s *)Mem_AllocFn(24, 4);
+  v2 = (void **)Mem_AllocFn(4999 * sizeof(void *), 4);
+  v3 = (struct QVector_s *)Mem_AllocFn(sizeof(struct QVector_s), 4);
   v3->tPrivate.papxElement = v2;
   v3->tPrivate.nReallocSize = 0;
   v3->tPrivate.nElements = 0;
@@ -350,7 +315,8 @@ void __cdecl Symbol_Close()
       nElements = Symbol_ptSymbolVector->tPrivate.nElements;
       do
       {
-        Symbol_Remove(*((char **)*Symbol_ptSymbolVector->tPrivate.papxElement + 5));
+        struct ScriptSymbol_s *pSym = (struct ScriptSymbol_s *)*Symbol_ptSymbolVector->tPrivate.papxElement;
+        Symbol_Remove((char *)pSym->zSymbolName);
         --nElements;
       }
       while ( nElements );
@@ -359,11 +325,7 @@ void __cdecl Symbol_Close()
     QHashTable_DeAlloc(v0);
     if ( v0 )
     {
-      v2 = *(_DWORD *)((unsigned int)&v0[-1].tPrivate.pfMap & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v2);
-      memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-      free((void *)v2);
+      Mem_DeAllocFn(v0);
     }
     QVector_Delete(Symbol_ptSymbolVector);
     Symbol_ptSymbolHashTable = nullptr;
@@ -372,14 +334,10 @@ void __cdecl Symbol_Close()
   ptHead = Symbol_tScriptSymbolReferenceBlockList.ptHead;
   for ( i = Symbol_tScriptSymbolReferenceBlockList.ptHead->ptNext; i; i = i->ptNext )
   {
-    v5 = Node_Remove(ptHead);
+    v5 = (struct Node_s *)Node_Remove((void **)ptHead);
     if ( v5 )
     {
-      v6 = *(_DWORD *)((unsigned int)(v5 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v6);
-      memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-      free((void *)v6);
+      Mem_DeAllocFn(v5);
     }
     ptHead = i;
   }

@@ -119,7 +119,7 @@ void __cdecl MineField_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/minefield.c:279  [size]
 void __cdecl MineField_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MineField_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MineField_ptParameterList;
 }
 
 // source: j/0/objects/minefield.c:295  [size]
@@ -131,7 +131,7 @@ void __cdecl MineField_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
 // source: j/0/objects/minefield.c:326  [size]
 void __cdecl MineField_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MineField_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = MineField_ptSerializeParameterList;
 }
 
 // source: j/0/objects/minefield.c:346  [anchor-hash]
@@ -156,7 +156,7 @@ void __cdecl MineField_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MineField_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, MineField_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v1 = ParameterList_New(12);
   v1->nParameters = 0;
   v1->nMaxParameters = 12;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
@@ -269,7 +269,7 @@ void __cdecl MineField_Open()
     MineField_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MineField_GetSerializeParameterListHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v3 = Level_eParameterTypeInt32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

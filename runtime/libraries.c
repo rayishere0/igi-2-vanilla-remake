@@ -10,6 +10,7 @@
    Direct3DCreate8, which every Windows since XP has. */
 unsigned long __cdecl GetDXVersion(void)
 {
+#ifdef _WIN32
     HMODULE d3d8 = LoadLibraryA("d3d8.dll");
     unsigned long version = 0;
     if (d3d8) {
@@ -18,6 +19,9 @@ unsigned long __cdecl GetDXVersion(void)
         FreeLibrary(d3d8);
     }
     return version;
+#else
+    return 0x801;
+#endif
 }
 
 /* ---- b/0/pc/stackwalk.cpp: the crash reporter's stack dump (C++) -------------------------- */
@@ -26,7 +30,7 @@ void __cdecl Stackwalk_ShowStack(void *hThread, struct _CONTEXT *c)
 {
     (void)hThread;
     (void)c;
-    OutputDebugStringA("IGI 2: an unhandled exception occurred (no stack dump in this build)\n");
+    /* no debugger output on Android */ (void)0;
 }
 
 /* ---- Miles Sound System: the static part of mss32.lib ------------------------------------- */
@@ -44,6 +48,10 @@ void __cdecl MSS_auto_cleanup(void)
 }
 
 /* ---- D3DX 8: two functions the DirectX 8.1 SDK's d3dx8.lib does not have ------------------- */
+
+#if defined(_WIN32)
+
+#if defined(_WIN32)
 
 /* The retail exe was linked against a later D3DX 8, whose D3DXIMAGE_INFO also reports the
    resource type and the file format (28 bytes, as the game's own types declare it). */
@@ -86,6 +94,38 @@ long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct
     (void)zDestFile; (void)eFormat; (void)ptSurface; (void)ptPalette; (void)ptSrcRect;
     return 0x80004001L;  /* E_NOTIMPL */
 }
+
+#else
+long __stdcall D3DXGetImageInfoFromFileInMemory(const void *pSrcData, unsigned int nSrcDataSize,
+                                                D3DXIMAGE_INFO *ptInfo)
+{
+    (void)pSrcData; (void)nSrcDataSize; (void)ptInfo;
+    return 0x80004001L;  /* E_NOTIMPL */
+}
+
+long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct IDirect3DSurface8 *ptSurface,
+                                      const PALETTEENTRY *ptPalette, const RECT *ptSrcRect)
+{
+    (void)zDestFile; (void)eFormat; (void)ptSurface; (void)ptPalette; (void)ptSrcRect;
+    return 0x80004001L;  /* E_NOTIMPL */
+}
+#endif
+
+#else
+long __stdcall D3DXGetImageInfoFromFileInMemory(const void *pSrcData, unsigned int nSrcDataSize,
+                                                D3DXIMAGE_INFO *ptInfo)
+{
+    (void)pSrcData; (void)nSrcDataSize; (void)ptInfo;
+    return 0x80004001L;  /* E_NOTIMPL */
+}
+
+long __stdcall D3DXSaveSurfaceToFileA(const char *zDestFile, int eFormat, struct IDirect3DSurface8 *ptSurface,
+                                      const PALETTEENTRY *ptPalette, const RECT *ptSrcRect)
+{
+    (void)zDestFile; (void)eFormat; (void)ptSurface; (void)ptPalette; (void)ptSrcRect;
+    return 0x80004001L;  /* E_NOTIMPL */
+}
+#endif
 
 /* ---- The All-Seeing Eye server-query SDK (ASEQuery_*) ------------------------------------- */
 

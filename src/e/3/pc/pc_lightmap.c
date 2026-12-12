@@ -486,16 +486,11 @@ enum bool __cdecl Lightmap_ExcludeObject(
     || ptRotatedPos->vZ - vRadius > Lightmap_vFadeout * 4096.0;
   if ( v4 )
   {
-    v5 = Lightmap_atDirlightPos;
-    do
+    for (int i = 0; i < 9 && v4; ++i)
     {
-      if ( (int)v5 >= 133164096 )
-        break;
-      if ( Lightmap_LineToSphereIntersection(ptWorldPos, vRadius, &Lightmap_tActivePos, v5) )
+      if ( Lightmap_LineToSphereIntersection(ptWorldPos, vRadius, &Lightmap_tActivePos, &Lightmap_atDirlightPos[i]) )
         v4 = false;
-      ++v5;
     }
-    while ( v4 );
   }
   return v4;
 }
@@ -1228,7 +1223,7 @@ struct real32x3_t *__cdecl Lightmap_Initialize(
   struct QTask_s *ptHead; // ecx
   int v28; // edx
   struct QTask_s *v29; // eax
-  void (__cdecl *pfHandler)(struct QTask_s *, struct real32x3_t *); // eax
+  void (__cdecl *pfHandler)(struct QTask_s *, struct EnumerateLightmapContext_t *); // eax
   int v31; // edx
   struct IDirect3DDevice8Vtbl *lpVtbl; // ecx
   struct real32x3_t *result; // eax
@@ -1242,6 +1237,7 @@ struct real32x3_t *__cdecl Lightmap_Initialize(
   double v41; // st5
   double v42; // st7
   struct real32x3_t tContext; // [esp+14h] [ebp-Ch] BYREF
+  struct EnumerateLightmapContext_t tEnumerateContext;
   float nResolutiona = *(float *)&vIntensity; // [esp+28h] [ebp+8h] ARGSLOT
   int vIntensitya = *(int *)&vGamma; // [esp+2Ch] [ebp+Ch] ARGSLOT
   float vIntensityb = *(float *)&vGamma; // [esp+2Ch] [ebp+Ch] ARGSLOT
@@ -1313,8 +1309,8 @@ struct real32x3_t *__cdecl Lightmap_Initialize(
   v26->tMemPool.tMemPoolFreeList.ptHead = nullptr;
   v26->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
   Lightmap_ptTaskVector = v26;
-  LODWORD(tContext.vX) = v26;
-  tContext.vY = 0.0;
+  tEnumerateContext.ptVector = v26;
+  tEnumerateContext.isOwned = false;
   QTask_LinkQTaskEventHandlerFn(EditorRigidObj_eQTaskType, Lightmap_eEnumerateQTaskEvent, nullptr);
   ptHead = ptLevel->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
@@ -1327,12 +1323,12 @@ struct real32x3_t *__cdecl Lightmap_Initialize(
       else
         v29 = nullptr;
       QTask_atProtectedQTaskStack[v28].ptQTask = v29;
-      pfHandler = (void (__cdecl *)(struct QTask_s *, struct real32x3_t *))QTask_aatQTaskFinalEvent[Lightmap_eEnumerateQTaskEvent][ptHead->eQTaskType].pfHandler;
+      pfHandler = (void (__cdecl *)(struct QTask_s *, struct EnumerateLightmapContext_t *))QTask_aatQTaskFinalEvent[Lightmap_eEnumerateQTaskEvent][ptHead->eQTaskType].pfHandler;
       v31 = v28 + 1;
       QTask_nProtectedQTaskStackOffset = v31;
       if ( pfHandler )
       {
-        pfHandler(ptHead, &tContext);
+        pfHandler(ptHead, &tEnumerateContext);
         v31 = QTask_nProtectedQTaskStackOffset;
       }
       ptHead = (struct QTask_s *)dword_849C7DC[v31];
@@ -1947,7 +1943,7 @@ struct real32x9_t *__cdecl Lightmap_RenderHemicube(
     v7 += 10;
     ++igi2_frame.aptSideFace;
   }
-  while ( (int)v7 < 133164540 );
+  while ( igi2_frame.aptSideFace < &v5->aptSideFace[4] );
   if ( Timer_isPerformanceCounter )
     PerformanceCounter = Timer_GetPerformanceCounter();
   else
@@ -1986,11 +1982,10 @@ void __cdecl Lightmap_Open()
     v2,
     Lightmap_eDrawQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))RigidDynCubeObj_DrawLightmapHandler);
-  iSide = 0;
   v3 = (float *)&unk_7EFED60;
   v8 = sin(1.5707963705062866);
   v9 = cos(1.5707963705062866);
-  do
+  for (int iSide = 0; iSide < 4; ++iSide)
   {
     v3[2] = v9;
     vAlpha = (double)iSide * 1.5707963705062866;
@@ -2007,9 +2002,7 @@ void __cdecl Lightmap_Open()
     v3[7] = 0.0;
     Real32x9_Rotate(v5, v5, 0.0, vAlpha, 0.0);
     v3 += 10;
-    ++iSide;
   }
-  while ( (int)v3 < 133164544 );
 }
 
 // source: e/3/pc/pc_lightmap.c:2226  [size]

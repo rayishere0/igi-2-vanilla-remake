@@ -4,7 +4,7 @@
 // source: j/0/objects/explodeobject.c:49  [size]
 void __cdecl ExplodeObject_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ExplodeObject_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = ExplodeObject_ptSerializeParameterList;
 }
 
 // source: j/0/objects/explodeobject.c:67  [anchor-mhash]
@@ -25,15 +25,9 @@ void __cdecl ExplodeObject_DeSerializeHandler(struct QTask_s *ptQTask, void *pxC
     if ( LODVirModelExistsFn != *(struct LODVirModel_s **)&ptQTask[2].eQTaskType )
     {
       ModelObj_SetLODVirModel((struct ModelObj_s *)ptQTask, LODVirModelExistsFn, false);
-      ptQTask[7].tQTaskRefList.ptHead = nullptr;
-      ptQTask[7].tQTaskRefList.ptMiddle = nullptr;
-      ptQTask[7].tQTaskRefList.ptTail = nullptr;
-      ptQTask[7].ptParent = nullptr;
-      *(_DWORD *)&ptQTask[7].eQTaskType = 0;
+      for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = nullptr;
     }
-    ptQTask[7].tQTaskRefList = *(struct QReferenceList_s *)&ptQTask[10].tQTaskChildren.ptTail;
-    ptQTask[7].ptParent = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptTail;
-    *(_DWORD *)&ptQTask[7].eQTaskType = ptQTask[10].ptParent;
+    for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = ((struct ExplodeObject_t *)ptQTask)->aptExplodeLightmapVirModel[i];
   }
 }
 
@@ -140,17 +134,10 @@ LABEL_10:
     if ( v6 != -1 )
       p_tMyContext = &tMyContext;
     ++p_tMyContext[3];
+    struct ExplodeObject_t *obj = (struct ExplodeObject_t *)ptQTask;
     if ( !strcmp((char *)&ptQTask[10], (char *)&ptQTask[9].tQTaskRefList.ptMiddle) )
     {
-      ptHead = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptHead;
-      ptMiddle = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptMiddle;
-      *(_DWORD *)&ptQTask[10].eQTaskType = ptQTask[10].tQTaskChildren.ptTail;
-      ptTail = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptTail;
-      ptQTask[11].ptNext = ptHead;
-      ptParent = ptQTask[10].ptParent;
-      ptQTask[11].ptPrev = ptMiddle;
-      ptQTask[11].tQTaskChildren.ptHead = ptTail;
-      ptQTask[11].tQTaskChildren.ptMiddle = ptParent;
+      for (int i = 0; i < 5; ++i) obj->aptExplodeLightmapVirModel[i] = obj->aptLightmapVirModel[i];
     }
     else
     {
@@ -168,12 +155,10 @@ LABEL_10:
       LightmapInfo_AddLightmapVirModelToEnumeration(
         ptQTask,
         v8,
-        (struct Mesh3D_LightmapVirModel_t *(*)[5])&ptQTask[10].eQTaskType,
+        &obj->aptExplodeLightmapVirModel,
         &tMyContext);
     }
-    ptQTask[7].tQTaskRefList = *(struct QReferenceList_s *)&ptQTask[10].tQTaskChildren.ptTail;
-    ptQTask[7].ptParent = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptTail;
-    *(_DWORD *)&ptQTask[7].eQTaskType = ptQTask[10].ptParent;
+    for (int i = 0; i < 5; ++i) obj->aptLightmapVirModel[i] = obj->aptExplodeLightmapVirModel[i];
   }
 }
 
@@ -402,7 +387,7 @@ LABEL_11:
 // source: j/0/objects/explodeobject.c:408  [size]
 void __cdecl ExplodeObject_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ExplodeObject_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ExplodeObject_ptParameterList;
 }
 
 // source: j/0/objects/explodeobject.c:424  [anchor-strings]
@@ -445,15 +430,9 @@ void __cdecl ExplodeObject_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
   if ( igi2_frame.ptLODVirModel != *(struct LODVirModel_s **)&ptQTask[2].eQTaskType )
   {
     ModelObj_SetLODVirModel((struct ModelObj_s *)ptQTask, igi2_frame.ptLODVirModel, false);
-    ptQTask[7].tQTaskRefList.ptHead = nullptr;
-    ptQTask[7].tQTaskRefList.ptMiddle = nullptr;
-    ptQTask[7].tQTaskRefList.ptTail = nullptr;
-    ptQTask[7].ptParent = nullptr;
-    *(_DWORD *)&ptQTask[7].eQTaskType = 0;
+    for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = nullptr;
   }
-  ptQTask[7].tQTaskRefList = *(struct QReferenceList_s *)&ptQTask[10].tQTaskChildren.ptTail;
-  ptQTask[7].ptParent = (struct QTask_s *)ptQTask[10].tQTaskRefList.ptTail;
-  *(_DWORD *)&ptQTask[7].eQTaskType = ptQTask[10].ptParent;
+  for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = ((struct ExplodeObject_t *)ptQTask)->aptExplodeLightmapVirModel[i];
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v5 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
   else
@@ -731,14 +710,7 @@ void __cdecl ExplodeObject_SetParameters(
   *(float *)&ptQTask[14].tQTaskChildren.ptTail = vDelay;
   ptQTask[14].tQTaskRefList.ptHead = (struct QReference_s *)nFragment;
   ptQTask[14].tQTaskRefList.ptMiddle = (struct QReference_s *)nFireBall;
-  v9 = (char *)&ptQTask[14].tQTaskRefList.ptTail - zExplosionSound;
-  do
-  {
-    v10 = *zExplosionSound;
-    zExplosionSound[v9] = *zExplosionSound;
-    ++zExplosionSound;
-  }
-  while ( v10 );
+  strcpy((char *)&ptQTask[14].tQTaskRefList.ptTail, zExplosionSound);
 }
 
 // source: j/0/objects/explodeobject.c:933  [anchor-mhash]
@@ -757,18 +729,9 @@ struct QTask_s *__cdecl ExplodeObject_SetExploded(struct QTask_s *ptQTask)
     if ( result != *(struct QTask_s **)&ptQTask[2].eQTaskType )
     {
       ModelObj_SetLODVirModel((struct ModelObj_s *)ptQTask, (struct LODVirModel_s *)result, false);
-      ptQTask[7].tQTaskRefList.ptHead = nullptr;
-      ptQTask[7].tQTaskRefList.ptMiddle = nullptr;
-      ptQTask[7].tQTaskRefList.ptTail = nullptr;
-      ptQTask[7].ptParent = nullptr;
-      *(_DWORD *)&ptQTask[7].eQTaskType = 0;
+      for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = nullptr;
     }
-    ptQTask[7].tQTaskRefList.ptHead = *(struct QReference_s **)&ptQTask[10].eQTaskType;
-    ptQTask[7].tQTaskRefList.ptMiddle = (struct QReference_s *)ptQTask[11].ptNext;
-    ptQTask[7].tQTaskRefList.ptTail = (struct QReference_s *)ptQTask[11].ptPrev;
-    ptQTask[7].ptParent = ptQTask[11].tQTaskChildren.ptHead;
-    result = ptQTask[11].tQTaskChildren.ptMiddle;
-    *(_DWORD *)&ptQTask[7].eQTaskType = result;
+    for (int i = 0; i < 5; ++i) ((struct ExplodeObject_t *)ptQTask)->aptLightmapVirModel[i] = ((struct ExplodeObject_t *)ptQTask)->aptExplodeLightmapVirModel[i];
     ptHead = ptQTask->tQTaskChildren.ptHead;
     if ( ptHead->ptNext && ptHead )
     {
@@ -857,7 +820,7 @@ void __cdecl ExplodeObject_Open()
   unk_751E5C = 0;
   unk_751E60 = 0;
   unk_751E64 = 1083129856;
-  v1 = (struct ParameterList_s *)Mem_AllocFn(272, 4);
+  v1 = ParameterList_New(13);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

@@ -421,7 +421,7 @@ void __cdecl InputBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/inputbox.c:535  [size]
 void __cdecl InputBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = InputBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = InputBox_ptParameterList;
 }
 
 // source: j/0/menusystem/inputbox.c:552  [anchor-mhash]
@@ -587,7 +587,7 @@ void __cdecl InputBox_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     InputBox_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, InputBox_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v1 = ParameterList_New(7);
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -640,16 +640,6 @@ void __cdecl InputBox_Close()
 // source: j/0/menusystem/inputbox.c:726  [anchor-hash]
 char *__cdecl InputBox_SetString(char *zString)
 {
-  int v1; // edx
-  char v2; // cl
-
-  v1 = InputBox_ptActiveInputBox->zInputString - zString;
-  do
-  {
-    v2 = *zString;
-    zString[v1] = *zString;
-    ++zString;
-  }
-  while ( v2 );
-  return zString;
+  strcpy(InputBox_ptActiveInputBox->zInputString, zString);
+  return zString + strlen(zString) + 1;
 }

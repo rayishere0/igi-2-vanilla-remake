@@ -151,7 +151,8 @@ void __cdecl ConditionalSound_RunHandler(struct QTask_s *ptQTask)
 
   if ( ptQTask[1].ptNext && ptQTask[1].ptPrev->ptNext && ptQTask[1].tQTaskChildren.ptHead )
   {
-    BYTE1(ptQTask[4].tQTaskRefList.ptMiddle) = ptQTask[4].tQTaskRefList.ptMiddle;
+    /* The reference-list slot is a packed state word in this task payload. */
+    BYTE1(ptQTask[4].tQTaskRefList.ptMiddle) = (uint8_t)(uintptr_t)ptQTask[4].tQTaskRefList.ptMiddle;
     LOBYTE(ptQTask[4].tQTaskRefList.ptMiddle) = (__int64)Level_RunLevelExpression(
                                                            (struct LevelExpression_s *)&ptQTask[1],
                                                            ptQTask);
@@ -252,7 +253,7 @@ LABEL_13:
 // source: j/0/sound/conditionalsound.c:302  [size]
 void __cdecl ConditionalSound_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ConditionalSound_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ConditionalSound_ptParameterList;
 }
 
 // source: j/0/sound/conditionalsound.c:318  [size]
@@ -397,7 +398,7 @@ void __cdecl ConditionalSound_Open()
     Level_eRemoveLevelScriptSymbolsEvent,
     ConditionalSound_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerFn(v1, DynCubeObj_eDynCubeObjRemoveQTaskEvent, ConditionalSound_RemoveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v2 = ParameterList_New(6);
   v2->nParameters = 0;
   v2->nMaxParameters = 6;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];

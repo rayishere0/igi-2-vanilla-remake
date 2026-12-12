@@ -119,7 +119,7 @@ void __cdecl ScrollListBox_CreateHandler(struct QTask_s *ptQTask, void *pxContex
   v4 = QTask_NewFn(nullptr, MenuWindow_eQTaskType, *(void **)&ptQTask[1].eQTaskType);
   HIBYTE(ptQTask[228].tQTaskRefList.ptHead) = 0;
   LOBYTE(ptQTask[228].tQTaskRefList.ptHead) = 0;
-  *(_DWORD *)&ptQTask[238].eQTaskType = v4;
+  *(struct QTask_s **)&ptQTask[238].eQTaskType = v4;
 }
 
 // source: j/0/menusystem/scrolllistbox.c:233  [anchor-mhash]
@@ -178,13 +178,13 @@ void __cdecl ScrollListBox_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
   {
     ptQTask[238].tQTaskRefList.ptTail = (struct QReference_s *)1;
   }
-  v5 = *(_DWORD *)&ptQTask[238].eQTaskType;
+  struct MenuWindow_t *ptItemBox = *(struct MenuWindow_t **)&ptQTask[238].eQTaskType;
   ptHead = ptQTask[1].tQTaskChildren.ptHead;
   BYTE2(ptQTask[228].tQTaskRefList.ptHead) = 0;
-  *(_DWORD *)(v5 + 48) = ptHead;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 52) = ptQTask[1].tQTaskChildren.ptMiddle;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 40) = ptQTask[1].ptNext;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 44) = ptQTask[1].ptPrev;
+  ptItemBox->nWidth = (int32_t)(uintptr_t)ptHead;
+  ptItemBox->nHeight = (int32_t)(uintptr_t)ptQTask[1].tQTaskChildren.ptMiddle;
+  ptItemBox->nXPos = (int32_t)(uintptr_t)ptQTask[1].ptNext;
+  ptItemBox->nYPos = (int32_t)(uintptr_t)ptQTask[1].ptPrev;
   Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[228].tQTaskRefList.ptTail, ptQTask);
   Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[230].tQTaskRefList.ptTail, ptQTask);
   Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[232].tQTaskRefList.ptTail, ptQTask);
@@ -437,11 +437,12 @@ void __cdecl ScrollListBox_DrawHandler(struct QTask_s *ptQTask)
   else
     v9 = 0;
   ptPrev = ptQTask[228].ptPrev;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 40) = ptNext;
+  struct MenuWindow_t *ptItemBox = *(struct MenuWindow_t **)&ptQTask[238].eQTaskType;
+  ptItemBox->nXPos = (int32_t)(uintptr_t)ptNext;
   v11 = (char *)ptPrev - v9;
   v12 = 0;
   nSelected = (int)v11;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 44) = ptQTask[1].ptPrev;
+  ptItemBox->nYPos = (int32_t)(uintptr_t)ptQTask[1].ptPrev;
   iEntry = 0;
   if ( v5 > 0 )
   {
@@ -534,7 +535,7 @@ void __cdecl ScrollListBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/scrolllistbox.c:614  [size]
 void __cdecl ScrollListBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ScrollListBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ScrollListBox_ptParameterList;
 }
 
 // source: j/0/menusystem/scrolllistbox.c:630  [anchor-caller]
@@ -657,10 +658,10 @@ LABEL_23:
       --QTask_tQTaskRefPool.nAllocatedBlocks;
       v12->ptNext = QTask_tQTaskRefPool.tMemPoolFreeList.ptHead;
       QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = v12;
-      *(_DWORD *)(v11 + 10236) = 0;
+      *(struct QReference_s **)(v11 + 10236) = 0;
     }
     if ( ptParent )
-      *(_DWORD *)(v11 + 10236) = QTask_NewQTaskRef(ptParent);
+      *(struct QReference_s **)(v11 + 10236) = QTask_NewQTaskRef(ptParent);
     v14 = ptQTask[238].ptParent;
     v15 = (char *)ptQTask[226].tQTaskChildren.ptMiddle - v10;
     nSlideBarWidthc = (int)v14[1].tQTaskChildren.ptHead;
@@ -678,10 +679,11 @@ LABEL_23:
     v14[16].ptParent = (struct QTask_s *)(v15 + 1);
     v19 = nSlideBarWidthc + 2;
   }
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 40) = ptQTask[1].ptNext;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 44) = ptQTask[1].ptPrev;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 52) = ptQTask[1].tQTaskChildren.ptMiddle;
-  *(_DWORD *)(*(_DWORD *)&ptQTask[238].eQTaskType + 48) = (char *)ptQTask[1].tQTaskChildren.ptHead - v19;
+  struct MenuWindow_t *ptItemBox = *(struct MenuWindow_t **)&ptQTask[238].eQTaskType;
+  ptItemBox->nXPos = (int32_t)(uintptr_t)ptQTask[1].ptNext;
+  ptItemBox->nYPos = (int32_t)(uintptr_t)ptQTask[1].ptPrev;
+  ptItemBox->nHeight = (int32_t)(uintptr_t)ptQTask[1].tQTaskChildren.ptMiddle;
+  ptItemBox->nWidth = (int32_t)(uintptr_t)((char *)ptQTask[1].tQTaskChildren.ptHead - v19);
   ptHead = ptQTask->tQTaskChildren.ptHead;
   HIBYTE(ptQTask[228].tQTaskRefList.ptHead) = 0;
   ptQTask[228].tQTaskChildren.ptMiddle = (struct QTask_s *)-1;
@@ -928,7 +930,7 @@ void __cdecl ScrollListBox_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     ScrollListBox_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v1 = ParameterList_New(8);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

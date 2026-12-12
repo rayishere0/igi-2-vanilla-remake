@@ -277,19 +277,14 @@ void __cdecl InputPort_RunHandler(struct QTask_s *ptQTask)
   sub_4274B0();
   Mouse_Update(v3);
   Joypad_Update();
-  v1 = INPUTPORT_0;
-  p_tInput = &InputPort_atInputPort[0].tInput;
-  do
+  for (int v1 = 0; v1 < 4; ++v1)
   {
-    if ( *(_DWORD *)&p_tInput[-1].anButtonRepeat[24] )
+    if ( InputPort_atInputPort[v1].isActive )
     {
-      InputPort_eCurrentPort = v1;
-      Input_Run(p_tInput, ptQTask);
+      InputPort_eCurrentPort = (enum InputPort_e)v1;
+      Input_Run(&InputPort_atInputPort[v1].tInput, ptQTask);
     }
-    p_tInput = (struct Input_s *)((char *)p_tInput + 256);
-    ++v1;
   }
-  while ( (int)p_tInput < 139163824 );
 }
 
 // source: h/0/inputport.c:241  [anchor-mhash]
@@ -298,19 +293,14 @@ void __cdecl InputPort_Update(struct QTask_s *ptQTask)
   enum InputPort_e v1; // edi
   struct Input_s *p_tInput; // esi
 
-  v1 = INPUTPORT_0;
-  p_tInput = &InputPort_atInputPort[0].tInput;
-  do
+  for (int v1 = 0; v1 < 4; ++v1)
   {
-    if ( *(_DWORD *)&p_tInput[-1].anButtonRepeat[24] )
+    if ( InputPort_atInputPort[v1].isActive )
     {
-      InputPort_eCurrentPort = v1;
-      Input_Run(p_tInput, ptQTask);
+      InputPort_eCurrentPort = (enum InputPort_e)v1;
+      Input_Run(&InputPort_atInputPort[v1].tInput, ptQTask);
     }
-    p_tInput = (struct Input_s *)((char *)p_tInput + 256);
-    ++v1;
   }
-  while ( (int)p_tInput < 139163824 );
 }
 
 // source: h/0/inputport.c:269  [anchor-hash]

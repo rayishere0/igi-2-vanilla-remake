@@ -89,32 +89,26 @@ struct Result_s *__cdecl MenuStatsScreen_FillListBox(
         void *pxContext,
         struct ArgList_s *ptArgList)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { _DWORD v6[2]; };
-    struct { char igi2_o1[8]; struct Result_s Rs; };
-    char igi2_extent[32];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct ConfigMissionStatsEnumContext_s tContext;
+  struct Result_s Rs;
   struct QHashTable_s *ptMissionStatsHashTable; // eax
   bool v4; // zf
 
   ptMissionStatsHashTable = Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].ptMissionStatsHashTable;
-  igi2_frame.v6[0] = MenuStatsScreen_RegisterMissionEntry;
-  igi2_frame.v6[1] = 0;
+  tContext.pfCallback = MenuStatsScreen_RegisterMissionEntry;
+  tContext.pxContext = nullptr;
   v4 = ptMissionStatsHashTable->tPrivate.nEntries == 0;
   MenuStatsScreen_nActiveMissionID = 0;
   MenuStatsScreen_isActiveMissionIDChanged = false;
   if ( !v4 )
     ptMissionStatsHashTable->tPrivate.pfMap(
       ptMissionStatsHashTable,
-      (void (__cdecl *)(struct QHashTable_s *, void *, void *, void *))Config_EnumerateMissionStatsCallback,
-      igi2_frame.v6);
-  igi2_frame.Rs.nResult = 0;
-  igi2_frame.Rs.vResult = 0.0;
-  igi2_frame.Rs.zResult = (char *)&g_zInitialValue;
-  qmemcpy(retstr, &igi2_frame.Rs, sizeof(struct Result_s));
+      (void (*)(struct QHashTable_s *, const void *, void *, void *))Config_EnumerateMissionStatsCallback,
+      &tContext);
+  Rs.nResult = 0;
+  Rs.vResult = 0.0;
+  Rs.zResult = (char *)&g_zInitialValue;
+  qmemcpy(retstr, &Rs, sizeof(struct Result_s));
   return retstr;
 }
 
@@ -301,7 +295,7 @@ void __cdecl MenuStatsScreen_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menustatsscreen.c:320  [size]
 void __cdecl MenuStatsScreen_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuStatsScreen_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuStatsScreen_ptParameterList;
 }
 
 // source: j/0/menusystem/menustatsscreen.c:336  [anchor-mhash]
@@ -414,7 +408,7 @@ void __cdecl MenuStatsScreen_Open()
     QSCRIPT_SYMBOLCLASS_FUNCTION,
     QSCRIPT_SYMBOLTYPE_VOID,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v1 = ParameterList_New(3);
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

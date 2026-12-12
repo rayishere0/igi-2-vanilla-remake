@@ -298,49 +298,41 @@ void __cdecl Ladder_EvaluateActivateHandler(struct QTask_s *ptQTask, void *pxCon
     }
     v11 = *(float *)&ptQTask[3].tQTaskChildren.ptHead;
     v12 = *(float *)&ptQTask[3].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.ptSource1.vZ) = ptQTask[3].ptParent;
+    igi2_frame.ptSource1.vZ = *(float *)&ptQTask[3].ptParent;
     igi2_frame.ptSource1.vX = -v11;
     igi2_frame.ptSource1.vY = -v12;
     igi2_frame.ptSource1.vZ = -igi2_frame.ptSource1.vZ;
     GameFunctions_GetMagicVertex(&igi2_frame.ptPos, ptQTask, 1);
     if ( Real32x3_Angle(&igi2_frame.ptEvalContext, &igi2_frame.ptSource1) < 0.7853981852531433
-      && *((double *)pxContext + 3) < igi2_frame.ptPos.vZ
-      && *((double *)pxContext + 3) > *(double *)&ptQTask[1].tQTaskChildren.ptTail )
+      && v2->tViewPos.vZ < igi2_frame.ptPos.vZ
+      && v2->tViewPos.vZ > ((struct QObj_s *)ptQTask)->tPos.vZ )
     {
-      ptNext = ptQTask[1].ptNext;
-      ptPrev = ptQTask[1].ptPrev;
-      LODWORD(igi2_frame.ptPos.vY) = ptQTask[1].tQTaskChildren.ptHead;
-      v15 = *((_DWORD *)pxContext + 7);
-      *(_QWORD *)&igi2_frame.ptPos.vX = __PAIR64__((unsigned int)ptPrev, (unsigned int)ptNext);
-      ptMiddle = ptQTask[1].tQTaskChildren.ptMiddle;
-      HIDWORD(igi2_frame.ptPos.vZ) = v15;
-      HIDWORD(igi2_frame.ptPos.vY) = ptMiddle;
-      igi2_frame.ptSource1.vZ = *(float *)pxContext;
-      LODWORD(igi2_frame.ptPos.vZ) = *((_DWORD *)pxContext + 6);
-      igi2_frame.ptSource1.vY = 0.0;
-      igi2_frame.v21 = ptQTask;
+      igi2_frame.ptPos.vX = ((struct QObj_s *)ptQTask)->tPos.vX;
+      igi2_frame.ptPos.vY = ((struct QObj_s *)ptQTask)->tPos.vY;
+      igi2_frame.ptPos.vZ = v2->tViewPos.vZ;
+      struct CollisionEvaluateContext_s tCollisionEval;
+      tCollisionEval.isEvaluate = 0;
+      tCollisionEval.ptQTask = v2->ptQTask;
       if ( !World_LineOfSight(
               Game_ptGame->ptWorld,
               v4,
               &igi2_frame.ptPos,
               AIDetection_eLineOfSightQTaskEvent,
-              (struct CollisionEvaluateContext_s *)&igi2_frame.ptSource1,
+              &tCollisionEval,
               Forest_bQTaskGroup | 0x8000000,
               WORLD_DYNCUBETREE_CATEGORY_ALL,
               (struct LineOfSightOutputContext_s *)&igi2_frame.ptEvalContext) )
       {
 LABEL_15:
-        *((_DWORD *)pxContext + 32) = 0;
+        v2->ptBestQTask = nullptr;
         return;
       }
-      v17 = pxContext;
       if ( igi2_frame.ptEvalContext.vX != 1.0 )
         goto LABEL_17;
-      v2 = (struct EvaluateActivateContext_t *)pxContext;
-      *((_DWORD *)pxContext + 28) = 0;
-      *((_DWORD *)pxContext + 29) = 0;
-      *((_DWORD *)pxContext + 32) = ptQTask;
-      *(_BYTE *)(LODWORD(igi2_frame.v18) + 3139) = 0;
+      v2->vBestAlpha = 0.0f;
+      v2->vBestGamma = 0.0f;
+      v2->ptBestQTask = ptQTask;
+      *((char *)v2->ptQTask + 3139) = 0;
     }
   }
 LABEL_19:
@@ -350,30 +342,29 @@ LABEL_19:
      + *(float *)&ptQTask[3].tQTaskChildren.ptHead * (v4->vX - igi2_frame.ptEnd.vX) < 0.0
     && GameFunctions_ResolveEvaluateActivate(v2, ptQTask, &igi2_frame.ptEnd) )
   {
-    LODWORD(igi2_frame.ptSource1.vZ) = v2->ptQTask;
-    igi2_frame.ptSource1.vY = 0.0;
-    igi2_frame.v21 = ptQTask;
+    struct CollisionEvaluateContext_s tCollisionEval;
+    tCollisionEval.isEvaluate = 0;
+    tCollisionEval.ptQTask = v2->ptQTask;
     if ( !World_LineOfSight(
             Game_ptGame->ptWorld,
             v4,
             &igi2_frame.ptEnd,
             AIDetection_eLineOfSightQTaskEvent,
-            (struct CollisionEvaluateContext_s *)&igi2_frame.ptSource1,
+            &tCollisionEval,
             Forest_bQTaskGroup | 0x8000000,
             WORLD_DYNCUBETREE_CATEGORY_ALL,
             (struct LineOfSightOutputContext_s *)&igi2_frame.ptEvalContext) )
       goto LABEL_15;
-    v17 = pxContext;
     if ( igi2_frame.ptEvalContext.vX != 1.0 )
     {
 LABEL_17:
-      v17[32] = 0;
+      v2->ptBestQTask = nullptr;
       return;
     }
-    *((_DWORD *)pxContext + 28) = 0;
-    *((_DWORD *)pxContext + 29) = 0;
-    *((_DWORD *)pxContext + 32) = ptQTask;
-    *(_BYTE *)(LODWORD(igi2_frame.v18) + 3139) = 1;
+    v2->vBestAlpha = 0.0f;
+    v2->vBestGamma = 0.0f;
+    v2->ptBestQTask = ptQTask;
+    *((char *)v2->ptQTask + 3139) = 1;
   }
 }
 
@@ -392,7 +383,7 @@ void __cdecl Ladder_ActivateHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/objects/ladder.c:436  [size]
 void __cdecl Ladder_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Ladder_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Ladder_ptParameterList;
 }
 
 // source: j/0/objects/ladder.c:454  [anchor-hash]
@@ -418,7 +409,7 @@ void __cdecl Ladder_Open()
   unsigned __int16 v2; // cx
   struct ParameterList_s *v3; // eax
   int v4; // edx
-  _DWORD *v5; // esi
+  struct ParameterEnumItem_s *v5; // esi
 
   Ladder_eQTaskType = QTask_NewQTaskType("Ladder", 424, RigidMagicObj_eQTaskType, 0, 0);
   v0 = (void **)Mem_AllocFn(128, 4);
@@ -458,7 +449,7 @@ void __cdecl Ladder_Open()
     (unsigned __int16)v0,
     AIDetection_eLineOfSightQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Ladder_EnterHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v3 = ParameterList_New(3);
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v4 = Level_eParameterTypeString16;
   v3->nParameters = 0;
@@ -481,27 +472,21 @@ void __cdecl Ladder_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v5 = Mem_AllocFn(18444, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[4610] = "TASKTYPE_LADDER";
-  Wildcard_CreateNFA("TASKTYPE_LADDER", v5 + 2, (char *)v5 + 10248);
-  List_AddTail(v5, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v5 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v5->ptNext = nullptr;
+  v5->ptPrev = nullptr;
+  v5->zPattern = "TASKTYPE_LADDER";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_LADDER", (int *)v5->atQMatchNFA, (char *)v5->atQMatchCharClass);
+  List_AddTail(v5, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/objects/ladder.c:535  [size]
 void __cdecl Ladder_Close()
 {
-  int v0; // esi
-
   QVector_Delete(Ladder_ptLadderVector);
   if ( Ladder_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&Ladder_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    Mem_DeAllocFn(Ladder_ptParameterList);
   }
   QTask_DeleteQTaskType(Ladder_eQTaskType);
 }

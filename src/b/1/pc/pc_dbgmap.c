@@ -5,7 +5,7 @@
 enum bool __cdecl DbgMap_ReadMapFileLine(
         char *zBuffer,
         unsigned int nBufferSize,
-        struct _iobuf *ptFile)
+        FILE *ptFile)
 {
   return !feof(ptFile) && fgets(zBuffer, nBufferSize, ptFile);
 }
@@ -124,7 +124,7 @@ enum bool __cdecl DbgMap_ReadAndParseMapFile(char *zFilename)
 LABEL_19:
   nAllocated = DbgMap_ptSymbolsVector->nAllocated;
   if ( nAllocated )
-    qsort(DbgMap_ptSymbolsVector->papxElement, nAllocated, 4, DbgMap_SymbolRecordQSortCallback);
+    qsort(DbgMap_ptSymbolsVector->papxElement, nAllocated, 4, (int (*)(const void *, const void *))DbgMap_SymbolRecordQSortCallback);
   fclose(v1);
   return true;
 }

@@ -51,7 +51,7 @@ void __cdecl Building_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/building.c:122  [size]
 void __cdecl Building_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Building_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Building_ptParameterList;
 }
 
 // source: j/0/objects/building.c:138  [anchor-mhash]
@@ -261,7 +261,7 @@ void __cdecl Building_Open()
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRemoveQTaskEvent, Building_RemoveHandler);
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRegisterQTaskEvent, Building_RegisterHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Attach_eUpdateAttachmentEvent, Building_UpdateAttachmentHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

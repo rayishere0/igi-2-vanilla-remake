@@ -869,35 +869,27 @@ void __cdecl HumanCamera_Open()
     v2,
     Flow_eDrawInterpolateQTaskEvent,
     (void (__cdecl *)(struct QTask_s *))sub_4E0390);
-  p_isUsed = &HumanCamera_atHumanList[0].isUsed;
-  do
+  for (int i = 0; i < 128; ++i)
   {
-    *(_DWORD *)(p_isUsed - 5) = 0;
-    *p_isUsed = 0;
-    p_isUsed += 8;
+    HumanCamera_atHumanList[i].ptHumanQTaskRef = nullptr;
+    HumanCamera_atHumanList[i].isUsed = 0;
   }
-  while ( (int)p_isUsed < 7679669 );
 }
 
 // source: j/0/cameras/humancamera.c:2152  [anchor-hash]
 char *HumanCamera_Close()
 {
-  char *result; // eax
-
   QTask_DeleteQTaskEvent(HumanCamera_eGetHumanCameraInfoQTaskEvent);
   QTask_DeleteQTaskType(HumanCamera_eQTaskType);
-  result = &HumanCamera_atHumanList[0].isUsed;
-  do
+  for (int i = 0; i < 128; ++i)
   {
-    if ( *result )
+    if ( HumanCamera_atHumanList[i].isUsed )
     {
       LDebug_Error("HumanCamera humanlist not empty");
       abort();
     }
-    result += 8;
   }
-  while ( (int)result < 7679669 );
-  return result;
+  return &HumanCamera_atHumanList[0].isUsed;
 }
 
 // source: j/0/cameras/humancamera.c:2183  [size]

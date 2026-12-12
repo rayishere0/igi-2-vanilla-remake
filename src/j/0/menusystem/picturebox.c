@@ -255,7 +255,7 @@ void __cdecl PictureBox_ChangeDataHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/picturebox.c:438  [size]
 void __cdecl PictureBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = PictureBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = PictureBox_ptParameterList;
 }
 
 // source: j/0/menusystem/picturebox.c:457  [anchor-hash]
@@ -281,7 +281,7 @@ void __cdecl PictureBox_Open()
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, PictureBox_UpdateInternalDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eInitDataEvent, PictureBox_InitDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eChangeDataEvent, PictureBox_ChangeDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v1 = ParameterList_New(7);
   v1->nParameters = 0;
   v1->nMaxParameters = 7;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
@@ -355,14 +355,8 @@ char *__cdecl PictureBox_AddItem(char *zItemName, int nItemID)
   {
 LABEL_5:
     v4->nItemID = nItemID;
-    v7 = (char *)v4 - zItemName;
-    do
-    {
-      v8 = *zItemName;
-      zItemName[v7] = *zItemName;
-      ++zItemName;
-    }
-    while ( v8 );
+    strcpy(v4->zItem, zItemName);
+    zItemName += strlen(zItemName) + 1;
     ++v2->nPicture;
   }
   else

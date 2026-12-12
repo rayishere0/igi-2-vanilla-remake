@@ -27,7 +27,7 @@ void __cdecl SpawnPoint_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v3->ptPrev = nullptr;
   v3->ptNext = nullptr;
   v3->tQTaskChildren.ptHead = ptQTask;
-  List_AddTail(v3, (int)&SpawnPoint_tSpawnPointList);
+  List_AddTail(v3, (intptr_t)&SpawnPoint_tSpawnPointList);
 }
 
 // source: j/0/objects/spawnpoint.c:183  [anchor-mhash]
@@ -52,7 +52,7 @@ void __cdecl SpawnPoint_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/spawnpoint.c:218  [size]
 void __cdecl SpawnPoint_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SpawnPoint_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SpawnPoint_ptParameterList;
 }
 
 // source: j/0/objects/spawnpoint.c:234  [anchor-caller]
@@ -152,7 +152,7 @@ void __cdecl SpawnPoint_Open()
     v1,
     Attach_eUpdateAttachmentEvent,
     (void (__cdecl *)(struct QTask_s *))SpawnPoint_UpdateAttachmentHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
@@ -255,7 +255,9 @@ struct QTask_s *__cdecl SpawnPoint_GetPositionAndOrientation(
   if ( pvGamma )
   {
     ptSpawnPointQTask = ptSpawnPointQTask[1].ptParent;
-    *(_DWORD *)pvGamma = ptSpawnPointQTask;
+    /* This output is consumed as a float by callers; preserve its retail
+     * 32-bit scalar overlay without converting a pointer to an integer. */
+    memcpy(pvGamma, &ptSpawnPointQTask, sizeof(*pvGamma));
   }
   return ptSpawnPointQTask;
 }

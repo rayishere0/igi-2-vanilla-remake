@@ -212,7 +212,7 @@ LABEL_5:
 // source: h/2/graph.c:602  [size]
 void __cdecl Graph_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Graph_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Graph_ptParameterList;
 }
 
 // source: h/2/graph.c:618  [anchor-strings]
@@ -338,7 +338,7 @@ void __cdecl Graph_GetNumberOfArgumentsGraphHandler(void *pxData, void *pxContex
 // source: h/2/graph.c:783  [anchor-mhash]
 void __cdecl Graph_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  _DWORD *v2; // edi
+  struct GraphEntry_s *v2; // edi
 
   ptQTask[2].tQTaskChildren.ptTail = (struct QTask_s *)-1;
   ptQTask[2].tQTaskRefList.ptHead = nullptr;
@@ -360,11 +360,11 @@ void __cdecl Graph_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   ptQTask[2].tQTaskChildren.ptHead = nullptr;
   ptQTask[2].tQTaskChildren.ptMiddle = nullptr;
   ptQTask[3].tQTaskChildren.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(12, 4);
-  v2[2] = QTask_NewQTaskRef(ptQTask);
-  v2[1] = 0;
-  *v2 = 0;
-  List_AddTail(v2, (int)&Graph_tGraphList);
+  v2 = (struct GraphEntry_s *)Mem_AllocFn(sizeof(struct GraphEntry_s), 4);
+  v2->ptGraphQTaskRef = QTask_NewQTaskRef(ptQTask);
+  v2->ptPrev = nullptr;
+  v2->ptNext = nullptr;
+  List_AddTail(v2, (intptr_t)&Graph_tGraphList);
   ptQTask[3].tQTaskChildren.ptTail = (struct QTask_s *)((char *)ptQTask + 140);
   ptQTask[3].tQTaskRefList.ptMiddle = (struct QReference_s *)&ptQTask[3].tQTaskChildren.ptTail;
   ptQTask[3].tQTaskRefList.ptHead = nullptr;
@@ -494,13 +494,13 @@ void __cdecl Graph_ParentChangedHandler(struct QTask_s *ptQTask, void *pxContext
               v13 = ptQTask[1].tQTaskChildren.ptTail;
               v14 = *(float *)&v13->tQTaskRefList.ptMiddle;
               v15 = *(float *)&v13->ptNext;
-              LODWORD(igi2_frame.Real32x9_Invert_tTemp.tY.vY) = v13->tQTaskChildren.ptTail;
+              igi2_frame.Real32x9_Invert_tTemp.tY.vY = *(float *)&v13->tQTaskChildren.ptTail;
               v16 = *(float *)&v13->tQTaskChildren.ptMiddle;
               v17 = *(float *)&v13->ptPrev;
-              LODWORD(igi2_frame.Real32x9_Invert_tTemp.tZ.vY) = v13->tQTaskRefList.ptHead;
+              igi2_frame.Real32x9_Invert_tTemp.tZ.vY = *(float *)&v13->tQTaskRefList.ptHead;
               v18 = *(float *)&v13->tQTaskChildren.ptHead;
               igi2_frame.Real32x9_Invert_tTemp.tX.vZ = v14;
-              LODWORD(igi2_frame.Real32x9_Invert_tTemp.tY.vZ) = v13->tQTaskRefList.ptTail;
+              igi2_frame.Real32x9_Invert_tTemp.tY.vZ = *(float *)&v13->tQTaskRefList.ptTail;
               v19 = *(float *)&v13->ptParent;
               v20 = *(_DWORD *)&v13->eQTaskType;
               igi2_frame.Real32x9_Invert_tTemp.tZ.vZ = v19;
@@ -1397,7 +1397,7 @@ struct GraphLink_s *__cdecl Graph_CreateLink(struct Graph_s *ptGraph, int nID1, 
   ptHead->ptGraph = ptGraph;
   ptHead->ptPrev = nullptr;
   ptHead->ptNext = nullptr;
-  List_AddTail(ptHead, (int)&ptGraph->tGraphLinkList);
+  List_AddTail(ptHead, (intptr_t)&ptGraph->tGraphLinkList);
   v5 = ptHead->nID1;
   if ( ptGraph->pxGraphNodeList && v5 < ptGraph->nMaxNodes && v5 >= 0 )
   {
@@ -1410,16 +1410,18 @@ struct GraphLink_s *__cdecl Graph_CreateLink(struct Graph_s *ptGraph, int nID1, 
   {
     v7 = nullptr;
   }
-  v8 = 0;
-  v9 = v7 + 324;
-  while ( *v9 )
+  if ( v7 )
   {
-    ++v8;
-    ++v9;
-    if ( v8 >= 64 )
-      goto LABEL_13;
+    struct GraphNode_s *v7node = (struct GraphNode_s *)v7;
+    for ( v8 = 0; v8 < 64; ++v8 )
+    {
+      if ( !v7node->aptLinks[v8] )
+      {
+        v7node->aptLinks[v8] = ptHead;
+        break;
+      }
+    }
   }
-  *(_DWORD *)&v7[4 * v8 + 324] = ptHead;
 LABEL_13:
   v10 = ptHead->nID2;
   if ( ptGraph->pxGraphNodeList && v10 < ptGraph->nMaxNodes && v10 >= 0 )
@@ -1433,16 +1435,18 @@ LABEL_13:
   {
     v12 = nullptr;
   }
-  v13 = 0;
-  v14 = v12 + 324;
-  while ( *v14 )
+  if ( v12 )
   {
-    ++v13;
-    ++v14;
-    if ( v13 >= 64 )
-      goto LABEL_23;
+    struct GraphNode_s *v12node = (struct GraphNode_s *)v12;
+    for ( v13 = 0; v13 < 64; ++v13 )
+    {
+      if ( !v12node->aptLinks[v13] )
+      {
+        v12node->aptLinks[v13] = ptHead;
+        break;
+      }
+    }
   }
-  *(_DWORD *)&v12[4 * v13 + 324] = ptHead;
 LABEL_23:
   pxGraphNodeList = (char *)ptGraph->pxGraphNodeList;
   v16 = ptHead->nID1;
@@ -1914,7 +1918,7 @@ void __cdecl Graph_LoadOldGraph(struct Graph_s *ptGraph, struct GraphStream_s *p
         &igi2_frame.v24,
         5u);
       v12 = ptGraphStream->ptGraphFile;
-      LODWORD(igi2_frame.tNew.vGamma) = igi2_frame.v25;
+      LODWORD(igi2_frame.tNew.vGamma) = (uint32_t)(uintptr_t)igi2_frame.v25;
       File_atDevice[v12->eDeviceID].pfRead(v12->eDeviceID, v12, &igi2_frame.v28, 5u);
       v13 = ptGraphStream->ptGraphFile;
       LODWORD(igi2_frame.tNew.vRadius) = igi2_frame.nID1;
@@ -2076,40 +2080,31 @@ char *__cdecl Graph_AddGraphStreamCallback(
         enum GraphStreamParameterType_e eParameterType,
         void (__cdecl *pfCallback)(struct GraphStreamCallbackContext_s *))
 {
-  struct Node_s *v3; // edx
-  char *result; // eax
-  char *ptNext; // ecx
-  _DWORD **v6; // eax
+  uint32_t nHash = Graph_CalculateHash(zCallbackName);
+  struct Node_s *curr = Graph_tGraphStreamCallbackList.ptHead;
+  if ( curr && curr->ptNext )
+  {
+    for ( ; curr && curr->ptNext; curr = curr->ptNext )
+    {
+      struct GraphStreamCallbackItem_t *item = (struct GraphStreamCallbackItem_t *)curr;
+      if ( item->nHash == nHash )
+        return (char *)item;
+    }
+  }
 
-  v3 = (struct Node_s *)Graph_CalculateHash(zCallbackName);
-  result = (char *)Graph_tGraphStreamCallbackList.ptHead;
-  ptNext = (char *)Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
+  struct Node_s *freeNode = Graph_tGraphStreamCallbackFreeList.ptHead;
+  if ( freeNode && freeNode->ptNext )
   {
-    while ( *((struct Node_s **)result + 2) != v3 )
-    {
-      result = ptNext;
-      ptNext = *(char **)ptNext;
-      if ( !ptNext )
-        goto LABEL_4;
-    }
+    struct GraphStreamCallbackItem_t *item = (struct GraphStreamCallbackItem_t *)freeNode;
+    item->nHash = nHash;
+    item->eParameterType = eParameterType;
+    item->pfCallback = pfCallback;
+    Node_Remove((void **)freeNode);
+    freeNode->ptNext = nullptr;
+    freeNode->ptPrev = nullptr;
+    return (char *)List_AddTail(freeNode, (intptr_t)&Graph_tGraphStreamCallbackList);
   }
-  else
-  {
-LABEL_4:
-    result = (char *)Graph_tGraphStreamCallbackFreeList.ptHead;
-    if ( Graph_tGraphStreamCallbackFreeList.ptHead->ptNext )
-    {
-      Graph_tGraphStreamCallbackFreeList.ptHead[1].ptNext = v3;
-      *((_DWORD *)result + 3) = eParameterType;
-      *((_DWORD *)result + 4) = pfCallback;
-      v6 = Node_Remove((_DWORD **)result);
-      v6[1] = nullptr;
-      *v6 = nullptr;
-      return (char *)List_AddTail(v6, (int)&Graph_tGraphStreamCallbackList);
-    }
-  }
-  return result;
+  return nullptr;
 }
 
 // source: h/2/graph.c:2842  [anchor-caller]
@@ -2540,9 +2535,7 @@ char *__cdecl Graph_SaveGraphStream(struct Graph_s *ptGraph, char *zGraphStreamN
       nMaxNodes = v2->nMaxNodes;
       ++v7;
     }
-    ptHead = v2->tGraphLinkList.ptHead;
-    result = (char *)ptHead->ptNext;
-    for ( igi2_frame.ptTempLink[0] = ptHead->ptNext; igi2_frame.ptTempLink[0]; igi2_frame.ptTempLink[0] = *(_DWORD *)igi2_frame.ptTempLink[0] )
+    for ( ptHead = v2->tGraphLinkList.ptHead->ptNext; ptHead; ptHead = ptHead->ptNext )
     {
       v14 = (char *)&unk_6863E8;
       v15 = 0;
@@ -2646,8 +2639,7 @@ char *__cdecl Graph_SaveGraphStream(struct Graph_s *ptGraph, char *zGraphStreamN
         igi2_frame.tGraphStream.ptGraphFile,
         &igi2_frame.v48,
         5u);
-      ptHead = (struct GraphLink_s *)igi2_frame.ptTempLink[0];
-      result = *(char **)igi2_frame.ptTempLink[0];
+      result = (char *)ptHead->ptNext;
     }
     if ( igi2_frame.tGraphStream.ptGraphFile == &File_tDummyAsyncFile )
       File_tDummyAsyncFile.isAsync = false;
@@ -3140,128 +3132,15 @@ enum GraphStreamParameterType_e __cdecl GraphStream_GetNextItemType(struct Graph
 // source: h/2/graph.c:3813  [anchor-strings]
 void __cdecl Graph_Open()
 {
-  struct MemPoolSegment_s *v0; // esi
-  int v1; // eax
-  struct MemPoolFreeItem_s *ptHead; // edx
-  unsigned int i; // ecx
-  struct MemPoolFreeItem_s *v4; // eax
-  unsigned __int16 BaseQTaskType; // ax
-  __int16 v6; // ax
-  unsigned __int16 v7; // si
-  int v8; // esi
-  struct ParameterList_s *v9; // eax
-  int v10; // edx
-  int *p_nDataSize; // eax
-  struct GraphStreamCallbackItem_t *v12; // eax
-  char *v13; // edx
-  struct Node_s *v14; // esi
-  int v15; // eax
-  char v16; // cl
-  struct Node_s *v17; // ecx
-  struct Node_s *ptNext; // eax
-  struct Node_s *v19; // eax
-  _DWORD **v20; // eax
-  char *v21; // esi
-  struct Node_s *v22; // edi
-  int v23; // ecx
-  char v24; // dl
-  struct Node_s *v25; // edx
-  struct Node_s *v26; // ecx
-  _DWORD **v27; // eax
-  char *v28; // esi
-  struct Node_s *v29; // edi
-  int v30; // ecx
-  char v31; // dl
-  struct Node_s *v32; // edx
-  struct Node_s *v33; // ecx
-  _DWORD **v34; // eax
-  char *v35; // esi
-  struct Node_s *v36; // edi
-  int v37; // ecx
-  char v38; // dl
-  struct Node_s *v39; // edx
-  struct Node_s *v40; // ecx
-  _DWORD **v41; // eax
-  char *v42; // esi
-  struct Node_s *v43; // edi
-  int v44; // ecx
-  char v45; // dl
-  struct Node_s *v46; // edx
-  struct Node_s *v47; // ecx
-  _DWORD **v48; // eax
-  char *v49; // esi
-  struct Node_s *v50; // edi
-  int v51; // ecx
-  char v52; // dl
-  struct Node_s *v53; // edx
-  struct Node_s *v54; // ecx
-  _DWORD **v55; // eax
-  char *v56; // esi
-  struct Node_s *v57; // edi
-  int v58; // ecx
-  char v59; // dl
-  struct Node_s *v60; // edx
-  struct Node_s *v61; // ecx
-  _DWORD **v62; // eax
-  char *v63; // esi
-  struct Node_s *v64; // edi
-  int v65; // ecx
-  char v66; // dl
-  struct Node_s *v67; // ebp
-  struct Node_s *v68; // ecx
-  struct Node_s *v69; // edx
-  _DWORD **v70; // eax
-  char *v71; // esi
-  struct Node_s *v72; // edi
-  int v73; // ecx
-  char v74; // dl
-  struct Node_s *v75; // ecx
-  struct Node_s *v76; // edx
-  _DWORD **v77; // eax
-  char *v78; // esi
-  struct Node_s *v79; // edi
-  int v80; // ecx
-  char v81; // dl
-  struct Node_s *v82; // ecx
-  struct Node_s *v83; // edx
-  _DWORD **v84; // eax
-  char *v85; // esi
-  struct Node_s *v86; // edi
-  int v87; // ecx
-  char v88; // dl
-  struct Node_s *v89; // ecx
-  struct Node_s *v90; // edx
-  _DWORD **v91; // eax
-  char *v92; // esi
-  struct Node_s *v93; // edi
-  int v94; // ecx
-  char v95; // dl
-  struct Node_s *v96; // ecx
-  struct Node_s *v97; // edx
-  _DWORD **v98; // eax
+  unsigned __int16 BaseQTaskType;
+  __int16 v6;
+  unsigned __int16 v7;
+  int v8;
+  struct ParameterList_s *v9;
+  int v10;
 
-  Graph_tLinkPool.nBlocks = 0;
-  Graph_tLinkPool.nAllocatedBlocks = 0;
-  Graph_tLinkPool.nAlignment = 4;
-  Graph_tLinkPool.nBlockSize = 28;
-  Graph_tLinkPool.nReAllocBlocks = 1024;
-  Graph_tLinkPool.tMemPoolFreeList.ptHead = nullptr;
-  Graph_tLinkPool.tMemPoolSegmentList.ptHead = nullptr;
-  v0 = (struct MemPoolSegment_s *)Mem_AllocFn(12, 4);
-  v1 = Graph_tLinkPool.nBlockSize << 10;
-  v0->nByteSize = Graph_tLinkPool.nBlockSize << 10;
-  v0->pxData = Mem_AllocFn(v1, Graph_tLinkPool.nAlignment);
-  v0->ptNext = Graph_tLinkPool.tMemPoolSegmentList.ptHead;
-  ptHead = Graph_tLinkPool.tMemPoolFreeList.ptHead;
-  Graph_tLinkPool.tMemPoolSegmentList.ptHead = v0;
-  Graph_tLinkPool.nBlocks += 1024;
-  for ( i = 0; i < 0x400; ++i )
-  {
-    v4 = (struct MemPoolFreeItem_s *)((char *)v0->pxData + i * Graph_tLinkPool.nBlockSize);
-    v4->ptNext = ptHead;
-    ptHead = v4;
-    Graph_tLinkPool.tMemPoolFreeList.ptHead = v4;
-  }
+  MemPool_Init(&Graph_tLinkPool, sizeof(struct GraphLink_s), 1024, 1024, sizeof(void *));
+
   BaseQTaskType = QTask_GetBaseQTaskType();
   Graph_eQTaskType = QTask_NewQTaskType("Graph", 152, BaseQTaskType, 0, 0);
   Graph_eUpdateDataQTaskEvent = QTask_NewQTaskEventFn(0, "Graph-UpdateData");
@@ -3302,7 +3181,7 @@ void __cdecl Graph_Open()
     v8,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Graph_GetNumberOfArgumentsGraphHandler);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v9 = ParameterList_New(8);
   v10 = Level_eParameterTypeObjectPos;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v9->nParameters = 0;
@@ -3316,519 +3195,55 @@ void __cdecl Graph_Open()
   ParameterList_AddParameter(Graph_ptParameterList, 0, Level_eParameterTypeGraph, "Graphdata", 7u, nullptr);
   ParameterList_AddParameter(Graph_ptParameterList, 0x74u, Level_eParameterTypeInt32, "NodesToAdd", 6u, nullptr);
   ParameterList_AddParameter(Graph_ptParameterList, 0x80u, Level_eParameterTypeReal32, "AddDistance", 6u, nullptr);
+
   Graph_tGraphList.ptHead = (struct GraphEntry_s *)&Graph_tGraphList.ptMiddle;
   Graph_tGraphList.ptTail = (struct GraphEntry_s *)&Graph_tGraphList;
   Graph_tGraphList.ptMiddle = nullptr;
-  p_nDataSize = &Graph_atGraphNodeDataSize[0].nDataSize;
-  do
+
+  for ( int i = 0; i < 4; ++i )
   {
-    *((_WORD *)p_nDataSize - 2) = 512;
-    *p_nDataSize = 0;
-    p_nDataSize += 2;
+    Graph_atGraphNodeDataSize[i].eGraphQTaskType = 512;
+    Graph_atGraphNodeDataSize[i].nDataSize = 0;
   }
-  while ( (int)p_nDataSize < 129476832 );
-  Graph_SetGraphNodeDataSize(Graph_eQTaskType, 592);
+  Graph_SetGraphNodeDataSize(Graph_eQTaskType, sizeof(struct GraphNode_s));
+
   Graph_tGraphStreamCallbackList.ptHead = (struct Node_s *)&Graph_tGraphStreamCallbackList.ptMiddle;
   Graph_tGraphStreamCallbackList.ptTail = (struct Node_s *)&Graph_tGraphStreamCallbackList;
   Graph_tGraphStreamCallbackList.ptMiddle = nullptr;
+
   Graph_tGraphStreamCallbackFreeList.ptHead = (struct Node_s *)&Graph_tGraphStreamCallbackFreeList.ptMiddle;
   Graph_tGraphStreamCallbackFreeList.ptTail = (struct Node_s *)&Graph_tGraphStreamCallbackFreeList;
   Graph_tGraphStreamCallbackFreeList.ptMiddle = nullptr;
-  v12 = Graph_atGraphStreamCallbackItems;
-  do
+
+  for ( int i = 0; i < 64; ++i )
   {
-    v12->tNode.ptPrev = nullptr;
-    v12->tNode.ptNext = nullptr;
-    v12 = (struct GraphStreamCallbackItem_t *)(List_AddTail(v12, (int)&Graph_tGraphStreamCallbackFreeList) + 5);
+    Graph_atGraphStreamCallbackItems[i].tNode.ptPrev = nullptr;
+    Graph_atGraphStreamCallbackItems[i].tNode.ptNext = nullptr;
+    List_AddTail(&Graph_atGraphStreamCallbackItems[i].tNode, (intptr_t)&Graph_tGraphStreamCallbackFreeList);
   }
-  while ( (int)v12 < 129478760 );
-  v13 = "nMaxNodes";
-  v14 = nullptr;
-  v15 = 1;
-  do
-  {
-    v16 = *v13++;
-    if ( v16 >= 97 && v16 <= 122 )
-      v16 -= 32;
-    v14 = (struct Node_s *)((char *)v14 + v15 * v16);
-    v15 = (unsigned __int16)(v15 + 317);
-  }
-  while ( *v13 );
-  v17 = Graph_tGraphStreamCallbackList.ptHead;
-  ptNext = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v17[1].ptNext != v14 )
-    {
-      v17 = ptNext;
-      ptNext = ptNext->ptNext;
-      if ( !ptNext )
-        goto LABEL_15;
-    }
-    goto LABEL_17;
-  }
-LABEL_15:
-  v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-  if ( Graph_tGraphStreamCallbackFreeList.ptHead->ptNext )
-  {
-    Graph_tGraphStreamCallbackFreeList.ptHead[1].ptNext = v14;
-    v19[1].ptPrev = (struct Node_s *)5;
-    v19[2].ptNext = (struct Node_s *)Graph_MaxNodesCallback;
-    v20 = Node_Remove(v19);
-    v20[1] = nullptr;
-    *v20 = nullptr;
-    List_AddTail(v20, (int)&Graph_tGraphStreamCallbackList);
-LABEL_17:
-    v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-  }
-  v21 = "nNodeID";
-  v22 = nullptr;
-  v23 = 1;
-  do
-  {
-    v24 = *v21++;
-    if ( v24 >= 97 && v24 <= 122 )
-      v24 -= 32;
-    v22 = (struct Node_s *)((char *)v22 + v23 * v24);
-    v23 = (unsigned __int16)(v23 + 317);
-  }
-  while ( *v21 );
-  v25 = Graph_tGraphStreamCallbackList.ptHead;
-  v26 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v25[1].ptNext != v22 )
-    {
-      v25 = v26;
-      v26 = v26->ptNext;
-      if ( !v26 )
-        goto LABEL_26;
-    }
-  }
-  else
-  {
-LABEL_26:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v22;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeIDCallback;
-      v27 = Node_Remove(v19);
-      v27[1] = nullptr;
-      *v27 = nullptr;
-      List_AddTail(v27, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v28 = "tNodePosition";
-  v29 = nullptr;
-  v30 = 1;
-  do
-  {
-    v31 = *v28++;
-    if ( v31 >= 97 && v31 <= 122 )
-      v31 -= 32;
-    v29 = (struct Node_s *)((char *)v29 + v30 * v31);
-    v30 = (unsigned __int16)(v30 + 317);
-  }
-  while ( *v28 );
-  v32 = Graph_tGraphStreamCallbackList.ptHead;
-  v33 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v32[1].ptNext != v29 )
-    {
-      v32 = v33;
-      v33 = v33->ptNext;
-      if ( !v33 )
-        goto LABEL_36;
-    }
-  }
-  else
-  {
-LABEL_36:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v29;
-      v19[1].ptPrev = (struct Node_s *)8;
-      v19[2].ptNext = (struct Node_s *)Graph_NodePositionCallback;
-      v34 = Node_Remove(v19);
-      v34[1] = nullptr;
-      *v34 = nullptr;
-      List_AddTail(v34, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v35 = "vNodeGamma";
-  v36 = nullptr;
-  v37 = 1;
-  do
-  {
-    v38 = *v35++;
-    if ( v38 >= 97 && v38 <= 122 )
-      v38 -= 32;
-    v36 = (struct Node_s *)((char *)v36 + v37 * v38);
-    v37 = (unsigned __int16)(v37 + 317);
-  }
-  while ( *v35 );
-  v39 = Graph_tGraphStreamCallbackList.ptHead;
-  v40 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v39[1].ptNext != v36 )
-    {
-      v39 = v40;
-      v40 = v40->ptNext;
-      if ( !v40 )
-        goto LABEL_46;
-    }
-  }
-  else
-  {
-LABEL_46:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v36;
-      v19[1].ptPrev = (struct Node_s *)6;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeGammaCallback;
-      v41 = Node_Remove(v19);
-      v41[1] = nullptr;
-      *v41 = nullptr;
-      List_AddTail(v41, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v42 = "vNodeRadius";
-  v43 = nullptr;
-  v44 = 1;
-  do
-  {
-    v45 = *v42++;
-    if ( v45 >= 97 && v45 <= 122 )
-      v45 -= 32;
-    v43 = (struct Node_s *)((char *)v43 + v44 * v45);
-    v44 = (unsigned __int16)(v44 + 317);
-  }
-  while ( *v42 );
-  v46 = Graph_tGraphStreamCallbackList.ptHead;
-  v47 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v46[1].ptNext != v43 )
-    {
-      v46 = v47;
-      v47 = v47->ptNext;
-      if ( !v47 )
-        goto LABEL_56;
-    }
-  }
-  else
-  {
-LABEL_56:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v43;
-      v19[1].ptPrev = (struct Node_s *)6;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeRadiusCallback;
-      v48 = Node_Remove(v19);
-      v48[1] = nullptr;
-      *v48 = nullptr;
-      List_AddTail(v48, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v49 = "nNodeMaterial";
-  v50 = nullptr;
-  v51 = 1;
-  do
-  {
-    v52 = *v49++;
-    if ( v52 >= 97 && v52 <= 122 )
-      v52 -= 32;
-    v50 = (struct Node_s *)((char *)v50 + v51 * v52);
-    v51 = (unsigned __int16)(v51 + 317);
-  }
-  while ( *v49 );
-  v53 = Graph_tGraphStreamCallbackList.ptHead;
-  v54 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v53[1].ptNext != v50 )
-    {
-      v53 = v54;
-      v54 = v54->ptNext;
-      if ( !v54 )
-        goto LABEL_66;
-    }
-  }
-  else
-  {
-LABEL_66:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v50;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeMaterialCallback;
-      v55 = Node_Remove(v19);
-      v55[1] = nullptr;
-      *v55 = nullptr;
-      List_AddTail(v55, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v56 = "vNodeLightValue";
-  v57 = nullptr;
-  v58 = 1;
-  do
-  {
-    v59 = *v56++;
-    if ( v59 >= 97 && v59 <= 122 )
-      v59 -= 32;
-    v57 = (struct Node_s *)((char *)v57 + v58 * v59);
-    v58 = (unsigned __int16)(v58 + 317);
-  }
-  while ( *v56 );
-  v60 = Graph_tGraphStreamCallbackList.ptHead;
-  v61 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v60[1].ptNext != v57 )
-    {
-      v60 = v61;
-      v61 = v61->ptNext;
-      if ( !v61 )
-        goto LABEL_76;
-    }
-  }
-  else
-  {
-LABEL_76:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v57;
-      v19[1].ptPrev = (struct Node_s *)6;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeLightValueCallback;
-      v62 = Node_Remove(v19);
-      v62[1] = nullptr;
-      *v62 = nullptr;
-      List_AddTail(v62, (int)&Graph_tGraphStreamCallbackList);
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v63 = "nNodeOnTerrain";
-  v64 = nullptr;
-  v65 = 1;
-  do
-  {
-    v66 = *v63++;
-    if ( v66 >= 97 && v66 <= 122 )
-      v66 -= 32;
-    v64 = (struct Node_s *)((char *)v64 + v65 * v66);
-    v65 = (unsigned __int16)(v65 + 317);
-  }
-  while ( *v63 );
-  v67 = Graph_tGraphStreamCallbackList.ptHead;
-  v68 = Graph_tGraphStreamCallbackList.ptHead->ptNext;
-  v69 = Graph_tGraphStreamCallbackList.ptHead;
-  if ( Graph_tGraphStreamCallbackList.ptHead->ptNext )
-  {
-    while ( v69[1].ptNext != v64 )
-    {
-      v69 = v68;
-      v68 = v68->ptNext;
-      if ( !v68 )
-        goto LABEL_86;
-    }
-  }
-  else
-  {
-LABEL_86:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v64;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeTerrainCallback;
-      v70 = Node_Remove(v19);
-      v70[1] = nullptr;
-      *v70 = nullptr;
-      List_AddTail(v70, (int)&Graph_tGraphStreamCallbackList);
-      v67 = Graph_tGraphStreamCallbackList.ptHead;
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v71 = "nNodeCriteria";
-  v72 = nullptr;
-  v73 = 1;
-  do
-  {
-    v74 = *v71++;
-    if ( v74 >= 97 && v74 <= 122 )
-      v74 -= 32;
-    v72 = (struct Node_s *)((char *)v72 + v73 * v74);
-    v73 = (unsigned __int16)(v73 + 317);
-  }
-  while ( *v71 );
-  v75 = v67->ptNext;
-  v76 = v67;
-  if ( v67->ptNext )
-  {
-    while ( v76[1].ptNext != v72 )
-    {
-      v76 = v75;
-      v75 = v75->ptNext;
-      if ( !v75 )
-        goto LABEL_96;
-    }
-  }
-  else
-  {
-LABEL_96:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v72;
-      v19[1].ptPrev = (struct Node_s *)9;
-      v19[2].ptNext = (struct Node_s *)Graph_NodeCriteriaCallback;
-      v77 = Node_Remove(v19);
-      v77[1] = nullptr;
-      *v77 = nullptr;
-      List_AddTail(v77, (int)&Graph_tGraphStreamCallbackList);
-      v67 = Graph_tGraphStreamCallbackList.ptHead;
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v78 = (char *)&unk_6863E8;
-  v79 = nullptr;
-  v80 = 1;
-  do
-  {
-    v81 = *v78++;
-    if ( v81 >= 97 && v81 <= 122 )
-      v81 -= 32;
-    v79 = (struct Node_s *)((char *)v79 + v80 * v81);
-    v80 = (unsigned __int16)(v80 + 317);
-  }
-  while ( *v78 );
-  v82 = v67->ptNext;
-  v83 = v67;
-  if ( v67->ptNext )
-  {
-    while ( v83[1].ptNext != v79 )
-    {
-      v83 = v82;
-      v82 = v82->ptNext;
-      if ( !v82 )
-        goto LABEL_106;
-    }
-  }
-  else
-  {
-LABEL_106:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v79;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_LinkID1Callback;
-      v84 = Node_Remove(v19);
-      v84[1] = nullptr;
-      *v84 = nullptr;
-      List_AddTail(v84, (int)&Graph_tGraphStreamCallbackList);
-      v67 = Graph_tGraphStreamCallbackList.ptHead;
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v85 = (char *)&unk_6863DC;
-  v86 = nullptr;
-  v87 = 1;
-  do
-  {
-    v88 = *v85++;
-    if ( v88 >= 97 && v88 <= 122 )
-      v88 -= 32;
-    v86 = (struct Node_s *)((char *)v86 + v87 * v88);
-    v87 = (unsigned __int16)(v87 + 317);
-  }
-  while ( *v85 );
-  v89 = v67->ptNext;
-  v90 = v67;
-  if ( v67->ptNext )
-  {
-    while ( v90[1].ptNext != v86 )
-    {
-      v90 = v89;
-      v89 = v89->ptNext;
-      if ( !v89 )
-        goto LABEL_116;
-    }
-  }
-  else
-  {
-LABEL_116:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v86;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_LinkID2Callback;
-      v91 = Node_Remove(v19);
-      v91[1] = nullptr;
-      *v91 = nullptr;
-      List_AddTail(v91, (int)&Graph_tGraphStreamCallbackList);
-      v67 = Graph_tGraphStreamCallbackList.ptHead;
-      v19 = Graph_tGraphStreamCallbackFreeList.ptHead;
-    }
-  }
-  v92 = (char *)&unk_6863D0;
-  v93 = nullptr;
-  v94 = 1;
-  do
-  {
-    v95 = *v92++;
-    if ( v95 >= 97 && v95 <= 122 )
-      v95 -= 32;
-    v93 = (struct Node_s *)((char *)v93 + v94 * v95);
-    v94 = (unsigned __int16)(v94 + 317);
-  }
-  while ( *v92 );
-  v96 = v67->ptNext;
-  v97 = v67;
-  if ( v67->ptNext )
-  {
-    while ( v97[1].ptNext != v93 )
-    {
-      v97 = v96;
-      v96 = v96->ptNext;
-      if ( !v96 )
-        goto LABEL_126;
-    }
-  }
-  else
-  {
-LABEL_126:
-    if ( v19->ptNext )
-    {
-      v19[1].ptNext = v93;
-      v19[1].ptPrev = (struct Node_s *)5;
-      v19[2].ptNext = (struct Node_s *)Graph_LinkTypeCallback;
-      v98 = Node_Remove(v19);
-      v98[1] = nullptr;
-      *v98 = nullptr;
-      List_AddTail(v98, (int)&Graph_tGraphStreamCallbackList);
-    }
-  }
+
+  Graph_AddGraphStreamCallback("nMaxNodes", 5, Graph_MaxNodesCallback);
+  Graph_AddGraphStreamCallback("nNodeID", 5, Graph_NodeIDCallback);
+  Graph_AddGraphStreamCallback("tNodePosition", 8, Graph_NodePositionCallback);
+  Graph_AddGraphStreamCallback("vNodeGamma", 6, Graph_NodeGammaCallback);
+  Graph_AddGraphStreamCallback("vNodeRadius", 6, Graph_NodeRadiusCallback);
+  Graph_AddGraphStreamCallback("nNodeMaterial", 5, Graph_NodeMaterialCallback);
+  Graph_AddGraphStreamCallback("vNodeLightValue", 6, Graph_NodeLightValueCallback);
+  Graph_AddGraphStreamCallback("nNodeOnTerrain", 5, Graph_NodeTerrainCallback);
+  Graph_AddGraphStreamCallback("nNodeCriteria", 9, Graph_NodeCriteriaCallback);
+  Graph_AddGraphStreamCallback("nLinkID1", 5, Graph_LinkID1Callback);
+  Graph_AddGraphStreamCallback("nLinkID2", 5, Graph_LinkID2Callback);
+  Graph_AddGraphStreamCallback("nLinkType", 5, Graph_LinkTypeCallback);
 }
 
 // source: h/2/graph.c:3921  [anchor-hash]
 void __cdecl Graph_Close()
 {
-  int v0; // esi
-
   MemPool_DeInit(&Graph_tLinkPool);
   if ( Graph_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&Graph_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(Graph_ptParameterList);
+    Graph_ptParameterList = nullptr;
   }
   QTask_DeleteQTaskEvent(Graph_eUpdateDataQTaskEvent);
   QTask_DeleteQTaskEvent(Graph_eInitDataQTaskEvent);
@@ -3842,3 +3257,4 @@ void __cdecl Graph_Close()
   QTask_DeleteQTaskEvent(Graph_eUpdateNodeQTaskEvent);
   QTask_DeleteQTaskType(Graph_eQTaskType);
 }
+

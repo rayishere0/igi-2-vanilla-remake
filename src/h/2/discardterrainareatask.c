@@ -229,7 +229,8 @@ void __cdecl DiscardTerrainAreaTask_UpdateInternalDataHandler(struct QTask_s *pt
   igi2_frame.tNewMin.vX = v4 - nX;
   igi2_frame.tNewMin.vY = v5 - igi2_frame.nY;
   igi2_frame.tNewMin.vZ = igi2_frame.tNewMin.vZ - igi2_frame.nZ;
-  LOBYTE(v2) = ptQTask[3].ptNext;
+  /* ptNext is a scalar byte in this task payload at this site, not a dereferenced pointer. */
+  LOBYTE(v2) = (uint8_t)(uintptr_t)ptQTask[3].ptNext;
   igi2_frame.tNewMax.vX = igi2_frame.tNewMax.vX - nX;
   v8 = igi2_frame.tNewMax.vY - igi2_frame.nY;
   qmemcpy(&ptQTask[1].tQTaskRefList.ptMiddle, &igi2_frame.tNewMin, 0x18u);
@@ -251,7 +252,7 @@ void __cdecl DiscardTerrainAreaTask_UpdateInternalDataHandler(struct QTask_s *pt
 // source: h/2/discardterrainareatask.c:362  [size]
 void __cdecl DiscardTerrainAreaTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DiscardTerrainAreaTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DiscardTerrainAreaTask_ptParameterList;
 }
 
 // source: h/2/discardterrainareatask.c:378  [size]
@@ -301,7 +302,7 @@ void __cdecl DiscardTerrainAreaTask_Open()
     v0,
     ParameterList_eUpdateInternalDataQTaskEvent,
     DiscardTerrainAreaTask_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

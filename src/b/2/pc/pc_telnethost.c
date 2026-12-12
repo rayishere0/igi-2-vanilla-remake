@@ -625,7 +625,7 @@ enum bool __cdecl TelnetHost_AcceptClients(struct MyThreadContext_s *ptMyThreadC
       {
         igi2_frame.sin.sin_family = 2;
         igi2_frame.sin.sin_port = htons(nPort);
-        igi2_frame.sin.sin_addr.S_un.S_addr = 0;
+        igi2_frame.sin.sin_addr.s_addr = 0;
         if ( bind(v4, (struct sockaddr *)&igi2_frame.sin, 16) != -1 && listen(v4, 5) != -1 )
         {
           TelnetHost_printf((int)ptMyThreadContext, "Listening on port: (%s) %s\n", igi2_frame.zName, igi2_frame.zIP);

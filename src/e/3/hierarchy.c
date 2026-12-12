@@ -13,8 +13,8 @@ unsigned int __cdecl Hierarchy_HashFunction(unsigned int nHashTableSize, void *p
   v4 = 0;
   do
   {
-    v5 = *(char *)pxHierarchy + v4;
-    v3 = 26099587 * (v3 + *(char *)pxHierarchy) % nHashTableSize;
+    v5 = *(const char *)pxHierarchy + v4;
+    v3 = 26099587 * (v3 + *(const char *)pxHierarchy) % nHashTableSize;
     pxHierarchy = (char *)pxHierarchy + 1;
     v6 = v5;
     v4 = v5 - 1;
@@ -26,17 +26,17 @@ unsigned int __cdecl Hierarchy_HashFunction(unsigned int nHashTableSize, void *p
 // source: e/3/hierarchy.c:103  [anchor-mhash]
 int __cdecl Hierarchy_Compare(void *px1, void *px2)
 {
-  char *v2; // ecx
+  const char *v2; // ecx
   int v3; // esi
   char v4; // dl
   char v5; // al
   int v6; // edx
 
-  v2 = (char *)px1;
+  v2 = (const char *)px1;
   v3 = 0;
   while ( 1 )
   {
-    v4 = v2[(_BYTE *)px2 - (_BYTE *)px1];
+    v4 = v2[(const char *)px2 - (const char *)px1];
     if ( *v2 < v4 )
       return -1;
     if ( *v2 > v4 )
@@ -53,50 +53,20 @@ int __cdecl Hierarchy_Compare(void *px1, void *px2)
 // source: e/3/hierarchy.c:133  [anchor-hash]
 void __cdecl Hierarchy_Open()
 {
-  struct MemPoolSegment_s *v0; // esi
-  int v1; // eax
-  struct MemPoolFreeItem_s *ptHead; // edx
-  unsigned int i; // ecx
-  struct MemPoolFreeItem_s *v4; // eax
-  struct QHashTable_s *v5; // esi
-  void *v6; // edi
-
   Hierarchy_tRecordPool.nBlocks = 0;
   Hierarchy_tRecordPool.nAllocatedBlocks = 0;
-  Hierarchy_tRecordPool.nAlignment = 4;
-  Hierarchy_tRecordPool.nBlockSize = 272;
-  Hierarchy_tRecordPool.nReAllocBlocks = 0;
+  Hierarchy_tRecordPool.nAlignment = sizeof(void *);
+  Hierarchy_tRecordPool.nBlockSize = sizeof(void *) * 4 + 256;
+  Hierarchy_tRecordPool.nReAllocBlocks = 16;
   Hierarchy_tRecordPool.tMemPoolFreeList.ptHead = nullptr;
   Hierarchy_tRecordPool.tMemPoolSegmentList.ptHead = nullptr;
-  v0 = (struct MemPoolSegment_s *)Mem_AllocFn(12, 4);
-  v1 = 16 * Hierarchy_tRecordPool.nBlockSize;
-  v0->nByteSize = 16 * Hierarchy_tRecordPool.nBlockSize;
-  v0->pxData = Mem_AllocFn(v1, Hierarchy_tRecordPool.nAlignment);
-  v0->ptNext = Hierarchy_tRecordPool.tMemPoolSegmentList.ptHead;
-  ptHead = Hierarchy_tRecordPool.tMemPoolFreeList.ptHead;
-  Hierarchy_tRecordPool.tMemPoolSegmentList.ptHead = v0;
-  Hierarchy_tRecordPool.nBlocks += 16;
-  for ( i = 0; i < 0x10; ++i )
-  {
-    v4 = (struct MemPoolFreeItem_s *)((char *)v0->pxData + i * Hierarchy_tRecordPool.nBlockSize);
-    v4->ptNext = ptHead;
-    ptHead = v4;
-    Hierarchy_tRecordPool.tMemPoolFreeList.ptHead = v4;
-  }
-  v5 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
-  v5->tPrivate.nHashTableSize = 16;
-  v5->tPrivate.pfHashFunction = Hierarchy_HashFunction;
-  v5->tPrivate.pfCompareKey = Hierarchy_Compare;
-  v5->tPrivate.pfDuplicateKey = nullptr;
-  v5->tPrivate.pfCreateElement = QHashTable_CreateElementClosed;
-  v5->tPrivate.pfFindElement = QHashTable_FindElementClosed;
-  v5->tPrivate.pfDeleteElement = QHashTable_DeleteElementClosed;
-  v5->tPrivate.pfMap = QHashTable_MapClosed;
-  v5->tPrivate.nEntries = 0;
-  v6 = Mem_AllocFn(128, 4);
-  v5->tPrivate.papxElement = v6;
-  memset(v6, 0, 0x80u);
-  Hierarchy_ptHashTable = v5;
+  MemPool_ReAlloc(&Hierarchy_tRecordPool, 16);
+  Hierarchy_ptHashTable = QHashTable_NewEx(
+    16,
+    (unsigned int (__cdecl *)(unsigned int, void *))Hierarchy_HashFunction,
+    (int (__cdecl *)(void *, void *))Hierarchy_Compare,
+    nullptr,
+    false);
 }
 
 // source: e/3/hierarchy.c:147  [anchor-hash]
@@ -112,21 +82,18 @@ void __cdecl Hierarchy_UnRegisterAnim(struct AnimHeader_s *ptAnim)
   unsigned __int8 *ptHierarchy; // eax
   struct QHashTable_s *v2; // esi
   unsigned int v3; // eax
-  int v4; // eax
-  int v5; // esi
-  int v6; // eax
 
   ptHierarchy = ptAnim->ptHierarchy;
   if ( ptHierarchy )
   {
     v2 = Hierarchy_ptHashTable;
     v3 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy);
-    v4 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(ptHierarchy));
+    void **v4 = (void **)Hierarchy_ptHashTable->tPrivate.pfFindElement(v2, v3, (const void *)ptHierarchy);
     if ( v4 )
     {
-      v5 = *(_DWORD *)v4;
-      v6 = (*(int (__cdecl **)(_DWORD, char *))(*(_DWORD *)v4 + 12))(*(_DWORD *)(*(_DWORD *)v4 + 4), ptAnim->zName);
-      (*(void (__cdecl **)(int, int, const void *))(v5 + 32))(v5, v6, (const void *)(ptAnim->zName));
+      struct QHashTable_s *animTable = (struct QHashTable_s *)v4[0];
+      unsigned int v6 = animTable->tPrivate.pfHashFunction(animTable->tPrivate.nHashTableSize, ptAnim->zName);
+      animTable->tPrivate.pfDeleteElement(animTable, v6, (const void *)ptAnim->zName);
     }
   }
 }
@@ -136,26 +103,24 @@ void __cdecl Hierarchy_UnRegister(unsigned __int8 *ptHierarchy)
 {
   struct QHashTable_s *v1; // esi
   int v2; // eax
-  int v3; // esi
-  int v4; // eax
-  struct QHashTable_s *v5; // ebx
-  unsigned int v6; // eax
+  void **v3; // esi
 
   v1 = Hierarchy_ptHashTable;
   v2 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy);
-  v3 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)(ptHierarchy));
-  v4 = *(_DWORD *)(v3 + 12) - 1;
-  *(_DWORD *)(v3 + 12) = v4;
-  if ( !v4 )
+  v3 = (void **)Hierarchy_ptHashTable->tPrivate.pfFindElement(v1, v2, (const void *)ptHierarchy);
+  if ( v3 )
   {
-    QHashTable_Delete(*(struct QHashTable_s **)v3);
-    v5 = Hierarchy_ptHashTable;
-    v6 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy);
-    ((void  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfDeleteElement)(v5, v6, (const void *)(ptHierarchy));
-    --Hierarchy_tRecordPool.nAllocatedBlocks;
-    *(_DWORD *)v3 = Hierarchy_tRecordPool.tMemPoolFreeList.ptHead;
-    Hierarchy_tRecordPool.tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)v3;
-    --Hierarchy_nHierarchies;
+    v3[3] = (void *)((uintptr_t)v3[3] - 1);
+    if ( !v3[3] )
+    {
+      QHashTable_Delete((struct QHashTable_s *)v3[0]);
+      unsigned int v6 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy);
+      Hierarchy_ptHashTable->tPrivate.pfDeleteElement(Hierarchy_ptHashTable, v6, (const void *)ptHierarchy);
+      --Hierarchy_tRecordPool.nAllocatedBlocks;
+      ((struct MemPoolFreeItem_s *)v3)->ptNext = Hierarchy_tRecordPool.tMemPoolFreeList.ptHead;
+      Hierarchy_tRecordPool.tMemPoolFreeList.ptHead = (struct MemPoolFreeItem_s *)v3;
+      --Hierarchy_nHierarchies;
+    }
   }
 }
 
@@ -167,41 +132,27 @@ unsigned __int8 *__cdecl Hierarchy_Register(
 {
   struct QHashTable_s *v4; // esi
   unsigned int v5; // eax
-  _DWORD *v6; // eax
-  _DWORD *v7; // esi
+  void **v7; // esi
   struct MemPoolFreeItem_s *ptHead; // ebx
-  struct MemPoolFreeItem_s *v10; // esi
-  struct MemPoolFreeItem_s *v11; // edi
-  unsigned int v12; // eax
-  struct MemPoolFreeItem_s *ptNext; // eax
-  struct MemPoolFreeItem_s *v14; // edi
-  unsigned __int8 *v15; // esi
-  char v16; // cl
-  struct QHashTable_s *v17; // eax
-  struct QHashTable_s *v18; // esi
-  int v19; // eax
-  int v20; // edi
-  int v21; // eax
 
   v4 = Hierarchy_ptHashTable;
   v5 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy);
-  v6 = (_DWORD *)((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))v4->tPrivate.pfFindElement)(v4, v5, (const void *)(ptHierarchy));
-  v7 = v6;
-  if ( v6 )
+  v7 = (void **)v4->tPrivate.pfFindElement(v4, v5, (const void *)ptHierarchy);
+  if ( v7 )
   {
     if ( ptAnim )
     {
-      v20 = *v6;
-      v21 = (*(int (__cdecl **)(_DWORD, char *))(*v6 + 12))(*(_DWORD *)(*v6 + 4), ptAnim->zName);
-      (*(void (__cdecl **)(int, int, const void *, const void *))(v20 + 24))(v20, v21, ptAnim->zName, ptAnim);
+      struct QHashTable_s *animTable = (struct QHashTable_s *)v7[0];
+      unsigned int v21 = animTable->tPrivate.pfHashFunction(animTable->tPrivate.nHashTableSize, ptAnim->zName);
+      animTable->tPrivate.pfCreateElement(animTable, v21, ptAnim->zName, ptAnim);
     }
     else
     {
-      ++v6[3];
+      v7[3] = (void *)((uintptr_t)v7[3] + 1);
     }
     if ( pazNames && !v7[2] )
       v7[2] = pazNames;
-    return (unsigned __int8 *)(v7 + 4);
+    return (unsigned __int8 *)&v7[4];
   }
   else if ( ptAnim )
   {
@@ -216,61 +167,16 @@ unsigned __int8 *__cdecl Hierarchy_Register(
     Hierarchy_tRecordPool.tMemPoolFreeList.ptHead = Hierarchy_tRecordPool.tMemPoolFreeList.ptHead->ptNext;
     ptHead[3].ptNext = (struct MemPoolFreeItem_s *)1;
     ptHead[2].ptNext = (struct MemPoolFreeItem_s *)pazNames;
-    ptHead[1].ptNext = (struct MemPoolFreeItem_s *)Hierarchy_GetNumBones(ptHierarchy);
-    v10 = (struct MemPoolFreeItem_s *)Mem_AllocFn(40, 4);
-    v10[1].ptNext = (struct MemPoolFreeItem_s *)256;
-    v10[3].ptNext = (struct MemPoolFreeItem_s *)QHashTable_StringHashFunction;
-    v10[4].ptNext = (struct MemPoolFreeItem_s *)QHashTable_StringCompareKeyFunction;
-    v10[5].ptNext = nullptr;
-    v10[6].ptNext = (struct MemPoolFreeItem_s *)QHashTable_CreateElementChained;
-    v10[7].ptNext = (struct MemPoolFreeItem_s *)QHashTable_FindElementChained;
-    v10[8].ptNext = (struct MemPoolFreeItem_s *)QHashTable_DeleteElementChained;
-    v10[9].ptNext = (struct MemPoolFreeItem_s *)QHashTable_MapChained;
-    v10->ptNext = nullptr;
-    v11 = (struct MemPoolFreeItem_s *)Mem_AllocFn(3072, 4);
-    v12 = 0;
-    v10[2].ptNext = v11;
-    memset(v11, 0, 0xC00u);
-    do
-    {
-      v10[2].ptNext[v12].ptNext = &v10[2].ptNext[v12 + 1];
-      v10[2].ptNext[v12 + 2].ptNext = &v10[2].ptNext[v12];
-      v10[2].ptNext[v12 + 1].ptNext = nullptr;
-      v10[2].ptNext[v12 + 3].ptNext = &v10[2].ptNext[v12 + 4];
-      v10[2].ptNext[v12 + 5].ptNext = &v10[2].ptNext[v12 + 3];
-      v10[2].ptNext[v12 + 4].ptNext = nullptr;
-      v10[2].ptNext[v12 + 6].ptNext = &v10[2].ptNext[v12 + 7];
-      v10[2].ptNext[v12 + 8].ptNext = &v10[2].ptNext[v12 + 6];
-      v10[2].ptNext[v12 + 7].ptNext = nullptr;
-      v10[2].ptNext[v12 + 9].ptNext = &v10[2].ptNext[v12 + 10];
-      v10[2].ptNext[v12 + 11].ptNext = &v10[2].ptNext[v12 + 9];
-      v10[2].ptNext[v12 + 10].ptNext = nullptr;
-      v10[2].ptNext[v12 + 12].ptNext = &v10[2].ptNext[v12 + 13];
-      v10[2].ptNext[v12 + 14].ptNext = &v10[2].ptNext[v12 + 12];
-      v10[2].ptNext[v12 + 13].ptNext = nullptr;
-      v10[2].ptNext[v12 + 15].ptNext = &v10[2].ptNext[v12 + 16];
-      v10[2].ptNext[v12 + 17].ptNext = &v10[2].ptNext[v12 + 15];
-      v10[2].ptNext[v12 + 16].ptNext = nullptr;
-      v10[2].ptNext[v12 + 18].ptNext = &v10[2].ptNext[v12 + 19];
-      v10[2].ptNext[v12 + 20].ptNext = &v10[2].ptNext[v12 + 18];
-      v10[2].ptNext[v12 + 19].ptNext = nullptr;
-      v10[2].ptNext[v12 + 21].ptNext = &v10[2].ptNext[v12 + 22];
-      v10[2].ptNext[v12 + 23].ptNext = &v10[2].ptNext[v12 + 21];
-      v10[2].ptNext[v12 + 22].ptNext = nullptr;
-      v12 += 24;
-    }
-    while ( v12 < 768 );
-    ptNext = ptHead[1].ptNext;
-    ptHead->ptNext = v10;
-    qmemcpy(&ptHead[4], ptHierarchy, 4 * ((unsigned int)ptNext >> 2));
-    v15 = &ptHierarchy[4 * ((unsigned int)ptNext >> 2)];
-    v14 = &ptHead[((unsigned int)ptNext >> 2) + 4];
-    v16 = (char)ptNext;
-    v17 = Hierarchy_ptHashTable;
-    qmemcpy(v14, v15, v16 & 3);
-    v18 = v17;
-    v19 = v17->tPrivate.pfHashFunction(v17->tPrivate.nHashTableSize, ptHierarchy);
-    v18->tPrivate.pfCreateElement(v18, v19, ptHierarchy, ptHead);
+    uintptr_t nBones = Hierarchy_GetNumBones(ptHierarchy);
+    ptHead[1].ptNext = (struct MemPoolFreeItem_s *)nBones;
+    struct QHashTable_s *animTable = QHashTable_New(256, false, true);
+    ptHead->ptNext = (struct MemPoolFreeItem_s *)animTable;
+    memcpy(&ptHead[4], ptHierarchy, nBones);
+    Hierarchy_ptHashTable->tPrivate.pfCreateElement(
+        Hierarchy_ptHashTable,
+        Hierarchy_ptHashTable->tPrivate.pfHashFunction(Hierarchy_ptHashTable->tPrivate.nHashTableSize, ptHierarchy),
+        ptHierarchy,
+        ptHead);
     ++Hierarchy_nHierarchies;
     return (unsigned __int8 *)&ptHead[4];
   }

@@ -102,7 +102,7 @@ void __cdecl ComputerPlan_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: j/0/computer/computerplan.c:173  [size]
 void __cdecl ComputerPlan_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ComputerPlan_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ComputerPlan_ptParameterList;
 }
 
 // source: j/0/computer/computerplan.c:191  [size]
@@ -155,7 +155,7 @@ void __cdecl ComputerPlan_Open()
   v2->tPrivate.papxElement = nullptr;
   v2->tPrivate.isStrictOrder = false;
   ComputerPlan_ptComputerPlanVector = v2;
-  v3 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v3 = ParameterList_New(1);
   v3->nParameters = 0;
   v3->nMaxParameters = 1;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];

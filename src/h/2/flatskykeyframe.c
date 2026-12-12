@@ -43,7 +43,7 @@ void __cdecl FlatSkyKeyframe_UpdateInternalDataHandler(struct QTask_s *ptQTask, 
 // source: h/2/flatskykeyframe.c:153  [size]
 void __cdecl FlatSkyKeyframe_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = FlatSkyKeyframe_ptParameterList;
+  *(struct ParameterList_s **)pxContext = FlatSkyKeyframe_ptParameterList;
 }
 
 // source: h/2/flatskykeyframe.c:171  [size]
@@ -165,7 +165,7 @@ void __cdecl FlatSkyKeyframe_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v2 = ParameterList_New(6);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeRGB;
   v2->nParameters = 0;

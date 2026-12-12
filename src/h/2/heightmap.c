@@ -1,6 +1,10 @@
 /* h/2/heightmap.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+/* Native pointer storage for the Android runtime. The retail symbol at
+ * Origo_eQTaskType is only a 16-bit address-space overlay. */
+static struct ParameterList_s *s_ptHeightMapParameterList;
+
 // source: h/2/heightmap.c:276  [anchor-hash]
 struct World_s *__cdecl HeightMap_SaveBitmap(struct World_s *ptWorld)
 {
@@ -195,7 +199,7 @@ void __cdecl HeightMap_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/heightmap.c:1734  [size]
 void __cdecl HeightMap_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = *(_DWORD *)&Origo_eQTaskType;
+  *(struct ParameterList_s **)pxContext = s_ptHeightMapParameterList;
 }
 
 // source: h/2/heightmap.c:2079  [anchor-callee]
@@ -691,99 +695,101 @@ void __cdecl HeightMap_Open()
   QTask_LinkQTaskEventHandlerFn(v0, 9, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 5, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 6, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(292, 4);
-  v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
+  v1 = (struct ParameterList_s *)Mem_AllocFn(
+    sizeof(*v1) + 14 * sizeof(struct ParameterListItem_s),
+    _Alignof(struct ParameterListItem_s));
+  v1->ptParameterListItem = (struct ParameterListItem_s *)(v1 + 1);
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;
   v1->nMaxParameters = 14;
-  *(_DWORD *)&Origo_eQTaskType = v1;
+  s_ptHeightMapParameterList = v1;
   ParameterList_AddParameter(v1, 0x78u, v2, "Position", 7u, nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xC0u,
     Level_eParameterTypeInt32,
     "Level",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xECu,
     Level_eParameterTypeInt32,
     "Size",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xE4u,
     Level_eParameterTypebool8,
     "isEdit",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xE5u,
     Level_eParameterTypebool8,
     "isSave",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xF4u,
     Level_eParameterTypePushButton,
     "FIXUPALL",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xF8u,
     Level_eParameterTypePushButton,
     "AUTOSMOOTH",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xE9u,
     Level_eParameterTypebool8,
     "MULTIPLE HEIGHT",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xC4u,
     Level_eParameterTypeInt32,
     "Bitmap ID",
     3u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xD8u,
     Level_eParameterTypeInt32,
     "NORMALSMOOTH",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xDCu,
     Level_eParameterTypeInt32,
     "BLURSMOOTH",
     7u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xE0u,
     Level_eParameterTypeInt32,
     "HEIGHTSMOOTH",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xFCu,
     Level_eParameterTypePushButton,
     "AUTOSMOOTH ALL",
     6u,
     nullptr);
   ParameterList_AddParameter(
-    *(struct ParameterList_s **)&Origo_eQTaskType,
+    s_ptHeightMapParameterList,
     0xEAu,
     Level_eParameterTypebool8,
     "isTraceTop",
@@ -797,13 +803,10 @@ void __cdecl HeightMap_Close()
 {
   int v0; // esi
 
-  if ( *(_DWORD *)&Origo_eQTaskType )
+  if ( s_ptHeightMapParameterList )
   {
-    v0 = *(_DWORD *)((*(_DWORD *)&Origo_eQTaskType - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    Mem_DeAllocFn(s_ptHeightMapParameterList);
+    s_ptHeightMapParameterList = nullptr;
   }
   QTask_DeleteQTaskType(HeightMap_eQTaskType);
 }

@@ -46,7 +46,7 @@ void __cdecl MenuLoader_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
 // source: j/0/menusystem/menuloader.c:149  [size]
 void __cdecl MenuLoader_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuLoader_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuLoader_ptParameterList;
 }
 
 // source: j/0/menusystem/menuloader.c:166  [size]
@@ -78,7 +78,7 @@ void __cdecl MenuLoader_Open()
     (void (__cdecl *)(struct QTask_s *, void *))MenuLoader_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v1, ParameterList_eUpdateInternalDataQTaskEvent, MenuLoader_UpdateInternalDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))MenuLoader_RunHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeString256;
   v2->nParameters = 0;

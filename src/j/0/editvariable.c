@@ -4,7 +4,7 @@
 // source: j/0/editvariable.c:72  [size]
 void __cdecl EditVariable_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditVariable_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = EditVariable_ptSerializeParameterList;
 }
 
 // source: j/0/editvariable.c:90  [size]
@@ -48,14 +48,11 @@ void __cdecl EditVariable_DeleteHandler(struct QTask_s *ptQTask)
   struct QReference_s *v3; // eax
   void (__cdecl *pfHandler)(struct QTask_s *); // eax
 
-  v1 = Level_atLevelQTaskID;
-  do
+  for (int i = 0; i < 4096; ++i)
   {
-    if ( *v1 && (*v1)->pxObject == ptQTask )
+    if ( Level_atLevelQTaskID[i] && Level_atLevelQTaskID[i]->pxObject == ptQTask )
       break;
-    ++v1;
   }
-  while ( (int)v1 < 127904760 );
   v2 = 0;
   while ( 1 )
   {
@@ -82,7 +79,7 @@ LABEL_13:
 // source: j/0/editvariable.c:206  [size]
 void __cdecl EditVariable_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditVariable_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditVariable_ptParameterList;
 }
 
 // source: j/0/editvariable.c:222  [size]
@@ -172,7 +169,7 @@ void __cdecl EditVariable_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     EditVariable_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -192,7 +189,7 @@ void __cdecl EditVariable_Open()
     EditVariable_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))EditVariable_GetSerializeParameterListHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v3 = ParameterList_New(1);
   v4 = Level_eParameterTypeInt32;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

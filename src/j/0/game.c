@@ -1009,15 +1009,8 @@ LABEL_19:
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     v12 = Game_ptGame;
   }
-  v13 = GameMaterial_atGameMaterial;
-  aptQMaterial = v12->ptWorld->aptQMaterial;
-  do
-  {
-    *aptQMaterial = &v13->tQMaterial;
-    ++v13;
-    ++aptQMaterial;
-  }
-  while ( (int)v13 < 7505672 );
+  for (int i = 0; i < 64; ++i)
+    v12->ptWorld->aptQMaterial[i] = &GameMaterial_atGameMaterial[i].tQMaterial;
   World_ptActiveWorld = v12->ptWorld;
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
@@ -2781,10 +2774,9 @@ struct Result_s *__cdecl Game_GetNumberOfValidSaveGames(
     ++v4;
   }
   while ( v4 < 5 );
-  *(double *)&igi2_frame.tSaveGame[8] = (double)igi2_frame.nSaveGames;
-  *(_DWORD *)igi2_frame.tSaveGame = igi2_frame.nSaveGames;
-  *(_DWORD *)&igi2_frame.tSaveGame[16] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.tSaveGame, sizeof(struct Result_s));
+  retstr->nResult = igi2_frame.nSaveGames;
+  retstr->vResult = (double)igi2_frame.nSaveGames;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -2851,13 +2843,11 @@ struct Result_s *__cdecl Game_FillSaveGameScrollListBox(
   while ( v3 <= 5 );
   ScrollListBox_AddItemEx(
     "menusystem/Restart Mission",
-    (int)&MTP_atLODVirModel[23].atBoneVertexRefs[14].atVertexRefs[398].iVertex + 2,
+    0xBC614Eu,
     true);
-  *(_DWORD *)igi2_frame.tSaveGame = 0;
-  *(_DWORD *)&igi2_frame.tSaveGame[8] = 0;
-  *(_DWORD *)&igi2_frame.tSaveGame[12] = 0;
-  *(_DWORD *)&igi2_frame.tSaveGame[16] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.tSaveGame, sizeof(struct Result_s));
+  retstr->nResult = 0;
+  retstr->vResult = 0.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -2883,7 +2873,7 @@ struct Result_s *__cdecl Game_SetMenuLoadFromSlot(
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
   Game_nMenuLoadFromSlot = (int)v4;
-  if ( v4 == (struct ArgList_s *)((char *)&MTP_atLODVirModel[23].atBoneVertexRefs[14].atVertexRefs[398].iVertex + 2) )
+  if ( (uintptr_t)v4 == 0xBC614Eu )
     Game_nMenuLoadFromSlot = -1;
   Rs.nResult = 0;
   Rs.vResult = 0.0;
@@ -2915,7 +2905,7 @@ struct Result_s *__cdecl Game_GetNewestSaveGameSlot(
   #pragma pack(pop)
 
   if ( Game_FindNewestSaveGame(&igi2_frame.iSlot) == false )
-    igi2_frame.iSlot = (int)&MTP_atLODVirModel[23].atBoneVertexRefs[14].atVertexRefs[398].iVertex + 2;
+    igi2_frame.iSlot = 0xBC614E;
   igi2_frame.Rs.vResult = (double)igi2_frame.iSlot;
   igi2_frame.Rs.nResult = igi2_frame.iSlot;
   igi2_frame.Rs.zResult = (char *)&g_zInitialValue;

@@ -39,7 +39,7 @@ void __cdecl SoundDefTriggerOnceEdit_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundDefTriggerOnceEdit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundDefTriggerOnceEdit_ptParameterList;
 }
 
 // source: h/2/sound/sounddeftriggeronceedit.c:158  [size]
@@ -89,7 +89,7 @@ void __cdecl SoundDefTriggerOnceEdit_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SoundDefTriggerOnceEdit_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, 8, SoundDefTriggerOnceEdit_GetCameraTargetInfoHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(332, 4);
+  v1 = ParameterList_New(16);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

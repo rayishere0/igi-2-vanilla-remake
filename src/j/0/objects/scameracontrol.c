@@ -6,7 +6,7 @@ void __cdecl SCameraControl_GetSerializeParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = SCameraControl_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SCameraControl_ptSerializeParameterList;
 }
 
 // source: j/0/objects/scameracontrol.c:89  [anchor-mhash]
@@ -73,7 +73,7 @@ LABEL_9:
 // source: j/0/objects/scameracontrol.c:181  [size]
 void __cdecl SCameraControl_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SCameraControl_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SCameraControl_ptParameterList;
 }
 
 // source: j/0/objects/scameracontrol.c:197  [size]

@@ -474,7 +474,7 @@ int __cdecl ControlsMenu_CalculateIndexFromInput(
   {
     v4 += 9;
     ++result;
-    if ( (int)v4 >= 7061196 )
+    if ( result >= 113 )
       return -1;
   }
   return result;
@@ -556,7 +556,7 @@ void __cdecl ControlsMenu_InitData(struct ControlsMenu_t *ptControlsMenu)
     {
       v12 += 9;
       ++v11;
-      if ( (int)v12 >= 7061196 )
+      if ( v11 >= 113 )
       {
         v11 = -1;
         break;
@@ -568,7 +568,7 @@ void __cdecl ControlsMenu_InitData(struct ControlsMenu_t *ptControlsMenu)
     {
       v14 += 9;
       ++v13;
-      if ( (int)v14 >= 7061196 )
+      if ( v13 >= 113 )
       {
         v13 = -1;
         break;
@@ -636,7 +636,7 @@ void __cdecl ControlsMenu_ChangeData(struct ControlsMenu_t *ptControlsMenu)
     p_bInputButton += 5;
     ++aisTab;
   }
-  while ( (int)p_bInputButton < 7055688 );
+  while ( (int)aisTab < (int)&ptControlsMenu->aisTab[53] );
   Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tInputOptions.nRemapButton = v2;
 }
 
@@ -762,7 +762,7 @@ void __cdecl ControlsMenu_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
   struct QTask_s *v9; // ebx
   struct QSprite_s *Font; // ebx
   struct ConfigInputButton_s *v11; // edi
-  _DWORD *v12; // esi
+  struct StaticTilemap_s **v12; // esi
   char *LocalizedStringForLanguage; // eax
   struct StaticTilemap_s *v14; // eax
   struct StaticTilemap_s *v15; // eax
@@ -818,7 +818,7 @@ void __cdecl ControlsMenu_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
   if ( Font )
   {
     v11 = Config_atInputButton;
-    v12 = &ptQTask[15].ptPrev;
+    v12 = (struct StaticTilemap_s **)&ptQTask[15].ptPrev;
     do
     {
       LocalizedStringForLanguage = Config_GetLocalizedStringForLanguage(
@@ -837,7 +837,7 @@ void __cdecl ControlsMenu_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
       ++v12;
       v16->nPri = 0;
     }
-    while ( (int)v11 < 7055656 );
+    while ( v11 < &Config_atInputButton[53] );
   }
   ((void (__cdecl *)())QTask_aatQTaskFinalEvent[ParameterList_eUpdateInternalDataQTaskEvent][MenuWindow_eQTaskType].pfHandler)(ptQTask, pxContext);
 }
@@ -935,7 +935,7 @@ LABEL_7:
 LABEL_17:
     v7 += 9;
     ++v4;
-    if ( (int)v7 >= 7061196 )
+    if ( v4 >= 113 )
       goto LABEL_44;
   }
   if ( ((*v7 >> 30) & 3) != 3 || bButton != (v8 & 0x3FFFFFFF) )
@@ -1023,7 +1023,7 @@ void __cdecl ControlsMenu_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/controlsmenu.c:1072  [size]
 void __cdecl ControlsMenu_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ControlsMenu_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ControlsMenu_ptParameterList;
 }
 
 // source: j/0/menusystem/controlsmenu.c:1088  [anchor-mhash]
@@ -1102,14 +1102,14 @@ void __cdecl ControlsMenu_InitDataHandler(struct QTask_s *ptQTask)
   NextSiblingOfType = QTask_GetNextSiblingOfType(ptQTask, SlideBar_eQTaskType);
   if ( NextSiblingOfType )
   {
-    v2 = *(_DWORD *)&ptQTask[1].eQTaskType;
+    char *v2 = *(char **)&ptQTask[1].eQTaskType;
     v3 = *(struct QReference_s **)(v2 + 10236);
     if ( v3 )
     {
       QReference_Delete(v3, &QTask_tQTaskRefPool);
-      *(_DWORD *)(v2 + 10236) = 0;
+      *(struct QReference_s **)(v2 + 10236) = nullptr;
     }
-    *(_DWORD *)(v2 + 10236) = QTask_NewQTaskRef(NextSiblingOfType);
+    *(struct QReference_s **)(v2 + 10236) = QTask_NewQTaskRef(NextSiblingOfType);
   }
   ControlsMenu_InitData((struct ControlsMenu_t *)ptQTask);
   ptHead = ptQTask->tQTaskChildren.ptHead;
@@ -1218,7 +1218,7 @@ void __cdecl ControlsMenu_Open()
     QSCRIPT_SYMBOLTYPE_VOID,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   Symbol_Register(
-    (char *)&stru_690824.tQTaskRefList.ptTail,
+    "ControlsMenu_ConvertOffsetFromFloat",
     ControlsMenu_ConvertOffsetFromFloatCB,
     nullptr,
     1,
@@ -1231,7 +1231,7 @@ void __cdecl ControlsMenu_Open()
 void __cdecl ControlsMenu_Close()
 {
   Symbol_Remove("ControlsMenu_ConvertFloatFromOffset");
-  Symbol_Remove((char *)&stru_690824.tQTaskRefList.ptTail);
+  Symbol_Remove("ControlsMenu_ConvertOffsetFromFloat");
   QTask_DeleteQTaskType(ControlsMenu_eQTaskType);
   ControlsMenu_eQTaskType = 512;
 }

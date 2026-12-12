@@ -24,9 +24,10 @@ struct TeamManager_s *__cdecl TeamManager_GetTeamManager()
 // source: j/0/network/teammanager.c:97  [size]
 void __cdecl TeamManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  ptQTask[1].ptPrev = nullptr;
-  ptQTask[1].ptNext = nullptr;
-  ptQTask[1].tQTaskChildren.ptHead = nullptr;
+  struct TeamManager_s *ptTM = (struct TeamManager_s *)ptQTask;
+  ptTM->nGoodScore = 0;
+  ptTM->nBadScore = 0;
+  ptTM->isSymbolsCreated = false;
 }
 
 // source: j/0/network/teammanager.c:119  [size]
@@ -38,11 +39,12 @@ void __cdecl TeamManager_RunHandler(struct QTask_s *ptQTask)
 // source: j/0/network/teammanager.c:135  [anchor-hash]
 void __cdecl TeamManager_ClearScore()
 {
-  struct QTask_s *FirstChildOfType; // eax
-
-  FirstChildOfType = QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, TeamManager_eQTaskType);
-  FirstChildOfType[1].ptPrev = nullptr;
-  FirstChildOfType[1].ptNext = nullptr;
+  struct TeamManager_s *ptTM = (struct TeamManager_s *)QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, TeamManager_eQTaskType);
+  if ( ptTM )
+  {
+    ptTM->nGoodScore = 0;
+    ptTM->nBadScore = 0;
+  }
 }
 
 // source: j/0/network/teammanager.c:159  [anchor-mhash]
@@ -364,7 +366,11 @@ void __cdecl TeamManager_Open()
   DWORD v3; // eax
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+#if defined(__ANDROID__) || defined(ANDROID)
+  v1 = QTask_NewQTaskType("TeamManager", sizeof(struct TeamManager_s), BaseQTaskType, 0, 0);
+#else
   v1 = QTask_NewQTaskType("TeamManager", 52, BaseQTaskType, 0, 0);
+#endif
   TeamManager_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, (void (__cdecl *)(struct QTask_s *, void *))TeamManager_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))TeamManager_RunHandler);
@@ -383,6 +389,13 @@ void __cdecl TeamManager_Open()
 
 void __cdecl pfQTaskEvent__(struct QTask_s *a1)
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  char *extra = (char *)a1 + sizeof(*a1);
+  memset(extra, 0, QTask_atQTaskType[a1->eQTaskType].nSize - sizeof(*a1));
+  *(int32_t *)(extra + 4) = 1024;
+  if (MagicObjConfigContainer_zFilename)
+    strcpy(extra + 24, MagicObjConfigContainer_zFilename);
+#else
   char *v1; // eax
   bool v2; // zf
   int v3; // edx
@@ -406,4 +419,5 @@ void __cdecl pfQTaskEvent__(struct QTask_s *a1)
     }
     while ( v4 );
   }
+#endif
 }

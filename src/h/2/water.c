@@ -246,10 +246,7 @@ void __cdecl Water_VertexFunction(
   }
   else
   {
-    *(double *)&igi2_frame.v32[12] = vInY + v7->tPos.vY;
-    *(double *)&igi2_frame.v32[4] = vInX + v7->tPos.vX;
-    *(_DWORD *)igi2_frame.v32 = &igi2_frame.vWorldX;
-    Terrain_GetZFromWorldCoordinates(*(double *)igi2_frame.v32, *(double *)&igi2_frame.v32[8], *(double **)&igi2_frame.v32[16]);
+    Terrain_GetZFromWorldCoordinates(vInX + v7->tPos.vX, vInY + v7->tPos.vY, &igi2_frame.vWorldX);
     v27 = fabs(igi2_frame.v35 + v7->tPos.vZ - igi2_frame.vWorldX);
     v28 = v7->vAbsorptionLength * 4096.0;
     if ( v27 <= v28 )
@@ -278,7 +275,7 @@ void __cdecl Water_VertexFunction(
 // source: h/2/water.c:514  [size]
 void __cdecl Water_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Water_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Water_ptParameterList;
 }
 
 // source: h/2/water.c:533  [anchor-strings]
@@ -335,14 +332,7 @@ void __cdecl Water_CreateResourceFile(char *zResourceFileName, int nFiles, char 
 LABEL_8:
           v9 = igi2_frame.v14;
         }
-        v10 = (char *)(igi2_frame.Buffer - v9);
-        do
-        {
-          v11 = *v9;
-          v9[(_DWORD)v10] = *v9;
-          ++v9;
-        }
-        while ( v11 );
+        strcpy(igi2_frame.Buffer, v9);
         sprintf(igi2_frame.zFilename, "AddResource(\"%s\", \"%s\");\n", igi2_frame.Buffer, v6 + 16);
         File_atDevice[v4->eDeviceID].pfWrite(v4->eDeviceID, v4, igi2_frame.zFilename, strlen(igi2_frame.zFilename));
         v6 += nNameLength;
@@ -408,7 +398,7 @@ void __cdecl Water_LoadEnvmapData(struct Water_t *ptWater)
   bool v15; // zf
 
   memset(&igi2_frame.ptEnvmap, 0, 0x18u);
-  *(_DWORD *)igi2_frame.v24 = &unk_706D62;
+  memcpy(igi2_frame.v24, &unk_706D62, 4);
   if ( WaterRender_iQualityLevel <= 0 )
     return;
   v1 = ptWater;
@@ -868,7 +858,7 @@ LABEL_80:
   if ( ptQTask[50].tQTaskRefList.ptHead )
   {
     igi2_frame.v50 = 0;
-    *(_DWORD *)igi2_frame.v56 = &unk_706D62;
+    memcpy(igi2_frame.v56, &unk_706D62, 4);
     v38 = scprintf((char *const)&ptQTask[36].tQTaskRefList.ptMiddle, "%d %d %d %d %d", igi2_frame.v51, igi2_frame.v52, igi2_frame.v53, igi2_frame.v54, igi2_frame.v55);
     igi2_frame.v48 = v38;
     if ( *(&ptQTask[42].isInMemPool + 1) )
@@ -1431,15 +1421,15 @@ void __cdecl Water_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   ptMiddle = ptQTask[5].tQTaskChildren.ptMiddle;
   v3 = *(float *)&ptQTask[5].tQTaskRefList.ptHead * 4096.0;
   v4 = *(float *)&ptQTask[4].eQTaskType;
-  LODWORD(igi2_frame.tContext.vDetail) = ptQTask[5].tQTaskChildren.ptHead;
+  igi2_frame.tContext.vDetail = *(float *)&ptQTask[5].tQTaskChildren.ptHead;
   ptTail = ptQTask[5].tQTaskRefList.ptTail;
   igi2_frame.tContext.vRadius = v3;
-  LODWORD(igi2_frame.tContext.vEnvScale) = ptTail;
-  LODWORD(igi2_frame.tContext.vAlpha) = ptMiddle;
+  igi2_frame.tContext.vEnvScale = *(float *)&ptTail;
+  igi2_frame.tContext.vAlpha = *(float *)&ptMiddle;
   igi2_frame.tContext.tView.vZ = TransContext_tActiveTransContext.tMatrix.tZ.vZ;
   v6 = ptQTask[5].tQTaskChildren.ptTail;
   igi2_frame.tContext.tView.vX = TransContext_tActiveTransContext.tMatrix.tX.vZ;
-  LODWORD(igi2_frame.tContext.vMaxReflectionAngle) = v6;
+  igi2_frame.tContext.vMaxReflectionAngle = *(float *)&v6;
   v7 = *(_DWORD *)&ptQTask[49].eQTaskType;
   igi2_frame.tContext.vScaledUVScale = v4;
   igi2_frame.tContext.ptDiffuseColor = (struct real32x3_t *)&ptQTask[4].tQTaskChildren;
@@ -1496,17 +1486,16 @@ LABEL_7:
       v21 = *(float *)v20 - TransContext_tActiveTransContext.tMatrix.tZ.vX * *(float *)(v20 + 44);
       igi2_frame.tPos_8 = *(float *)(v20 + 8);
       v22 = *(float *)(v20 + 4) - TransContext_tActiveTransContext.tMatrix.tZ.vY * *(float *)(v20 + 44);
-      v23 = (int)&v18->atItem[v18->nNumItems];
+      struct SortRenderItem_t *pSortItem = &v18->atItem[v18->nNumItems++];
       v24 = igi2_frame.tPos_8 * TransContext_tActiveTransContext.tMatrix.tZ.vZ
           + v22 * TransContext_tActiveTransContext.tMatrix.tZ.vY;
       v25 = v21 * TransContext_tActiveTransContext.tMatrix.tZ.vX;
-      ++v18->nNumItems;
-      *(_DWORD *)v23 = Billboard_DrawSorted;
+      pSortItem->pfCallback = (void (*)(void *))Billboard_DrawSorted;
       v26 = &SortRender_anSortBuffer[v19];
-      *(_DWORD *)(v23 + 4) = &SortRender_anSortBuffer[v19];
+      pSortItem->pxData = &SortRender_anSortBuffer[v19];
       v19 += 44;
       ++v9;
-      *(float *)(v23 + 8) = v24 + v25 + igi2_frame.Real32x3_Rotate_tTemp_8;
+      pSortItem->vZ = v24 + v25 + igi2_frame.Real32x3_Rotate_tTemp_8;
       *(float *)v26 = v21 - TransContext_tActiveTransContext.tPos.vX;
       *((float *)v26 + 1) = v22 - TransContext_tActiveTransContext.tPos.vY;
       *((float *)v26 + 2) = igi2_frame.tPos_8 - TransContext_tActiveTransContext.tPos.vZ;
@@ -1543,10 +1532,10 @@ void __cdecl Water_TraceLinesHandler(struct QTask_s *ptQTask, void *pxContext)
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   double *v2; // ecx
-  _DWORD *v3; // edi
+  struct TraceLinesContext_s *ctx = (struct TraceLinesContext_s *)pxContext;
   double *p_vX; // esi
   double *v5; // ebx
-  int v6; // edx
+  struct QIntersection_s *v6; // edx
   double v7; // st7
   double v8; // st6
   long double v9; // st4
@@ -1554,16 +1543,15 @@ void __cdecl Water_TraceLinesHandler(struct QTask_s *ptQTask, void *pxContext)
   bool v11; // cc
 
   v2 = (double *)ptQTask;
-  v3 = pxContext;
   igi2_frame.vRadius = *(float *)&ptQTask[5].tQTaskRefList.ptHead * 4096.0;
-  p_vX = *((double **)pxContext + 1);
-  v5 = *(double **)pxContext;
-  v6 = *((_DWORD *)pxContext + 9);
+  p_vX = (double *)ctx->ptEnd;
+  v5 = (double *)ctx->ptStart;
+  v6 = ctx->ptIntersection;
   ptQTask[67].tQTaskRefList.ptHead = (struct QReference_s *)ptQTask[67].tQTaskChildren.ptTail;
-  ptQTask[67].tQTaskChildren.ptTail = (struct QTask_s *)(Mouse_tMouse.bButton & 1);
+  ptQTask[67].tQTaskChildren.ptTail = (struct QTask_s *)(uintptr_t)(Mouse_tMouse.bButton & 1);
   igi2_frame.ptEnd = (struct real64x3_t *)p_vX;
   igi2_frame.iLine = 0;
-  if ( *((int *)pxContext + 2) > 0 )
+  if ( ctx->nNumLines > 0 )
   {
     do
     {
@@ -1583,29 +1571,28 @@ void __cdecl Water_TraceLinesHandler(struct QTask_s *ptQTask, void *pxContext)
                  (igi2_frame.tHitPos.vZ - v5[2]) * (igi2_frame.tHitPos.vZ - v5[2])
                + (igi2_frame.tHitPos.vY - v5[1]) * (igi2_frame.tHitPos.vY - v5[1])
                + (igi2_frame.tHitPos.vX - *v5) * (igi2_frame.tHitPos.vX - *v5));
-          if ( !*(_DWORD *)(v6 + 92) || v9 < *(double *)(v6 + 96) )
+          if ( !v6->isHit || v9 < v6->vDistance )
           {
-            *(_DWORD *)v6 = v2;
-            *(long double *)(v6 + 96) = v9;
-            qmemcpy((void *)(v6 + 8), &igi2_frame.tHitPos, 0x18u);
+            v6->ptHitObj = (struct QObj_s *)v2;
+            v6->vDistance = v9;
+            v6->tPos = igi2_frame.tHitPos;
             v10 = World_ptActiveWorld;
             p_vX = &igi2_frame.ptEnd->vX;
-            v3 = pxContext;
-            *(_DWORD *)(v6 + 88) = 0;
-            *(_DWORD *)(v6 + 92) = 1;
-            *(_DWORD *)(v6 + 80) = v10->aptQMaterial[2];
-            *(_DWORD *)(v6 + 84) = 0;
-            *(_DWORD *)(v6 + 56) = 0;
-            *(_DWORD *)(v6 + 60) = 0;
-            *(_DWORD *)(v6 + 64) = 1065353216;
+            v6->isDoubleFace = 0;
+            v6->isHit = 1;
+            v6->ptEnterMaterial = v10->aptQMaterial[2];
+            v6->ptLeaveMaterial = nullptr;
+            v6->tNormal.vX = 0;
+            v6->tNormal.vY = 0;
+            v6->tNormal.vZ = 1.0f;
             v2 = (double *)ptQTask;
           }
         }
       }
       p_vX += 3;
       v5 += 3;
-      v6 += 120;
-      v11 = ++igi2_frame.iLine < (int)(v3[2]);
+      ++v6;
+      v11 = ++igi2_frame.iLine < ctx->nNumLines;
       igi2_frame.ptEnd = (struct real64x3_t *)p_vX;
     }
     while ( v11 );
@@ -1621,7 +1608,7 @@ void __cdecl Water_PhysicsObjHitHandler(struct QTask_s *ptQTask, void *pxContext
 // source: h/2/water.c:1527  [size]
 void __cdecl WaterLayer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = WaterLayer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = WaterLayer_ptParameterList;
 }
 
 // source: h/2/water.c:1546  [anchor-mhash]
@@ -1918,7 +1905,7 @@ enum bool __cdecl Water_GunShotEffect(
         ++v17;
         v21[7] = 3.0;
         v21[8] = 0.0;
-        *((_DWORD *)v21 + 9) = &tWaterExplosionTexture.tTexInfo;
+        *(struct TexInfo_s **)((char *)v21 + 36) = &tWaterExplosionTexture.tTexInfo;
         v21[4] = ((0.5 - v25 * 0.0000152587890625) * 0.30000001192092896 + 1.0) * 16.0;
         dword_7B7A5A4 = v17;
         v21[12] = 1.0 - (double)igi2_frame.pvOutDeltaZ;
@@ -1964,7 +1951,7 @@ enum bool __cdecl Water_GunShotEffect(
     *(_DWORD *)(v10 + 56) = 1065353216;
     *(_DWORD *)(v10 + 44) = 0;
     *(_DWORD *)(v10 + 48) = 1065353216;
-    *(_DWORD *)(v10 + 36) = ptSplashTexture;
+    *(struct TexInfo_s **)(uintptr_t)(v10 + 36) = ptSplashTexture;
     v15 = sqrt(vPenetrationPower) * 1.2000000476837158;
     *(float *)(v10 + 16) = v15;
     *(float *)(v10 + 12) = v15 * 0.019999999552965164;
@@ -2017,7 +2004,7 @@ void __cdecl Water_Open()
     ParameterList_eUpdateInternalDataQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))WaterLayer_UpdateInternalDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v3, 2, (void (__cdecl *)(struct QTask_s *))WaterLayer_DeleteHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(612, 4);
+  v4 = ParameterList_New(30);
   v5 = Level_eParameterTypeObjectPos;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;
@@ -2119,7 +2106,7 @@ void __cdecl Water_Open()
     "Environmental map index",
     7u,
     nullptr);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v6 = ParameterList_New(4);
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v7 = Level_eParameterTypeReal32;
   v6->nParameters = 0;
@@ -2179,5 +2166,5 @@ unsigned __int16 __cdecl Water_GetQTaskType()
 
 void __cdecl sub_5AC3D0(struct QTask_s *a1, void *a2)
 {
-  *(_DWORD *)a2 = dword_7B7A74C;
+  *(struct ParameterList_s **)a2 = (struct ParameterList_s *)dword_7B7A74C;
 }

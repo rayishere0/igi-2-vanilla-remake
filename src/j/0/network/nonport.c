@@ -132,14 +132,14 @@ void __cdecl GenerateID(char *keyval)
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   DWORD v1; // edi
-  __time32_t v2; // esi
+  time_t v2; // esi
   int v3; // esi
   DWORD v4; // esi
   int i; // esi
 
   strcpy(igi2_frame.crypttab, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
   if ( QueryPerformanceCounter(&igi2_frame.l1) )
-    v1 = igi2_frame.l1.LowPart ^ igi2_frame.l1.HighPart;
+    v1 = igi2_frame.l1.u.LowPart ^ igi2_frame.l1.u.HighPart;
   else
     v1 = 0;
   v2 = time(nullptr);
@@ -177,9 +177,9 @@ char *__cdecl GOAGetUniqueID()
   igi2_frame.thetype = 1;
   igi2_frame.len = 260;
   v0 = RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\GameSpy\\GameSpy 3D\\Registration", 0, 0xF003Fu, &igi2_frame.thekey) != 0;
-  if ( RegQueryValueExA(igi2_frame.thekey, "Crypt", nullptr, &igi2_frame.thetype, g_keyval, &igi2_frame.len) || strlen((char *)g_keyval) != 19 )
+  if ( RegQueryValueExA(igi2_frame.thekey, "Crypt", nullptr, &igi2_frame.thetype, &g_keyval, &igi2_frame.len) || strlen((char *)&g_keyval) != 19 )
   {
-    GenerateID((char *)g_keyval);
+    GenerateID((char *)&g_keyval);
     if ( v0 )
       RegCreateKeyExA(
         HKEY_CURRENT_USER,
@@ -191,12 +191,12 @@ char *__cdecl GOAGetUniqueID()
         nullptr,
         &igi2_frame.thekey,
         &igi2_frame.disp);
-    RegSetValueExA(igi2_frame.thekey, "Crypt", 0, 1u, g_keyval, strlen((char *)g_keyval) + 1);
+    RegSetValueExA(igi2_frame.thekey, "Crypt", 0, 1u, &g_keyval, strlen((char *)&g_keyval) + 1);
   }
   RegCloseKey(igi2_frame.thekey);
   memmove(&unk_834D9DC, &unk_834D9DD, 4u);
   memmove(&unk_834D9E0, &unk_834D9E2, 4u);
   memmove(&unk_834D9E4, &unk_834D9E7, 4u);
   byte_834D9E8 = 0;
-  return (char *)g_keyval;
+  return (char *)&g_keyval;
 }

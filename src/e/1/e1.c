@@ -12,15 +12,7 @@ void __cdecl E1_Open()
   DynCubeObj_Open();
   Lightsource_Open();
   Display_RegisterCallback((void (__cdecl *)())Clipping_StartFrameCallback, &Display_ptStartFrameCallback);
-  v0 = CallQueue_atCallQueueItem;
-  do
-  {
-    v0->ptNext = v0 + 1;
-    ++v0;
-  }
-  while ( (int)v0 < 128876752 );
-  CallQueue_atCallQueueItem[7999].ptNext = nullptr;
-  CallQueue_ptFirstFreeItem = CallQueue_atCallQueueItem;
+  CallQueue_Open();
   World_Open();
 }
 

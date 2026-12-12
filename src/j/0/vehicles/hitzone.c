@@ -135,40 +135,28 @@ void __cdecl HitZone_CollisionEvaluateHandler(struct QTask_s *ptQTask, void *pxC
 // source: j/0/vehicles/hitzone.c:453  [anchor-strings]
 void __cdecl HitZone_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
-  struct QTask_s *v4; // edi
-  int v5; // ebp
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = pxContext;
+  struct MagicObjConfig_s *cfg = ctx->ptMagicObjConfig;
+  float *values;
   struct QTask_s *v6; // eax
   double v7; // st7
-  struct QTask_s *v8; // esi
   struct QTask_s *v9; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
-  {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
-  }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(8, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_697310.ptParent);
-  if ( v6 || (v6 = TagItem_NewReal32MinMax(v4, (char *)&stru_697310.ptParent, 5.0, 0.0, 100.0)) != nullptr )
+  if ( cfg->pxConfigData )
+    Mem_DeAllocFn(cfg->pxConfigData);
+  cfg->pxConfigData = Mem_AllocFn(2 * sizeof(*values), _Alignof(float));
+  values = cfg->pxConfigData;
+  v6 = TagItem_Find(ctx->ptParent, (char *)&stru_697310.ptParent);
+  if ( v6 || (v6 = TagItem_NewReal32MinMax(ctx->ptParent, (char *)&stru_697310.ptParent, 5.0, 0.0, 100.0)) != nullptr )
     v7 = *(float *)&v6[7].tQTaskRefList.ptHead;
   else
     v7 = 0.0;
-  *(float *)v5 = v7;
-  v8 = *(struct QTask_s **)pxContext;
-  v9 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_697310);
-  if ( v9 || (v9 = TagItem_NewReal32MinMax(v8, (char *)&stru_697310, 0.0, 0.0, 100.0)) != nullptr )
-    *(_DWORD *)(v5 + 4) = v9[7].tQTaskRefList.ptHead;
+  values[0] = (float)v7;
+  v9 = TagItem_Find(ctx->ptParent, (char *)&stru_697310);
+  if ( v9 || (v9 = TagItem_NewReal32MinMax(ctx->ptParent, (char *)&stru_697310, 0.0, 0.0, 100.0)) != nullptr )
+    values[1] = *(float *)&v9[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)(v5 + 4) = 0;
+    values[1] = 0.0f;
 }
 
 // source: j/0/vehicles/hitzone.c:486  [anchor-strings]
@@ -210,12 +198,12 @@ void __cdecl HitZone_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
+  v1 = Mem_AllocFn(18448, _Alignof(void *));
   v1[1] = 0;
   *v1 = 0;
-  v1[4610] = &stru_6972D4.ptParent;
+  *(struct QTask_s ***)( (char *)v1 + 18440 ) = &stru_6972D4.ptParent;
   Wildcard_CreateNFA(&stru_6972D4.ptParent, v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  List_AddTail(v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/hitzone.c:534  [size]

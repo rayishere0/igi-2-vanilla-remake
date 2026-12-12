@@ -1,6 +1,41 @@
 /* c/0/scriptcontrol.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct ScriptControlStatementBlockNative_s {
+  struct ScriptControlBlock_s tBlock;
+  struct Node_s tChildren;
+};
+
+struct ScriptControlStatementNative_s {
+  struct ScriptControlBlock_s tBlock;
+  struct QExpression_s *ptExpression;
+};
+
+struct ScriptControlIfNative_s {
+  struct ScriptControlBlock_s tBlock;
+  struct QExpression_s *ptCondition;
+  struct ScriptControlBlock_s *ptThenBlock;
+  struct Node_s tElseIfList;
+  struct ScriptControlBlock_s *ptElseBlock;
+};
+
+struct ScriptControlElseIfNative_s {
+  struct ScriptControlBlock_s tBlock;
+  struct QExpression_s *ptCondition;
+  struct ScriptControlBlock_s *ptBlock;
+};
+
+static void ScriptControl_AddTail(struct Node_s *ptHead, struct Node_s *ptNode)
+{
+  ptNode->ptNext = nullptr;
+  ptNode->ptPrev = ptHead->ptPrev;
+  if ( ptHead->ptPrev )
+    ptHead->ptPrev->ptNext = ptNode;
+  else
+    ptHead->ptNext = ptNode;
+  ptHead->ptPrev = ptNode;
+}
+
 // source: c/0/scriptcontrol.c:33  [size]
 int __cdecl ScriptControl_GetLinenumber(struct ParseContext_s *ptParseContext)
 {
@@ -42,19 +77,15 @@ enum bool __cdecl ScriptControl_ParseStatementBlock(
     char igi2_extent[12];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  struct ScriptControlBlock_s *v2; // edi
+  struct ScriptControlStatementBlockNative_s *v2; // edi
   int KeywordId; // eax
-  _DWORD *v5; // eax
+  struct ScriptControlStatementNative_s *v5; // eax
   struct QExpression_s *v6; // edx
 
   *pptScriptControlBlock = nullptr;
-  v2 = (struct ScriptControlBlock_s *)Mem_AllocFn(24, 4);
-  v2[1].ptNext = (struct ScriptControlBlock_s *)((char *)v2 + 16);
-  v2[1].ptPrev = nullptr;
-  v2->eBlockType = SCRIPTCONTROLBLOCK_TYPE_BLOCK;
-  v2->ptPrev = nullptr;
-  v2->ptNext = nullptr;
-  v2[1].eBlockType = (enum ScriptControlBlockType_e)&v2[1];
+  v2 = (struct ScriptControlStatementBlockNative_s *)Mem_AllocFn(sizeof(*v2), 8);
+  memset(v2, 0, sizeof(*v2));
+  v2->tBlock.eBlockType = SCRIPTCONTROLBLOCK_TYPE_BLOCK;
   if ( ScriptControl_GetKeywordId(ptParseContext) != 1 )
   {
     igi2_frame.isOneStatement = true;
@@ -69,18 +100,18 @@ LABEL_6:
           if ( igi2_frame.isOneStatement )
           {
             Script_Error("Unexpected '}' in line %d", ptParseContext->ptInputStream->nLine + 1);
-            ScriptControlBlock_Delete(v2);
+            ScriptControlBlock_Delete(&v2->tBlock);
             return false;
           }
           else
           {
-            *pptScriptControlBlock = v2;
+            *pptScriptControlBlock = &v2->tBlock;
             return true;
           }
         }
         if ( ScriptControl_ParseControlBlock(ptParseContext, &igi2_frame.ptControlBlock) == false )
           goto LABEL_21;
-        List_AddTail(igi2_frame.ptControlBlock, (int)&v2[1]);
+        ScriptControl_AddTail(&v2->tChildren, (struct Node_s *)igi2_frame.ptControlBlock);
       }
       else
       {
@@ -90,24 +121,23 @@ LABEL_6:
             Script_Error("Script error: Aborting.\n");
           goto LABEL_21;
         }
-        v5 = Mem_AllocFn(16, 4);
+        v5 = Mem_AllocFn(sizeof(*v5), 8);
+        memset(v5, 0, sizeof(*v5));
         v6 = igi2_frame.ptExpression;
-        v5[2] = 7;
-        v5[1] = 0;
-        *v5 = 0;
-        v5[3] = v6;
-        List_AddTail(v5, (int)&v2[1]);
+        v5->tBlock.eBlockType = SCRIPTCONTROLBLOCK_TYPE_STATEMENT;
+        v5->ptExpression = v6;
+        ScriptControl_AddTail(&v2->tChildren, (struct Node_s *)&v5->tBlock);
       }
       if ( igi2_frame.isOneStatement )
       {
-        *pptScriptControlBlock = v2;
+        *pptScriptControlBlock = &v2->tBlock;
         return true;
       }
       if ( Token_GetToken(ptParseContext, &ptParseContext->tToken) == false )
       {
         Script_Error("Unexpected end of file.");
 LABEL_21:
-        ScriptControlBlock_Delete(v2);
+        ScriptControlBlock_Delete(&v2->tBlock);
         return false;
       }
     }
@@ -118,7 +148,7 @@ LABEL_21:
     goto LABEL_6;
   }
   Script_Error("Unexpected end of file.");
-  ScriptControlBlock_Delete(v2);
+  ScriptControlBlock_Delete(&v2->tBlock);
   return false;
 }
 
@@ -127,31 +157,26 @@ enum bool __cdecl ScriptControl_ParseIfBlock(
         struct ParseContext_s *ptParseContext,
         struct ScriptControlBlock_s **pptScriptControlBlock)
 {
-  _DWORD *v3; // ebx
+  struct ScriptControlIfNative_s *v3;
   bool v4; // zf
   struct QToken_s *p_tToken; // eax
-  _DWORD *v6; // edi
+  struct ScriptControlElseIfNative_s *v6;
 
-  v3 = Mem_AllocFn(36, 4);
-  memset(v3, 0, 0x24u);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[5] = v3 + 6;
-  v3[6] = 0;
-  v3[2] = 2;
-  v3[7] = v3 + 5;
-  *pptScriptControlBlock = (struct ScriptControlBlock_s *)v3;
+  v3 = Mem_AllocFn(sizeof(*v3), 8);
+  memset(v3, 0, sizeof(*v3));
+  v3->tBlock.eBlockType = SCRIPTCONTROLBLOCK_TYPE_IF;
+  *pptScriptControlBlock = &v3->tBlock;
   if ( Token_GetToken(ptParseContext, &ptParseContext->tToken) == false )
     goto LABEL_21;
   if ( *ptParseContext->tToken.zToken != 40
     || Token_GetToken(ptParseContext, &ptParseContext->tToken) == false
-    || !Expression_Parse(ptParseContext, (struct QExpression_s **)v3 + 3, 0, 0) )
+    || !Expression_Parse(ptParseContext, &v3->ptCondition, 0, 0) )
   {
     goto LABEL_22;
   }
   if ( Token_GetToken(ptParseContext, &ptParseContext->tToken) == false )
     goto LABEL_21;
-  if ( ScriptControl_ParseStatementBlock(ptParseContext, (struct ScriptControlBlock_s **)v3 + 4) == false )
+  if ( ScriptControl_ParseStatementBlock(ptParseContext, &v3->ptThenBlock) == false )
   {
 LABEL_22:
     ScriptControlBlock_Delete(*pptScriptControlBlock);
@@ -176,21 +201,15 @@ LABEL_26:
       {
         while ( *ptParseContext->tToken.zToken == 40 )
         {
-          v6 = Mem_AllocFn(20, 4);
-          *v6 = 0;
-          v6[1] = 0;
-          v6[2] = 0;
-          v6[3] = 0;
-          v6[4] = 0;
-          v6[1] = 0;
-          *v6 = 0;
-          v6[2] = 3;
-          List_AddTail(v6, (int)(v3 + 5));
-          if ( !Expression_Build(ptParseContext, (struct QExpression_s **)v6 + 3, 0) )
+          v6 = Mem_AllocFn(sizeof(*v6), 8);
+          memset(v6, 0, sizeof(*v6));
+          v6->tBlock.eBlockType = (enum ScriptControlBlockType_e)3;
+          ScriptControl_AddTail(&v3->tElseIfList, (struct Node_s *)&v6->tBlock);
+          if ( !Expression_Build(ptParseContext, &v6->ptCondition, 0) )
             break;
           if ( Token_GetToken(ptParseContext, &ptParseContext->tToken) == false )
             goto LABEL_21;
-          if ( ScriptControl_ParseStatementBlock(ptParseContext, (struct ScriptControlBlock_s **)v6 + 4) == false )
+          if ( ScriptControl_ParseStatementBlock(ptParseContext, &v6->ptBlock) == false )
             break;
           if ( Token_GetToken(ptParseContext, &ptParseContext->tToken) == false )
             return true;
@@ -212,7 +231,7 @@ LABEL_21:
       goto LABEL_22;
     }
 LABEL_23:
-    if ( ScriptControl_ParseStatementBlock(ptParseContext, (struct ScriptControlBlock_s **)v3 + 8) == false )
+    if ( ScriptControl_ParseStatementBlock(ptParseContext, &v3->ptElseBlock) == false )
       goto LABEL_22;
     return true;
   }
@@ -294,45 +313,34 @@ void __cdecl ScriptControlBlock_Delete(struct ScriptControlBlock_s *ptScriptCont
     switch ( ptScriptControlBlock->eBlockType )
     {
       case SCRIPTCONTROLBLOCK_TYPE_BLOCK:
-        ptNext = ptScriptControlBlock[1].ptNext;
-        for ( i = ptNext->ptNext; i; i = i->ptNext )
+        ptNext = (struct ScriptControlBlock_s *)((struct ScriptControlStatementBlockNative_s *)ptScriptControlBlock)->tChildren.ptNext;
+        while ( ptNext )
         {
-          v3 = (struct ScriptControlBlock_s *)Node_Remove(ptNext);
-          ScriptControlBlock_Delete(v3);
+          i = ptNext->ptNext;
+          ScriptControlBlock_Delete(ptNext);
           ptNext = i;
         }
-        goto LABEL_7;
-      case SCRIPTCONTROLBLOCK_TYPE_IF:
-        Expression_Delete((struct QExpression_s *)ptScriptControlBlock[1].ptNext);
-        ScriptControlBlock_Delete(ptScriptControlBlock[1].ptPrev);
-        eBlockType = ptScriptControlBlock[1].eBlockType;
-        v6 = *(_DWORD **)eBlockType;
-        if ( *(_DWORD *)eBlockType )
-        {
-          do
-          {
-            Expression_Delete(*(struct QExpression_s **)(eBlockType + 12));
-            ScriptControlBlock_Delete(*(struct ScriptControlBlock_s **)(eBlockType + 16));
-            Node_Remove((_DWORD **)eBlockType);
-            v7 = *(_DWORD *)((eBlockType - 4) & 0xFFFFFFFC);
-            --Mem_nCurrentAllocations;
-            Node_Remove((_DWORD **)v7);
-            memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-            free((void *)v7);
-            eBlockType = (enum ScriptControlBlockType_e)v6;
-            v6 = (_DWORD *)*v6;
-          }
-          while ( v6 );
-        }
-        if ( ptScriptControlBlock[2].eBlockType )
-          ScriptControlBlock_Delete((struct ScriptControlBlock_s *)ptScriptControlBlock[2].eBlockType);
-LABEL_7:
-        v4 = *(_DWORD *)((unsigned int)&ptScriptControlBlock[-1].eBlockType & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v4);
-        memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-        free((void *)v4);
+        Mem_DeAllocFn(ptScriptControlBlock);
         return;
+      case SCRIPTCONTROLBLOCK_TYPE_IF:
+      {
+        struct ScriptControlIfNative_s *ptIf = (struct ScriptControlIfNative_s *)ptScriptControlBlock;
+        struct Node_s *ptNode = ptIf->tElseIfList.ptNext;
+        if ( ptIf->ptCondition )
+          Expression_Delete(ptIf->ptCondition);
+        ScriptControlBlock_Delete(ptIf->ptThenBlock);
+        while ( ptNode )
+        {
+          struct ScriptControlElseIfNative_s *ptElseIf = (struct ScriptControlElseIfNative_s *)ptNode;
+          ptNode = ptNode->ptNext;
+          Expression_Delete(ptElseIf->ptCondition);
+          ScriptControlBlock_Delete(ptElseIf->ptBlock);
+          Mem_DeAllocFn(ptElseIf);
+        }
+        ScriptControlBlock_Delete(ptIf->ptElseBlock);
+        Mem_DeAllocFn(ptIf);
+        return;
+      }
       case SCRIPTCONTROLBLOCK_TYPE_WHILE:
       case SCRIPTCONTROLBLOCK_TYPE_DOWHILE:
         Expression_Delete((struct QExpression_s *)ptScriptControlBlock[1].ptNext);
@@ -347,19 +355,12 @@ LABEL_7:
         ScriptControlBlock_Delete(ptScriptControlBlock[2].ptNext);
         if ( ptScriptControlBlock[1].eBlockType )
           Expression_Delete((struct QExpression_s *)ptScriptControlBlock[1].eBlockType);
-        goto LABEL_20;
+        Mem_DeAllocFn(ptScriptControlBlock);
+        return;
       case SCRIPTCONTROLBLOCK_TYPE_STATEMENT:
-        if ( ptScriptControlBlock[1].ptNext )
-        {
-          Expression_Delete((struct QExpression_s *)ptScriptControlBlock[1].ptNext);
-          Mem_DeAllocFn(ptScriptControlBlock);
-        }
-        else
-        {
-LABEL_20:
-          Mem_DeAllocFn(ptScriptControlBlock);
-        }
-        break;
+        Expression_Delete(((struct ScriptControlStatementNative_s *)ptScriptControlBlock)->ptExpression);
+        Mem_DeAllocFn(ptScriptControlBlock);
+        return;
       default:
         LDebug_Error("Unknown block type.");
         abort();
@@ -387,46 +388,35 @@ ScriptControlBlock_Execute:
     switch ( v2 )
     {
       case 0u:
-        ptNext = ptPrev[1].ptNext;
-        for ( i = ptNext->ptNext; i; i = i->ptNext )
+        ptNext = (struct ScriptControlBlock_s *)((struct ScriptControlStatementBlockNative_s *)ptPrev)->tChildren.ptNext;
+        while ( ptNext )
         {
+          i = ptNext->ptNext;
           ScriptControlBlock_Execute(ptNext);
           ptNext = i;
         }
         return;
       case 1u:
-        if ( Expression_EvalInt((struct QExpression_s *)ptPrev[1].ptNext) )
+      {
+        struct ScriptControlIfNative_s *ptIf = (struct ScriptControlIfNative_s *)ptPrev;
+        struct Node_s *ptNode;
+        if ( Expression_EvalInt(ptIf->ptCondition) )
         {
-          ptPrev = ptPrev[1].ptPrev;
-LABEL_9:
-          v2 = ptPrev->eBlockType - 1;
-          if ( v2 > 6 )
-          {
-LABEL_10:
-            LDebug_Error("Unknown block type.");
-            abort();
-          }
-          continue;
+          ScriptControlBlock_Execute(ptIf->ptThenBlock);
+          return;
         }
-        eBlockType = (_DWORD *)ptPrev[1].eBlockType;
-        v4 = (_DWORD *)*eBlockType;
-        if ( *eBlockType )
+        for ( ptNode = ptIf->tElseIfList.ptNext; ptNode; ptNode = ptNode->ptNext )
         {
-          while ( !Expression_EvalInt((struct QExpression_s *)eBlockType[3]) )
+          struct ScriptControlElseIfNative_s *ptElseIf = (struct ScriptControlElseIfNative_s *)ptNode;
+          if ( Expression_EvalInt(ptElseIf->ptCondition) )
           {
-            eBlockType = v4;
-            v4 = (_DWORD *)*v4;
-            if ( !v4 )
-              goto LABEL_8;
+            ScriptControlBlock_Execute(ptElseIf->ptBlock);
+            return;
           }
-          ptScriptControlBlock = (struct ScriptControlBlock_s *)eBlockType[4];
-          goto ScriptControlBlock_Execute;
         }
-LABEL_8:
-        ptPrev = (struct ScriptControlBlock_s *)ptPrev[2].eBlockType;
-        if ( ptPrev )
-          goto LABEL_9;
+        ScriptControlBlock_Execute(ptIf->ptElseBlock);
         return;
+      }
       case 3u:
         while ( Expression_EvalInt((struct QExpression_s *)ptPrev[1].ptNext) )
           ScriptControlBlock_Execute(ptPrev[1].ptPrev);
@@ -451,8 +441,12 @@ LABEL_8:
         if ( v5 )
           Expression_EvalInt(v5);
         return;
+      case 7u:
+        Expression_EvalInt(((struct ScriptControlStatementNative_s *)ptPrev)->ptExpression);
+        return;
       default:
-        goto LABEL_10;
+        LDebug_Error("Unknown block type.");
+        abort();
     }
   }
 }

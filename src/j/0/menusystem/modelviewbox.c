@@ -163,7 +163,7 @@ void __cdecl ModelViewBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/modelviewbox.c:273  [size]
 void __cdecl ModelViewBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ModelViewBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ModelViewBox_ptParameterList;
 }
 
 // source: j/0/menusystem/modelviewbox.c:290  [anchor-mhash]
@@ -240,7 +240,7 @@ void __cdecl ModelViewBox_Open()
   dword_79EEEEC = 0;
   dword_79EEEF0 = 0;
   dword_79EEEF4 = 1082392576;
-  v1 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v1 = ParameterList_New(2);
   v1->nParameters = 0;
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

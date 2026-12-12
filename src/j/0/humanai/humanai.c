@@ -1665,13 +1665,13 @@ struct Result_s *__cdecl HumanAI_DelayedEventPassOnCB(
       v4 = (_DWORD *)HumanAI_ptCurrentHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID;
       Node_Remove(nLastEndCommandQTaskID);
     }
-    v4[2] = v5[1].ptNext;
+    v4[2] = (unsigned int)(uintptr_t)(v5[1].ptNext);
     qmemcpy(v4 + 4, &v5[2], 0x18u);
     v7 = v5 + 5;
-    v4[10] = v7->ptNext;
-    v4[11] = v7->ptPrev;
+    v4[10] = (unsigned int)(uintptr_t)(v7->ptNext);
+    v4[11] = (unsigned int)(uintptr_t)(v7->ptPrev);
     igi2_frame.v9 = ptArgList;
-    v4[12] = v7[1].ptNext;
+    v4[12] = (unsigned int)(uintptr_t)(v7[1].ptNext);
     HumanAI_AddActionToLocalList(HumanAIContent_DelayedEventPassOnInitCB, v4, (unsigned int)igi2_frame.v9);
     igi2_frame.v10[0] = 0;
     igi2_frame.v10[3] = 0;
@@ -1681,9 +1681,9 @@ struct Result_s *__cdecl HumanAI_DelayedEventPassOnCB(
     igi2_frame.v10[0] = 1;
     igi2_frame.v10[3] = 1072693248;
   }
-  igi2_frame.v10[4] = &g_zInitialValue;
   igi2_frame.v10[2] = 0;
   qmemcpy(retstr, igi2_frame.v10, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -1721,7 +1721,7 @@ struct Result_s *__cdecl HumanAI_PatrolCB(
     {
       v6 = (struct ArgList_s *)Expression_EvalInt(*v3->aptExpression);
     }
-    v5[2] = v6;
+    v5[2] = (unsigned int)(uintptr_t)(v6);
     if ( v3->isQVM )
     {
       ptArgList = nullptr;
@@ -1732,7 +1732,7 @@ struct Result_s *__cdecl HumanAI_PatrolCB(
     {
       v7 = (struct ArgList_s *)Expression_EvalInt(v3->aptExpression[1]);
     }
-    v5[3] = v7;
+    v5[3] = (unsigned int)(uintptr_t)(v7);
     if ( v3->isQVM )
     {
       ptArgList = nullptr;
@@ -1969,7 +1969,7 @@ struct Result_s *__cdecl HumanAI_WalkToNodeCB(
     {
       v6 = (struct ArgList_s *)Expression_EvalInt(*v3->aptExpression);
     }
-    v5[2] = v6;
+    v5[2] = (unsigned int)(uintptr_t)(v6);
     if ( v3->isQVM )
     {
       ptArgList = nullptr;
@@ -2028,7 +2028,7 @@ struct Result_s *__cdecl HumanAI_RunToNodeCB(
     {
       v6 = (struct ArgList_s *)Expression_EvalInt(*v3->aptExpression);
     }
-    v5[2] = v6;
+    v5[2] = (unsigned int)(uintptr_t)(v6);
     if ( v3->isQVM )
     {
       ptArgList = nullptr;
@@ -2723,7 +2723,7 @@ struct Result_s *__cdecl HumanAI_KickGrenadeCB(
       qmemcpy(v5 + 2, &v4[2], 0x18u);
       v7 = QTask_NewQTaskRef((struct QTask_s *)v4[6].ptPrev[1].ptNext);
       igi2_frame.v9 = ptArgList;
-      v5[10] = v7;
+      v5[10] = (unsigned int)(uintptr_t)(v7);
       HumanAI_AddActionToLocalList(HumanAIContent_KickGrenadeInitCB, v5, (unsigned int)igi2_frame.v9);
     }
   }
@@ -2861,8 +2861,8 @@ LABEL_18:
   igi2_frame.v23[3] = 1.875;
 LABEL_19:
   igi2_frame.v23[2] = 0.0;
-  LODWORD(igi2_frame.v23[4]) = &g_zInitialValue;
   qmemcpy(retstr, igi2_frame.v23, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -3482,7 +3482,7 @@ struct Result_s *__cdecl HumanAI_RemoveAlarmActionsCB(
   struct HumanAI_s *v3; // ebp
   void (__cdecl *pfRunCallback)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // esi
   void (__cdecl *v5)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // edi
-  void (__cdecl *v6)(struct HumanAI_s *, _DWORD); // eax
+  void (__cdecl *v6)(struct HumanAI_s *, void *); // eax
   struct HumanAI_s *v7; // ebx
   _DWORD *v8; // eax
 
@@ -3496,7 +3496,7 @@ struct Result_s *__cdecl HumanAI_RemoveAlarmActionsCB(
     {
       if ( *((_DWORD *)pfRunCallback + 3) == igi2_frame.nAlarmOnPriority )
       {
-        v6 = *((void (__cdecl **)(struct HumanAI_s *, _DWORD))pfRunCallback + 9);
+        v6 = *((void (__cdecl **)(struct HumanAI_s *, void *))pfRunCallback + 9);
         v7 = v3;
         if ( v6 )
         {
@@ -3510,7 +3510,7 @@ struct Result_s *__cdecl HumanAI_RemoveAlarmActionsCB(
         {
           v8[1] = 0;
           *v8 = 0;
-          List_AddTail(v8, (int)&v7->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+          List_AddTail(v8, (intptr_t)&v7->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
           *((_DWORD *)pfRunCallback + 12) = 0;
         }
       }
@@ -4398,8 +4398,8 @@ struct Result_s *__cdecl HumanAI_AddAnimationEntryCB(
     v7[3] = 1072693248;
   }
   v7[2] = 0;
-  v7[4] = &g_zInitialValue;
   qmemcpy(retstr, v7, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -4501,8 +4501,8 @@ LABEL_10:
     LODWORD(v24[0]) = -1;
     v24[1] = -1.0;
   }
-  LODWORD(v24[2]) = &g_zInitialValue;
   qmemcpy(retstr, v24, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -4589,7 +4589,7 @@ LABEL_6:
   qmemcpy(&igi2_frame.ptQTask.tPosition, &v4[2], sizeof(igi2_frame.ptQTask.tPosition));
   v7 = *(float *)&v4[5].ptPrev;
   v8 = *(float *)&v4[6].ptNext;
-  LODWORD(igi2_frame.ptQTask.tDirection.vX) = v4[5].ptNext;
+  LODWORD(igi2_frame.ptQTask.tDirection.vX) = (unsigned int)(uintptr_t)(v4[5].ptNext);
   igi2_frame.ptQTask.tDirection.vY = v7;
   igi2_frame.ptQTask.tDirection.vZ = v8;
   qmemcpy(&igi2_frame.ptQTask.uSpecificData, &v4[8], sizeof(igi2_frame.ptQTask.uSpecificData));
@@ -4602,8 +4602,8 @@ LABEL_9:
   igi2_frame.v13[0] = 0;
   igi2_frame.v13[2] = 0;
   igi2_frame.v13[3] = 0;
-  igi2_frame.v13[4] = &g_zInitialValue;
   qmemcpy(retstr, igi2_frame.v13, sizeof(struct Result_s));
+  ((struct Result_s *)retstr)->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -6061,10 +6061,8 @@ void __cdecl HumanAI_RemoveConstants()
   Symbol_Remove("HUMANAI_DETECTIONEVENT_GUNSHOT_PISTOL_RANGE");
   Symbol_Remove("HUMANAI_DETECTIONEVENT_GUNSHOT_RANGE");
   Symbol_Remove("HUMANAI_DETECTIONEVENT_CANNON_RANGE");
-  v0 = HumanAI_azAITypeStrings;
-  do
-    Symbol_Remove(*v0++);
-  while ( (int)v0 < 7050968 );
+  for (int i = 0; i < 6; ++i)
+    Symbol_Remove(HumanAI_azAITypeStrings[i]);
   Symbol_Remove("HUMANAI_ANIMTYPE_PRIBOY");
   Symbol_Remove("HUMANAI_ANIMTYPE_SOLDIER");
   Symbol_Remove("AIALARMACCESS_BEFORECOMBAT");
@@ -6133,7 +6131,7 @@ void __cdecl HumanAI_RemoveEvent(struct HumanAI_s *ptHumanAI, struct HumanAIEven
   }
   ptEvent->tNode.ptPrev = nullptr;
   ptEvent->tNode.ptNext = nullptr;
-  List_AddTail(ptEvent, (int)&ptHumanAI->anEventPriorityList[1]);
+  List_AddTail(ptEvent, (intptr_t)&ptHumanAI->anEventPriorityList[1]);
   --ptHumanAI->nAnimationRandomDelay;
 }
 
@@ -6178,7 +6176,7 @@ void __cdecl HumanAI_RemoveEvents(struct HumanAI_s *ptHumanAI)
       }
       ptHead->ptPrev = nullptr;
       ptHead->ptNext = nullptr;
-      List_AddTail(ptHead, (int)&ptHumanAI->anEventPriorityList[1]);
+      List_AddTail(ptHead, (intptr_t)&ptHumanAI->anEventPriorityList[1]);
       --ptHumanAI->nAnimationRandomDelay;
       ptHead = i;
     }
@@ -6232,7 +6230,7 @@ void __cdecl HumanAI_RemoveEventsOfType(struct HumanAI_s *ptHumanAI, int eEvent)
         }
         ptHead->ptPrev = nullptr;
         ptHead->ptNext = nullptr;
-        List_AddTail(ptHead, (int)&ptHumanAI->anEventPriorityList[1]);
+        List_AddTail(ptHead, (intptr_t)&ptHumanAI->anEventPriorityList[1]);
         --ptHumanAI->nAnimationRandomDelay;
       }
       ptHead = i;
@@ -6366,7 +6364,7 @@ void __cdecl HumanAI_RunScript(struct HumanAI_s *ptHumanAI)
             }
             v5->ptPrev = nullptr;
             v5->ptNext = nullptr;
-            List_AddTail(v5, (int)&ptHumanAI->anEventPriorityList[1]);
+            List_AddTail(v5, (intptr_t)&ptHumanAI->anEventPriorityList[1]);
             --ptHumanAI->nAnimationRandomDelay;
             ++ptHumanAI->anEventCountLastTick[v3 + 8];
             v5 = ptNext;
@@ -6409,7 +6407,7 @@ void __cdecl HumanAI_RunActionStack(struct HumanAI_s *ptHumanAI)
       }
       else if ( *((_DWORD *)pfRunCallback + 7) )
       {
-        (*((void (__cdecl **)(struct HumanAI_s *, _DWORD))pfRunCallback + 7))(ptHumanAI, pfRunCallback);
+        (*((void (__cdecl **)(struct HumanAI_s *, void *))pfRunCallback + 7))(ptHumanAI, pfRunCallback);
         return;
       }
       pfRunCallback = v2;
@@ -6455,7 +6453,7 @@ void __cdecl HumanAI_ClearMovementQueue(struct HumanAI_s *ptHumanAI)
     }
     ptHead->ptPrev = nullptr;
     ptHead->ptNext = nullptr;
-    List_AddTail(ptHead, (int)&HumanAI_tFreeMovementQueue);
+    List_AddTail(ptHead, (intptr_t)&HumanAI_tFreeMovementQueue);
     ptHead = i;
   }
 }
@@ -6490,7 +6488,7 @@ struct HumanAIMovementQueueItem_t *__cdecl HumanAI_GetFreeMovementQueueItem(stru
   v2 = Node_Remove(HumanAI_tFreeMovementQueue.ptHead);
   ptHead->ptPrev = nullptr;
   ptHead->ptNext = nullptr;
-  return (struct HumanAIMovementQueueItem_t *)List_AddTail(v2, (int)&ptHumanAI->tMovementQueue);
+  return (struct HumanAIMovementQueueItem_t *)List_AddTail(v2, (intptr_t)&ptHumanAI->tMovementQueue);
 }
 
 // source: j/0/humanai/humanai.c:5025  [anchor-hash]
@@ -6501,13 +6499,13 @@ struct HumanAI_s *__cdecl HumanAI_AddToFreeMovementQueue(
   Graph_AddWeightToNode(*(struct Graph_s **)&ptHumanAI->zScriptFile[36], ptNode->nNodeID, -20480.0);
   ptNode->tNode.ptPrev = nullptr;
   ptNode->tNode.ptNext = nullptr;
-  return (struct HumanAI_s *)List_AddTail(ptNode, (int)&HumanAI_tFreeMovementQueue);
+  return (struct HumanAI_s *)List_AddTail(ptNode, (intptr_t)&HumanAI_tFreeMovementQueue);
 }
 
 // source: j/0/humanai/humanai.c:5117  [size]
 void __cdecl HumanAI_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanAI_ptSerializeParameterList;
+  *(void **)pxContext = HumanAI_ptSerializeParameterList;
 }
 
 // source: j/0/humanai/humanai.c:5136  [anchor-caller]
@@ -6582,53 +6580,25 @@ void __cdecl HumanAI_DeSerializeHandler(struct QTask_s *ptQTask, void *pxContext
   }
   ptQTask[738].tQTaskRefList.ptTail = nullptr;
   ptQTask[12].tQTaskChildren.ptTail = nullptr;
-  p_ptMiddle = &ptQTask[215].tQTaskRefList.ptMiddle;
-  v12 = 8;
-  do
+  struct HumanAI_s *ptHumanAI = (struct HumanAI_s *)ptQTask;
+  for ( int j = 0; j < 8; ++j )
   {
-    v13 = p_ptMiddle[5];
-    if ( v13 == -1 )
-    {
-      *p_ptMiddle = 0;
-    }
-    else if ( v13 < 0x1000 && (v14 = Level_atLevelQTaskID[v13]) != nullptr )
-    {
-      *p_ptMiddle = v14->pxObject;
-    }
+    struct PatrolPathControl_t *ctrl = &ptHumanAI->atPatrolPathStackItems[j];
+    if ( ctrl->nPatrolPathQTaskID == -1 || ctrl->nPatrolPathQTaskID >= 0x1000 || !Level_atLevelQTaskID[ctrl->nPatrolPathQTaskID] )
+      ctrl->ptPatrolPathQTask = nullptr;
     else
-    {
-      *p_ptMiddle = 0;
-    }
-    v15 = p_ptMiddle[6];
-    if ( v15 == -1 )
-    {
-      p_ptMiddle[1] = 0;
-    }
-    else if ( v15 < 0x1000 && (v16 = Level_atLevelQTaskID[v15]) != nullptr )
-    {
-      p_ptMiddle[1] = v16->pxObject;
-    }
+      ctrl->ptPatrolPathQTask = Level_atLevelQTaskID[ctrl->nPatrolPathQTaskID]->pxObject;
+
+    if ( ctrl->nCurrentCommandQTaskID == -1 || ctrl->nCurrentCommandQTaskID >= 0x1000 || !Level_atLevelQTaskID[ctrl->nCurrentCommandQTaskID] )
+      ctrl->ptCurrentCommandQTask = nullptr;
     else
-    {
-      p_ptMiddle[1] = 0;
-    }
-    v17 = p_ptMiddle[4];
-    if ( v17 == -1 )
-    {
-      *(p_ptMiddle - 1) = 0;
-    }
-    else if ( v17 < 0x1000 && (v18 = Level_atLevelQTaskID[v17]) != nullptr )
-    {
-      *(p_ptMiddle - 1) = v18->pxObject;
-    }
+      ctrl->ptCurrentCommandQTask = Level_atLevelQTaskID[ctrl->nCurrentCommandQTaskID]->pxObject;
+
+    if ( ctrl->nLastEndCommandQTaskID == -1 || ctrl->nLastEndCommandQTaskID >= 0x1000 || !Level_atLevelQTaskID[ctrl->nLastEndCommandQTaskID] )
+      ctrl->ptLastEndCommandQTask = nullptr;
     else
-    {
-      *(p_ptMiddle - 1) = 0;
-    }
-    p_ptMiddle += 8;
-    --v12;
+      ctrl->ptLastEndCommandQTask = Level_atLevelQTaskID[ctrl->nLastEndCommandQTaskID]->pxObject;
   }
-  while ( v12 );
   if ( ptQTask[109].tQTaskChildren.ptHead
     && ptQTask[748].tQTaskRefList.ptTail != (struct QReference_s *)-1
     && ptParent != (struct QTask_s *)-1 )
@@ -6680,7 +6650,7 @@ LABEL_43:
     {
       v25 = ptQTask[748].tQTaskRefList.ptTail;
       ptQTask[748].ptParent = ptQTaska;
-      *(_DWORD *)&ptQTask[748].eQTaskType = v25;
+      *(_DWORD *)&ptQTask[748].eQTaskType = (unsigned int)(uintptr_t)(v25);
       HumanAI_CreateQueueItemListFromAStarSearchPath(
         (struct HumanAI_s *)ptQTask,
         (struct AIGraphAStarSearchData_s *)&ptQTask[7].tQTaskChildren);
@@ -6696,7 +6666,7 @@ LABEL_43:
             -20480.0);
           v26->ptPrev = nullptr;
           v26->ptNext = nullptr;
-          List_AddTail(v26, (int)&HumanAI_tFreeMovementQueue);
+          List_AddTail(v26, (intptr_t)&HumanAI_tFreeMovementQueue);
         }
       }
     }
@@ -6870,7 +6840,7 @@ void __cdecl HumanAI_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   {
     p_ptTail[1] = nullptr;
     *p_ptTail = nullptr;
-    p_ptTail = (struct QTask_s **)(List_AddTail(p_ptTail, (int)&ptQTask[99].ptPrev) + 22);
+    p_ptTail = (struct QTask_s **)(List_AddTail(p_ptTail, (intptr_t)&ptQTask[99].ptPrev) + 22);
     --v12;
   }
   while ( v12 );
@@ -6955,7 +6925,7 @@ void __cdecl HumanAI_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   {
     v9->ptPrev = nullptr;
     v9->ptNext = nullptr;
-    v9 = (struct QTask_s *)(List_AddTail(v9, (int)&ptQTask[215].tQTaskChildren) + 16);
+    v9 = (struct QTask_s *)(List_AddTail(v9, (intptr_t)&ptQTask[215].tQTaskChildren) + 16);
     --v10;
   }
   while ( v10 );
@@ -7187,7 +7157,7 @@ void __cdecl HumanAI_RunDeathChecks(struct HumanAI_s *ptHumanAI)
   char v2; // cl
   void (__cdecl *pfRunCallback)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // edi
   void (__cdecl *v4)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // ebp
-  void (__cdecl *v5)(struct HumanAI_s *, _DWORD); // eax
+  void (__cdecl *v5)(struct HumanAI_s *, void *); // eax
   _DWORD *v6; // eax
   int v7; // eax
   int *v8; // ecx
@@ -7211,7 +7181,7 @@ void __cdecl HumanAI_RunDeathChecks(struct HumanAI_s *ptHumanAI)
     {
       do
       {
-        v5 = *((void (__cdecl **)(struct HumanAI_s *, _DWORD))pfRunCallback + 9);
+        v5 = *((void (__cdecl **)(struct HumanAI_s *, void *))pfRunCallback + 9);
         if ( v5 )
           v5(ptHumanAI, pfRunCallback);
         Node_Remove((_DWORD **)pfRunCallback);
@@ -7221,7 +7191,7 @@ void __cdecl HumanAI_RunDeathChecks(struct HumanAI_s *ptHumanAI)
         {
           v6[1] = 0;
           *v6 = 0;
-          List_AddTail(v6, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+          List_AddTail(v6, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
           *((_DWORD *)pfRunCallback + 12) = 0;
         }
         pfRunCallback = v4;
@@ -7247,7 +7217,7 @@ void __cdecl HumanAI_RunDeathChecks(struct HumanAI_s *ptHumanAI)
     igi2_frame.tEvent.ptReferenceQTaskRef = nullptr;
     igi2_frame.tEvent.tNode.ptPrev = nullptr;
     igi2_frame.tEvent.tNode.ptNext = nullptr;
-    List_AddTail(&igi2_frame.tEvent, (int)&ptHumanAI->atEventTypeStacks[2]);
+    List_AddTail(&igi2_frame.tEvent, (intptr_t)&ptHumanAI->atEventTypeStacks[2]);
     HumanAI_RunScriptEvent(ptHumanAI, 2, igi2_frame.nEventPriority);
     Node_Remove(&igi2_frame.tEvent);
     HIBYTE(ptHumanAI->avChannel[5]) = 1;
@@ -8237,7 +8207,7 @@ LABEL_17:
       HumanAI_FindWeapons((struct HumanAI_s *)v1);
       HIBYTE(v1[111].tQTaskChildren.ptMiddle) = 1;
       memset(&igi2_frame.v31, 0, 12);
-      List_AddTail(&igi2_frame.v31, (int)&v1[85]);
+      List_AddTail(&igi2_frame.v31, (intptr_t)&v1[85]);
       HumanAI_RunScriptEvent((struct HumanAI_s *)v1, 0, -1);
       Node_Remove(&igi2_frame.v31);
     }
@@ -8349,7 +8319,7 @@ LABEL_21:
     {
       ptHead->ptPrev = nullptr;
       ptHead->ptNext = nullptr;
-      List_AddTail(ptHead, (int)&ptQTask[215].tQTaskChildren);
+      List_AddTail(ptHead, (intptr_t)&ptQTask[215].tQTaskChildren);
       k[1].tQTaskChildren.ptHead = nullptr;
     }
   }
@@ -8408,7 +8378,7 @@ void __cdecl HumanAI_SendEventHandler(struct QTask_s *ptQTask, void *pxContext)
   igi2_frame.v27 = ptParent;
   igi2_frame.iTeam = (int)v5;
   igi2_frame.v26 = 1;
-  *(_DWORD *)&igi2_frame.v29.isEvaluate = ptQTask[111].tQTaskChildren.ptTail;
+  *(_DWORD *)&igi2_frame.v29.isEvaluate = (unsigned int)(uintptr_t)(ptQTask[111].tQTaskChildren.ptTail);
   if ( v3 && BYTE1(ptParent[29].tQTaskRefList.ptHead) && ptQTask[738].ptParent && v5 )
   {
     v8 = *(_DWORD *)pxContext;
@@ -8700,7 +8670,7 @@ LABEL_89:
 // source: j/0/humanai/humanai.c:7364  [size]
 void __cdecl HumanAI_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanAI_ptParameterList;
+  *(void **)pxContext = HumanAI_ptParameterList;
 }
 
 // source: j/0/humanai/humanai.c:7380  [anchor-strings]
@@ -8816,7 +8786,7 @@ void __cdecl HumanAI_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
     ptHead = nullptr;
   if ( ptHead == ptQTask )
   {
-    *(_DWORD *)&v2[217].eQTaskType = ptQTask[742].ptPrev;
+    *(_DWORD *)&v2[217].eQTaskType = (unsigned int)(uintptr_t)(ptQTask[742].ptPrev);
     v2[217].ptParent = ptQTask[742].tQTaskChildren.ptHead;
   }
 }
@@ -8931,7 +8901,7 @@ void __cdecl HumanAI_Open()
     v4,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveNoChildrenHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v6 = ParameterList_New(4);
   v6->nParameters = 0;
   v6->nMaxParameters = 4;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
@@ -8953,7 +8923,7 @@ void __cdecl HumanAI_Open()
     (void (__cdecl *)(struct QTask_s *, void *))HumanAI_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v7, Serialize_eDeSerializeQTaskEvent, HumanAI_DeSerializeHandler);
   QTask_LinkQTaskEventHandlerFn(v7, Serialize_eSerializeQTaskEvent, HumanAI_SerializeHandler);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(692, 4);
+  v8 = ParameterList_New(34);
   v9 = Level_eParameterTypeInt32;
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v8->nParameters = 0;
@@ -9052,14 +9022,12 @@ void __cdecl HumanAI_Open()
   HumanAI_tFreeMovementQueue.ptHead = (struct Node_s *)&HumanAI_tFreeMovementQueue.ptMiddle;
   HumanAI_tFreeMovementQueue.ptTail = (struct Node_s *)&HumanAI_tFreeMovementQueue;
   HumanAI_tFreeMovementQueue.ptMiddle = nullptr;
-  v11 = HumanAI_atMovementQueueItems;
-  do
+  for (int i = 0; i < 1280; ++i)
   {
-    v11->tNode.ptPrev = nullptr;
-    v11->tNode.ptNext = nullptr;
-    v11 = (struct HumanAIMovementQueueItem_t *)(List_AddTail(v11, (int)&HumanAI_tFreeMovementQueue) + 12);
+    HumanAI_atMovementQueueItems[i].tNode.ptPrev = nullptr;
+    HumanAI_atMovementQueueItems[i].tNode.ptNext = nullptr;
+    List_AddTail(&HumanAI_atMovementQueueItems[i].tNode, (intptr_t)&HumanAI_tFreeMovementQueue);
   }
-  while ( (int)v11 < 7652576 );
   HumanAI_ptDefaultScript = Script_New("LOCAL:common/ai/default.qsc");
   HumanAI_tActivationList.ptHead = (struct Node_s *)&HumanAI_tActivationList.ptMiddle;
   HumanAI_tActivationList.ptTail = (struct Node_s *)&HumanAI_tActivationList;
@@ -9067,14 +9035,12 @@ void __cdecl HumanAI_Open()
   HumanAI_tActivationFreeList.ptHead = (struct Node_s *)&HumanAI_tActivationFreeList.ptMiddle;
   HumanAI_tActivationFreeList.ptTail = (struct Node_s *)&HumanAI_tActivationFreeList;
   HumanAI_tActivationFreeList.ptMiddle = nullptr;
-  v12 = HumanAI_atActivationEntries;
-  do
+  for (int i = 0; i < 16; ++i)
   {
-    v12->tNode.ptPrev = nullptr;
-    v12->tNode.ptNext = nullptr;
-    v12 = (struct HumanAIActivationEntry_t *)(List_AddTail(v12, (int)&HumanAI_tActivationFreeList) + 3);
+    HumanAI_atActivationEntries[i].tNode.ptPrev = nullptr;
+    HumanAI_atActivationEntries[i].tNode.ptNext = nullptr;
+    List_AddTail(&HumanAI_atActivationEntries[i].tNode, (intptr_t)&HumanAI_tActivationFreeList);
   }
-  while ( (int)v12 < 7591112 );
   HumanAI_ptRunScriptProfileRegion = nullptr;
   HumanAI_ptRunActionStackProfileRegion = nullptr;
   HumanAI_ptScriptExecuteProfileRegion = nullptr;
@@ -9292,7 +9258,7 @@ int __cdecl HumanAI_SendEventNoContextSpecificQTask(
 void __cdecl HumanAI_PopTopActionStackItems(struct HumanAI_s *ptHumanAI)
 {
   void (__cdecl *pfRunCallback)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // esi
-  void (__cdecl *v2)(struct HumanAI_s *, _DWORD); // eax
+  void (__cdecl *v2)(struct HumanAI_s *, void *); // eax
   _DWORD *v3; // eax
 
   pfRunCallback = ptHumanAI->atActionStackItemList[0].pfRunCallback;
@@ -9302,7 +9268,7 @@ void __cdecl HumanAI_PopTopActionStackItems(struct HumanAI_s *ptHumanAI)
     {
       if ( (*((_BYTE *)pfRunCallback + 20) & 1) != 0 )
         break;
-      v2 = *((void (__cdecl **)(struct HumanAI_s *, _DWORD))pfRunCallback + 9);
+      v2 = *((void (__cdecl **)(struct HumanAI_s *, void *))pfRunCallback + 9);
       if ( v2 )
         v2(ptHumanAI, pfRunCallback);
       Node_Remove((_DWORD **)pfRunCallback);
@@ -9312,7 +9278,7 @@ void __cdecl HumanAI_PopTopActionStackItems(struct HumanAI_s *ptHumanAI)
       {
         v3[1] = 0;
         *v3 = 0;
-        List_AddTail(v3, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+        List_AddTail(v3, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
         *((_DWORD *)pfRunCallback + 12) = 0;
       }
       pfRunCallback = ptHumanAI->atActionStackItemList[0].pfRunCallback;
@@ -9366,23 +9332,23 @@ void __cdecl HumanAI_AddActionToLocalList(
         void *ptContext,
         unsigned int bFlags)
 {
-  int FreeActionStackItem; // eax
-  struct List_s *v4; // ecx
-
-  FreeActionStackItem = HumanAI_GetFreeActionStackItem((int)HumanAI_ptCurrentHumanAI);
-  *(_DWORD *)(FreeActionStackItem + 12) = HumanAI_nHandlerPriority;
-  *(_DWORD *)(FreeActionStackItem + 4) = 0;
-  *(_DWORD *)FreeActionStackItem = 0;
-  *(_DWORD *)(FreeActionStackItem + 28) = 0;
-  *(_DWORD *)(FreeActionStackItem + 32) = 0;
-  *(_DWORD *)(FreeActionStackItem + 36) = 0;
-  *(_DWORD *)(FreeActionStackItem + 44) = 0;
-  *(_DWORD *)(FreeActionStackItem + 20) = bFlags;
-  *(_DWORD *)(FreeActionStackItem + 48) = ptContext;
-  v4 = HumanAI_ptLocalActionList;
-  *(_DWORD *)(FreeActionStackItem + 24) = pfActionInitCB__;
-  *(_BYTE *)(FreeActionStackItem + 52) = 1;
-  List_AddTail((_DWORD *)FreeActionStackItem, (int)v4);
+  struct HumanAIActionStackItem_s *item =
+    (struct HumanAIActionStackItem_s *)HumanAI_GetFreeActionStackItem((int)HumanAI_ptCurrentHumanAI);
+  item->tNode.ptNext = nullptr;
+  item->tNode.ptPrev = nullptr;
+  item->eSquadOrder = 0;
+  item->nPriority = HumanAI_nHandlerPriority;
+  item->iDelay = 0;
+  item->bFlags = bFlags;
+  item->pfInitCallback = pfActionInitCB__;
+  item->pfRunCallback = nullptr;
+  item->pfRunInitCallback = nullptr;
+  item->pfDeleteCallback = nullptr;
+  item->pfPushedFromTopCallback = nullptr;
+  item->pfChildRunCallback = nullptr;
+  item->ptContext = (struct HumanAIActionContext_t *)ptContext;
+  item->isUsed = 1;
+  List_AddTail(item, (intptr_t)HumanAI_ptLocalActionList);
 }
 
 // source: j/0/humanai/humanai.c:8099  [anchor-hash]
@@ -9391,13 +9357,13 @@ struct HumanAI_s *__cdecl HumanAI_PushActionStackItem(
         struct HumanAIActionStackItem_s *ptActionStackItem)
 {
   void (__cdecl *pfRunCallback)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // eax
-  void (__cdecl *v4)(struct HumanAI_s *, _DWORD); // ecx
+  void (__cdecl *v4)(struct HumanAI_s *, void *); // ecx
 
   pfRunCallback = ptHumanAI->atActionStackItemList[0].pfRunCallback;
   if ( *(_DWORD *)pfRunCallback
     && pfRunCallback
     && (*((_BYTE *)pfRunCallback + 20) & 1) != 0
-    && (v4 = *((void (__cdecl **)(struct HumanAI_s *, _DWORD))pfRunCallback + 10)) != nullptr )
+    && (v4 = *((void (__cdecl **)(struct HumanAI_s *, void *))pfRunCallback + 10)) != nullptr )
   {
     v4(ptHumanAI, pfRunCallback);
   }
@@ -9407,7 +9373,7 @@ struct HumanAI_s *__cdecl HumanAI_PushActionStackItem(
   }
   ptActionStackItem->tNode.ptPrev = nullptr;
   ptActionStackItem->tNode.ptNext = nullptr;
-  List_AddHead(ptActionStackItem, (int)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
+  List_AddHead(ptActionStackItem, (intptr_t)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
   AIGraphAStarSearch_Clear(&ptHumanAI->tAStarSearchData);
   LODWORD(ptHumanAI->tCommon.tAimPosition.vZ) = HIDWORD(ptHumanAI->tCommon.tAimPosition.vY);
   HumanAI_ClearMovementQueue(ptHumanAI);
@@ -9439,7 +9405,7 @@ struct HumanAI_s *__cdecl HumanAI_PushActionStackList(
     result->tQTask.tQTaskRefList.ptHead = (struct QReference_s *)ptActionStackList;
     result->tQTask.ptNext = nullptr;
     result->tQTask.ptPrev = nullptr;
-    v6 = List_AddHead(result, (int)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
+    v6 = List_AddHead(result, (intptr_t)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
     ((void (__cdecl *)(struct HumanAI_s *, _DWORD *))v6[6])(ptHumanAI, v6);
     result = i;
   }
@@ -9464,7 +9430,7 @@ void __cdecl HumanAI_PopActionStackItem(
   {
     ptContext->tNode.ptPrev = nullptr;
     ptContext->tNode.ptNext = nullptr;
-    List_AddTail(ptContext, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+    List_AddTail(ptContext, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
     ptActionStackItem->ptContext = nullptr;
   }
 }
@@ -9490,7 +9456,7 @@ struct HumanAIActionContext_t *__cdecl HumanAI_RemoveActionContext(
   ptContext->tNode.ptNext = nullptr;
   return (struct HumanAIActionContext_t *)List_AddTail(
                                             ptContext,
-                                            (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+                                            (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
 }
 
 // source: j/0/humanai/humanai.c:8285  [anchor-mhash]
@@ -10345,18 +10311,17 @@ int __cdecl HumanAI_MoveCharacter(struct HumanAI_s *ptHumanAI)
             }
             while ( v15 < GameFunctions_ptActivateQTaskList->nTask );
           }
-          vY_high = (struct QReference_s *)HIDWORD(ptHumanAI->tCommon.tTargetPosition.vY);
-          if ( vY_high )
+          if ( ptHumanAI->tCommon.ptDoorQTaskRef )
           {
-            QReference_Delete(vY_high, &QTask_tQTaskRefPool);
-            HIDWORD(ptHumanAI->tCommon.tTargetPosition.vY) = 0;
+            QReference_Delete(ptHumanAI->tCommon.ptDoorQTaskRef, &QTask_tQTaskRefPool);
+            ptHumanAI->tCommon.ptDoorQTaskRef = nullptr;
           }
           if ( igi2_frame.Buffer[0].ptReferenceQTask )
-            HIDWORD(ptHumanAI->tCommon.tTargetPosition.vY) = QTask_NewQTaskRef(igi2_frame.Buffer[0].ptReferenceQTask);
+            ptHumanAI->tCommon.ptDoorQTaskRef = QTask_NewQTaskRef(igi2_frame.Buffer[0].ptReferenceQTask);
           ptHead = igi2_frame.result;
-          BYTE2(ptHumanAI->tCommon.tTargetPosition.vY) = 1;
+          ptHumanAI->tCommon.isDoorTriggered = 1;
         }
-        v21 = HIDWORD(ptHumanAI->tCommon.tTargetPosition.vY);
+        v21 = (intptr_t)ptHumanAI->tCommon.ptDoorQTaskRef;
         if ( v21 )
         {
           v22 = *(_DWORD *)(v21 + 8);
@@ -10524,7 +10489,7 @@ LABEL_65:
         return 1;
       v31 = (struct Node_s *)HIDWORD(ptHumanAI->tCommon.tAimPosition.vY);
       if ( v31 != ptHead[4].ptPrev )
-        LODWORD(ptHumanAI->tCommon.tAimPosition.vY) = v31;
+        LODWORD(ptHumanAI->tCommon.tAimPosition.vY) = (unsigned int)(uintptr_t)(v31);
       HumanAI_SetCurrentNode(ptHumanAI, (int)ptHead[4].ptPrev);
       v32 = (struct HumanAIMovementQueueItem_t *)Node_Remove(igi2_frame.result);
       HumanAI_AddToFreeMovementQueue(ptHumanAI, v32);
@@ -10647,7 +10612,7 @@ void __cdecl HumanAI_CreateQueueItemListFromAStarSearchPath(
       }
       ptHead->ptPrev = nullptr;
       ptHead->ptNext = nullptr;
-      List_AddTail(ptHead, (int)&HumanAI_tFreeMovementQueue);
+      List_AddTail(ptHead, (intptr_t)&HumanAI_tFreeMovementQueue);
       ptHead = igi2_frame.a2->ptHead;
     }
     while ( igi2_frame.a2->ptHead->ptNext && ptHead );
@@ -10694,7 +10659,7 @@ void __cdecl HumanAI_CreateQueueItemListFromAStarSearchPath(
     v16 = Node_Remove(HumanAI_tFreeMovementQueue.ptHead);
     v15->ptPrev = nullptr;
     v15->ptNext = nullptr;
-    List_AddTail(v16, (int)igi2_frame.a2);
+    List_AddTail(v16, (intptr_t)igi2_frame.a2);
     v13 = v15;
   }
   v17 = v13 + 4;
@@ -10798,7 +10763,7 @@ void __cdecl HumanAI_CreateQueueItemListFromAStarSearchPath(
         v42 = Node_Remove(HumanAI_tFreeMovementQueue.ptHead);
         v41->ptPrev = nullptr;
         v41->ptNext = nullptr;
-        List_AddTail(v42, (int)&ptHumanAI->tMovementQueue);
+        List_AddTail(v42, (intptr_t)&ptHumanAI->tMovementQueue);
         v43 = v41;
       }
       else
@@ -11509,7 +11474,7 @@ void *__cdecl HumanAI_SetActivationStatus(struct QTask_s *ptQTask, enum bool isS
       v4 = Node_Remove(HumanAI_tActivationFreeList.ptHead);
       ptHead->ptPrev = nullptr;
       ptHead->ptNext = nullptr;
-      result = List_AddTail(v4, (int)&HumanAI_tActivationList);
+      result = List_AddTail(v4, (intptr_t)&HumanAI_tActivationList);
       v3[1].ptNext = (struct Node_s *)ptQTask;
       return result;
     }
@@ -11530,7 +11495,7 @@ void *__cdecl HumanAI_SetActivationStatus(struct QTask_s *ptQTask, enum bool isS
       v8 = Node_Remove(v6);
       v8[1] = nullptr;
       *v8 = nullptr;
-      List_AddTail(v8, (int)&HumanAI_tActivationFreeList);
+      List_AddTail(v8, (intptr_t)&HumanAI_tActivationFreeList);
     }
   }
   return nullptr;
@@ -11559,7 +11524,7 @@ void *__cdecl HumanAI_ClearActivationEntry(void *pxActivationEntry)
     v4 = Node_Remove((_DWORD **)result);
     v4[1] = nullptr;
     *v4 = nullptr;
-    return List_AddTail(v4, (int)&HumanAI_tActivationFreeList);
+    return List_AddTail(v4, (intptr_t)&HumanAI_tActivationFreeList);
   }
   return result;
 }
@@ -11943,14 +11908,14 @@ enum bool __cdecl HumanAI_NodeLineOfSightCheck(
 void __cdecl HumanAI_ClearActionStack(struct HumanAI_s *ptHumanAI)
 {
   void (__cdecl *i)(struct HumanAI_s *, struct HumanAIActionStackItem_s *); // esi
-  void (__cdecl *v2)(struct HumanAI_s *, _DWORD); // eax
+  void (__cdecl *v2)(struct HumanAI_s *, void *); // eax
   _DWORD *v3; // eax
 
   for ( i = ptHumanAI->atActionStackItemList[0].pfRunCallback;
         *(_DWORD *)i && i;
         i = ptHumanAI->atActionStackItemList[0].pfRunCallback )
   {
-    v2 = *((void (__cdecl **)(struct HumanAI_s *, _DWORD))i + 9);
+    v2 = *((void (__cdecl **)(struct HumanAI_s *, void *))i + 9);
     if ( v2 )
       v2(ptHumanAI, i);
     Node_Remove((_DWORD **)i);
@@ -11960,7 +11925,7 @@ void __cdecl HumanAI_ClearActionStack(struct HumanAI_s *ptHumanAI)
     {
       v3[1] = 0;
       *v3 = 0;
-      List_AddTail(v3, (int)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
+      List_AddTail(v3, (intptr_t)&ptHumanAI->atPatrolPathStackItems[0].nLastEndCommandQTaskID);
       *((_DWORD *)i + 12) = 0;
     }
   }
@@ -11981,7 +11946,7 @@ struct HumanAIActionStackItem_s *__cdecl HumanAI_AddAction(
   {
     ptAction->tNode.ptPrev = nullptr;
     ptAction->tNode.ptNext = nullptr;
-    List_AddHead(ptAction, (int)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
+    List_AddHead(ptAction, (intptr_t)&ptHumanAI->atActionStackItemList[0].pfRunCallback);
     ptAction->pfInitCallback(ptHumanAI, ptAction);
     result = *(_DWORD *)*p_pfRunCallback != 0 ? (struct HumanAIActionStackItem_s *)*p_pfRunCallback : nullptr;
     if ( result == ptAction )
@@ -12574,7 +12539,7 @@ struct real64x3_t *__cdecl HumanAI_UpdateNodeIdFromPostition(
   {
     HumanAI_SetCurrentNode((struct HumanAI_s *)ptQTask, ptNode->tGraphNode.nID);
     result = (struct real64x3_t *)*v3;
-    *(_DWORD *)&ptQTask[748].eQTaskType = *v3;
+    *(_DWORD *)&ptQTask[748].eQTaskType = (unsigned int)(uintptr_t)(*v3);
     ptQTask[748].ptParent = *v3;
   }
   return result;

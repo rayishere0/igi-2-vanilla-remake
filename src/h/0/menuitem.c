@@ -192,7 +192,7 @@ void __cdecl MenuItem_ActivateMenuItemHandler(struct QTask_s *ptQTask, void *pxC
 // source: h/0/menuitem.c:232  [size]
 void __cdecl MenuItem_GetMenuItemHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask;
+  *(struct QTask_s **)pxContext = ptQTask;
 }
 
 // source: h/0/menuitem.c:251  [size]

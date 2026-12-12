@@ -6,7 +6,7 @@ void __cdecl SequenceCommand_GetSerializeParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = SequenceCommand_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SequenceCommand_ptSerializeParameterList;
 }
 
 // source: j/0/sequencecommand.c:121  [size]
@@ -136,7 +136,7 @@ void __cdecl SequenceCommand_UpdateInternalDataHandler(struct QTask_s *ptQTask, 
 // source: j/0/sequencecommand.c:277  [size]
 void __cdecl SequenceCommand_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SequenceCommand_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SequenceCommand_ptParameterList;
 }
 
 // source: j/0/sequencecommand.c:293  [anchor-mhash]
@@ -272,7 +272,7 @@ void __cdecl SequenceCommand_Open()
     v2,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v4 = ParameterList_New(4);
   v5 = Level_eParameterTypeVarString;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;
@@ -330,7 +330,7 @@ void __cdecl SequenceCommand_Open()
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SequenceCommand_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v6, Serialize_eDeSerializeQTaskEvent, SequenceCommand_DeSerializeHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v7 = ParameterList_New(2);
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v8 = Level_eParameterTypebool8;
   v7->nParameters = 0;

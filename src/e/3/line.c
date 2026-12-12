@@ -23,6 +23,7 @@ void __cdecl Line_RegisterLine3D(
     char igi2_extent[144];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct QVertexStripContext_s tContext;
   char v6; // fps^1
   bool v7; // c0
   char v8; // c2
@@ -103,14 +104,16 @@ void __cdecl Line_RegisterLine3D(
     igi2_frame.atQVertex[1].vV = 0.0;
     igi2_frame.atQVertex[1].vZ = igi2_frame.vStopDist;
     igi2_frame.atQVertex[1].vY = igi2_frame.tEndScreenPos.vY;
-    if ( vStartAlpha != 1.0 || (HIDWORD(igi2_frame.tStartPos.vX) = 1074135040, vEndAlpha != 1.0) )
-      HIDWORD(igi2_frame.tStartPos.vX) = 786432;
-    *(_QWORD *)&igi2_frame.tStartPos.vY = 0x200000000LL;
+    tContext.bFlags = 1074135040;
+    if ( vStartAlpha != 1.0 || vEndAlpha != 1.0 )
+      tContext.bFlags = 786432;
+    tContext.nDepth = 0;
+    tContext.nStripLength = 2;
     QVertex_ptActiveTexture = nullptr;
     QVertex_ptActivePalette = nullptr;
-    LODWORD(igi2_frame.tStartPos.vX) = 1;
-    LODWORD(igi2_frame.tStartPos.vZ) = igi2_frame.atQVertex;
-    RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tStartPos);
+    tContext.isLine = 1;
+    tContext.atQVertex = igi2_frame.atQVertex;
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tContext);
   }
 }
 
@@ -136,6 +139,7 @@ void __cdecl Line_DrawLine3D(
     char igi2_extent[148];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct QVertexStripContext_s tContext;
   char v6; // fps^1
   bool v7; // c0
   char v8; // c2
@@ -216,14 +220,16 @@ void __cdecl Line_DrawLine3D(
     igi2_frame.atQVertex[1].vV = 0.0;
     igi2_frame.atQVertex[1].vZ = igi2_frame.vStopDist;
     igi2_frame.atQVertex[1].vX = igi2_frame.tEndScreenPos.vX;
-    if ( vStartAlpha != 1.0 || (HIDWORD(igi2_frame.tStartPos.vX) = 1074135040, vEndAlpha != 1.0) )
-      HIDWORD(igi2_frame.tStartPos.vX) = 786432;
+    tContext.bFlags = 1074135040;
+    if ( vStartAlpha != 1.0 || vEndAlpha != 1.0 )
+      tContext.bFlags = 786432;
+    tContext.nDepth = 0;
     QVertex_ptActiveTexture = nullptr;
     QVertex_ptActivePalette = nullptr;
-    LODWORD(igi2_frame.tStartPos.vX) = 1;
-    *(_QWORD *)&igi2_frame.tStartPos.vY = 0x2FFFFFFFFLL;
-    LODWORD(igi2_frame.tStartPos.vZ) = igi2_frame.atQVertex;
-    RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tStartPos);
+    tContext.isLine = 1;
+    tContext.nStripLength = 2;
+    tContext.atQVertex = igi2_frame.atQVertex;
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tContext);
   }
 }
 

@@ -43,12 +43,12 @@ int __cdecl Texture_GetNumberOfILFTextureChunks(void *pxContainer)
       return 0;
     if ( (v2 & ~(v2 - 1)) != v2 )
       break;
-    if ( v4 - (_BYTE *)pxContainer >= v1 )
+    if ( (unsigned char *)v4 - (unsigned char *)pxContainer >= v1 )
       break;
     v6 = *((_DWORD *)v4 + 2);
     if ( (v6 & ~(v6 - 1)) != v6 || v6 > v2 )
       break;
-    if ( !*((_DWORD *)v4 + 1) || !((char *)pxContainer + (~(v6 - 1) & (v6 + v4 - (_BYTE *)pxContainer + 15))) )
+    if ( !*((_DWORD *)v4 + 1) || !((char *)pxContainer + (~(v6 - 1) & (v6 + (unsigned char *)v4 - (unsigned char *)pxContainer + 15))) )
       return 0;
     ++i;
 LABEL_17:

@@ -139,7 +139,7 @@ void __cdecl DeathZone_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
   {
     struct { float ptDynCubeObj; };
     struct { char igi2_o1[20]; struct real64x3_t tNewPos; };
-    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[40]; };
+    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[48]; };
     char igi2_extent[88];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -227,7 +227,10 @@ void __cdecl DeathZone_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
     v16 = *(float *)&ptQTask[4].eQTaskType * *(float *)(v14 + 32)
         + *(float *)&ptQTask[4].tQTaskChildren.ptMiddle * *(float *)(v14 + 24);
     v17 = *(float *)&ptQTask[4].tQTaskRefList.ptMiddle * *(float *)(v14 + 28);
-    *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (char *)&ptQTask[5].ptNext->ptNext + v15 + 1;
+    {
+      char *nativeQTaskData = (char *)&ptQTask[5].ptNext->ptNext + v15 + 1;
+      memcpy(&igi2_frame.Real64x3_Rotate_tTemp[36], &nativeQTaskData, sizeof(nativeQTaskData));
+    }
     *(float *)&igi2_frame.Real64x3_Rotate_tTemp[32] = v16 + v17;
     qmemcpy(&ptQTask[3].ptPrev, igi2_frame.Real64x3_Rotate_tTemp, sizeof(struct QTask_s));
   }
@@ -285,12 +288,12 @@ void __cdecl DeathZone_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
+  v1 = Mem_AllocFn(18448, _Alignof(void *));
   v1[1] = 0;
   *v1 = 0;
-  v1[4610] = &g_zMessage_0.zTalkString[76];
+  *(char **)((char *)v1 + 18440) = &g_zMessage_0.zTalkString[76];
   Wildcard_CreateNFA(&g_zMessage_0.zTalkString[76], v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  List_AddTail(v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   DeathZone_eDeathZoneHitTestEvent = QTask_NewQTaskEventFn(0, &g_zMessage_0.zTalkString[52]);
 }
 

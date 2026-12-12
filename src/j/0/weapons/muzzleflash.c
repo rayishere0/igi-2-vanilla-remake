@@ -66,7 +66,7 @@ void __cdecl MuzzleFlash_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   double v2; // st7
 
   ptQTask[2].ptParent = (struct QTask_s *)Game_ptGame->ptWorld;
-  *(_DWORD *)&ptQTask[2].eQTaskType = (char *)ptQTask + 312;
+  *(uintptr_t *)&ptQTask[2].eQTaskType = (uintptr_t)((char *)ptQTask + 312);
   ptQTask[4].tQTaskChildren.ptHead = (struct QTask_s *)8;
   ptQTask[4].tQTaskChildren.ptTail = nullptr;
   ptQTask[4].tQTaskChildren.ptMiddle = nullptr;
@@ -98,11 +98,11 @@ void __cdecl MuzzleFlash_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   ptQTask[14].ptPrev = ptQTask + 5;
   ptQTask[14].tQTaskChildren.ptHead = ptQTask + 5;
   ptQTask[14].tQTaskChildren.ptMiddle = ptQTask + 5;
-  *(_DWORD *)&ptQTask[7].eQTaskType = (char *)ptQTask + 228;
+  *(uintptr_t *)&ptQTask[7].eQTaskType = (uintptr_t)((char *)ptQTask + 228);
   ptQTask[9].ptParent = (struct QTask_s *)((char *)ptQTask + 228);
   ptQTask[11].ptParent = (struct QTask_s *)((char *)ptQTask + 264);
-  *(_DWORD *)&ptQTask[9].eQTaskType = (char *)ptQTask + 252;
-  *(_DWORD *)&ptQTask[11].eQTaskType = (char *)ptQTask + 276;
+  *(uintptr_t *)&ptQTask[9].eQTaskType = (uintptr_t)((char *)ptQTask + 252);
+  *(uintptr_t *)&ptQTask[11].eQTaskType = (uintptr_t)((char *)ptQTask + 276);
   ptQTask[13].ptParent = (struct QTask_s *)((char *)ptQTask + 276);
   ptQTask[16].tQTaskRefList.ptMiddle = nullptr;
   ptQTask[8].ptNext = ptQTask + 6;
@@ -122,7 +122,7 @@ void __cdecl MuzzleFlash_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   ptQTask[9].tQTaskRefList.ptTail = nullptr;
   ptQTask[11].tQTaskRefList.ptTail = nullptr;
   ptQTask[12].ptNext = (struct QTask_s *)((char *)ptQTask + 288);
-  *(_DWORD *)&ptQTask[13].eQTaskType = (char *)ptQTask + 300;
+  *(uintptr_t *)&ptQTask[13].eQTaskType = (uintptr_t)((char *)ptQTask + 300);
   ptQTask[14].ptNext = (struct QTask_s *)((char *)ptQTask + 288);
   ptQTask[12].tQTaskChildren.ptTail = nullptr;
   ptQTask[12].tQTaskRefList.ptHead = nullptr;
@@ -174,32 +174,31 @@ void __cdecl MuzzleFlash_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   float ptQTaskb = *(float *)&ptQTask; // [esp+34h] [ebp+4h] ARGSLOT
   float ptQTaska = *(float *)&ptQTask; // [esp+34h] [ebp+4h] ARGSLOT
 
-  LODWORD(igi2_frame.tForward.vY) = ptQTask[16].tQTaskRefList.ptHead;
-  v3 = Weapon_eGetWeaponObjectEvent;
+  struct GetWeaponObjectContext_t tGetWeaponObjectContext;
+  tGetWeaponObjectContext.nWeapon = (int)(intptr_t)ptQTask[16].tQTaskRefList.ptHead;
+  tGetWeaponObjectContext.ptWeaponObject = nullptr;
+  tGetWeaponObjectContext.isFirstPerson = false;
   ptQTask[16].tQTaskRefList.ptMiddle = (struct QReference_s *)1;
-  igi2_frame.tForward.vX = 0.0;
-  igi2_frame.tForward.vZ = 0.0;
-  QTask_TriggerQTaskEventParent(ptQTask, v3, &igi2_frame.tForward);
-  vX = igi2_frame.tForward.vX;
-  if ( LODWORD(igi2_frame.tForward.vX) )
+  QTask_TriggerQTaskEventParent(ptQTask, Weapon_eGetWeaponObjectEvent, &tGetWeaponObjectContext);
+  if ( tGetWeaponObjectContext.ptWeaponObject )
   {
-    qmemcpy(&ptQTask[3], (void *)(LODWORD(igi2_frame.tForward.vX) + 124), sizeof(struct QTask_s));
-    RigidDynCubeObj_GetMagicVertexPos((struct RigidDynCubeObj_t *)LODWORD(vX), 2u, &igi2_frame.tViewDirection);
-    v5 = igi2_frame.tForward.vX;
-    ptQTask[2].tQTaskRefList.ptTail = *(struct QReference_s **)(LODWORD(igi2_frame.tForward.vX) + 108);
-    v6 = *(struct QTask_s **)(LODWORD(v5) + 284);
+    struct RigidDynCubeObj_t *ptWeaponObj = tGetWeaponObjectContext.ptWeaponObject;
+    qmemcpy(&ptQTask[3], (void *)((char *)ptWeaponObj + 124), sizeof(struct QTask_s));
+    RigidDynCubeObj_GetMagicVertexPos(ptWeaponObj, 2u, &igi2_frame.tViewDirection);
+    ptQTask[2].tQTaskRefList.ptTail = *(struct QReference_s **)((char *)ptWeaponObj + 108);
+    v6 = *(struct QTask_s **)((char *)ptWeaponObj + 284);
     qmemcpy(&ptQTask[1], &igi2_frame.tViewDirection, 0x18u);
     ptQTask[4].ptParent = v6;
   }
   *(float *)&igi2_frame.tViewDirection.vY = TransContext_tActiveTransContext.tMatrix.tZ.vZ;
   ptTail = ptQTask[3].tQTaskChildren.ptTail;
-  LODWORD(igi2_frame.tForward.vZ) = ptQTask[3].tQTaskRefList.ptTail;
+  LODWORD(igi2_frame.tForward.vZ) = (uint32_t)(uintptr_t)ptQTask[3].tQTaskRefList.ptTail;
   ptMiddle = ptQTask[16].tQTaskChildren.ptMiddle;
-  LODWORD(igi2_frame.tForward.vY) = ptTail;
+  LODWORD(igi2_frame.tForward.vY) = (uint32_t)(uintptr_t)ptTail;
   igi2_frame.tViewDirection.vX = *(double *)&TransContext_tActiveTransContext.tMatrix.tZ.vX;
   v9 = TransContext_tActiveTransContext.tMatrix.tZ.vZ * igi2_frame.tForward.vZ
      + TransContext_tActiveTransContext.tMatrix.tZ.vY * *(float *)&ptTail;
-  LODWORD(igi2_frame.tForward.vX) = ptQTask[3].ptPrev;
+  LODWORD(igi2_frame.tForward.vX) = (uint32_t)(uintptr_t)ptQTask[3].ptPrev;
   v10 = TransContext_tActiveTransContext.tMatrix.tZ.vX;
   ptQTask[4].ptPrev = nullptr;
   if ( ptMiddle )

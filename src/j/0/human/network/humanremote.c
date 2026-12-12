@@ -439,9 +439,9 @@ void __cdecl HumanRemote_DrawTextAboveHead(struct HumanRemote_t *ptHumanRemote)
   BOOL v5; // ecx
 
   ClientFromHumanQTask = NetManager_GetClientFromHumanQTask(&ptHumanRemote->tHuman.tBoneDynCubeObj.tModelObj.tDynCubeObj.tQObj.tQTask);
-  LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vX) = NetManager_GetClientFromNetworkID((int)Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle);
-  LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vY) = StatusScreen_ptStatusScreenQTask;
-  if ( LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vX) )
+  struct Client_s *ptLocalClient = NetManager_GetClientFromNetworkID((int)Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle);
+  struct QTask_s *ptStatusScreen = StatusScreen_ptStatusScreenQTask;
+  if ( ptLocalClient )
   {
     qmemcpy(
       &igi2_frame.ptTransContext.tMatrix.tZ.vZ,
@@ -491,8 +491,8 @@ void __cdecl HumanRemote_DrawTextAboveHead(struct HumanRemote_t *ptHumanRemote)
       (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle,
       ClientFromHumanQTask->zPlayerName);
     vX = igi2_frame.ptTransContext.tMatrix.tX.vX;
-    if ( ClientFromHumanQTask->eTeam == *(_DWORD *)(LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vX) + 60)
-      && *(_DWORD *)(LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vX) + 44) != ClientFromHumanQTask->eNetworkID
+    if ( ClientFromHumanQTask->eTeam == ptLocalClient->eTeam
+      && ptLocalClient->eNetworkID != ClientFromHumanQTask->eNetworkID
       && igi2_frame.ptTransContext.tMatrix.tX.vX > 0.0
       && (igi2_frame.ptTransContext.tMatrix.tX.vX < 614400.0
        || HumanPlayer_ptQTask[33].tQTaskChildren.ptTail[16].tQTaskRefList.ptMiddle)
@@ -502,7 +502,7 @@ void __cdecl HumanRemote_DrawTextAboveHead(struct HumanRemote_t *ptHumanRemote)
       && igi2_frame.ptTransContext.tMatrix.tX.vZ < 1.0 )
     {
       StatusScreen_DrawLocator(
-        (struct StatusScreen_t *)LODWORD(igi2_frame.ptTransContext.tMatrix.tY.vY),
+        (struct StatusScreen_t *)ptStatusScreen,
         igi2_frame.ptTransContext.tMatrix.tX.vY,
         igi2_frame.ptTransContext.tMatrix.tX.vZ,
         igi2_frame.ptTransContext.tMatrix.tX.vX,
@@ -698,18 +698,18 @@ void __cdecl HumanRemote_RunDelayedHandler(struct QTask_s *ptQTask)
   v6 = *(_DWORD *)&ptQTask[81].eQTaskType;
   if ( v6 > 0 )
     *(_DWORD *)&ptQTask[81].eQTaskType = v6 - 1;
-  *(_DWORD *)igi2_frame.eQTaskEvent = ptQTask + 1;
-  igi2_frame.v9 = nullptr;
-  igi2_frame.v10 = 0;
-  igi2_frame.v8 = 1;
+  struct GetSectorContext_t tGetSectorContext;
+  memset(&tGetSectorContext, 0, sizeof(tGetSectorContext));
+  tGetSectorContext.ptPos = (struct real64x3_t *)&ptQTask[1];
+  tGetSectorContext.isTolerance = 1;
   World_TriggerQTaskEventXyzSpecificTree(
     World_ptActiveWorld,
     QCube_eGetSectorQTaskEvent,
-    igi2_frame.eQTaskEvent,
+    &tGetSectorContext,
     (struct real64x3_t *)&ptQTask[1],
     0xFFFFFFFF,
     WORLD_DYNCUBETREE_STATIONARY);
-  ptQTask[74].tQTaskChildren.ptTail = igi2_frame.v9;
+  ptQTask[74].tQTaskChildren.ptTail = (struct QTask_s *)tGetSectorContext.ptInsideSector;
 }
 
 // source: j/0/human/network/humanremote.c:888  [anchor-mhash]
@@ -1081,9 +1081,10 @@ void __cdecl HumanRemote_UpdateInternalDataHandler(struct QTask_s *ptQTask, void
   ModelObj_CalcRelativePosAndOrientation((struct ModelObj_s *)ptTail);
   if ( *(_DWORD *)&ptQTask[2].eQTaskType )
   {
-    *(_DWORD *)(80 * (int)ptQTask[35].ptParent + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanRemote_LowerBackCallback;
-    *(_DWORD *)(80 * *(_DWORD *)&ptQTask[35].eQTaskType + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanRemote_UpperBackCallback;
-    *(_DWORD *)(80 * (int)ptQTask[36].ptNext + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanRemote_ShouldersCallback;
+    struct Bone_s *patBone = *(struct Bone_s **)&ptQTask[7].eQTaskType;
+    patBone[(intptr_t)ptQTask[35].ptParent].pfCallback = HumanRemote_LowerBackCallback;
+    patBone[*(_DWORD *)&ptQTask[35].eQTaskType].pfCallback = HumanRemote_UpperBackCallback;
+    patBone[(intptr_t)ptQTask[36].ptNext].pfCallback = HumanRemote_ShouldersCallback;
   }
   ptNext = ptQTask[33].ptNext[5].ptNext;
   if ( ptNext )

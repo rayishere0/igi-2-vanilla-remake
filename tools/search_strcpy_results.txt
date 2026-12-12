@@ -1,0 +1,1749 @@
+=== igi2-decomp/src\b\1\pc\pc_devmem.c:253 ===
+   249:       isStrictOrder = v1->tPrivate.isStrictOrder;
+   250:       papxElement = v1->tPrivate.papxElement;
+   251:       if ( isStrictOrder )
+   252:         return (struct DevMemFile_s *)memmove(
+>> 253:                                         &papxElement[(_DWORD)result],
+   254:                                         &papxElement[(_DWORD)result + 1],
+   255:                                         4 * (v5 - (_DWORD)result));
+   256:       else
+   257:         papxElement[(_DWORD)result] = papxElement[v5];
+
+=== igi2-decomp/src\b\1\pc\pc_devmem.c:254 ===
+   250:       papxElement = v1->tPrivate.papxElement;
+   251:       if ( isStrictOrder )
+   252:         return (struct DevMemFile_s *)memmove(
+   253:                                         &papxElement[(_DWORD)result],
+>> 254:                                         &papxElement[(_DWORD)result + 1],
+   255:                                         4 * (v5 - (_DWORD)result));
+   256:       else
+   257:         papxElement[(_DWORD)result] = papxElement[v5];
+   258:     }
+
+=== igi2-decomp/src\b\1\pc\pc_devmem.c:255 ===
+   251:       if ( isStrictOrder )
+   252:         return (struct DevMemFile_s *)memmove(
+   253:                                         &papxElement[(_DWORD)result],
+   254:                                         &papxElement[(_DWORD)result + 1],
+>> 255:                                         4 * (v5 - (_DWORD)result));
+   256:       else
+   257:         papxElement[(_DWORD)result] = papxElement[v5];
+   258:     }
+   259:   }
+
+=== igi2-decomp/src\b\1\pc\pc_devmem.c:257 ===
+   253:                                         &papxElement[(_DWORD)result],
+   254:                                         &papxElement[(_DWORD)result + 1],
+   255:                                         4 * (v5 - (_DWORD)result));
+   256:       else
+>> 257:         papxElement[(_DWORD)result] = papxElement[v5];
+   258:     }
+   259:   }
+   260:   return result;
+   261: }
+
+=== igi2-decomp/src\b\1\pc\pc_devnet.c:174 ===
+   170:   File_atDevice[v5].pfSync = (int (*)(int, struct File_s *, enum FileSyncMode_e))devNET_Sync;
+   171:   do
+   172:   {
+   173:     v6 = *v4;
+>> 174:     File_atDevice[0].zDevicename[144 * v2 - (_DWORD)zDevicename + (_DWORD)v4] = *v4;
+   175:     ++v4;
+   176:   }
+   177:   while ( v6 );
+   178:   for (int i = 0; i < 16; ++i)
+
+=== igi2-decomp/src\b\2\pc\pc_primitive.c:32 ===
+   28:     }
+   29:   }
+   30:   result = (struct RenderPrimitive_s *)ptRenderPrimitive->ePrimType;
+   31:   if ( result != (struct RenderPrimitive_s *)-1 )
+>> 32:     return ((struct RenderPrimitive_s *(__cdecl *)(_DWORD))RenderMode_tActiveRenderMode.apfRenderModeMethod[(_DWORD)result])(0);
+   33:   return result;
+   34: }
+   35: 
+   36: // source: b/2/pc/pc_primitive.c:147  [anchor-callee]
+
+=== igi2-decomp/src\b\2\pc\pc_telnethost.c:575 ===
+   571:       if ( *zOutput == 10 && v1 != 13 )
+   572:       {
+   573:         send(ptMyThreadContext->tTelnetSocketContext.tSocket, &ptMyThreadContext->zOutput[v3], v2 - v3, 0);
+   574:         send(ptMyThreadContext->tTelnetSocketContext.tSocket, "\r\n", 2, 0);
+>> 575:         v3 = (int)&zOutput[-16415 - (_DWORD)ptMyThreadContext];
+   576:       }
+   577:       v1 = *zOutput;
+   578:       ++v2;
+   579:       ++zOutput;
+
+=== igi2-decomp/src\b\4\textureutility.c:1163 ===
+   1159:     {
+   1160:       v16 = 0;
+   1161:       if ( nDestinationWidth > 0 )
+   1162:       {
+>> 1163:         v17 = v15 - (_DWORD)pxDestination;
+   1164:         do
+   1165:         {
+   1166:           if ( v16 >= nWidth || v13 >= nHeight )
+   1167:             v18 = 0;
+
+=== igi2-decomp/src\b\4\pc\pc_batch.c:648 ===
+   644:       v31 = v21 / 2;
+   645:       if ( v21 / 2 > 0 )
+   646:       {
+   647:         v32 = v23;
+>> 648:         iIndexFormat = v30 - (_DWORD)v23;
+   649:         iVertexFormatb = v31;
+   650:         do
+   651:         {
+   652:           v33 = *v32;
+
+=== igi2-decomp/src\b\4\pc\pc_direct3dqvertex.c:836 ===
+   832:           v2,
+   833:           (unsigned __int8 **)&igi2_frame.ptVertices,
+   834:           (int *)&ptStrip,
+   835:           (unsigned int *)&dword_834D9A8);
+>> 836:         v19 = &igi2_frame.ptVertices[(_DWORD)ptStrip];
+   837:         if ( dword_834D9A8 )
+   838:         {
+   839:           v20 = *((_DWORD *)dword_834D9A8 + 2);
+   840:           v21 = *(_DWORD *)(v20 + 8);
+
+=== igi2-decomp/src\b\4\pc\pc_direct3dqvertex.c:893 ===
+   889:           v12 = 0;
+   890:           v13 = 0;
+   891:         }
+   892:         v14 = (_WORD *)(v12 + 2 * v13);
+>> 893:         qmemcpy(&igi2_frame.ptVertices[(_DWORD)ptStrip], v1->ptDirect3DQVertex, 28 * v1->nStripLength);
+   894:         v15 = 0;
+   895:         if ( v1->nStripLength - 2 > 0 )
+   896:         {
+   897:           v16 = v14;
+
+=== igi2-decomp/src\b\4\pc\pc_offscreenbufferqvertex.c:323 ===
+   319:               v8 = 0;
+   320:               if ( v7 > 0 )
+   321:               {
+   322:                 v9 = nWidtha;
+>> 323:                 v10 = nStartX - (_DWORD)nWidtha;
+   324:                 do
+   325:                 {
+   326:                   if ( (int)&v9[v10] >= vX && (int)&v9[v10] < nClipXEnd )
+   327:                   {
+
+=== igi2-decomp/src\b\4\pc\pc_offscreenbufferqvertex.c:343 ===
+   339:                       pxPalette = (_WORD *)nStartUa;
+   340:                       v12 = 8 * v13;
+   341:                     }
+   342:                     anBuffer[v8] = v12 | 0xFF000000;
+>> 343:                     v10 = nStartX - (_DWORD)nWidtha;
+   344:                   }
+   345:                   v7 = ptPrim->tTexInfo.nWidth;
+   346:                   ++v8;
+   347:                   ++v9;
+
+=== igi2-decomp/src\c\0\qvm.c:986 ===
+   982:           v16 = &p_nStackElements[-igi2_frame.pnRight];
+   983:           do
+   984:           {
+   985:             v17 = *v15;
+>> 986:             v15[(_DWORD)v16] = *v15;
+   987:             ++v15;
+   988:           }
+   989:           while ( v17 );
+   990:           strcat(p_nStackElements, igi2_frame.pvLeft);
+
+=== igi2-decomp/src\c\0\qvm.c:1516 ===
+   1512:       v31 = v22;
+   1513:       do
+   1514:       {
+   1515:         v32 = *v31;
+>> 1516:         v30[(_DWORD)v31 + 104] = *v31;
+   1517:         ++v31;
+   1518:       }
+   1519:       while ( v32 );
+   1520:       return;
+
+=== igi2-decomp/src\e\1\world.c:985 ===
+   981:   {
+   982:     v4 = (struct ArgList_s *)Expression_EvalInt(*aArgList->aptExpression);
+   983:   }
+   984:   v5 = 0;
+>> 985:   v6 = &TerrainMesh_atTileMap[(_DWORD)v4];
+   986:   do
+   987:   {
+   988:     if ( v3->isQVM )
+   989:     {
+
+=== igi2-decomp/src\e\1\world.c:1069 ===
+   1065:   v6 = (char *)(igi2_frame.zTempFileName - v2);
+   1066:   do
+   1067:   {
+   1068:     v7 = *v5;
+>> 1069:     v5[(_DWORD)v6] = *v5;
+   1070:     ++v5;
+   1071:   }
+   1072:   while ( v7 );
+   1073:   v8 = (char *)&igi2_frame.v38 + 3;
+
+=== igi2-decomp/src\e\1\world.c:1126 ===
+   1122:       v19 = v2;
+   1123:       do
+   1124:       {
+   1125:         v20 = *v19;
+>> 1126:         v19[(_DWORD)v6] = *v19;
+   1127:         ++v19;
+   1128:       }
+   1129:       while ( v20 );
+   1130:       v21 = (char *)&igi2_frame.v38 + 3;
+
+=== igi2-decomp/src\e\1\world.c:4476 ===
+   4472:   ptMesh = ptCubeTreeItem->ptMesh;
+   4473:   nIteration = igi2_frame.nCurrentRadius + (igi2_frame.nCubeCenterZ & v19) - igi2_frame.v32;
+   4474:   igi2_frame.tCubeCenter.vZ = (double)nIteration;
+   4475:   World_GetMaterialTerrainMesh(ptMesh, &igi2_frame.tCubeCenter, ptPos, v18, (int *)&ptPos, nOrientation);
+>> 4476:   return ptCubeIndex->ptWorld->aptQMaterial[(_DWORD)ptPos];
+   4477: }
+   4478: 
+   4479: // source: e/1/world.c:4824  [anchor-mhash]
+   4480: void __cdecl World_GetMaterial(
+
+=== igi2-decomp/src\e\1\world.c:6148 ===
+   6144:       p_bChildren = &igi2_frame.tDynCube.bChildren;
+   6145:       do
+   6146:       {
+   6147:         _BitScanForward((unsigned int *)&p_bChildren, *p_bChildren);
+>> 6148:         p_tDynCube = p_tDynCube->aptChild[(_DWORD)p_bChildren];
+   6149:         nSize = p_tDynCube->nSize;
+   6150:         v13 = p_tDynCube->nSize * (((unsigned __int8)p_bChildren & 2) - 1);
+   6151:         igi2_frame.tPos.vX = (double)(p_tDynCube->nSize * (2 * ((unsigned __int8)p_bChildren & 1) - 1)) + igi2_frame.tPos.vX;
+   6152:         v14 = nSize * ((((int)p_bChildren >> 1) & 2) - 1);
+
+=== igi2-decomp/src\e\3\mtp.c:57 ===
+   53:   v4 = (char *)(zName - zFirstVirModelName);
+   54:   do
+   55:   {
+   56:     v5 = *zFirstVirModelName;
+>> 57:     zFirstVirModelName[(_DWORD)v4] = *zFirstVirModelName;
+   58:     ++zFirstVirModelName;
+   59:   }
+   60:   while ( v5 );
+   61:   v6 = 1;
+
+=== igi2-decomp/src\e\3\mtp.c:1743 ===
+   1739: #else
+   1740:   int v3; // esi
+   1741:   char v4; // dl
+   1742:   result = (struct LODVirModel_s *)(200272 * MTP_nLODVirModel + 7681696);
+>> 1743:   v3 = 200272 * MTP_nLODVirModel + 7681716 - (_DWORD)zName;
+   1744:   do
+   1745:   {
+   1746:     v4 = *zName;
+   1747:     zName[v3] = *zName;
+
+=== igi2-decomp/src\e\3\pc\pc_direct3drender.c:4905 ===
+   4901:     igi2_frame.v36,
+   4902:     (unsigned __int8 **)&igi2_frame.ptVertices,
+   4903:     (int *)&ptSortedFaceGroup,
+   4904:     (unsigned int *)&g_pnHandler);
+>> 4905:   v15 = &igi2_frame.ptVertices[(_DWORD)ptSortedFaceGroup];
+   4906:   v16 = 0;
+   4907:   v17 = &igi2_frame.ptRenderMesh->ptVertex[ptFaceGroup->iStartVertex];
+   4908:   if ( ptFaceGroup->nNumVertices )
+   4909:   {
+
+=== igi2-decomp/src\e\3\pc\pc_direct3drender.c:5614 ===
+   5610:     igi2_frame.v27,
+   5611:     (unsigned __int8 **)&igi2_frame.ptVertices,
+   5612:     (int *)&ptSortedFaceGroup,
+   5613:     (unsigned int *)&g_pnHandler_1);
+>> 5614:   v16 = &igi2_frame.ptVertices[(_DWORD)ptSortedFaceGroup];
+   5615:   v17 = 0;
+   5616:   v18 = &igi2_frame.ptRenderMesh->ptVertex[ptFaceGroup->iStartVertex];
+   5617:   if ( ptFaceGroup->nNumVertices )
+   5618:   {
+
+=== igi2-decomp/src\e\3\pc\pc_direct3drender.c:6215 ===
+   6211:       goto LABEL_126;
+   6212:     }
+   6213:     if ( v47 != 3 )
+   6214:       goto LABEL_126;
+>> 6215:     v80 = (struct RigidDirect3D_SortedFaceGroup_t **)ptRigidDynCubeObj->aptLightmapVirModel[(_DWORD)igi2_frame.ptSortedFaceGroup
+   6216:                                                                                           + 1];
+   6217:     if ( !v80 || (igi2_frame.ptSortedFaceGroup = *v80) == nullptr )
+   6218:     {
+   6219:       v107 = (struct LODVirModel_s *)v28->isLODDistanceSpecified;
+
+=== igi2-decomp/src\e\3\pc\pc_waterrender.c:2138 ===
+   2134:         {
+   2135:           switch ( igi2_frame.v153 )
+   2136:           {
+   2137:             case 0:
+>> 2138:               if ( (WaterRender_atManualVertex[(_DWORD)igi2_frame.v169].bOutcode
+   2139:                   & WaterRender_atManualVertex[igi2_frame.v159].bOutcode
+   2140:                   & WaterRender_atManualVertex[(_DWORD)igi2_frame.v168].bOutcode) == 0 )
+   2141:               {
+   2142:                 v40 = WaterRender_nNumIndices;
+
+=== igi2-decomp/src\e\3\pc\pc_waterrender.c:2140 ===
+   2136:           {
+   2137:             case 0:
+   2138:               if ( (WaterRender_atManualVertex[(_DWORD)igi2_frame.v169].bOutcode
+   2139:                   & WaterRender_atManualVertex[igi2_frame.v159].bOutcode
+>> 2140:                   & WaterRender_atManualVertex[(_DWORD)igi2_frame.v168].bOutcode) == 0 )
+   2141:               {
+   2142:                 v40 = WaterRender_nNumIndices;
+   2143:                 *(_WORD *)(igi2_frame.v189 + 2 * WaterRender_nNumIndices) = igi2_frame.v159;
+   2144:                 ++v40;
+
+=== igi2-decomp/src\e\3\pc\pc_waterrender.c:2158 ===
+   2154:               v42 = (struct WaterRenderVertex_t *)WaterRender_atDrawStack[v23].aiVertex[(LODWORD(igi2_frame.v190) + 1) % 3];
+   2155:               igi2_frame.ptDest = v42;
+   2156:               vDistance = WaterRender_atManualVertex[igi2_frame.v154].vDistance;
+   2157:               igi2_frame.v169 = v42;
+>> 2158:               *(float *)&igi2_frame.v168 = (vDistance + WaterRender_atManualVertex[(_DWORD)v42].vDistance) * 0.5;
+   2159:               v44 = WaterRender_atDrawStack[v23].aiVertex[(LODWORD(igi2_frame.v190) + 2) % 3];
+   2160:               WaterRender_atManualVertex[(unsigned __int16)v10].vDistance = *(float *)&igi2_frame.v168;
+   2161:               v45 = (struct WaterRenderVertex_t *)(28 * (unsigned __int16)v10 + 129028760);
+   2162:               igi2_frame.v157 = v44;
+
+=== igi2-decomp/src\e\3\pc\pc_waterrender.c:2261 ===
+   2257:               igi2_frame.v155 = &igi2_frame.tFrontColor;
+   2258:               while ( 1 )
+   2259:               {
+   2260:                 v60 = (struct WaterRenderVertex_t *)*(unsigned __int16 *)((char *)&igi2_frame.v166 + igi2_frame.v158);
+>> 2261:                 v61 = WaterRender_atManualVertex[(_DWORD)v60].vDistance + *(float *)LODWORD(igi2_frame.v161);
+   2262:                 igi2_frame.ptDest0 = v60;
+   2263:                 v62 = (struct WaterRenderVertex_t *)(28 * (unsigned __int16)v10 + 129028760);
+   2264:                 *(_WORD *)((char *)&igi2_frame.v162 + igi2_frame.v158) = v10;
+   2265:                 v63 = *(unsigned __int16 *)((char *)&igi2_frame.v162 + igi2_frame.v158);
+
+=== igi2-decomp/src\e\3\pc\pc_waterrender.c:2353 ===
+   2349:               v75 = 0;
+   2350:               while ( 1 )
+   2351:               {
+   2352:                 v76 = (struct WaterRenderVertex_t *)(unsigned __int16)igi2_frame.v184[v75];
+>> 2353:                 v77 = WaterRender_atManualVertex[(_DWORD)v76].vDistance;
+   2354:                 v78 = (struct WaterRenderVertex_t *)(28 * (unsigned __int16)v10 + 129028760);
+   2355:                 igi2_frame.ptDest0 = v76;
+   2356:                 LODWORD(v79) = (unsigned __int16)igi2_frame.v184[(v75 + 1) % 3];
+   2357:                 igi2_frame.v165 = v79;
+
+=== igi2-decomp/src\f\1\vptask.c:309 ===
+   305:   if ( Viewport_aisIDUsed[0] )
+   306:   {
+   307:     do
+   308:     {
+>> 309:       v14 = Viewport_aisIDUsed[(_DWORD)v13 + 1];
+   310:       v13 = (struct QTask_s *)((char *)v13 + 1);
+   311:     }
+   312:     while ( v14 );
+   313:   }
+
+=== igi2-decomp/src\f\1\vptask.c:315 ===
+   311:     }
+   312:     while ( v14 );
+   313:   }
+   314:   v15 = ViewportQTask_nQTaskNum;
+>> 315:   Viewport_aisIDUsed[(_DWORD)v13] = 1;
+   316:   v12[10].ptPrev = v13;
+   317:   *(float *)&v12[1].ptNext = vMinX;
+   318:   *(float *)&v12[1].ptPrev = vMinY;
+   319:   *(float *)&v12[1].tQTaskChildren.ptHead = vMaxX;
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:136 ===
+   132:     v3 = (char *)(v2 + 352);
+   133:     do
+   134:     {
+   135:       v4 = *v3;
+>> 136:       v3[(_DWORD)ptQTask - v2] = *v3;
+   137:       ++v3;
+   138:     }
+   139:     while ( v4 );
+   140:     v5 = (char *)(v2 + 384);
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:566 ===
+   562:   {
+   563:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+   564:     if ( ptHead != (struct QTask_s *)-1 )
+   565:     {
+>> 566:       if ( igi2_frame.tParameterList.ptChannelList->auData[(_DWORD)ptHead].vChannelData < 0.0 )
+   567:       {
+   568:         *p_ptParent = nullptr;
+   569:       }
+   570:       else
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:575 ===
+   571:       {
+   572:         SoundSys_CalculateParameterFromEnvelope(
+   573:           (float *)&ptQTask[1].ptParent,
+   574:           (float *)&ptQTask[6].tQTaskRefList.ptMiddle,
+>> 575:           igi2_frame.tParameterList.ptChannelList->auData[(_DWORD)ptHead].vChannelData);
+   576:         ptChannelList = igi2_frame.tParameterList.ptChannelList;
+   577:       }
+   578:     }
+   579:     ptMiddle = ptQTask[6].tQTaskChildren.ptMiddle;
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:585 ===
+   581:     {
+   582:       SoundSys_CalculateParameterFromEnvelope(
+   583:         (float *)&ptQTask[1].eQTaskType,
+   584:         (float *)&ptQTask[7].tQTaskRefList.ptTail,
+>> 585:         ptChannelList->auData[(_DWORD)ptMiddle].vChannelData);
+   586:       ptChannelList = igi2_frame.tParameterList.ptChannelList;
+   587:     }
+   588:     ptTail = ptQTask[6].tQTaskChildren.ptTail;
+   589:     if ( ptTail != (struct QTask_s *)-1 )
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:590 ===
+   586:       ptChannelList = igi2_frame.tParameterList.ptChannelList;
+   587:     }
+   588:     ptTail = ptQTask[6].tQTaskChildren.ptTail;
+   589:     if ( ptTail != (struct QTask_s *)-1 )
+>> 590:       *(float *)&ptQTask[1].eQTaskType = ptChannelList->auData[(_DWORD)ptTail].vChannelData
+   591:                                        + *(float *)&ptQTask[1].eQTaskType;
+   592:     v12 = ptQTask[6].tQTaskRefList.ptHead;
+   593:     if ( v12 != (struct QReference_s *)-1 )
+   594:     {
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:595 ===
+   591:                                        + *(float *)&ptQTask[1].eQTaskType;
+   592:     v12 = ptQTask[6].tQTaskRefList.ptHead;
+   593:     if ( v12 != (struct QReference_s *)-1 )
+   594:     {
+>> 595:       pzChannelData = ptChannelList->auData[(_DWORD)v12].pzChannelData;
+   596:       if ( pzChannelData )
+   597:       {
+   598:         if ( strcmp(ptChannelList->auData[(_DWORD)v12].pzChannelData, (char *)&ptQTask[9].tQTaskRefList.ptMiddle) )
+   599:         {
+
+=== igi2-decomp/src\f\1\sound\sounddefgraph.c:598 ===
+   594:     {
+   595:       pzChannelData = ptChannelList->auData[(_DWORD)v12].pzChannelData;
+   596:       if ( pzChannelData )
+   597:       {
+>> 598:         if ( strcmp(ptChannelList->auData[(_DWORD)v12].pzChannelData, (char *)&ptQTask[9].tQTaskRefList.ptMiddle) )
+   599:         {
+   600:           strcpy((char *)&ptQTask[9].tQTaskRefList.ptMiddle, pzChannelData);
+   601:           SoundSys_InitRequest(
+   602:             (struct SoundSysRequest_s *)&ptQTask[1].tQTaskChildren.ptTail,
+
+=== igi2-decomp/src\f\1\sound\sounddefgroup.c:27 ===
+   23:     v4 = (char *)ptQTask - v2;
+   24:     do
+   25:     {
+   26:       v5 = *v3;
+>> 27:       v3[(_DWORD)v4] = *v3;
+   28:       ++v3;
+   29:     }
+   30:     while ( v5 );
+   31:   }
+
+=== igi2-decomp/src\f\1\sound\sounddefsound.c:117 ===
+   113:     HIBYTE(ptQTask[6].eQTaskType) = *((_BYTE *)pxContext + 4);
+   114:     do
+   115:     {
+   116:       v4 = *v3;
+>> 117:       v3[(_DWORD)ptQTask - v2] = *v3;
+   118:       ++v3;
+   119:     }
+   120:     while ( v4 );
+   121:     v5 = (char *)(v2 + 310);
+
+=== igi2-decomp/src\f\1\sound\sounddefsound.c:477 ===
+   473:   if ( ptChannelList )
+   474:   {
+   475:     ptNext = ptQTask[6].ptNext;
+   476:     if ( ptNext != (struct QTask_s *)-1 )
+>> 477:       ptQTask[1].ptParent = (struct QTask_s *)LODWORD(ptChannelList->auData[(_DWORD)ptNext].vChannelData);
+   478:     ptPrev = ptQTask[6].ptPrev;
+   479:     if ( ptPrev != (struct QTask_s *)-1 )
+   480:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptPrev].vChannelData);
+   481:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+
+=== igi2-decomp/src\f\1\sound\sounddefsound.c:480 ===
+   476:     if ( ptNext != (struct QTask_s *)-1 )
+   477:       ptQTask[1].ptParent = (struct QTask_s *)LODWORD(ptChannelList->auData[(_DWORD)ptNext].vChannelData);
+   478:     ptPrev = ptQTask[6].ptPrev;
+   479:     if ( ptPrev != (struct QTask_s *)-1 )
+>> 480:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptPrev].vChannelData);
+   481:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+   482:     if ( ptHead != (struct QTask_s *)-1 )
+   483:     {
+   484:       pzChannelData = ptChannelList->auData[(_DWORD)ptHead].pzChannelData;
+
+=== igi2-decomp/src\f\1\sound\sounddefsound.c:484 ===
+   480:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptPrev].vChannelData);
+   481:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+   482:     if ( ptHead != (struct QTask_s *)-1 )
+   483:     {
+>> 484:       pzChannelData = ptChannelList->auData[(_DWORD)ptHead].pzChannelData;
+   485:       if ( pzChannelData )
+   486:       {
+   487:         if ( strcmp(
+   488:                ptChannelList->auData[(_DWORD)ptHead].pzChannelData,
+
+=== igi2-decomp/src\f\1\sound\sounddefsound.c:488 ===
+   484:       pzChannelData = ptChannelList->auData[(_DWORD)ptHead].pzChannelData;
+   485:       if ( pzChannelData )
+   486:       {
+   487:         if ( strcmp(
+>> 488:                ptChannelList->auData[(_DWORD)ptHead].pzChannelData,
+   489:                (char *)&ptQTask[7].tQTaskRefList.ptTail + 2) )
+   490:         {
+   491:           strcpy((char *)&ptQTask[7].tQTaskRefList.ptTail + 2, pzChannelData);
+   492:           SoundSys_InitRequest(
+
+=== igi2-decomp/src\f\1\sound\sounddeftriggeronce.c:95 ===
+   91:     BYTE2(ptQTask[6].tQTaskChildren.ptTail) = *((_BYTE *)pxContext + 4);
+   92:     do
+   93:     {
+   94:       v4 = *v3;
+>> 95:       v3[(_DWORD)ptQTask - v2] = *v3;
+   96:       ++v3;
+   97:     }
+   98:     while ( v4 );
+   99:     v5 = (char *)(v2 + 291);
+
+=== igi2-decomp/src\f\1\sound\sounddeftriggeronce.c:504 ===
+   500:   if ( igi2_frame.tParameterList.ptChannelList )
+   501:   {
+   502:     ptPrev = ptQTask[6].ptPrev;
+   503:     if ( ptPrev != (struct QTask_s *)-1 )
+>> 504:       ptQTask[1].ptParent = (struct QTask_s *)igi2_frame.tParameterList.ptChannelList->auData[(_DWORD)ptPrev].nChannelData;
+   505:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+   506:     if ( ptHead != (struct QTask_s *)-1 )
+   507:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptHead].vChannelData);
+   508:     ptNext = ptQTask[6].ptNext;
+
+=== igi2-decomp/src\f\1\sound\sounddeftriggeronce.c:507 ===
+   503:     if ( ptPrev != (struct QTask_s *)-1 )
+   504:       ptQTask[1].ptParent = (struct QTask_s *)igi2_frame.tParameterList.ptChannelList->auData[(_DWORD)ptPrev].nChannelData;
+   505:     ptHead = ptQTask[6].tQTaskChildren.ptHead;
+   506:     if ( ptHead != (struct QTask_s *)-1 )
+>> 507:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptHead].vChannelData);
+   508:     ptNext = ptQTask[6].ptNext;
+   509:     if ( ptNext != (struct QTask_s *)-1 )
+   510:     {
+   511:       vChannelData = ptChannelList->auData[(_DWORD)ptNext].vChannelData;
+
+=== igi2-decomp/src\f\1\sound\sounddeftriggeronce.c:511 ===
+   507:       *(_DWORD *)&ptQTask[1].eQTaskType = LODWORD(ptChannelList->auData[(_DWORD)ptHead].vChannelData);
+   508:     ptNext = ptQTask[6].ptNext;
+   509:     if ( ptNext != (struct QTask_s *)-1 )
+   510:     {
+>> 511:       vChannelData = ptChannelList->auData[(_DWORD)ptNext].vChannelData;
+   512:       if ( BYTE1(ptQTask[6].tQTaskChildren.ptTail) )
+   513:       {
+   514:         ptChannelList = igi2_frame.tParameterList.ptChannelList;
+   515:         ptQTaska = vChannelData == 0.0;
+
+=== igi2-decomp/src\f\1\sound\sounddeftriggeronce.c:525 ===
+   521:     }
+   522:     ptMiddle = ptQTask[6].tQTaskChildren.ptMiddle;
+   523:     if ( ptMiddle != (struct QTask_s *)-1 )
+   524:     {
+>> 525:       pzChannelData = ptChannelList->auData[(_DWORD)ptMiddle].pzChannelData;
+   526:       if ( pzChannelData )
+   527:       {
+   528:         if ( strcmp(pzChannelData, (char *)&ptQTask[7].tQTaskChildren.ptHead + 3) )
+   529:         {
+
+=== igi2-decomp/src\f\2\textwindow.c:117 ===
+   113:       igi2_frame.isNewline = false;
+   114:       igi2_frame.i = nullptr;
+   115:       if ( *v3 )
+   116:       {
+>> 117:         while ( v3[(_DWORD)v6] != 10 )
+   118:         {
+   119:           if ( !v3[(_DWORD)v6++ + 1] )
+   120:             goto LABEL_9;
+   121:         }
+
+=== igi2-decomp/src\f\2\textwindow.c:119 ===
+   115:       if ( *v3 )
+   116:       {
+   117:         while ( v3[(_DWORD)v6] != 10 )
+   118:         {
+>> 119:           if ( !v3[(_DWORD)v6++ + 1] )
+   120:             goto LABEL_9;
+   121:         }
+   122:         v3[(_DWORD)v6] = 0;
+   123:         igi2_frame.isNewline = true;
+
+=== igi2-decomp/src\f\2\textwindow.c:122 ===
+   118:         {
+   119:           if ( !v3[(_DWORD)v6++ + 1] )
+   120:             goto LABEL_9;
+   121:         }
+>> 122:         v3[(_DWORD)v6] = 0;
+   123:         igi2_frame.isNewline = true;
+   124: LABEL_9:
+   125:         igi2_frame.i = v6;
+   126:       }
+
+=== igi2-decomp/src\f\2\textwindow.c:157 ===
+   153:         ptWindow->nCursorY = v14 - 1;
+   154:         QTilemap_ScrollUp(v13, 1);
+   155:       }
+   156:       zText = igi2_frame.i;
+>> 157:       v3 = (char *)&igi2_frame.i[(_DWORD)v3 + 1];
+   158:       if ( !v3 )
+   159:         return zText;
+   160:     }
+   161:   }
+
+=== igi2-decomp/src\h\0\menuitemtask.c:238 ===
+   234:   v19 = v1[1].tQTaskRefList.ptMiddle;
+   235:   igi2_frame.tMenuActivateContext.bEdgeButton = v17 & ~(int)v1[1].ptParent;
+   236:   ptTail = (int)v1[1].tQTaskChildren.ptTail;
+   237:   igi2_frame.tMenuActivateContext.nMouseX = ptMiddle;
+>> 238:   v21 = ptMiddle - (_DWORD)v19;
+   239:   v22 = v1[1].tQTaskRefList.ptTail;
+   240:   igi2_frame.tMenuActivateContext.nMouseY = ptTail;
+   241:   v23 = ptTail - (_DWORD)v22;
+   242:   v24 = *(_DWORD *)&v1[1].eQTaskType;
+
+=== igi2-decomp/src\h\0\menuitemtask.c:241 ===
+   237:   igi2_frame.tMenuActivateContext.nMouseX = ptMiddle;
+   238:   v21 = ptMiddle - (_DWORD)v19;
+   239:   v22 = v1[1].tQTaskRefList.ptTail;
+   240:   igi2_frame.tMenuActivateContext.nMouseY = ptTail;
+>> 241:   v23 = ptTail - (_DWORD)v22;
+   242:   v24 = *(_DWORD *)&v1[1].eQTaskType;
+   243:   igi2_frame.tMenuActivateContext.eMenuItem = 0;
+   244:   igi2_frame.tMenuActivateContext.bCurrentButton = v17;
+   245:   igi2_frame.tMenuActivateContext.nMouseDeltaX = v21;
+
+=== igi2-decomp/src\h\1\serialize.c:41 ===
+   37:   {
+   38:     Expression_EvalString(ptArgList->aptExpression[v7], zTaskType, 32);
+   39:   }
+   40:   QTaskType = QTask_GetQTaskType(zTaskType);
+>> 41:   if ( (unsigned int)v6 < 0x1000 && (v9 = Level_atLevelQTaskID[(_DWORD)v6]) != nullptr )
+   42:     result = (struct QTask_s *)v9->pxObject;
+   43:   else
+   44:     result = nullptr;
+   45:   *v2 += 2;
+
+=== igi2-decomp/src\h\1\serialize.c:392 ===
+   388:       pzParameterBuffer = v3->pzParameterBuffer;
+   389:       v4 = (char *)(v6 - 1);
+   390:       nParameterBufferSize = v3->nParameterBufferSize;
+   391:       ptParameterListItem = ptParameterList->ptParameterListItem;
+>> 392:       igi2_frame.tParameterPrintContext.nBufferSize = (unsigned int)&pzParameterBuffer[nParameterBufferSize - (_DWORD)v4];
+   393:       igi2_frame.tParameterPrintContext.ptParameterListItem = &ptParameterListItem[igi2_frame.v10];
+   394:       igi2_frame.tParameterPrintContext.isQuoteStrings = true;
+   395:       igi2_frame.tParameterPrintContext.tReturn.isBufferOverflow = false;
+   396:       igi2_frame.tParameterPrintContext.zBuffer = v4;
+
+=== igi2-decomp/src\h\1\serializelist.c:166 ===
+   162:   if ( !pfSerializeListDeAllocItem )
+   163:     pfSerializeListDeAllocItem = SerializeList_DeAllocListItem;
+   164:   SerializeList_atSerializeListType[v10].pfSerializeListDeAllocItem = pfSerializeListDeAllocItem;
+   165:   SerializeList_atSerializeListType[v10].pfSerializeListUpdateItem = pfSerializeListUpdateItem;
+>> 166:   v12 = &SerializeList_atSerializeListType[0].zName[v10 * 56 - (_DWORD)zName];
+   167:   do
+   168:   {
+   169:     v13 = *zName;
+   170:     zName[(_DWORD)v12] = *zName;
+
+=== igi2-decomp/src\h\1\serializelist.c:170 ===
+   166:   v12 = &SerializeList_atSerializeListType[0].zName[v10 * 56 - (_DWORD)zName];
+   167:   do
+   168:   {
+   169:     v13 = *zName;
+>> 170:     zName[(_DWORD)v12] = *zName;
+   171:     ++zName;
+   172:   }
+   173:   while ( v13 );
+   174:   return result;
+
+=== igi2-decomp/src\h\2\animtask.c:484 ===
+   480:   unsigned __int16 *pxObject; // eax
+   481:   void (__cdecl *pfHandler)(unsigned __int16 *, void *); // ecx
+   482: 
+   483:   ptNext = ptQTask[3285].ptNext;
+>> 484:   if ( (unsigned int)ptNext < 0x1000 && (v3 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
+   485:     pxObject = (unsigned __int16 *)v3->pxObject;
+   486:   else
+   487:     pxObject = nullptr;
+   488:   if ( pxObject )
+
+=== igi2-decomp/src\h\2\animtask.c:518 ===
+   514:   void (__cdecl *pfHandler)(unsigned __int16 *, struct SaveKeyframeContext_s *); // ecx
+   515:   struct SaveKeyframeContext_s tSaveKeyframeContext; // [esp+Ch] [ebp-14h] BYREF
+   516: 
+   517:   ptNext = ptQTask[3285].ptNext;
+>> 518:   if ( (unsigned int)ptNext < 0x1000 && (v3 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
+   519:     pxObject = (unsigned __int16 *)v3->pxObject;
+   520:   else
+   521:     pxObject = nullptr;
+   522:   v5 = *(_DWORD *)pxContext;
+
+=== igi2-decomp/src\h\2\animtask.c:545 ===
+   541:   void (__cdecl *pfHandler)(unsigned __int16 *, struct RestoreKeyframeContext_s *); // eax
+   542:   struct RestoreKeyframeContext_s tRestoreKeyframeContext; // [esp+Ch] [ebp-8h] BYREF
+   543: 
+   544:   ptNext = ptQTask[3285].ptNext;
+>> 545:   if ( (unsigned int)ptNext < 0x1000 && (v3 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
+   546:     pxObject = (unsigned __int16 *)v3->pxObject;
+   547:   else
+   548:     pxObject = nullptr;
+   549:   tRestoreKeyframeContext.pxBuffer = *(void **)pxContext;
+
+=== igi2-decomp/src\h\2\animtask.c:813 ===
+   809:   ptNext = ptQTask[3285].ptNext;
+   810:   result = false;
+   811:   if ( (unsigned int)ptNext < 0x1000 )
+   812:   {
+>> 813:     v2 = Level_atLevelQTaskID[(_DWORD)ptNext];
+   814:     if ( v2 )
+   815:     {
+   816:       pxObject = (unsigned __int16 *)v2->pxObject;
+   817:       if ( pxObject )
+
+=== igi2-decomp/src\h\2\animtask.c:834 ===
+   830:   struct QTask_s *ptNext; // eax
+   831:   struct QReference_s *v2; // eax
+   832: 
+   833:   ptNext = ptQTask[3285].ptNext;
+>> 834:   if ( (unsigned int)ptNext < 0x1000 && (v2 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
+   835:     return (struct QTask_s *)v2->pxObject;
+   836:   else
+   837:     return nullptr;
+   838: }
+
+=== igi2-decomp/src\h\2\breakpoint.c:81 ===
+   77:     QTask_EnumerateQTaskEvents(BreakPoint_EnumQTaskEventsCallback, ptQTask);
+   78:   if ( (int)ptQTask[1].tQTaskRefList.ptHead < 0 )
+   79:     strcpy((char *)&ptQTask[1].tQTaskRefList.ptTail, "(unknown)");
+   80:   ptMiddle = ptQTask[1].tQTaskRefList.ptMiddle;
+>> 81:   if ( (unsigned int)ptMiddle >= 0x1000 || (v3 = Level_atLevelQTaskID[(_DWORD)ptMiddle]) == nullptr || !v3->pxObject )
+   82:     ptQTask[1].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
+   83: }
+   84: 
+   85: // source: h/2/breakpoint.c:215  [size]
+
+=== igi2-decomp/src\h\2\debugconsolewindow.c:650 ===
+   646:         HistoryItem = DebugConsoleTask_GetHistoryItem((int)(&ptPrev[-1].isInMemPool + 1));
+   647:         v9 = HistoryItem + 1;
+   648:         v10 = (unsigned int)&HistoryItem[strlen(HistoryItem) + 1];
+   649: LABEL_20:
+>> 650:         v11 = v10 - (_DWORD)v9;
+   651:         v12 = DebugConsoleTask_GetHistoryItem((int)v7);
+   652:         QString_FromCString((struct QString_s *)&ptQTask[2].tQTaskChildren.ptTail, v12, v11);
+   653:         ptQTask[3].ptNext = ptQTask[2].ptParent;
+   654:         goto LABEL_50;
+
+=== igi2-decomp/src\h\2\debugconsolewindow.c:725 ===
+   721:           do
+   722:           {
+   723:             if ( v17 >= ptQTask[2].ptNext )
+   724:               break;
+>> 725:             *((_BYTE *)&v17->ptNext + (unsigned int)ptQTask[2].ptPrev) = igi2_frame.zTemp[(_DWORD)v17];
+   726:             v17 = (struct QTask_s *)((char *)v17 + 1);
+   727:           }
+   728:           while ( !v17 );
+   729:           ptQTask[2].tQTaskChildren.ptMiddle = v17;
+
+=== igi2-decomp/src\h\2\editcamera.c:208 ===
+   204:     v5 = 0.0010000000474974513;
+   205:   }
+   206:   ptParent = ptQTask[3].ptParent;
+   207:   *(float *)&ptQTask[3].tQTaskRefList.ptMiddle = v5;
+>> 208:   if ( (unsigned int)ptParent < 0x1000 && (v7 = Level_atLevelQTaskID[(_DWORD)ptParent]) != nullptr )
+   209:     pxObject = (struct QTask_s *)v7->pxObject;
+   210:   else
+   211:     pxObject = nullptr;
+   212:   ptTail = ptQTask[3].tQTaskRefList.ptTail;
+
+=== igi2-decomp/src\h\2\editcamera.c:213 ===
+   209:     pxObject = (struct QTask_s *)v7->pxObject;
+   210:   else
+   211:     pxObject = nullptr;
+   212:   ptTail = ptQTask[3].tQTaskRefList.ptTail;
+>> 213:   if ( (unsigned int)ptTail < 0x1000 && (v10 = Level_atLevelQTaskID[(_DWORD)ptTail]) != nullptr )
+   214:     v11 = (unsigned __int16 *)v10->pxObject;
+   215:   else
+   216:     v11 = nullptr;
+   217:   if ( pxObject == ptQTask )
+
+=== igi2-decomp/src\h\2\forest.c:1745 ===
+   1741:       v7 = *(double *)&ptQTask[16].tQTaskChildren.ptTail;
+   1742:       v8 = *(double *)&ptQTask[16].tQTaskRefList.ptMiddle;
+   1743:       v9 = (double *)(*(_DWORD *)pxContext + 8);
+   1744:       v10 = *((double **)pxContext + 1);
+>> 1745:       v11 = *(_DWORD *)pxContext - (_DWORD)v10;
+   1746:       do
+   1747:       {
+   1748:         igi2_frame.tStart = *(double *)((char *)v10 + v11) - v7;
+   1749:         v12 = *v9 - v8;
+
+=== igi2-decomp/src\h\2\heightmap.c:176 ===
+   172:   {
+   173:     if ( !LOBYTE(ptQTask[5].ptParent) )
+   174:     {
+   175:       ptNext = ptQTask[5].ptNext;
+>> 176:       if ( ptNext != (struct QTask_s *)-1 && !World_aisHeightBitmapResource[(_DWORD)ptNext] )
+   177:       {
+   178:         Mem_DeAllocFn(*((void **)&ptQTask[2].ptParent[9].ptPrev->ptNext + 3 * (_DWORD)ptNext));
+   179:         *((_DWORD *)&ptQTask[2].ptParent[9].ptPrev->ptNext + 3 * (int)ptQTask[5].ptNext) = 0;
+   180:         *((_DWORD *)&ptQTask[2].ptParent[9].ptPrev->ptNext + 3 * (int)ptQTask[5].ptNext) = 0;
+
+=== igi2-decomp/src\h\2\heightmap.c:189 ===
+   185:         v3 = HeightMap_nHeightMap - 1;
+   186:         if ( ptTail != (struct QTask_s *)(HeightMap_nHeightMap - 1) )
+   187:         {
+   188:           v4 = (struct HeightMap_t *)dword_7AE80D4[HeightMap_nHeightMap];
+>> 189:           HeightMap_aptHeightMap[(_DWORD)ptTail] = v4;
+   190:           v4->iGlobalList = (int)ptTail;
+   191:         }
+   192:         HeightMap_nHeightMap = v3;
+   193:       }
+
+=== igi2-decomp/src\h\2\heightmap.c:399 ===
+   395:       {
+   396:         v14 = HeightMap_SnapSize(*(_DWORD *)&ptQTask[5].eQTaskType);
+   397:         *(_DWORD *)&ptQTask[5].eQTaskType = v14;
+   398:         igi2_frame.nCubeSizea = v14;
+>> 399:         if ( igi2_frame.ptHeightBitmap[(_DWORD)v13].ptBitmap )
+   400:         {
+   401:           if ( HIBYTE(ptQTask[5].tQTaskRefList.ptTail) )
+   402:             BYTE2(ptQTask[5].tQTaskRefList.ptTail) = 1;
+   403:           if ( v13 == ptQTask[5].ptNext )
+
+=== igi2-decomp/src\h\2\heightmap.c:405 ===
+   401:           if ( HIBYTE(ptQTask[5].tQTaskRefList.ptTail) )
+   402:             BYTE2(ptQTask[5].tQTaskRefList.ptTail) = 1;
+   403:           if ( v13 == ptQTask[5].ptNext )
+   404:           {
+>> 405:             v18 = &igi2_frame.ptHeightBitmap[(_DWORD)v13];
+   406:             if ( v18->nSize != v14 )
+   407:             {
+   408:               if ( World_aisHeightBitmapResource[(_DWORD)v13] )
+   409:               {
+
+=== igi2-decomp/src\h\2\heightmap.c:408 ===
+   404:           {
+   405:             v18 = &igi2_frame.ptHeightBitmap[(_DWORD)v13];
+   406:             if ( v18->nSize != v14 )
+   407:             {
+>> 408:               if ( World_aisHeightBitmapResource[(_DWORD)v13] )
+   409:               {
+   410:                 BYTE2(ptQTask[5].tQTaskRefList.ptTail) = 0;
+   411:               }
+   412:               else
+
+=== igi2-decomp/src\h\2\heightmap.c:419 ===
+   415:                 v18->ptBitmap = nullptr;
+   416:               }
+   417:               v18->nSize = igi2_frame.nCubeSizea;
+   418:               v19 = (unsigned __int8 *)Mem_AllocFn((igi2_frame.nCubeSizea + 1) * (igi2_frame.nCubeSizea + 1), 4);
+>> 419:               igi2_frame.ptHeightBitmap[(_DWORD)v13].ptBitmap = v19;
+   420:               memset(v19, 0x40u, (igi2_frame.nCubeSizea + 1) * (igi2_frame.nCubeSizea + 1));
+   421:               World_aisHeightBitmapResource[(_DWORD)v13] = 0;
+   422:             }
+   423:           }
+
+=== igi2-decomp/src\h\2\heightmap.c:421 ===
+   417:               v18->nSize = igi2_frame.nCubeSizea;
+   418:               v19 = (unsigned __int8 *)Mem_AllocFn((igi2_frame.nCubeSizea + 1) * (igi2_frame.nCubeSizea + 1), 4);
+   419:               igi2_frame.ptHeightBitmap[(_DWORD)v13].ptBitmap = v19;
+   420:               memset(v19, 0x40u, (igi2_frame.nCubeSizea + 1) * (igi2_frame.nCubeSizea + 1));
+>> 421:               World_aisHeightBitmapResource[(_DWORD)v13] = 0;
+   422:             }
+   423:           }
+   424:           else
+   425:           {
+
+=== igi2-decomp/src\h\2\heightmap.c:426 ===
+   422:             }
+   423:           }
+   424:           else
+   425:           {
+>> 426:             v20 = &igi2_frame.ptHeightBitmap[(_DWORD)v13];
+   427:             *(_DWORD *)&ptQTask[5].eQTaskType = v20->nSize;
+   428:             LOBYTE(ptQTask[5].tQTaskRefList.ptTail) = v20->isEdit;
+   429:           }
+   430:         }
+
+=== igi2-decomp/src\h\2\heightmap.c:521 ===
+   517:       }
+   518:       else
+   519:       {
+   520:         v23 = igi2_frame.ptHeightBitmap;
+>> 521:         if ( !World_aisHeightBitmapResource[(_DWORD)ptNext] )
+   522:         {
+   523:           Mem_DeAllocFn(igi2_frame.ptHeightBitmap[(_DWORD)ptNext].ptBitmap);
+   524:           igi2_frame.ptHeightBitmap[(int)ptQTask[5].ptNext].ptBitmap = nullptr;
+   525:         }
+
+=== igi2-decomp/src\h\2\heightmap.c:523 ===
+   519:       {
+   520:         v23 = igi2_frame.ptHeightBitmap;
+   521:         if ( !World_aisHeightBitmapResource[(_DWORD)ptNext] )
+   522:         {
+>> 523:           Mem_DeAllocFn(igi2_frame.ptHeightBitmap[(_DWORD)ptNext].ptBitmap);
+   524:           igi2_frame.ptHeightBitmap[(int)ptQTask[5].ptNext].ptBitmap = nullptr;
+   525:         }
+   526:         igi2_frame.ptHeightBitmap[(int)ptQTask[5].ptNext].ptBitmap = nullptr;
+   527:       }
+
+=== igi2-decomp/src\h\2\heightmap.c:548 ===
+   544:           v23[v28].isEdit = 1;
+   545:       }
+   546:       else if ( (int)v25 >= 0 )
+   547:       {
+>> 548:         v23[(_DWORD)v25].isEdit = 0;
+   549:       }
+   550:       v29 = BYTE1(ptQTask[5].ptParent);
+   551:       HIBYTE(ptQTask[5].tQTaskRefList.ptTail) = 0;
+   552:       if ( v29 )
+
+=== igi2-decomp/src\h\2\heightmap.c:649 ===
+   645: 
+   646:   if ( *(int *)&ptQTask[4].eQTaskType >= 0 )
+   647:   {
+   648:     ptTail = ptQTask[6].tQTaskChildren.ptTail;
+>> 649:     if ( HeightMap_atRenderItem[(_DWORD)ptTail].ptBitmap )
+   650:     {
+   651:       v3 = HeightMap_nStackItem;
+   652:       HeightMap_aiStackItem[HeightMap_nStackItem] = (unsigned int)ptTail;
+   653:       HeightMap_nStackItem = v3 + 1;
+
+=== igi2-decomp/src\h\2\lensflaretask.c:40 ===
+   36:     ptQTask[1].tQTaskRefList.ptTail = (struct QReference_s *)9;
+   37:   if ( (int)ptQTask[1].tQTaskRefList.ptTail < 0 )
+   38:     ptQTask[1].tQTaskRefList.ptTail = nullptr;
+   39:   ptTail = ptQTask[1].tQTaskRefList.ptTail;
+>> 40:   if ( LensflareItemQTask_aisTexLoaded[(_DWORD)ptTail] )
+   41:     ptQTask[1].tQTaskRefList.ptMiddle = (struct QReference_s *)(44 * (_DWORD)ptTail + 139180064);
+   42:   else
+   43:     ptQTask[1].tQTaskRefList.ptMiddle = nullptr;
+   44: }
+
+=== igi2-decomp/src\h\2\lensflaretask.c:172 ===
+   168:   else
+   169:   {
+   170:     if ( (unsigned int)result >= 0x1000 )
+   171:       return result;
+>> 172:     result = (struct LensflareQTask_t *)Level_atLevelQTaskID[(_DWORD)result];
+   173:     if ( !result )
+   174:       return result;
+   175:     ptParent = result->tDynCubeObj.tQObj.tQTask.tQTaskChildren.ptHead;
+   176:   }
+
+=== igi2-decomp/src\h\2\noiseqtask.c:237 ===
+   233:   else
+   234:   {
+   235:     ptParent = ptQTask[4].ptParent;
+   236:     v13 = *(double *)&ptQTask[4].tQTaskRefList.ptMiddle - *(double *)&ptQTask[4].tQTaskChildren.ptTail;
+>> 237:     v14 = *(_DWORD *)&ptQTask[4].eQTaskType - (_DWORD)ptParent;
+   238:     ptQTask[3].tQTaskChildren.ptTail = ptParent;
+   239:     if ( v14 )
+   240:     {
+   241:       v15 = (NoiseQTask_tRandomState.anRandom[0] >> 7)
+
+=== igi2-decomp/src\h\2\splinepathguide.c:79 ===
+   75:   *(float *)&ptQTask[2].tQTaskChildren.ptMiddle = v8;
+   76:   *(double *)&ptQTask[1].ptParent = v8;
+   77:   if ( (int)ptPrev > 0 && (int)ptPrev < 4096 )
+   78:   {
+>> 79:     v10 = Level_atLevelQTaskID[(_DWORD)ptPrev];
+   80:     if ( v10 )
+   81:     {
+   82:       pxObject = v10->pxObject;
+   83:       if ( pxObject )
+
+=== igi2-decomp/src\h\2\splinepathguide.c:230 ===
+   226:   {
+   227:     ptNext = ptQTask[1].ptNext;
+   228:     if ( (unsigned int)ptNext < 0x1000 )
+   229:     {
+>> 230:       v9 = Level_atLevelQTaskID[(_DWORD)ptNext];
+   231:       if ( v9 )
+   232:       {
+   233:         pxObject = (struct QTask_s *)v9->pxObject;
+   234:         if ( pxObject )
+
+=== igi2-decomp/src\h\2\splinepathguide.c:443 ===
+   439: 
+   440:   ptNext = ptQTask[1].ptNext;
+   441:   if ( (unsigned int)ptNext < 0x1000 )
+   442:   {
+>> 443:     v2 = Level_atLevelQTaskID[(_DWORD)ptNext];
+   444:     if ( v2 )
+   445:     {
+   446:       pxObject = (char *)v2->pxObject;
+   447:       if ( pxObject )
+
+=== igi2-decomp/src\h\2\terrain.c:5201 ===
+   5197:   TerrainMap_DeallocateMinMaxHeightMipMaps((struct TerrainMap_t *)ptQTask);
+   5198:   ptQTask[2].ptNext = (struct QTask_s *)1;
+   5199:   Terrain_UpdateSubmaps(FirstParentOfType);
+   5200:   ptHead = ptQTask[4].tQTaskRefList.ptHead;
+>> 5201:   if ( !Terrain_aisIDTaken[(_DWORD)ptHead] )
+   5202:   {
+   5203:     LDebug_Error("ID error in heightmap system");
+   5204:     abort();
+   5205:   }
+
+=== igi2-decomp/src\h\2\terrain.c:5206 ===
+   5202:   {
+   5203:     LDebug_Error("ID error in heightmap system");
+   5204:     abort();
+   5205:   }
+>> 5206:   Terrain_aisIDTaken[(_DWORD)ptHead] = 0;
+   5207:   TerrainMap_Free((struct TerrainMap_t *)ptQTask);
+   5208:   --Terrain_nNumHeightmaps;
+   5209:   p_ptMiddle = &ptQTask[4].tQTaskRefList.ptMiddle;
+   5210:   v4 = 20;
+
+=== igi2-decomp/src\h\2\terrain.c:5282 ===
+   5278:   ptQTask[3].tQTaskChildren.ptMiddle = (struct QTask_s *)HIDWORD(v5->tPos.vZ);
+   5279:   if ( !ptParent )
+   5280:   {
+   5281:     ptHead = ptQTask[4].tQTaskRefList.ptHead;
+>> 5282:     if ( Terrain_aisIDTaken[(_DWORD)ptHead] )
+   5283:     {
+   5284:       LDebug_Error("Duplicate heightmap IDs");
+   5285:       abort();
+   5286:     }
+
+=== igi2-decomp/src\h\2\terrain.c:5287 ===
+   5283:     {
+   5284:       LDebug_Error("Duplicate heightmap IDs");
+   5285:       abort();
+   5286:     }
+>> 5287:     Terrain_aisIDTaken[(_DWORD)ptHead] = 1;
+   5288:     ptQTask[1].ptParent = (struct QTask_s *)1;
+   5289:   }
+   5290:   ptMiddle = (int)ptQTask[2].tQTaskChildren.ptMiddle;
+   5291:   if ( ptMiddle >= 1 )
+
+=== igi2-decomp/src\h\2\terrain.c:5405 ===
+   5401:   _DWORD *p_ptMiddle; // esi
+   5402:   int v3; // ebx
+   5403: 
+   5404:   ptPrev = ptQTask[1].ptPrev;
+>> 5405:   if ( !TerrainMaterial_aisIDTaken[(_DWORD)ptPrev] )
+   5406:   {
+   5407:     LDebug_Error("ID error in material system");
+   5408:     abort();
+   5409:   }
+
+=== igi2-decomp/src\h\2\terrain.c:5410 ===
+   5406:   {
+   5407:     LDebug_Error("ID error in material system");
+   5408:     abort();
+   5409:   }
+>> 5410:   TerrainMaterial_aisIDTaken[(_DWORD)ptPrev] = 0;
+   5411:   p_ptMiddle = &ptQTask[1].tQTaskChildren.ptMiddle;
+   5412:   v3 = 2;
+   5413:   do
+   5414:   {
+
+=== igi2-decomp/src\h\2\terrain.c:5502 ===
+   5498:   *(float *)&ptQTask[29].tQTaskChildren.ptMiddle = v4;
+   5499:   if ( !ptQTask[29].tQTaskRefList.ptTail )
+   5500:   {
+   5501:     ptPrev = ptQTask[1].ptPrev;
+>> 5502:     if ( TerrainMaterial_aisIDTaken[(_DWORD)ptPrev] )
+   5503:     {
+   5504:       LDebug_Error("Duplicate heightmap IDs");
+   5505:       abort();
+   5506:     }
+
+=== igi2-decomp/src\h\2\terrain.c:5507 ===
+   5503:     {
+   5504:       LDebug_Error("Duplicate heightmap IDs");
+   5505:       abort();
+   5506:     }
+>> 5507:     TerrainMaterial_aisIDTaken[(_DWORD)ptPrev] = 1;
+   5508:     ptQTask[29].tQTaskRefList.ptTail = (struct QReference_s *)1;
+   5509:   }
+   5510:   p_ptParent = (char *)&ptQTask[8].ptParent;
+   5511:   v7 = 2;
+
+=== igi2-decomp/src\h\2\terrain.c:6011 ===
+   6007:           v14 += 4;
+   6008:           v11 += 16;
+   6009:           *(float *)((char *)v8[7].ptNext + v11 - 16) = ptParenta + *v15;
+   6010:           *(float *)((char *)v8[7].ptNext + v11 - 12) = ptParenta + v15[1];
+>> 6011:           *(float *)((char *)v15 + 8 - (_DWORD)v7 + (unsigned int)v8[7].ptNext) = ptParenta + v15[2];
+   6012:           v16 = ptParenta + v15[3];
+   6013:           v17 = (char *)v15 + 12 - (_DWORD)v7;
+   6014:           v15 += 4;
+   6015:           *(float *)&v17[(unsigned int)v8[7].ptNext] = v16;
+
+=== igi2-decomp/src\h\2\terrain.c:6013 ===
+   6009:           *(float *)((char *)v8[7].ptNext + v11 - 16) = ptParenta + *v15;
+   6010:           *(float *)((char *)v8[7].ptNext + v11 - 12) = ptParenta + v15[1];
+   6011:           *(float *)((char *)v15 + 8 - (_DWORD)v7 + (unsigned int)v8[7].ptNext) = ptParenta + v15[2];
+   6012:           v16 = ptParenta + v15[3];
+>> 6013:           v17 = (char *)v15 + 12 - (_DWORD)v7;
+   6014:           v15 += 4;
+   6015:           *(float *)&v17[(unsigned int)v8[7].ptNext] = v16;
+   6016:           v13 = j + 4;
+   6017:           j += 4;
+
+=== igi2-decomp/src\h\2\terrainlightmap.c:141 ===
+   137:       ptMiddle = (int)ptQTask[5].tQTaskRefList.ptMiddle;
+   138:       v3 = (struct QTask_s *)((char *)ptParent - 1);
+   139:       if ( (char *)ptMiddle != &ptParent[-1].isInMemPool + 1 )
+   140:       {
+>> 141:         v4 = (struct TerrainLightMap_t *)dword_84BBA1C[(_DWORD)ptParent];
+   142:         TerrainLightMap_aptTerrainLightMap[ptMiddle] = v4;
+   143:         v4->iIndex = ptMiddle;
+   144:       }
+   145:       ptQTask[2].ptParent[9].ptParent = v3;
+
+=== igi2-decomp/src\h\2\terrainlightmap.c:246 ===
+   242:         v5 = ptQTask[2].ptParent[9].ptParent;
+   243:         v6 = nullptr;
+   244:         for ( HIBYTE(ptQTask[5].ptPrev) = 1; (int)v6 < (int)v5; v6 = (struct QReference_s *)((char *)v6 + 1) )
+   245:         {
+>> 246:           if ( !TerrainLightMap_aptTerrainLightMap[(_DWORD)v6] )
+   247:             break;
+   248:         }
+   249:         ptQTask[5].tQTaskRefList.ptMiddle = v6;
+   250:         TerrainLightMap_aptTerrainLightMap[(_DWORD)v6] = (struct TerrainLightMap_t *)ptQTask;
+
+=== igi2-decomp/src\h\2\terrainlightmap.c:250 ===
+   246:           if ( !TerrainLightMap_aptTerrainLightMap[(_DWORD)v6] )
+   247:             break;
+   248:         }
+   249:         ptQTask[5].tQTaskRefList.ptMiddle = v6;
+>> 250:         TerrainLightMap_aptTerrainLightMap[(_DWORD)v6] = (struct TerrainLightMap_t *)ptQTask;
+   251:         if ( v6 == (struct QReference_s *)v5 )
+   252:           v5 = (struct QTask_s *)((char *)v5 + 1);
+   253:         if ( (int)v5 >= 2048 )
+   254:         {
+
+=== igi2-decomp/src\h\2\texturemodifier.c:414 ===
+   410:           {
+   411:             v18 = (char *)igi2_frame.ptMaterialBitmap + 12 * (_DWORD)v13;
+   412:             if ( *((struct QReference_s **)v18 + 2) != v14 )
+   413:             {
+>> 414:               if ( World_aisMaterialBitmapResource[(_DWORD)v13] )
+   415:               {
+   416:                 BYTE2(ptQTask[5].tQTaskChildren.ptTail) = 0;
+   417:               }
+   418:               else
+
+=== igi2-decomp/src\h\2\texturemodifier.c:427 ===
+   423:               *((_DWORD *)v18 + 2) = igi2_frame.nCubeSizea;
+   424:               v19 = Mem_AllocFn(igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8, 4);
+   425:               World_SetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)v13, v19);
+   426:               memset(v19, 0, igi2_frame.nCubeSizea * igi2_frame.nCubeSizea / 8);
+>> 427:               World_aisMaterialBitmapResource[(_DWORD)v13] = 0;
+   428:             }
+   429:           }
+   430:           else
+   431:           {
+
+=== igi2-decomp/src\h\2\texturemodifier.c:527 ===
+   523:       }
+   524:       else
+   525:       {
+   526:         v23 = igi2_frame.ptMaterialBitmap;
+>> 527:         if ( !World_aisMaterialBitmapResource[(_DWORD)ptNext] )
+   528:         {
+   529:           Mem_DeAllocFn(World_GetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)ptNext));
+   530:           World_SetMaterialBitmapData(Game_ptGame->ptWorld, (unsigned int)ptQTask[5].ptNext, nullptr);
+   531:         }
+
+=== igi2-decomp/src\h\2\water.c:339 ===
+   335:         v10 = (char *)(igi2_frame.Buffer - v9);
+   336:         do
+   337:         {
+   338:           v11 = *v9;
+>> 339:           v9[(_DWORD)v10] = *v9;
+   340:           ++v9;
+   341:         }
+   342:         while ( v11 );
+   343:         sprintf(igi2_frame.zFilename, "AddResource(\"%s\", \"%s\");\n", igi2_frame.Buffer, v6 + 16);
+
+=== igi2-decomp/src\j\0\config.c:978 ===
+   974:   {
+   975:     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
+   976:   }
+   977:   if ( (unsigned int)v4 <= 2 )
+>> 978:     dword_70CB38[(_DWORD)v4 + 688 * Config_tConfig.nPlayerProfiles] = Script_EvalArgInt(v3, 1);
+   979:   Rs.nResult = 0;
+   980:   Rs.vResult = 0.0;
+   981:   Rs.zResult = (char *)&g_zInitialValue;
+   982:   qmemcpy(retstr, &Rs, sizeof(struct Result_s));
+
+=== igi2-decomp/src\j\0\config.c:2797 ===
+   2793:   }
+   2794:   v5 = (int)v4;
+   2795:   strcpy(
+   2796:     (char *)(2752 * Config_tConfig.iActiveProfile + 7392400),
+>> 2797:     Config_atDisplayDevice[(_DWORD)v4].tDisplayDevice.zDesc);
+   2798:   strcpy(
+   2799:     (char *)(2752 * Config_tConfig.iActiveProfile + 7392144),
+   2800:     Config_atDisplayDevice[v5].tDisplayDevice.zIdentifier);
+   2801:   Rs.nResult = 0;
+
+=== igi2-decomp/src\j\0\config.c:3687 ===
+   3683:     HIDWORD(Rs.vResult) = 0;
+   3684:   }
+   3685:   else
+   3686:   {
+>> 3687:     p_ptMissionStatsHashTable = &Config_tConfig.atPlayerProfile[(_DWORD)v4].ptMissionStatsHashTable;
+   3688:     v6 = *p_ptMissionStatsHashTable;
+   3689:     if ( *p_ptMissionStatsHashTable )
+   3690:     {
+   3691:       if ( v6->tPrivate.nEntries )
+
+=== igi2-decomp/src\j\0\config.c:3824 ===
+   3820:       {
+   3821: LABEL_10:
+   3822:         v11 = ptPrev + 146;
+   3823:         *(_DWORD *)(zItem + 64) = (unsigned int)(uintptr_t)(ptNext);
+>> 3824:         v12 = zItem - (_DWORD)(ptPrev + 146);
+   3825:         do
+   3826:         {
+   3827:           v13 = (char)v11->ptNext;
+   3828:           *((_BYTE *)&v11->ptNext + v12) = (unsigned int)(uintptr_t)(v11->ptNext);
+
+=== igi2-decomp/src\j\0\config.c:3925 ===
+   3921:     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
+   3922:   }
+   3923:   ptHead = Mission_tMissionList.ptHead;
+   3924:   ptNext = Mission_tMissionList.ptHead->ptNext;
+>> 3925:   v7 = Config_tConfig.atPlayerProfile[(_DWORD)v4].anActiveMission[Config_tConfig.atPlayerProfile[(_DWORD)v4].tGameOptions.eDifficultyLevel];
+   3926:   v8 = 0;
+   3927:   if ( !Mission_tMissionList.ptHead->ptNext )
+   3928:     goto LABEL_7;
+   3929:   while ( v7 != v8 )
+
+=== igi2-decomp/src\j\0\flow.c:506 ===
+   502:             while ( v26 );
+   503:           }
+   504:           v32 = Timer_Read();
+   505:           v33 = Flow_ptFlow;
+>> 506:           Flow_ptFlow->nDrawTime = v32 - (_DWORD)v5;
+   507:           ++v33->nDrawnFrames;
+   508:           NetManager_RunNetworkInterrupt();
+   509:           v4 = Flow_ptFlow;
+   510:         }
+
+=== igi2-decomp/src\j\0\networkconfig.c:3994 ===
+   3990:     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
+   3991:   }
+   3992:   if ( (int)v4 >= 0 && (int)v4 < ClientConfig_nNumModes )
+   3993:   {
+>> 3994:     nBandwidth = ClientConfig_atBandwidthMode[(_DWORD)v4].nBandwidth;
+   3995:     ClientConfig_tClientConfig.nBandwidth = nBandwidth;
+   3996:     switch ( nBandwidth )
+   3997:     {
+   3998:       case 100:
+
+=== igi2-decomp/src\j\0\computer\computertextitem.c:32 ===
+   28:   if ( BYTE2(ptQTask[2].ptPrev) )
+   29:     ptTail = ptQTask[3].tQTaskChildren.ptTail;
+   30:   else
+   31:     ptTail = ptQTask[3].tQTaskChildren.ptMiddle;
+>> 32:   memcpy(&ptQTask[3].tQTaskChildren.ptHead->tQTaskRefList, &ComputerMenu_atColor[(_DWORD)ptTail], sizeof(struct real32x3_t));
+   33:   ptQTask[3].tQTaskChildren.ptHead->ptParent = (struct QTask_s *)-1;
+   34:   ptHead = ptQTask[3].tQTaskChildren.ptHead;
+   35:   QTilemap_Register(
+   36:     (struct QTilemap_s *)ptHead->ptNext,
+
+=== igi2-decomp/src\j\0\human\human.c:3997 ===
+   3993:   bool v3; // zf
+   3994:   char zSound[32]; // [esp+4h] [ebp-20h] BYREF
+   3995: 
+   3996:   ptHead = ptQTask[51].tQTaskRefList.ptHead;
+>> 3997:   v2 = dword_6B7D08[(_DWORD)ptHead];
+   3998:   v3 = (*(_DWORD *)&ptQTask[30].eQTaskType & 0x40000) == 0;
+   3999:   ptQTask[51].tQTaskRefList.ptHead = (struct QReference_s *)(((unsigned int)&ptHead->ptNext + 1) % 0xC);
+   4000:   if ( v3 )
+   4001:   {
+
+=== igi2-decomp/src\j\0\human\humanplayer.c:1697 ===
+   1693:         goto LABEL_32;
+   1694:       do
+   1695:       {
+   1696:         v15 = ptQTask[76].tQTaskRefList.ptTail;
+>> 1697:         if ( (struct QReference_s *)HumanPlayer_tWeaponCycle.anID[(_DWORD)v15] == v11[3].tQTaskRefList.ptTail )
+   1698:           break;
+   1699:         ptQTask[76].tQTaskRefList.ptTail = (struct QReference_s *)((char *)&v15->ptNext + 1);
+   1700:         nID = HumanPlayer_tWeaponCycle.nID;
+   1701:         ++v13;
+
+=== igi2-decomp/src\j\0\human\humanplayer.c:15615 ===
+   15611:     }
+   15612:     if ( ptQTask[78].tQTaskRefList.ptTail )
+   15613:     {
+   15614:       ptPrev = ptQTask[79].ptPrev;
+>> 15615:       v7 = HumanPlayer_anClimbWireSoundSequence[(_DWORD)ptPrev];
+   15616:       ptQTask[79].ptPrev = (struct QTask_s *)(((_BYTE)ptPrev - 1) & 1);
+   15617:       sprintf(igi2_frame.zSound, "wire_drag_%d", v7 + 1);
+   15618:       SoundSys_NewSoundFn(ptQTask[33].tQTaskChildren.ptTail, igi2_frame.zSound);
+   15619:     }
+
+=== igi2-decomp/src\j\0\human\humanplayer.c:17863 ===
+   17859:       v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
+   17860:     }
+   17861:     if ( (unsigned int)v4 < 0x1000 )
+   17862:     {
+>> 17863:       v5 = Level_atLevelQTaskID[(_DWORD)v4];
+   17864:       if ( v5 )
+   17865:       {
+   17866:         pxObject = (struct QTask_s *)v5->pxObject;
+   17867:         if ( pxObject )
+
+=== igi2-decomp/src\j\0\human\humanplayer.c:23995 ===
+   23991:             v75 = *LocalizedStringForLanguage;
+   23992:             v76 = *(_DWORD *)(*(_DWORD *)(**(_DWORD **)ptTilemapTable + 8) + 12) + 16;
+   23993:             if ( *LocalizedStringForLanguage )
+   23994:             {
+>> 23995:               v77 = **(_DWORD **)ptTilemapTable + 16 - (_DWORD)LocalizedStringForLanguage;
+   23996:               do
+   23997:               {
+   23998:                 LocalizedStringForLanguage[v77] = *(_BYTE *)(v75 + v76);
+   23999:                 v75 = *++LocalizedStringForLanguage;
+
+=== igi2-decomp/src\j\0\human\soldiertypes\humansoldier.c:654 ===
+   650: 
+   651:   ptHead = ptQTask[75].tQTaskRefList.ptHead;
+   652:   if ( (unsigned int)ptHead >= 0x1000 )
+   653:     return;
+>> 654:   v2 = Level_atLevelQTaskID[(_DWORD)ptHead];
+   655:   if ( !v2 )
+   656:     return;
+   657:   pxObject = (struct QTask_s *)v2->pxObject;
+   658:   if ( !pxObject )
+
+=== igi2-decomp/src\j\0\human\soldiertypes\humansoldier.c:5771 ===
+   5767:       v15 = (char *)(igi2_frame.zFullAnimName - (char *)&ptParent[1]);
+   5768:       do
+   5769:       {
+   5770:         v16 = (char)v14->ptNext;
+>> 5771:         v15[(_DWORD)v14] = (char)v14->ptNext;
+   5772:         v14 = (struct QTask_s *)((char *)v14 + 1);
+   5773:       }
+   5774:       while ( v16 );
+   5775:       v17 = (_WORD *)((char *)&igi2_frame.ptHierarchy + 3);
+
+=== igi2-decomp/src\j\0\human\soldiertypes\humansoldier.c:5796 ===
+   5792:       v24 = igi2_frame.zName;
+   5793:       do
+   5794:       {
+   5795:         v25 = *v24;
+>> 5796:         v15[(_DWORD)v24] = *v24;
+   5797:         ++v24;
+   5798:       }
+   5799:       while ( v25 );
+   5800:       v26 = (_WORD *)((char *)&igi2_frame.ptHierarchy + 3);
+
+=== igi2-decomp/src\j\0\humanai\aisquad.c:2707 ===
+   2703:   int *ptQTaska = *(int * *)&ptQTask; // [esp+5Ch] [ebp+4h] ARGSLOT
+   2704: 
+   2705:   p_tQTaskChildren = &ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren;
+   2706:   ptMiddle = ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren.ptMiddle;
+>> 2707:   v4 = 1 - (_DWORD)ptMiddle;
+   2708:   ptQTaska = (int *)p_tQTaskChildren;
+   2709:   DistanceToTarget = AISquad_GetDistanceToTarget(ptQTask, 1 - (_DWORD)ptMiddle);
+   2710:   v7 = ptQTask[216].tQTaskChildren.ptMiddle;
+   2711:   *(float *)&igi2_frame.pptAIGraphNode = DistanceToTarget;
+
+=== igi2-decomp/src\j\0\humanai\aisquad.c:2709 ===
+   2705:   p_tQTaskChildren = &ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren;
+   2706:   ptMiddle = ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren.ptMiddle;
+   2707:   v4 = 1 - (_DWORD)ptMiddle;
+   2708:   ptQTaska = (int *)p_tQTaskChildren;
+>> 2709:   DistanceToTarget = AISquad_GetDistanceToTarget(ptQTask, 1 - (_DWORD)ptMiddle);
+   2710:   v7 = ptQTask[216].tQTaskChildren.ptMiddle;
+   2711:   *(float *)&igi2_frame.pptAIGraphNode = DistanceToTarget;
+   2712:   if ( !v7 )
+   2713:     AISquad_SetFormation(ptQTask, (int)ptMiddle, AISQUAD_FORMATION_V);
+
+=== igi2-decomp/src\j\0\humanai\aisquad.c:2729 ===
+   2725:       AISquad_FindSpreadOutCenter((struct AISquad_s *)ptQTask, (struct real64x3_t *)&p_tQTaskChildren[3].ptMiddle);
+   2726:       AISquad_SpreadTeamSideways(
+   2727:         ptQTask,
+   2728:         (struct real64x3_t *)&igi2_frame.ptHead[1],
+>> 2729:         1 - (_DWORD)ptMiddle,
+   2730:         (struct AISquadSpreadOutContext_s *)&p_tQTaskChildren[2].ptTail);
+   2731:     }
+   2732:     p_tQTaskChildren[1].ptHead = (struct QTask_s *)30;
+   2733:     AISquad_UpdateLeapfrogTeams(ptQTask);
+
+=== igi2-decomp/src\j\0\humanai\aisquad.c:5722 ===
+   5718:   v8 = (char *)(igi2_frame.zSound - v7);
+   5719:   do
+   5720:   {
+   5721:     v9 = *v7;
+>> 5722:     v7[(_DWORD)v8] = *v7;
+   5723:     ++v7;
+   5724:   }
+   5725:   while ( v9 );
+   5726:   v10 = 0;
+
+=== igi2-decomp/src\j\0\humanai\humanai.c:6940 ===
+   6936:   ptQTask[726].ptNext = nullptr;
+   6937:   ptQTask[728].tQTaskChildren.ptHead = nullptr;
+   6938:   LOBYTE(ptQTask[728].tQTaskChildren.ptMiddle) = 0;
+   6939:   ptQTask[738].ptParent = nullptr;
+>> 6940:   strcpy((char *)&ptQTask[738].eQTaskType, HumanAI_azAITypeStrings[(_DWORD)ptTail]);
+   6941:   strcpy((char *)&ptQTask[740].tQTaskRefList, HumanAI_azAnimTypeStrings[(int)ptQTask[110].tQTaskRefList.ptHead]);
+   6942:   LOBYTE(ptQTask[747].tQTaskRefList.ptMiddle) = 0;
+   6943:   BYTE1(ptQTask[747].tQTaskRefList.ptMiddle) = 0;
+   6944:   ptQTask[747].tQTaskRefList.ptTail = nullptr;
+
+=== igi2-decomp/src\j\0\menusystem\asciibox.c:398 ===
+   394:   v9 = ptPrev[1].tQTaskChildren.ptMiddle;
+   395:   v10 = ptMiddle[4].ptNext[1].tQTaskChildren.ptMiddle;
+   396:   ptMiddle[16].ptParent = v6;
+   397:   v11 = MenuWindow_eQTaskType;
+>> 398:   ptMiddle[4].tQTaskRefList.ptHead = (struct QReference_s *)((char *)v7 - (char *)v9 - (_DWORD)v10 - 6);
+   399:   ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][v11].pfHandler)(ptQTask);
+   400:   ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][ptQTask[6].tQTaskChildren.ptMiddle->eQTaskType].pfHandler)(ptQTask[6].tQTaskChildren.ptMiddle);
+   401:   if ( ptQTask[5].tQTaskRefList.ptHead && ptQTask[5].tQTaskRefList.ptTail )
+   402:   {
+
+=== igi2-decomp/src\j\0\menusystem\columnview.c:922 ===
+   918:       v5 = (struct ArgList_s *)Expression_EvalInt(v3->aptExpression[2]);
+   919:     }
+   920:     if ( (unsigned int)v4 < 0x1000 )
+   921:     {
+>> 922:       v6 = Level_atLevelQTaskID[(_DWORD)v4];
+   923:       if ( v6 )
+   924:       {
+   925:         pxObject = (struct ColumnView_s *)v6->pxObject;
+   926:         if ( pxObject )
+
+=== igi2-decomp/src\j\0\menusystem\controlsmenu.c:529 ===
+   525:   igi2_frame.v18 = Config_atInputButton;
+   526:   igi2_frame.aptQTextAction = ptControlsMenu->aptQTextAction;
+   527:   do
+   528:   {
+>> 529:     v2[(_DWORD)v1 + 2656] = strstr(v3->zButton, (char *)&stru_6908E0.tQTaskChildren.ptMiddle) != nullptr;
+   530:     LocalizedStringForLanguage = Config_GetLocalizedStringForLanguage(
+   531:                                    v3->zButton,
+   532:                                    Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage,
+   533:                                    true);
+
+=== igi2-decomp/src\j\0\menusystem\inputbox.c:378 ===
+   374:     {
+   375:       strncpy(igi2_frame.zString, igi2_frame.zInputString, (size_t)ptQTask[21].tQTaskChildren.ptTail);
+   376:       ptTail = ptQTask[21].tQTaskChildren.ptTail;
+   377:       v14 = ptQTask[21].tQTaskChildren.ptMiddle;
+>> 378:       igi2_frame.zString[(_DWORD)ptTail] = 97;
+   379:       igi2_frame.zString[(_DWORD)ptTail + 1] = 0;
+   380:       Text_SetString((struct StaticTilemap_s *)v14, igi2_frame.zString);
+   381:       v15 = ptQTask[21].tQTaskChildren.ptMiddle->ptNext;
+   382:       ptPrev_high = SHIWORD(v15->ptPrev);
+
+=== igi2-decomp/src\j\0\menusystem\inputbox.c:379 ===
+   375:       strncpy(igi2_frame.zString, igi2_frame.zInputString, (size_t)ptQTask[21].tQTaskChildren.ptTail);
+   376:       ptTail = ptQTask[21].tQTaskChildren.ptTail;
+   377:       v14 = ptQTask[21].tQTaskChildren.ptMiddle;
+   378:       igi2_frame.zString[(_DWORD)ptTail] = 97;
+>> 379:       igi2_frame.zString[(_DWORD)ptTail + 1] = 0;
+   380:       Text_SetString((struct StaticTilemap_s *)v14, igi2_frame.zString);
+   381:       v15 = ptQTask[21].tQTaskChildren.ptMiddle->ptNext;
+   382:       ptPrev_high = SHIWORD(v15->ptPrev);
+   383:       ptNext_low = 0;
+
+=== igi2-decomp/src\j\0\menusystem\menumanager.c:1560 ===
+   1556:   struct QReference_s *v3; // eax
+   1557:   struct QReference_s *pxObject; // eax
+   1558: 
+   1559:   ptNext = ptQTask[1].ptNext;
+>> 1560:   if ( (unsigned int)ptNext < 0x1000 && (v3 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
+   1561:     pxObject = (struct QReference_s *)v3->pxObject;
+   1562:   else
+   1563:     pxObject = nullptr;
+   1564:   ptQTask[1].tQTaskRefList.ptHead = pxObject;
+
+=== igi2-decomp/src\j\0\menusystem\slotselector.c:311 ===
+   307:   }
+   308:   ptActiveCategory = v3->ptActiveCategory;
+   309:   if ( ptActiveCategory && (unsigned int)v5 <= 9 )
+   310:   {
+>> 311:     nItemID = ptActiveCategory->aItems[(_DWORD)v5].nItemID;
+   312:     v8 = nItemID != -1 && ptActiveCategory->pfItemEnabled(nItemID);
+   313:     ptArgList = (struct ArgList_s *)v8;
+   314:     Rs.nResult = (int)ptArgList;
+   315:     Rs.vResult = (double)(int)ptArgList;
+
+=== igi2-decomp/src\j\0\menusystem\slotselector.c:357 ===
+   353:   }
+   354:   ptActiveCategory = v3->ptActiveCategory;
+   355:   if ( ptActiveCategory && (unsigned int)v5 <= 9 )
+   356:   {
+>> 357:     v7 = ptActiveCategory->aItems[(_DWORD)v5].nItemID == -1;
+   358:     result = retstr;
+   359:     Rs.zResult = (char *)&g_zInitialValue;
+   360:     LODWORD(Rs.vResult) = 0;
+   361:     v9 = retstr;
+
+=== igi2-decomp/src\j\0\menusystem\slotselector.c:556 ===
+   552:   {
+   553:     ptActiveCategory = v3->ptActiveCategory;
+   554:     if ( ptActiveCategory )
+   555:     {
+>> 556:       if ( ptActiveCategory->aItems[(_DWORD)v5].nItemID != -1 )
+   557:         ptActiveCategory->pfItemClicked(v3, ptActiveCategory, &ptActiveCategory->aItems[(_DWORD)v5], (int)v5);
+   558:     }
+   559:   }
+   560:   SlotSelector_ptActiveSelector->ptActiveCategory = nullptr;
+
+=== igi2-decomp/src\j\0\menusystem\slotselector.c:557 ===
+   553:     ptActiveCategory = v3->ptActiveCategory;
+   554:     if ( ptActiveCategory )
+   555:     {
+   556:       if ( ptActiveCategory->aItems[(_DWORD)v5].nItemID != -1 )
+>> 557:         ptActiveCategory->pfItemClicked(v3, ptActiveCategory, &ptActiveCategory->aItems[(_DWORD)v5], (int)v5);
+   558:     }
+   559:   }
+   560:   SlotSelector_ptActiveSelector->ptActiveCategory = nullptr;
+   561:   Rs.nResult = 0;
+
+=== igi2-decomp/src\j\0\network\client.c:1885 ===
+   1881:     v10 = (char *)(igi2_frame.Buffer - zName);
+   1882:     do
+   1883:     {
+   1884:       v11 = *zName;
+>> 1885:       zName[(_DWORD)v10] = *zName;
+   1886:       ++zName;
+   1887:     }
+   1888:     while ( v11 );
+   1889:   }
+
+=== igi2-decomp/src\j\0\network\gqueryreporting.c:798 ===
+   794:                 v15 = (char *)(igi2_frame.validation - v14);
+   795:                 do
+   796:                 {
+   797:                   v16 = *v14;
+>> 798:                   v14[(_DWORD)v15] = *v14;
+   799:                   ++v14;
+   800:                 }
+   801:                 while ( v16 );
+   802:                 break;
+
+=== igi2-decomp/src\j\0\network\gserverlist.c:1012 ===
+   1008:           (unsigned __int8 *)&g_fieldlist.enginename[13],
+   1009:           g_fieldlist.enginename[12],
+   1010:           &serverlist->cryptkey);
+   1011:         v11 = (unsigned __int8 *)(g_fieldlist.enginename[12] + 129828009);
+>> 1012:         crypt_docrypt(&serverlist->cryptkey, v11, v7 - (_DWORD)v11 + 129828008);
+   1013:         v8 = (unsigned int *)v11;
+   1014:       }
+   1015:       if ( serverlist->cryptkey.index == -1 )
+   1016:         goto LABEL_32;
+
+=== igi2-decomp/src\j\0\network\gserverlist.c:1035 ===
+   1031:           goto LABEL_32;
+   1032:         querytype = serverlist->querytype;
+   1033:         if ( querytype == qt_grouprooms || querytype == qt_masterinfo )
+   1034:         {
+>> 1035:           v17 = ServerListParseInfoList(serverlist, (char *)v8, ShadowVolume_nShadowSnap - (_DWORD)v8 + 129828008);
+   1036:           if ( v17 >= 0 )
+   1037:           {
+   1038:             if ( !v17 )
+   1039:             {
+
+=== igi2-decomp/src\j\0\network\netmanager.c:683 ===
+   679:     igi2_frame.a2[7].ptNext = (struct QTask_s *)(v21
+   680:                                     - Timer_nStartTime
+   681:                                     + (char *)v20[6].tQTaskRefList.ptMiddle
+   682:                                     - (char *)v20[6].tQTaskRefList.ptTail
+>> 683:                                     - (_DWORD)v15);
+   684:     igi2_frame.a2[6].tQTaskRefList.ptMiddle = v15;
+   685:     if ( v19 )
+   686:       v22 = GetTickCount();
+   687:     else
+
+=== igi2-decomp/src\j\0\network\netmanager.c:5083 ===
+   5079:   if ( ptNetManager->tStatsPrTick.nBandwidth != -1 )
+   5080:   {
+   5081:     ptParent = ptNetManager[1].tQTask.ptParent;
+   5082:     v8 = ptParent
+>> 5083:        ? (struct QReference_s *)ptNetManager->anRunTimer[(_DWORD)ptParent + 14]
+   5084:        : ptNetManager[1].tQTask.tQTaskRefList.ptTail;
+   5085:     v9 = Timer_isPerformanceCounter ? Timer_GetPerformanceCounter() : GetTickCount();
+   5086:     if ( (int)(v9 - Timer_nStartTime - (_DWORD)v8) > 20 )
+   5087:     {
+
+=== igi2-decomp/src\j\0\network\netmanager.c:5086 ===
+   5082:     v8 = ptParent
+   5083:        ? (struct QReference_s *)ptNetManager->anRunTimer[(_DWORD)ptParent + 14]
+   5084:        : ptNetManager[1].tQTask.tQTaskRefList.ptTail;
+   5085:     v9 = Timer_isPerformanceCounter ? Timer_GetPerformanceCounter() : GetTickCount();
+>> 5086:     if ( (int)(v9 - Timer_nStartTime - (_DWORD)v8) > 20 )
+   5087:     {
+   5088:       if ( Timer_isPerformanceCounter )
+   5089:         v10 = Timer_GetPerformanceCounter();
+   5090:       else
+
+=== igi2-decomp/src\j\0\network\netmanager.c:7487 ===
+   7483:   QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, TeamManager_eQTaskType)[1].ptNext = ptHead_low;
+   7484:   v13 = (struct QTask_s *)SBYTE1(ptQTask[3].tQTaskChildren.ptHead);
+   7485:   QTask_GetFirstChildOfType(v10->ptNetManagerQTask, v11)[1].ptPrev = v13;
+   7486:   ptPrev = ptQTask[5].ptPrev;
+>> 7487:   if ( (unsigned int)ptPrev < 0x1000 && (v15 = Level_atLevelQTaskID[(_DWORD)ptPrev]) != nullptr )
+   7488:     pxObject = (struct QTask_s *)v15->pxObject;
+   7489:   else
+   7490:     pxObject = nullptr;
+   7491:   v17 = v10->ptNetManagerQTask;
+
+=== igi2-decomp/src\j\0\network\netshop.c:1012 ===
+   1008:   v4 = (char *)(a1 + 4);
+   1009:   do
+   1010:   {
+   1011:     v5 = *v4;
+>> 1012:     v4[(_DWORD)v3 - a1] = *v4;
+   1013:     ++v4;
+   1014:   }
+   1015:   while ( v5 );
+   1016:   *((_BYTE *)v3 + 40) = *(_BYTE *)(a1 + 40);
+
+=== igi2-decomp/src\j\0\objects\ambientarea.c:357 ===
+   353:     {
+   354:       if ( v4 )
+   355:       {
+   356:         strncpy((char *)&ptQTask[5].tQTaskChildren.ptTail + 32 * *(_DWORD *)&ptQTask[11].eQTaskType + 3, v3, v2 - v3);
+>> 357:         v2[32 * (*(_DWORD *)&ptQTask[11].eQTaskType)++ - (_DWORD)v3 + 219 + (_DWORD)ptQTask] = 0;
+   358:         v4 = 0;
+   359:       }
+   360:     }
+   361:     else
+
+=== igi2-decomp/src\j\0\objects\conveyorbelt.c:39 ===
+   35:       v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
+   36:     }
+   37:     if ( (unsigned int)v4 < 0x1000 )
+   38:     {
+>> 39:       v5 = Level_atLevelQTaskID[(_DWORD)v4];
+   40:       if ( v5 )
+   41:       {
+   42:         pxObject = v5->pxObject;
+   43:         if ( pxObject )
+
+=== igi2-decomp/src\j\0\screens\statusscreen\statusscreen.c:2244 ===
+   2240:           {
+   2241:             v112 = (unsigned __int8 *)((*igi2_frame.v167)->anID - (unsigned __int8 *)zPlayerName);
+   2242:             do
+   2243:             {
+>> 2244:               v112[(_DWORD)zPlayerName] = *(_BYTE *)(v109 + anID);
+   2245:               v109 = *++zPlayerName;
+   2246:             }
+   2247:             while ( v109 );
+   2248:           }
+
+=== igi2-decomp/src\j\0\screens\statusscreen\textscroller.c:88 ===
+   84:   }
+   85:   v8 = 10;
+   86:   while ( 1 )
+   87:   {
+>> 88:     v4 = (struct QTilemap_s ***)&v1->atLine[(_DWORD)ptHead];
+   89:     if ( v1->atLine[(_DWORD)ptHead].isShowing )
+   90:     {
+   91:       if ( v3 <= 0 )
+   92:       {
+
+=== igi2-decomp/src\j\0\screens\statusscreen\textscroller.c:89 ===
+   85:   v8 = 10;
+   86:   while ( 1 )
+   87:   {
+   88:     v4 = (struct QTilemap_s ***)&v1->atLine[(_DWORD)ptHead];
+>> 89:     if ( v1->atLine[(_DWORD)ptHead].isShowing )
+   90:     {
+   91:       if ( v3 <= 0 )
+   92:       {
+   93:         TextScroller_SetFade(v1, &v1->atLine[(_DWORD)ptHead], nTick);
+
+=== igi2-decomp/src\j\0\screens\statusscreen\textscroller.c:93 ===
+   89:     if ( v1->atLine[(_DWORD)ptHead].isShowing )
+   90:     {
+   91:       if ( v3 <= 0 )
+   92:       {
+>> 93:         TextScroller_SetFade(v1, &v1->atLine[(_DWORD)ptHead], nTick);
+   94:         *((float *)*v4 + 1) = (float)(__int64)*(float *)&vPosX;
+   95:         *((float *)*v4 + 2) = (float)(__int64)vPosY;
+   96:         QTilemap_Register(
+   97:           **v4,
+
+=== igi2-decomp/src\j\0\vehicles\carai.c:1045 ===
+   1041:     ptQTask[18].ptParent = ptParent;
+   1042:   }
+   1043: LABEL_7:
+   1044:   ptMiddle = ptQTask[17].tQTaskRefList.ptMiddle;
+>> 1045:   if ( (unsigned int)ptMiddle < 0x1000 && (v4 = Level_atLevelQTaskID[(_DWORD)ptMiddle]) != nullptr )
+   1046:     pxObject = (struct QTask_s *)v4->pxObject;
+   1047:   else
+   1048:     pxObject = nullptr;
+   1049:   if ( pxObject && pxObject->eQTaskType != AIGraph_eQTaskType )
+
+=== igi2-decomp/src\j\0\vehicles\carai.c:1259 ===
+   1255:   ptQTask[25].ptNext = nullptr;
+   1256:   ptQTask[25].ptPrev = nullptr;
+   1257:   if ( ptMiddle != (struct QReference_s *)-1 )
+   1258:   {
+>> 1259:     if ( (unsigned int)ptMiddle < 0x1000 && (v4 = Level_atLevelQTaskID[(_DWORD)ptMiddle]) != nullptr )
+   1260:       pxObject = (struct QTask_s *)v4->pxObject;
+   1261:     else
+   1262:       pxObject = nullptr;
+   1263:     ptQTask[18].ptPrev = pxObject;
+
+=== igi2-decomp/src\j\0\vehicles\carai.c:1270 ===
+   1266:   if ( v6 == (struct QReference_s *)-1 )
+   1267:   {
+   1268:     ptQTask[18].tQTaskChildren.ptHead = nullptr;
+   1269:   }
+>> 1270:   else if ( (unsigned int)v6 < 0x1000 && (v7 = Level_atLevelQTaskID[(_DWORD)v6]) != nullptr )
+   1271:   {
+   1272:     ptQTask[18].tQTaskChildren.ptHead = (struct QTask_s *)v7->pxObject;
+   1273:   }
+   1274:   else
+
+=== igi2-decomp/src\j\0\weapons\laserdesignator.c:21 ===
+   17:   if ( ptArgList->nArguments
+   18:     && (!ptArgList->isQVM
+   19:       ? (v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression))
+   20:       : (ptArgList = nullptr, QVM_EvalArg(&ptArgList, 4, v3, 0, 1), v4 = ptArgList),
+>> 21:         (unsigned int)v4 >= 0x1000 || (v5 = Level_atLevelQTaskID[(_DWORD)v4]) == nullptr
+   22:       ? (pxObject = nullptr)
+   23:       : (pxObject = (struct QTask_s *)v5->pxObject),
+   24:         pxObject == LaserDesignator_ptHitQTask) )
+   25:   {
+
+=== igi2-decomp/src\j\0\weapons\weapon.c:2218 ===
+   2214:             nTicks = Flow_ptFlow->nTicks;
+   2215:             igi2_frame.v14 = &ptWeaponQTask->ptNext + 7 * i;
+   2216:             v9 = igi2_frame.v14[29];
+   2217:             if ( nTicks - (int)v9 >= 0 )
+>> 2218:               igi2_frame.v23 = nTicks - (_DWORD)v9;
+   2219:             else
+   2220:               igi2_frame.v23 = (int)v9 - nTicks;
+   2221:             ptParent = ptWeaponQTask->ptParent;
+   2222:             igi2_frame.tParentContext.isAddInaccuracy = true;
+
+=== igi2-decomp/src\j\0\weapons\weapontypeanim.c:452 ===
+   448:           v7 = igi2_frame.v61;
+   449:           do
+   450:           {
+   451:             v8 = *v7;
+>> 452:             v7[(_DWORD)v6] = *v7;
+   453:             ++v7;
+   454:           }
+   455:           while ( v8 );
+   456:           v9 = &igi2_frame.v65;
+
+=== igi2-decomp/src\j\0\weapons\weapontypeanim.c:487 ===
+   483:             v24 = igi2_frame.v61;
+   484:             do
+   485:             {
+   486:               v25 = *v24;
+>> 487:               v24[(_DWORD)igi2_frame.i] = *v24;
+   488:               ++v24;
+   489:             }
+   490:             while ( v25 );
+   491:             v26 = &igi2_frame.v65;
+

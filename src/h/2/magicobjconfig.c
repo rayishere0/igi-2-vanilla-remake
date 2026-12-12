@@ -87,7 +87,7 @@ void __cdecl MagicObjConfig_UpdateInternalDataAfterLoadHandler(struct QTask_s *p
 // source: h/2/magicobjconfig.c:163  [size]
 void __cdecl MagicObjConfig_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MagicObjConfig_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MagicObjConfig_ptParameterList;
 }
 
 // source: h/2/magicobjconfig.c:181  [size]
@@ -114,10 +114,10 @@ void __cdecl MagicObjConfig_Open()
   unsigned __int16 BaseQTaskType; // ax
   __int16 v1; // ax
   unsigned __int16 v2; // si
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
-  _DWORD *v5; // esi
-  _DWORD *v6; // esi
+  struct ParameterEnumItem_s *v3; // esi
+  struct ParameterEnumItem_s *v4; // esi
+  struct ParameterEnumItem_s *v5; // esi
+  struct ParameterEnumItem_s *v6; // esi
   struct ParameterList_s *v7; // eax
   int v8; // edx
 
@@ -148,31 +148,31 @@ void __cdecl MagicObjConfig_Open()
   MagicObjConfig_tTaskTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&MagicObjConfig_tTaskTypeEnumList.ptMiddle;
   MagicObjConfig_tTaskTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&MagicObjConfig_tTaskTypeEnumList;
   MagicObjConfig_tTaskTypeEnumList.ptMiddle = nullptr;
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "TASKTYPE_MAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_MAGICOBJ", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&MagicObjConfig_tTaskTypeEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "TASKTYPE_BONEMAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_BONEMAGICOBJ", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&MagicObjConfig_tTaskTypeEnumList);
-  v5 = Mem_AllocFn(18444, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[4610] = "TASKTYPE_SHADOWVOLUME";
-  Wildcard_CreateNFA("TASKTYPE_SHADOWVOLUME", v5 + 2, (char *)v5 + 10248);
-  List_AddTail(v5, (int)&MagicObjConfig_tTaskTypeEnumList);
-  v6 = Mem_AllocFn(18444, 4);
-  v6[1] = 0;
-  *v6 = 0;
-  v6[4610] = "TASKTYPE_HUMANSHADOW";
-  Wildcard_CreateNFA("TASKTYPE_HUMANSHADOW", v6 + 2, (char *)v6 + 10248);
-  List_AddTail(v6, (int)&MagicObjConfig_tTaskTypeEnumList);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->ptNext = nullptr;
+  v3->ptPrev = nullptr;
+  v3->zPattern = "TASKTYPE_MAGICOBJ";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_MAGICOBJ", (int *)v3->atQMatchNFA, (char *)v3->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v3, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
+  v4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "TASKTYPE_BONEMAGICOBJ";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_BONEMAGICOBJ", (int *)v4->atQMatchNFA, (char *)v4->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v4, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
+  v5 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v5->ptNext = nullptr;
+  v5->ptPrev = nullptr;
+  v5->zPattern = "TASKTYPE_SHADOWVOLUME";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_SHADOWVOLUME", (int *)v5->atQMatchNFA, (char *)v5->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v5, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
+  v6 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v6->ptNext = nullptr;
+  v6->ptPrev = nullptr;
+  v6->zPattern = "TASKTYPE_HUMANSHADOW";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_HUMANSHADOW", (int *)v6->atQMatchNFA, (char *)v6->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v6, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
+  v7 = ParameterList_New(3);
   v8 = Level_eParameterTypeString16;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;

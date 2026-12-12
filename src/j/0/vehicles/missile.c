@@ -123,15 +123,15 @@ void __cdecl Missile_InitSmoke(struct QTask_s *ptQTask)
   ptQTask[56].ptNext = (struct QTask_s *)1036831949;
   ptQTask[56].ptPrev = (struct QTask_s *)1036831949;
   ptQTask[56].tQTaskChildren.ptTail = *(struct QTask_s **)(v1 + 308);
-  v2 = *(struct QReference_s **)(v1 + 300);
-  ptQTask[56].tQTaskRefList.ptHead = v2;
+  float vStartSize = *(float *)(v1 + 300);
+  *(float *)&ptQTask[56].tQTaskRefList.ptHead = vStartSize;
   ptQTask[56].tQTaskRefList.ptMiddle = nullptr;
-  ptQTask[56].tQTaskRefList.ptTail = *(struct QReference_s **)(v1 + 312);
-  ptQTask[56].tQTaskChildren.ptMiddle = (struct QTask_s *)1241120768;
-  v3 = *(float *)(v1 + 304) / *(float *)(v1 + 300);
+  *(float *)&ptQTask[56].tQTaskRefList.ptTail = *(float *)(v1 + 312);
+  *(float *)&ptQTask[56].tQTaskChildren.ptMiddle = 100.0f;
+  v3 = *(float *)(v1 + 304) / vStartSize;
   v4 = *(struct QSprite_s **)(v1 + 588);
-  LODWORD(igi2_frame.tvSize.vX) = v2;
-  LODWORD(igi2_frame.tvSize.vY) = v2;
+  igi2_frame.tvSize.vX = vStartSize;
+  igi2_frame.tvSize.vY = vStartSize;
   ptWorld = Game_ptGame->ptWorld;
   igi2_frame.tvAccel_1 = 0;
   igi2_frame.tvAccel_2 = 0;
@@ -688,7 +688,7 @@ void __cdecl Missile_RunHandler(struct QTask_s *ptQTask)
   struct QTask_s *v8; // ecx
   int v9; // edx
   struct QTask_s *v10; // eax
-  void (__cdecl *pfHandler)(_DWORD); // eax
+  void (__cdecl *pfHandler)(void *); // eax
   int v12; // edx
   struct QTask_s *ptTail; // eax
   struct QTask_s *v14; // ebx
@@ -754,7 +754,7 @@ void __cdecl Missile_RunHandler(struct QTask_s *ptQTask)
       else
         v10 = nullptr;
       QTask_atProtectedQTaskStack[v9].ptQTask = v10;
-      pfHandler = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[1][v8->eQTaskType].pfHandler;
+      pfHandler = (void (__cdecl *)(void *))QTask_aatQTaskFinalEvent[1][v8->eQTaskType].pfHandler;
       v12 = v9 + 1;
       QTask_nProtectedQTaskStackOffset = v12;
       if ( pfHandler )
@@ -1201,18 +1201,14 @@ LABEL_10:
   if ( !PhysicsObj_IsIdle(&ptMissile->tVehicle.tPhysicsObj) )
   {
     ptCreatorQTaskRef = ptMissile->ptCreatorQTaskRef;
-    LODWORD(igi2_frame.Real32x9_Multiply_tTemp.tX.vY) = ptMissile;
-    if ( ptCreatorQTaskRef )
-      LODWORD(igi2_frame.Real32x9_Multiply_tTemp.tX.vZ) = ptCreatorQTaskRef->pxObject;
-    else
-      igi2_frame.Real32x9_Multiply_tTemp.tX.vZ = 0.0;
     ptIgnoreQTaskRef = ptMissile->ptIgnoreQTaskRef;
-    if ( ptIgnoreQTaskRef )
-      LODWORD(igi2_frame.Real32x9_Multiply_tTemp.tY.vX) = ptIgnoreQTaskRef->pxObject;
-    else
-      igi2_frame.Real32x9_Multiply_tTemp.tY.vX = 0.0;
+    struct WeaponCollisionEvaluateContext_t collContext;
+    collContext.tCollisionEvaluateContext.isEvaluate = 1;
+    collContext.tCollisionEvaluateContext.ptQTask = (struct QTask_s *)ptMissile;
+    collContext.ptIgnore1QTask = ptCreatorQTaskRef ? (struct QTask_s *)ptCreatorQTaskRef->pxObject : nullptr;
+    collContext.ptIgnore2QTask = ptIgnoreQTaskRef ? (struct QTask_s *)ptIgnoreQTaskRef->pxObject : nullptr;
+    collContext.vHitProbability = 1.0f;
     v42 = *((_DWORD *)pxData + 10);
-    igi2_frame.Real32x9_Multiply_tTemp.tY.vY = 1.0;
     if ( v42 )
     {
       igi2_frame.tWindVelocity.vX = ptMissile->tVehicle.tPhysicsObj.tPhysics.tCMVel.vX;
@@ -1236,14 +1232,15 @@ LABEL_10:
       0.9200000166893005,
       Game_ptGame->ptWorld,
       GameFunctions_eWeaponCollisionEvaluateQTaskEvent,
-      &igi2_frame.Real32x9_Multiply_tTemp);
+      &collContext);
   }
   ptMagicObjContainer = ptMissile->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.ptMagicObjContainer;
   if ( ptMagicObjContainer )
   {
-    LODWORD(igi2_frame.tWindVelocity.vX) = &ptMissile->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
-    LODWORD(igi2_frame.tWindVelocity.vY) = &ptMissile->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
-    LODWORD(igi2_frame.tWindVelocity.vZ) = ptMissile;
+    struct UpdateMagicObjContext_t magicContext;
+    magicContext.ptParentPos = &ptMissile->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
+    magicContext.ptParentOrientation = &ptMissile->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
+    magicContext.ptTriggeredBy = (struct QTask_s *)ptMissile;
     ptHead = (int)ptMagicObjContainer->tQTaskChildren.ptHead;
     if ( *(_DWORD *)ptHead )
     {
@@ -1263,7 +1260,7 @@ LABEL_10:
           QTask_nProtectedQTaskStackOffset = v51;
           if ( pfHandler )
           {
-            pfHandler(ptHead, &igi2_frame.tWindVelocity);
+            pfHandler(ptHead, (struct real32x3_t *)&magicContext);
             v51 = QTask_nProtectedQTaskStackOffset;
           }
           ptHead = dword_849C7DC[v51];
@@ -1339,14 +1336,7 @@ void __cdecl Missile_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
   else if ( LOBYTE(p_tQTaskRefList->ptHead) && BYTE1(ptQTask[10].tQTaskRefList.ptHead) != 42 )
   {
     sprintf(igi2_frame.zString, "Model \"%s\" not available", (char *)&ptQTask[10].tQTaskRefList);
-    v6 = (char *)&ptQTask[10].tQTaskRefList;
-    do
-    {
-      v7 = *v6;
-      v6[igi2_frame.zTempModel - (char *)p_tQTaskRefList] = *v6;
-      ++v6;
-    }
-    while ( v7 );
+    strcpy(igi2_frame.zTempModel, (char *)p_tQTaskRefList);
     sprintf((char *const)&ptQTask[10].tQTaskRefList, "** %s **", igi2_frame.zTempModel);
   }
   v8 = *(float *)&ptQTask[6].tQTaskChildren.ptHead;
@@ -1462,9 +1452,9 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   }
   else
   {
-    v6 = (void *)Expression_EvalInt(v4->aptExpression[v5]);
+    v6 = (void *)(uintptr_t)Expression_EvalInt(v4->aptExpression[v5]);
   }
-  *(_DWORD *)(v3 + 280) = v6;
+  *(_DWORD *)(v3 + 280) = (uintptr_t)v6;
   v7 = v2[2];
   v2[2] = v7 + 1;
   if ( v4->isQVM )
@@ -1475,9 +1465,9 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   }
   else
   {
-    v8 = (void *)Expression_EvalInt(v4->aptExpression[v7]);
+    v8 = (void *)(uintptr_t)Expression_EvalInt(v4->aptExpression[v7]);
   }
-  *(_DWORD *)(v3 + 284) = v8;
+  *(_DWORD *)(v3 + 284) = (uintptr_t)v8;
   v9 = v2[2];
   v2[2] = v9 + 1;
   if ( v4->isQVM )
@@ -1592,38 +1582,40 @@ void __cdecl Missile_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   {
     Expression_EvalString(v4->aptExpression[v25], (char *)(v3 + 572), 16);
   }
-  *(_DWORD *)(v3 + 588) = GameFunctions_RegisterGameSprite(v24);
+  *(_DWORD *)(v3 + 588) = (uintptr_t)GameFunctions_RegisterGameSprite(v24);
 }
 
 // source: j/0/vehicles/missile.c:1389  [size]
 void __cdecl Missile_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Missile_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Missile_ptParameterList;
 }
 
 // source: j/0/vehicles/missile.c:1405  [anchor-caller]
 void __cdecl Missile_CreateProjectileHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct WeaponCreateProjectileContext_s *ctx = (struct WeaponCreateProjectileContext_s *)pxContext;
   Missile_New(
     Level_ptDynamicQTask,
-    *((struct QTask_s **)pxContext + 1),
-    *((struct QTask_s **)pxContext + 3),
-    *((struct real64x3_t **)pxContext + 4),
-    *((struct real32x9_t **)pxContext + 8),
-    *((float *)pxContext + 10),
+    ctx->tIn.ptHumanOperator,
+    ctx->tIn.ptIgnoreQTask,
+    ctx->tIn.ptPos,
+    ctx->tIn.ptOrientation,
+    ctx->tIn.vSpeed,
     nullptr,
-    *(struct QTask_s **)pxContext,
-    (char *)(*((_DWORD *)pxContext + 17) + 40),
-    *((struct WeaponType_s **)pxContext + 15));
+    ctx->tIn.ptTarget,
+    (char *)ctx->tIn.pxProjectileParameters + 40,
+    ctx->tIn.ptWeaponType);
 }
 
 // source: j/0/vehicles/missile.c:1464  [anchor-mhash]
 void __cdecl Missile_WeaponCollisionEvaluateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_BYTE *)pxContext = ptQTask != *((struct QTask_s **)pxContext + 1)
-                     && ptQTask != *((struct QTask_s **)pxContext + 2)
-                     && ptQTask != *((struct QTask_s **)pxContext + 3)
-                     && ptQTask->eQTaskType != Missile_eQTaskType;
+  struct WeaponCollisionEvaluateContext_t *ctx = (struct WeaponCollisionEvaluateContext_t *)pxContext;
+  ctx->tCollisionEvaluateContext.isEvaluate = ptQTask != ctx->tCollisionEvaluateContext.ptQTask
+                                           && ptQTask != ctx->ptIgnore1QTask
+                                           && ptQTask != ctx->ptIgnore2QTask
+                                           && ptQTask->eQTaskType != Missile_eQTaskType;
 }
 
 // source: j/0/vehicles/missile.c:1493  [size]
@@ -1635,36 +1627,28 @@ void __cdecl Missile_CollisionEvalEvent(struct QTask_s *ptQTask, void *pxContext
 // source: j/0/vehicles/missile.c:1509  [anchor-strings]
 void __cdecl Missile_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct WeaponTypeCreateParameterContext_s *ctx = (struct WeaponTypeCreateParameterContext_s *)pxContext;
   struct QTask_s *v2; // esi
   struct QTask_s *v3; // edi
   struct QTask_s *v4; // eax
-  struct StaticTilemap_s *p_tQTaskRefList; // eax
-  int v6; // esi
-  char ptQTilemap; // cl
+  char *p_str;
 
   v2 = QTask_NewFn(nullptr, Missile_eMissileParametersQTaskType, nullptr);
-  *((_DWORD *)pxContext + 2) = v2;
+  ctx->ptParametersQTask = v2;
   v2[1].tQTaskChildren.ptTail = nullptr;
   v2[1].tQTaskRefList.ptHead = nullptr;
-  v3 = *((struct QTask_s **)pxContext + 1);
+  v3 = ctx->ptParent;
   v4 = TagItem_Find(v3, (char *)&stru_68BC20);
   if ( v4
     || (v4 = TagItem_NewString16(v3, (char *)&stru_68BC20, (char *)&stru_68BC20.tQTaskChildren.ptTail)) != nullptr )
   {
-    p_tQTaskRefList = (struct StaticTilemap_s *)&v4[7].tQTaskRefList;
+    p_str = (char *)&v4[7].tQTaskRefList;
   }
   else
   {
-    p_tQTaskRefList = &g_zInitialValue;
+    p_str = (char *)&g_zInitialValue;
   }
-  v6 = (char *)v2 - (char *)p_tQTaskRefList;
-  do
-  {
-    ptQTilemap = (char)p_tQTaskRefList->ptQTilemap;
-    *((_BYTE *)&p_tQTaskRefList[1].ptQTilemap + v6) = p_tQTaskRefList->ptQTilemap;
-    p_tQTaskRefList = (struct StaticTilemap_s *)((char *)p_tQTaskRefList + 1);
-  }
-  while ( ptQTilemap );
+  strcpy((char *)&v2[1], p_str);
 }
 
 // source: j/0/vehicles/missile.c:1541  [size]
@@ -1831,7 +1815,7 @@ LABEL_34:
   tVelocity_8a = tVelocity_8 * vInitVelocity * 136.53334045410156;
   *(float *)&v11[8].ptParent = tVelocity_8a;
   Physics_UpdateSpeedApproximation((struct Physics_s *)&v11[8]);
-  *(_DWORD *)&v11[56].eQTaskType = ptWeaponType;
+  *(struct WeaponType_s **)&v11[56].eQTaskType = ptWeaponType;
   return v11;
 }
 
@@ -1871,7 +1855,7 @@ void __cdecl Missile_Open()
   QTask_LinkQTaskEventHandlerFn(v1, WeaponType_eCreateParametersQTaskEvent, Missile_CreateWeaponTypeParametersHandler);
   QTask_LinkQTaskEventHandlerFn(v1, Weapon_eCreateProjectileQTaskEvent, Missile_CreateProjectileHandler);
   QTask_LinkQTaskEventHandlerFn(v1, Serialize_eDeSerializeDoneQTaskEvent, Missile_DeSerializeDoneHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;

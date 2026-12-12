@@ -65,7 +65,7 @@ void __cdecl PlaceExplosiveTBA_EvaluateActivateHandler(struct QTask_s *ptQTask, 
           v4 = igi2_frame.vAlpha;
           *((float *)pxContext + 29) = v3;
           *((float *)pxContext + 28) = v4;
-          *((_DWORD *)pxContext + 32) = ptQTask;
+          ((struct EvaluateActivateContext_t *)pxContext)->ptBestQTask = ptQTask;
         }
       }
     }
@@ -81,7 +81,7 @@ void __cdecl PlaceExplosiveTBA_GetActivateHandler(struct QTask_s *ptQTask, void 
 // source: j/0/objects/placeexplosivetba.c:184  [size]
 void __cdecl PlaceExplosiveTBA_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = PlaceExplosiveTBA_ptParameterList;
+  *(struct ParameterList_s **)pxContext = PlaceExplosiveTBA_ptParameterList;
 }
 
 // source: j/0/objects/placeexplosivetba.c:202  [size]

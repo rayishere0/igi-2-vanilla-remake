@@ -1,10 +1,14 @@
 /* j/0/objects/generictba.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+/* The retail global at 0x7529c4 is a 32-bit pointer slot. Keep the Android
+ * pointer in native storage instead of truncating it into retail memory. */
+static char **s_azQSpriteActivateIconPointer;
+
 // source: j/0/objects/generictba.c:50  [size]
 void __cdecl GenericTBA_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GenericTBA_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = GenericTBA_ptSerializeParameterList;
 }
 
 // source: j/0/objects/generictba.c:68  [size]
@@ -182,7 +186,7 @@ LABEL_11:
 // source: j/0/objects/generictba.c:266  [size]
 void __cdecl GenericTBA_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GenericTBA_ptParameterList;
+  *(struct ParameterList_s **)pxContext = GenericTBA_ptParameterList;
 }
 
 // source: j/0/objects/generictba.c:282  [size]
@@ -449,7 +453,7 @@ void __cdecl GenericTBA_Open()
   unsigned __int16 v1; // si
 
   dword_7529C0 = 21;
-  unk_7529C4 = StatusScreen_azQSpriteActivateIconPointer;
+  s_azQSpriteActivateIconPointer = StatusScreen_azQSpriteActivateIconPointer;
   v0 = QTask_NewQTaskType("GenericTBA", 832, ExplodeObject_eQTaskType, 0, 0);
   GenericTBA_eQTaskType = v0;
   QTask_LinkQTaskEventHandlerFn(

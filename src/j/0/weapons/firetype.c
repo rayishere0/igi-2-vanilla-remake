@@ -13,6 +13,11 @@ void __cdecl FireType_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContex
 // source: j/0/weapons/firetype.c:58  [anchor-mhash]
 void __cdecl FireType_FindChildrenHandler(struct QTask_s *ptQTask)
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  /* The retail handler computes embedded FireType offsets using 40-byte
+   * 32-bit QTask strides, which are invalid with ARM64 QTask_s layouts. */
+  (void)ptQTask;
+#else
   struct QTask_s **v1; // esi
   struct QTask_s *eQTaskType; // ecx
 
@@ -21,6 +26,7 @@ void __cdecl FireType_FindChildrenHandler(struct QTask_s *ptQTask)
   *v1 = eQTaskType;
   v1[1] = eQTaskType;
   v1[3] = (struct QTask_s *)QTask_NewQTaskRef(ptQTask);
+#endif
 }
 
 // source: j/0/weapons/firetype.c:73  [size]

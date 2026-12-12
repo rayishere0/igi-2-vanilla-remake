@@ -135,7 +135,7 @@ LABEL_9:
 // source: h/2/noiseqtask.c:261  [size]
 void __cdecl NoiseQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = NoiseQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = NoiseQTask_ptParameterList;
 }
 
 // source: h/2/noiseqtask.c:277  [anchor-mhash]
@@ -161,6 +161,7 @@ void __cdecl NoiseQTask_RunHandler(struct QTask_s *ptQTask)
   bool v18; // zf
   struct QTask_s *ptPrev; // eax
   struct QTask_s *ptMiddle; // edx
+  unsigned int nRawWord;
 
   ptHead = ptQTask->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
@@ -268,14 +269,16 @@ void __cdecl NoiseQTask_RunHandler(struct QTask_s *ptQTask)
     {
       ptMiddle = ptQTask[5].tQTaskChildren.ptMiddle;
       ptQTask[2].ptParent = ptQTask[5].tQTaskChildren.ptHead;
-      *(_DWORD *)&ptQTask[2].eQTaskType = ptMiddle;
+      memcpy(&nRawWord, &ptMiddle, sizeof(nRawWord));
+      memcpy(&ptQTask[2].eQTaskType, &nRawWord, sizeof(nRawWord));
     }
   }
   else
   {
     ptPrev = ptQTask[5].ptPrev;
     ptQTask[2].ptParent = ptQTask[5].ptNext;
-    *(_DWORD *)&ptQTask[2].eQTaskType = ptPrev;
+      memcpy(&nRawWord, &ptPrev, sizeof(nRawWord));
+      memcpy(&ptQTask[2].eQTaskType, &nRawWord, sizeof(nRawWord));
   }
 }
 
@@ -362,7 +365,7 @@ void __cdecl NoiseQTask_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     NoiseQTask_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(412, 4);
+  v1 = ParameterList_New(20);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

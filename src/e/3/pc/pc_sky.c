@@ -13,7 +13,8 @@ struct real32x3_t *__cdecl Sky_SetColor(struct real32x3_t *ptColor)
   result = (struct real32x3_t *)LODWORD(ptColor->vZ);
   Sky_tColor.vX = vX;
   Sky_tColor.vY = vY;
-  LODWORD(Sky_tColor.vZ) = result;
+  /* result is a pointer-shaped view of the original float bits, not a runtime pointer value. */
+  Sky_tColor.vZ = ptColor->vZ;
   return result;
 }
 

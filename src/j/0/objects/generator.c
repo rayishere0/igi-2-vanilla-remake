@@ -89,7 +89,7 @@ void __cdecl Generator_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/generator.c:244  [size]
 void __cdecl Generator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Generator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Generator_ptParameterList;
 }
 
 // source: j/0/objects/generator.c:260  [size]

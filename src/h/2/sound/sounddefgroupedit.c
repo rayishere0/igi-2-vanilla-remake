@@ -16,7 +16,7 @@ void __cdecl SoundDefGroupEdit_UpdateInternalDataHandler(struct QTask_s *ptQTask
 // source: h/2/sound/sounddefgroupedit.c:80  [size]
 void __cdecl SoundDefGroupEdit_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundDefGroupEdit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundDefGroupEdit_ptParameterList;
 }
 
 // source: h/2/sound/sounddefgroupedit.c:96  [size]
@@ -51,7 +51,7 @@ void __cdecl SoundDefGroupEdit_Open()
     v0,
     8,
     (void (__cdecl *)(struct QTask_s *, void *))SoundDefGroupEdit_GetCameraTargetInfoHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v1 = ParameterList_New(1);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeString32;
   v1->nParameters = 0;

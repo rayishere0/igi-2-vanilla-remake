@@ -77,269 +77,103 @@ void __cdecl WeaponType_UpdateFireType(
 // source: j/0/weapons/weapontype.c:297  [anchor-mhash]
 void __cdecl WeaponType_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QReference_s *v2; // eax
-  struct QReferenceList_s *p_tQTaskRefList; // eax
-  struct QTask_s **p_ptPrev; // ecx
-  int v5; // edx
-
-  v2 = (struct QReference_s *)WeaponType_nWeaponType;
-  strcpy((char *)&ptQTask[2].ptPrev, "WEAPON_ID_UNDEFINED");
-  ptQTask[3].tQTaskRefList.ptTail = v2;
-  LOBYTE(ptQTask[2].eQTaskType) = 0;
-  ptQTask[3].ptParent = nullptr;
-  LOBYTE(ptQTask[3].eQTaskType) = 0;
-  LOBYTE(ptQTask[10].tQTaskChildren.ptMiddle) = 0;
-  LOBYTE(ptQTask[33].tQTaskRefList.ptHead) = 0;
-  ptQTask[40].tQTaskRefList.ptHead = nullptr;
-  ptQTask[16].tQTaskRefList.ptTail = nullptr;
-  ptQTask[21].ptNext = nullptr;
-  ptQTask[21].ptPrev = nullptr;
-  ptQTask[21].tQTaskChildren.ptHead = nullptr;
-  ptQTask[21].tQTaskChildren.ptMiddle = nullptr;
-  ptQTask[21].tQTaskChildren.ptTail = nullptr;
-  ptQTask[21].tQTaskRefList.ptHead = nullptr;
-  ptQTask[21].tQTaskRefList.ptMiddle = nullptr;
-  ptQTask[21].tQTaskRefList.ptTail = nullptr;
-  ptQTask[21].ptParent = nullptr;
-  *(_DWORD *)&ptQTask[21].eQTaskType = 0;
-  ptQTask[22].ptNext = (struct QTask_s *)1056964608;
-  LOBYTE(ptQTask[22].ptPrev) = 0;
-  LOBYTE(ptQTask[22].eQTaskType) = 0;
-  LOBYTE(ptQTask[23].tQTaskRefList.ptTail) = 0;
-  LOBYTE(ptQTask[24].tQTaskRefList.ptHead) = 0;
-  LOBYTE(ptQTask[25].tQTaskChildren.ptMiddle) = 0;
-  LOBYTE(ptQTask[26].ptPrev) = 0;
-  LOBYTE(ptQTask[26].eQTaskType) = 0;
-  LOBYTE(ptQTask[27].tQTaskRefList.ptTail) = 0;
-  LOBYTE(ptQTask[28].tQTaskRefList.ptHead) = 0;
-  LOBYTE(ptQTask[29].tQTaskChildren.ptMiddle) = 0;
-  LOBYTE(ptQTask[30].ptPrev) = 0;
-  LOBYTE(ptQTask[30].eQTaskType) = 0;
-  LOBYTE(ptQTask[31].tQTaskRefList.ptTail) = 0;
-  WeaponType_nWeaponType = (int)&v2->ptNext + 1;
-  ptQTask[17].tQTaskRefList.ptTail = (struct QReference_s *)1;
-  ptQTask[32].tQTaskRefList.ptHead = (struct QReference_s *)512;
-  ptQTask[32].tQTaskRefList.ptMiddle = (struct QReference_s *)512;
-  ptQTask[32].ptParent = nullptr;
-  *(_DWORD *)&ptQTask[32].eQTaskType = 0;
-  LOBYTE(ptQTask[32].tQTaskRefList.ptTail) = 1;
-  BYTE1(ptQTask[32].tQTaskRefList.ptTail) = 0;
-  ptQTask[33].ptNext = (struct QTask_s *)512;
-  ptQTask[33].ptPrev = (struct QTask_s *)512;
-  LOWORD(v2) = WeaponTypeAnim_eQTaskType;
-  ptQTask[33].tQTaskChildren.ptMiddle = nullptr;
-  ptQTask[33].tQTaskChildren.ptTail = nullptr;
-  LOBYTE(ptQTask[33].tQTaskChildren.ptHead) = 1;
-  BYTE1(ptQTask[33].tQTaskChildren.ptHead) = 0;
-  LOBYTE(ptQTask[20].eQTaskType) = 0;
-  ptQTask[48].ptPrev = nullptr;
-  LOBYTE(ptQTask[40].tQTaskRefList.ptMiddle) = 0;
-  ptQTask[48].tQTaskChildren.ptHead = QTask_NewFn(ptQTask, (unsigned __int16)v2, nullptr);
-  ptQTask[48].tQTaskChildren.ptMiddle = QTask_NewFn(ptQTask, WeaponTypeAnim_eQTaskType, nullptr);
-  LOBYTE(ptQTask[1].ptNext) = 0;
-  ptQTask[1].ptParent = (struct QTask_s *)1117126656;
-  *(_DWORD *)&ptQTask[1].eQTaskType = 0;
-  ptQTask[2].ptNext = nullptr;
-  ptQTask[47].tQTaskRefList.ptMiddle = (struct QReference_s *)90;
-  ptQTask[47].ptParent = (struct QTask_s *)-1;
-  *(_DWORD *)&ptQTask[47].eQTaskType = -1;
-  BYTE1(ptQTask[47].tQTaskRefList.ptTail) = 0;
-  LOBYTE(ptQTask[47].tQTaskRefList.ptTail) = 0;
-  ptQTask[16].ptParent = (struct QTask_s *)1;
-  p_tQTaskRefList = &ptQTask[20].tQTaskRefList;
-  p_ptPrev = &ptQTask[18].ptPrev;
-  v5 = 3;
-  do
-  {
-    p_tQTaskRefList[-9].ptHead = (struct QReference_s *)1;
-    *(_BYTE *)p_ptPrev = 0;
-    p_tQTaskRefList->ptHead = nullptr;
-    p_tQTaskRefList = (struct QReferenceList_s *)((char *)p_tQTaskRefList + 4);
-    p_ptPrev += 8;
-    --v5;
-  }
-  while ( v5 );
-  ptQTask[20].ptParent = (struct QTask_s *)1;
-  LOBYTE(ptQTask[48].ptNext) = 0;
-  LOBYTE(ptQTask[48].tQTaskChildren.ptTail) = 0;
-  BYTE1(ptQTask[48].tQTaskChildren.ptTail) = 0;
-  ptQTask[48].tQTaskRefList.ptHead = (struct QReference_s *)1025758986;
-  LOBYTE(ptQTask[48].tQTaskRefList.ptMiddle) = 1;
+  struct WeaponType_s *ptWeaponType = (struct WeaponType_s *)ptQTask;
+  (void)pxContext;
+  memset((char *)ptWeaponType + sizeof(ptWeaponType->tQTask), 0,
+         sizeof(*ptWeaponType) - sizeof(ptWeaponType->tQTask));
+  strcpy(ptWeaponType->zWeaponScriptID, "WEAPON_ID_UNDEFINED");
+  ptWeaponType->eID = WeaponType_nWeaponType++;
+  ptWeaponType->nAvailableFireModes = 1;
+  ptWeaponType->vActivateDeactivateTime = 0.5f;
+  ptWeaponType->atFireTypes[0].eQTaskType = 512;
+  ptWeaponType->atFireTypes[0].eOldQTaskType = 512;
+  ptWeaponType->atFireTypes[0].isForceReload = 1;
+  ptWeaponType->atFireTypes[1].eQTaskType = 512;
+  ptWeaponType->atFireTypes[1].eOldQTaskType = 512;
+  ptWeaponType->atFireTypes[1].isForceReload = 1;
+  ptWeaponType->ptWeaponTypeAnim1 = QTask_NewFn(ptQTask, WeaponTypeAnim_eQTaskType, nullptr);
+  ptWeaponType->ptWeaponTypeAnim2 = QTask_NewFn(ptQTask, WeaponTypeAnim_eQTaskType, nullptr);
+  ptWeaponType->nSlot = 90;
+  ptWeaponType->nShopCategory = -1;
+  ptWeaponType->nCost = -1;
+  ptWeaponType->vSmokeParticleSize = 0.05f;
+  ptWeaponType->isDropWeaponInSinglePlayer = 1;
 }
 
 // source: j/0/weapons/weapontype.c:410  [anchor-mhash]
 void __cdecl WeaponType_DeleteHandler(struct QTask_s *ptQTask)
 {
-  struct QReference_s **p_ptParent; // esi
-  int v2; // ebx
-
-  WeaponType_aptWeaponTypeByIDCache[(int)ptQTask[3].tQTaskRefList.ptTail] = nullptr;
-  p_ptParent = (struct QReference_s **)&ptQTask[32].ptParent;
-  v2 = 2;
-  do
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
+  if ( (uintptr_t)ptWeapon->eID < 256 )
+    WeaponType_aptWeaponTypeByIDCache[ptWeapon->eID] = nullptr;
+  for ( int i = 0; i < 2; ++i )
   {
-    if ( *p_ptParent && (*p_ptParent)->pxObject )
-      QTask_Delete((struct QTask_s *)(*p_ptParent)->pxObject);
-    if ( *p_ptParent )
+    struct WeaponTypeFireType_s *ptFireType = &ptWeapon->atFireTypes[i];
+    if ( ptFireType->ptParametersQTaskRef )
     {
-      QReference_Delete(*p_ptParent, &QTask_tQTaskRefPool);
-      *p_ptParent = nullptr;
+      QReference_Delete(ptFireType->ptParametersQTaskRef, &QTask_tQTaskRefPool);
+      ptFireType->ptParametersQTaskRef = nullptr;
     }
-    p_ptParent += 5;
-    --v2;
   }
-  while ( v2 );
-  if ( ptQTask[40].tQTaskRefList.ptHead )
+  if ( ptWeapon->isWeaponSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[39].eQTaskType);
-    ptQTask[40].tQTaskRefList.ptHead = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponSprite);
+    ptWeapon->isWeaponSpriteLoaded = false;
   }
-  if ( ptQTask[48].ptPrev )
+  if ( ptWeapon->isWeaponPickupSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[47]);
-    ptQTask[48].ptPrev = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponPickupSprite);
+    ptWeapon->isWeaponPickupSpriteLoaded = false;
   }
-  if ( ptQTask[3].ptParent )
-    Symbol_Remove((char *)&ptQTask[2].ptPrev);
+  if ( ptWeapon->isRegistered )
+    Symbol_Remove(ptWeapon->zRegisteredWeaponScriptID);
 }
 
 // source: j/0/weapons/weapontype.c:444  [size]
 void __cdecl WeaponType_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = WeaponType_ptParameterList;
+  *(struct ParameterList_s **)pxContext = WeaponType_ptParameterList;
 }
 
 // source: j/0/weapons/weapontype.c:462  [anchor-mhash]
 void __cdecl WeaponType_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s **p_ptPrev; // eax
-  char v4; // cl
-  int v5; // edi
-  struct QTask_s **p_eQTaskType; // ebx
-  struct QReference_s *Parameters; // eax
-  struct QTask_s *v8; // ecx
-  int v9; // [esp+10h] [ebp-4h] BYREF
-  struct QTask_s *ptQTaska = *(struct QTask_s * *)&ptQTask; // [esp+18h] [ebp+4h] ARGSLOT
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
+  (void)pxContext;
 
-  if ( ptQTask[3].ptParent )
+  if ( ptWeapon->isRegistered )
   {
-    Symbol_Remove((char *)&ptQTask[2].eQTaskType);
-    ptQTask[3].ptParent = nullptr;
+    Symbol_Remove(ptWeapon->zRegisteredWeaponScriptID);
+    ptWeapon->isRegistered = 0;
   }
-  if ( strcmp((char *)&ptQTask[2].ptPrev, "WEAPON_ID_UNDEFINED") )
+  if ( strcmp(ptWeapon->zWeaponScriptID, "WEAPON_ID_UNDEFINED") != 0 )
   {
     Symbol_Register(
-      (char *)&ptQTask[2].ptPrev,
+      ptWeapon->zWeaponScriptID,
       (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      ptQTask[3].tQTaskRefList.ptTail,
+      (void *)(intptr_t)ptWeapon->eID,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    p_ptPrev = &ptQTask[2].ptPrev;
-    do
-    {
-      v4 = *(_BYTE *)p_ptPrev;
-      *((_BYTE *)p_ptPrev + 32) = *(_BYTE *)p_ptPrev;
-      p_ptPrev = (struct QTask_s **)((char *)p_ptPrev + 1);
-    }
-    while ( v4 );
-    ptQTask[3].ptParent = (struct QTask_s *)1;
+    strcpy(ptWeapon->zRegisteredWeaponScriptID, ptWeapon->zWeaponScriptID);
+    ptWeapon->isRegistered = 1;
   }
-  if ( LOBYTE(ptQTask[48].ptNext) )
+  if ( ptWeapon->isLoaded )
   {
-    v5 = 0;
-    ptQTaska = nullptr;
-    p_eQTaskType = (struct QTask_s **)&ptQTask[32].eQTaskType;
-    do
-    {
-      if ( *(p_eQTaskType - 4) != *(p_eQTaskType - 3) )
-      {
-        WeaponType_DeleteParameters((struct QReference_s **)p_eQTaskType - 1);
-        if ( !*p_eQTaskType )
-        {
-          v9 = v5;
-          v5 = (int)ptQTaska;
-          *p_eQTaskType = QTask_NewFn(ptQTask, WeaponTypeParameterContainer_eQTaskType, &v9);
-        }
-        Parameters = WeaponType_CreateParameters(*((_WORD *)p_eQTaskType - 8), *p_eQTaskType);
-        v8 = *(p_eQTaskType - 4);
-        *(p_eQTaskType - 1) = (struct QTask_s *)Parameters;
-        *(p_eQTaskType - 3) = v8;
-      }
-      ++v5;
-      p_eQTaskType += 5;
-      ptQTaska = (struct QTask_s *)v5;
-    }
-    while ( v5 < 2 );
+    WeaponType_UpdateFireType(&ptWeapon->atFireTypes[0], ptWeapon, 0);
+    WeaponType_UpdateFireType(&ptWeapon->atFireTypes[1], ptWeapon, 1);
   }
 }
 
 // source: j/0/weapons/weapontype.c:507  [anchor-strings]
 void __cdecl WeaponType_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int pxContext; };
-    struct { char igi2_o1[4]; void *v8; };
-    struct { char igi2_o2[8]; char zFileName[256]; };
-    char igi2_extent[264];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  int v1; // ebx
-  struct QTask_s **p_ptParent; // esi
-  struct QReference_s *v3; // ecx
-  unsigned __int16 *pxObject; // eax
-  void (__cdecl *pfHandler)(unsigned __int16 *, void **); // edx
-  char ptNext; // cl
-
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
   QTask_TriggerQTaskEventChildrenRecursivelyNoContext(ptQTask, WeaponType_eFindChildrenQTaskEvent);
-  v1 = 0;
-  p_ptParent = &ptQTask[32].ptParent;
-  do
-  {
-    if ( *(p_ptParent - 3) != *(p_ptParent - 2) )
-    {
-      v3 = (struct QReference_s *)*p_ptParent;
-      if ( *p_ptParent )
-      {
-        pxObject = (unsigned __int16 *)v3->pxObject;
-        if ( pxObject )
-        {
-          pfHandler = (void (__cdecl *)(unsigned __int16 *, void **))QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][pxObject[18]].pfHandler;
-          if ( pfHandler )
-          {
-            igi2_frame.v8 = v3->pxObject;
-            pfHandler(pxObject, &igi2_frame.v8);
-            if ( *p_ptParent )
-            {
-              QReference_Delete((struct QReference_s *)*p_ptParent, &QTask_tQTaskRefPool);
-              *p_ptParent = nullptr;
-            }
-          }
-        }
-      }
-      if ( !p_ptParent[1] )
-      {
-        igi2_frame.pxContext = v1;
-        p_ptParent[1] = QTask_NewFn(ptQTask, WeaponTypeParameterContainer_eQTaskType, &igi2_frame.pxContext);
-      }
-      *p_ptParent = (struct QTask_s *)WeaponType_CreateParameters(*((_WORD *)p_ptParent - 6), p_ptParent[1]);
-      *(p_ptParent - 2) = *(p_ptParent - 3);
-    }
-    ++v1;
-    p_ptParent += 5;
-  }
-  while ( v1 < 2 );
-  ptNext = (char)ptQTask[1].ptNext;
-  LOBYTE(ptQTask[48].ptNext) = 1;
-  if ( ptNext )
-  {
-    sprintf(igi2_frame.zFileName, "%s.tex", (char *)&ptQTask[1]);
-    ptQTask[2].ptNext = (struct QTask_s *)GameFunctions_RegisterGameTexture(igi2_frame.zFileName);
-    *(_DWORD *)&ptQTask[1].eQTaskType = 1;
-  }
+  WeaponType_UpdateFireType(&ptWeapon->atFireTypes[0], ptWeapon, 0);
+  WeaponType_UpdateFireType(&ptWeapon->atFireTypes[1], ptWeapon, 1);
+  ptWeapon->isLoaded = 1;
 }
 
 // source: j/0/weapons/weapontype.c:544  [anchor-strings]
@@ -873,10 +707,10 @@ void __cdecl WeaponType_StatusDisplayHandler(struct QTask_s *ptQTask, void *pxCo
       v29 = (void (__cdecl **)(_DWORD, _DWORD *))(4 * v27 + 137981376);
       if ( v28 )
       {
-        v30 = *v2 + v24 + 104;
-        v2[2] = v23;
-        v2[5] = v30;
-        v2[6] = (*p_ptParent)->tQTaskChildren.ptHead;
+        struct WeaponDisplayStatusScreenContext_s *ctx = (struct WeaponDisplayStatusScreenContext_s *)pxContext;
+        ctx->tIn.nFireType = v23;
+        ctx->tIn.ptFireTypeData = (struct WeaponFireTypeData_s *)((char *)ctx->tIn.ptWeapon + v24 + 104);
+        ctx->tIn.pxFireTypeParameters = (*p_ptParent)->tQTaskChildren.ptHead;
         (*v29)(0, v2);
       }
     }
@@ -890,17 +724,16 @@ void __cdecl WeaponType_StatusDisplayHandler(struct QTask_s *ptQTask, void *pxCo
 // source: j/0/weapons/weapontype.c:1028  [anchor-mhash]
 void __cdecl WeaponType_GetWeaponTypeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char *v2; // eax
-
-  if ( !*((_DWORD *)pxContext + 1) )
+  struct WeaponTypeGetWeaponTypeContext_s *pCtx = (struct WeaponTypeGetWeaponTypeContext_s *)pxContext;
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
+  if ( !pCtx->ptWeaponType )
   {
-    if ( *(_DWORD *)pxContext != -1 && *(struct QReference_s **)pxContext == ptQTask[3].tQTaskRefList.ptTail )
-      *((_DWORD *)pxContext + 1) = ptQTask;
-    v2 = *((char **)pxContext + 2);
-    if ( v2 )
+    if ( pCtx->eWeaponTypeID != -1 && pCtx->eWeaponTypeID == ptWeapon->eID )
+      pCtx->ptWeaponType = ptWeapon;
+    if ( pCtx->pzModel )
     {
-      if ( !strcmp(v2, (char *)&ptQTask[16].eQTaskType) )
-        *((_DWORD *)pxContext + 1) = ptQTask;
+      if ( !strcmp(pCtx->pzModel, ptWeapon->zFixedModel) )
+        pCtx->ptWeaponType = ptWeapon;
     }
   }
 }
@@ -908,32 +741,25 @@ void __cdecl WeaponType_GetWeaponTypeHandler(struct QTask_s *ptQTask, void *pxCo
 // source: j/0/weapons/weapontype.c:1068  [anchor-mhash]
 void __cdecl WeaponType_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  char *p_ptTail; // edi
-  struct AnimHeader_s *Anim; // eax
-  double nTotalTime; // st7
-  double v6; // st7
-  enum WeaponTypeAnim_e v7; // esi
-  struct AnimHeader_s *AnimHeaderFromWeaponTypeAnim; // ecx
-  int v9; // eax
-  unsigned __int16 *v10; // ecx
-  int v11; // edx
-  int v12; // eax
-  void *pfHandler; // edx
-  void (__cdecl **v14)(_DWORD, void *); // eax
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
+  struct WeaponType_s *pWeaponType = (struct WeaponType_s *)ptQTask;
+  char *p_ptTail;
+  struct AnimHeader_s *Anim;
+  double nTotalTime;
+  double v6;
+  enum WeaponTypeAnim_e v7;
+  struct AnimHeader_s *AnimHeaderFromWeaponTypeAnim;
 
-  v2 = *((_DWORD *)pxContext + 3);
-  *((_DWORD *)pxContext + 6) = 0;
-  *((_DWORD *)pxContext + 7) = 1065353216;
+  int v2 = ctx->tIn.eAnimType;
+  ctx->tOut.ptAnim = nullptr;
+  ctx->tOut.vTimeScale = 1.0f;
   switch ( v2 )
   {
     case 0:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)&ptQTask[22].ptPrev);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[22].ptPrev);
       break;
     case 1:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(
-                                     *(unsigned __int8 **)pxContext,
-                                     (char *)&ptQTask[22].eQTaskType);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[22].eQTaskType);
       break;
     case 2:
     case 3:
@@ -942,38 +768,30 @@ void __cdecl WeaponType_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
         p_ptTail = (char *)&ptQTask[24].tQTaskRefList;
       if ( p_ptTail )
       {
-        Anim = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, p_ptTail);
+        Anim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, p_ptTail);
         if ( Anim )
         {
           nTotalTime = (double)Anim->nTotalTime;
-          *((_DWORD *)pxContext + 6) = Anim;
+          ctx->tOut.ptAnim = Anim;
           v6 = nTotalTime * 0.00020833333837799728;
           goto LABEL_21;
         }
       }
       break;
     case 10:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(
-                                     *(unsigned __int8 **)pxContext,
-                                     (char *)&ptQTask[25].tQTaskChildren.ptMiddle);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[25].tQTaskChildren.ptMiddle);
       break;
     case 11:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)&ptQTask[26].ptPrev);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[26].ptPrev);
       break;
     case 12:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(
-                                     *(unsigned __int8 **)pxContext,
-                                     (char *)&ptQTask[26].eQTaskType);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[26].eQTaskType);
       break;
     case 13:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(
-                                     *(unsigned __int8 **)pxContext,
-                                     (char *)&ptQTask[27].tQTaskRefList.ptTail);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[27].tQTaskRefList.ptTail);
       break;
     case 14:
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(
-                                     *(unsigned __int8 **)pxContext,
-                                     (char *)&ptQTask[28].tQTaskRefList);
+      ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)&ptQTask[28].tQTaskRefList);
       break;
     case 15:
       v7 = WEAPONTYPEANIM_RAISEWEAPON;
@@ -988,37 +806,37 @@ void __cdecl WeaponType_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
       v7 = WEAPONTYPEANIM_FLAT_LOWERWEAPON;
 LABEL_18:
       AnimHeaderFromWeaponTypeAnim = WeaponType_GetAnimHeaderFromWeaponTypeAnim(
-                                       (struct WeaponType_s *)ptQTask,
-                                       *(unsigned __int8 **)pxContext,
+                                       pWeaponType,
+                                       ctx->tIn.ptHierarchy,
                                        v7);
-      *((_DWORD *)pxContext + 6) = AnimHeaderFromWeaponTypeAnim;
+      ctx->tOut.ptAnim = AnimHeaderFromWeaponTypeAnim;
       if ( AnimHeaderFromWeaponTypeAnim && *(float *)&ptQTask[22].ptNext != 0.0 )
       {
         v6 = (double)AnimHeaderFromWeaponTypeAnim->nTotalTime * 0.00020833333837799728;
 LABEL_21:
-        *((float *)pxContext + 7) = v6 / *(float *)&ptQTask[22].ptNext;
+        ctx->tOut.vTimeScale = v6 / *(float *)&ptQTask[22].ptNext;
       }
       break;
     default:
       break;
   }
-  if ( !*((_DWORD *)pxContext + 6) )
+  if ( !ctx->tOut.ptAnim )
   {
-    v9 = *((_DWORD *)pxContext + 4);
-    if ( v9 != -1 )
+    int v9 = ctx->tIn.nFireType;
+    if ( v9 >= 0 && v9 < 2 )
     {
-      v10 = (unsigned __int16 *)((char *)&ptQTask[32].tQTaskRefList + 20 * v9);
-      v11 = *v10;
+      struct WeaponTypeFireType_s *pFireType = &pWeaponType->atFireTypes[v9];
+      int v11 = pFireType->eQTaskType;
       if ( QTask_IsQTaskTypeValid(v11) )
       {
-        v12 = v11 + 511 * WeaponType_eGetAnimQTaskEvent;
-        pfHandler = QTask_aatQTaskFinalEvent[0][v12].pfHandler;
-        v14 = (void (__cdecl **)(_DWORD, void *))(4 * v12 + 137981376);
+        int v12 = v11 + 511 * WeaponType_eGetAnimQTaskEvent;
+        void *pfHandler = QTask_aatQTaskFinalEvent[0][v12].pfHandler;
         if ( pfHandler )
         {
-          *((_DWORD *)pxContext + 2) = ptQTask;
-          *((_DWORD *)pxContext + 5) = *(_DWORD *)(*((_DWORD *)v10 + 3) + 8);
-          (*v14)(0, pxContext);
+          ctx->tIn.ptWeaponType = ptQTask;
+          if ( pFireType->ptParametersQTaskRef )
+            ctx->tIn.pxFireTypeParameters = pFireType->ptParametersQTaskRef->pxObject;
+          ((void (*)(int, void *))pfHandler)(0, pxContext);
         }
       }
     }
@@ -1044,123 +862,100 @@ struct AmmoType_s *__cdecl WeaponType_GetAmmoTypeForWeaponFire(
 // source: j/0/weapons/weapontype.c:1263  [anchor-mhash]
 void __cdecl WeaponType_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  _DWORD *v2; // esi
-  struct QTask_s **p_ptParent; // ebx
-  int v4; // ebp
-  unsigned __int16 v5; // cx
-  struct QTask_s *ptHead; // eax
-  void *pfHandler; // eax
+  struct WeaponTypeFireTypeAmmoItem_s *items = (struct WeaponTypeFireTypeAmmoItem_s *)pxContext;
+  struct WeaponType_s *pWeaponType = (struct WeaponType_s *)ptQTask;
 
-  v2 = (char *)pxContext + 8;
-  p_ptParent = &ptQTask[32].ptParent;
-  v4 = 2;
-  do
+  for (int i = 0; i < 2; ++i)
   {
-    v5 = *((_WORD *)p_ptParent - 6);
-    if ( *p_ptParent )
-      ptHead = (*p_ptParent)->tQTaskChildren.ptHead;
-    else
-      ptHead = nullptr;
-    *(v2 - 2) = ptHead;
-    *(v2 - 1) = 0;
-    *v2 = 0;
-    v2[1] = 0;
-    v2[2] = 0;
+    struct WeaponTypeFireType_s *pFireType = &pWeaponType->atFireTypes[i];
+    int v5 = pFireType->eQTaskType;
+    struct QTask_s *ptHead = nullptr;
+    if ( pFireType->ptContainer )
+      ptHead = pFireType->ptContainer->tQTaskChildren.ptHead;
+    items[i].tIn.ptParametersQTask = ptHead;
+    items[i].tOut.ptAmmoType = nullptr;
+    items[i].tOut.nRoundsToFire = 0;
+    items[i].tOut.nBulletsPerRound = 0;
+    items[i].tOut.nRoundsPerClip = 0;
     if ( QTask_IsQTaskTypeValid(v5) )
     {
-      pfHandler = QTask_aatQTaskFinalEvent[WeaponType_eGetAmmoInfoQTaskEvent][v5].pfHandler;
+      void *pfHandler = QTask_aatQTaskFinalEvent[WeaponType_eGetAmmoInfoQTaskEvent][v5].pfHandler;
       if ( pfHandler )
-        ((void (__cdecl *)(_DWORD, _DWORD *))pfHandler)(0, v2 - 2);
+        ((void (*)(int, struct WeaponTypeFireTypeAmmoItem_s *))pfHandler)(0, &items[i]);
     }
-    p_ptParent += 5;
-    v2 += 5;
-    --v4;
   }
-  while ( v4 );
 }
 
 // source: j/0/weapons/weapontype.c:1302  [size]
 void __cdecl WeaponType_LoadSpriteHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s **p_ptParent; // esi
-  int v3; // edi
-  int v4; // ecx
-  void (__cdecl *pfHandler)(_DWORD, struct QTask_s *); // eax
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
+  (void)pxContext;
 
-  if ( ptQTask[40].tQTaskRefList.ptHead )
+  if ( ptWeapon->isWeaponSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[39].eQTaskType);
-    ptQTask[40].tQTaskRefList.ptHead = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponSprite);
+    ptWeapon->isWeaponSpriteLoaded = false;
   }
-  if ( ptQTask[48].ptPrev )
+  if ( ptWeapon->isWeaponPickupSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[47]);
-    ptQTask[48].ptPrev = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponPickupSprite);
+    ptWeapon->isWeaponPickupSpriteLoaded = false;
   }
-  if ( LOBYTE(ptQTask[33].tQTaskRefList.ptHead)
-    && (Resource_IsLoadedInternal((char *)&ptQTask[33].tQTaskRefList, nullptr)
-     || File_Exists((char *)&ptQTask[33].tQTaskRefList)) )
+  if ( ptWeapon->zWeaponSprite[0]
+    && (Resource_IsLoadedInternal(ptWeapon->zWeaponSprite, nullptr)
+     || File_Exists(ptWeapon->zWeaponSprite)) )
   {
-    QSprite_Load((struct QSprite_s *)&ptQTask[39].eQTaskType, (char *)&ptQTask[33].tQTaskRefList);
-    ptQTask[40].tQTaskRefList.ptHead = (struct QReference_s *)1;
+    QSprite_Load(&ptWeapon->tWeaponSprite, ptWeapon->zWeaponSprite);
+    ptWeapon->isWeaponSpriteLoaded = true;
   }
-  if ( LOBYTE(ptQTask[40].tQTaskRefList.ptMiddle)
-    && (Resource_IsLoadedInternal((char *)&ptQTask[40].tQTaskRefList.ptMiddle, nullptr)
-     || File_Exists((char *)&ptQTask[40].tQTaskRefList.ptMiddle)) )
+  if ( ptWeapon->zWeaponPickupSprite[0]
+    && (Resource_IsLoadedInternal(ptWeapon->zWeaponPickupSprite, nullptr)
+     || File_Exists(ptWeapon->zWeaponPickupSprite)) )
   {
-    QSprite_Load((struct QSprite_s *)&ptQTask[47], (char *)&ptQTask[40].tQTaskRefList.ptMiddle);
-    ptQTask[48].ptPrev = (struct QTask_s *)1;
+    QSprite_Load(&ptWeapon->tWeaponPickupSprite, ptWeapon->zWeaponPickupSprite);
+    ptWeapon->isWeaponPickupSpriteLoaded = true;
   }
-  p_ptParent = &ptQTask[32].ptParent;
-  v3 = 2;
-  do
+  for ( int i = 0; i < 2; ++i )
   {
-    v4 = *((unsigned __int16 *)p_ptParent - 6);
-    if ( QTask_IsQTaskTypeValid(v4) )
+    struct WeaponTypeFireType_s *ptFireType = &ptWeapon->atFireTypes[i];
+    if ( QTask_IsQTaskTypeValid(ptFireType->eQTaskType) )
     {
-      pfHandler = (void (__cdecl *)(_DWORD, struct QTask_s *))QTask_aatQTaskFinalEvent[WeaponType_eLoadSpriteQTaskEvent][v4].pfHandler;
-      if ( pfHandler )
-        pfHandler(0, (*p_ptParent)->tQTaskChildren.ptHead);
+      void (__cdecl *pfHandler)(_DWORD, struct QTask_s *) =
+        (void (__cdecl *)(_DWORD, struct QTask_s *))QTask_aatQTaskFinalEvent[WeaponType_eLoadSpriteQTaskEvent][ptFireType->eQTaskType].pfHandler;
+      if ( pfHandler && ptFireType->ptContainer )
+        pfHandler(0, ptFireType->ptContainer->tQTaskChildren.ptHead);
     }
-    p_ptParent += 5;
-    --v3;
   }
-  while ( v3 );
 }
 
 // source: j/0/weapons/weapontype.c:1346  [size]
 void __cdecl WeaponType_UnLoadSpriteHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s **p_ptParent; // esi
-  int v3; // edi
-  int v4; // ecx
-  void (__cdecl *pfHandler)(_DWORD, struct QTask_s *); // eax
+  struct WeaponType_s *ptWeapon = (struct WeaponType_s *)ptQTask;
+  (void)pxContext;
 
-  if ( ptQTask[40].tQTaskRefList.ptHead )
+  if ( ptWeapon->isWeaponSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[39].eQTaskType);
-    ptQTask[40].tQTaskRefList.ptHead = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponSprite);
+    ptWeapon->isWeaponSpriteLoaded = false;
   }
-  if ( ptQTask[48].ptPrev )
+  if ( ptWeapon->isWeaponPickupSpriteLoaded )
   {
-    QSprite_DeAlloc((struct QSprite_s *)&ptQTask[47]);
-    ptQTask[48].ptPrev = nullptr;
+    QSprite_DeAlloc(&ptWeapon->tWeaponPickupSprite);
+    ptWeapon->isWeaponPickupSpriteLoaded = false;
   }
-  p_ptParent = &ptQTask[32].ptParent;
-  v3 = 2;
-  do
+  for ( int i = 0; i < 2; ++i )
   {
-    v4 = *((unsigned __int16 *)p_ptParent - 6);
-    if ( QTask_IsQTaskTypeValid(v4) )
+    struct WeaponTypeFireType_s *ptFireType = &ptWeapon->atFireTypes[i];
+    if ( QTask_IsQTaskTypeValid(ptFireType->eQTaskType) )
     {
-      pfHandler = (void (__cdecl *)(_DWORD, struct QTask_s *))QTask_aatQTaskFinalEvent[WeaponType_eUnLoadSpriteQTaskEvent][v4].pfHandler;
-      if ( pfHandler )
-        pfHandler(0, *p_ptParent);
+      void (__cdecl *pfHandler)(_DWORD, struct QTask_s *) =
+        (void (__cdecl *)(_DWORD, struct QTask_s *))QTask_aatQTaskFinalEvent[WeaponType_eUnLoadSpriteQTaskEvent][ptFireType->eQTaskType].pfHandler;
+      if ( pfHandler && ptFireType->ptContainer )
+        pfHandler(0, ptFireType->ptContainer->tQTaskChildren.ptHead);
     }
-    p_ptParent += 5;
-    --v3;
   }
-  while ( v3 );
 }
 
 // source: j/0/weapons/weapontype.c:1378  [size]
@@ -1178,7 +973,7 @@ void __cdecl WeaponTypeContainer_CreateHandler(struct QTask_s *ptQTask, void *px
 // source: j/0/weapons/weapontype.c:1416  [size]
 void __cdecl WeaponTypeContainer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = WeaponTypeContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = WeaponTypeContainer_ptParameterList;
 }
 
 // source: j/0/weapons/weapontype.c:1434  [size]
@@ -1191,7 +986,7 @@ void __cdecl WeaponTypeContainer_UpdateInternalDataHandler(struct QTask_s *ptQTa
 void __cdecl WeaponTypeParameterContainer_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   if ( pxContext )
-    ptQTask[1].ptNext = *(struct QTask_s **)pxContext;
+    ptQTask[1].ptNext = (struct QTask_s *)(uintptr_t)*(int *)pxContext;
   else
     ptQTask[1].ptNext = (struct QTask_s *)-1;
 }
@@ -1201,7 +996,7 @@ void __cdecl WeaponTypeParameterContainer_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = WeaponTypeParameterContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = WeaponTypeParameterContainer_ptParameterList;
 }
 
 // source: j/0/weapons/weapontype.c:1537  [size]
@@ -1215,7 +1010,12 @@ void __cdecl WeaponTypeParameterContainer_UpdateInternalDataHandler(
 // source: j/0/weapons/weapontype.c:1551  [size]
 void __cdecl WeaponTypeParameterContainer_FindChildrenHandler(struct QTask_s *ptQTask)
 {
-  *((_DWORD *)&ptQTask->ptParent[32].eQTaskType + 5 * (int)ptQTask[1].ptNext) = ptQTask;
+  struct WeaponType_s *ptWeaponType = (struct WeaponType_s *)ptQTask->ptParent;
+  int idx = (int)(intptr_t)ptQTask[1].ptNext;
+  if ( ptWeaponType && idx >= 0 && idx < 2 )
+  {
+    ptWeaponType->atFireTypes[idx].ptContainer = ptQTask;
+  }
 }
 
 // source: j/0/weapons/weapontype.c:1607  [anchor-strings]
@@ -1568,7 +1368,7 @@ void __cdecl WeaponType_RegisterSprite(char *pzSpriteFilename)
     {
       v3[1] = 0;
       *v3 = 0;
-      List_AddTail(v3, (int)&WeaponType_tSpriteList);
+      List_AddTail(v3, (intptr_t)&WeaponType_tSpriteList);
       strcpy((char *)v3 + 8, pzSpriteFilename);
       v3[72] = 1;
     }
@@ -1652,13 +1452,13 @@ void __cdecl WeaponType_Open()
   __int16 v10; // bx
   unsigned __int16 v11; // si
   unsigned __int16 v12; // si
-  _DWORD *v13; // esi
-  _DWORD *v14; // esi
-  _DWORD *v15; // esi
-  _DWORD *v16; // esi
-  _DWORD *v17; // esi
-  _DWORD *v18; // esi
-  _DWORD *v19; // esi
+  struct ParameterEnumItem_s *v13;
+  struct ParameterEnumItem_s *v14;
+  struct ParameterEnumItem_s *v15;
+  struct ParameterEnumItem_s *v16;
+  struct ParameterEnumItem_s *v17;
+  struct ParameterEnumItem_s *v18;
+  struct ParameterEnumItem_s *v19;
   struct ParameterList_s *v20; // eax
   int v21; // edx
   int v22; // edi
@@ -1682,11 +1482,11 @@ void __cdecl WeaponType_Open()
   char zFilename[4]; // [esp+10h] [ebp-4h] BYREF
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  WeaponType_eQTaskType = QTask_NewQTaskType("WeaponType", 1948, BaseQTaskType, 0, 0);
+  WeaponType_eQTaskType = QTask_NewQTaskType("WeaponType", sizeof(struct WeaponType_s), BaseQTaskType, 0, 0);
   v1 = QTask_GetBaseQTaskType();
-  WeaponTypeContainer_eQTaskType = QTask_NewQTaskType("WeaponTypeContainer", 44, v1, 0, 0);
+  WeaponTypeContainer_eQTaskType = QTask_NewQTaskType("WeaponTypeContainer", sizeof(struct QTask_s) + 16, v1, 0, 0);
   v2 = QTask_GetBaseQTaskType();
-  v3 = QTask_NewQTaskType("WeaponTypeParameterContainer", 44, v2, 0, 0);
+  v3 = QTask_NewQTaskType("WeaponTypeParameterContainer", sizeof(struct QTask_s) + 16, v2, 0, 0);
   v4 = Level_eAllowSaveQTaskEvent;
   v5 = v3;
   WeaponTypeParameterContainer_eQTaskType = v3;
@@ -1768,73 +1568,73 @@ void __cdecl WeaponType_Open()
   WeaponType_tWeaponCategoryEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tWeaponCategoryEnumList.ptMiddle;
   WeaponType_tWeaponCategoryEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tWeaponCategoryEnumList;
   WeaponType_tWeaponCategoryEnumList.ptMiddle = nullptr;
-  v13 = Mem_AllocFn(18444, 4);
-  v13[1] = 0;
-  *v13 = 0;
-  v13[4610] = "WEAPONCATEGORY_.*";
-  Wildcard_CreateNFA("WEAPONCATEGORY_.*", v13 + 2, (char *)v13 + 10248);
-  List_AddTail(v13, (int)&WeaponType_tWeaponCategoryEnumList);
+  v13 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v13->ptNext = nullptr;
+  v13->ptPrev = nullptr;
+  v13->zPattern = "WEAPONCATEGORY_.*";
+  Wildcard_CreateNFA("WEAPONCATEGORY_.*", v13->atQMatchNFA, v13->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v13, (intptr_t)&WeaponType_tWeaponCategoryEnumList);
   WeaponType_tWeaponTypeEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tWeaponTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tWeaponTypeEnumList.ptMiddle;
   WeaponType_tWeaponTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tWeaponTypeEnumList;
   WeaponType_tWeaponTypeEnumList.ptMiddle = nullptr;
-  v14 = Mem_AllocFn(18444, 4);
-  v14[1] = 0;
-  *v14 = 0;
-  v14[4610] = "WEAPONTYPE_.*";
-  Wildcard_CreateNFA("WEAPONTYPE_.*", v14 + 2, (char *)v14 + 10248);
-  List_AddTail(v14, (int)&WeaponType_tWeaponTypeEnumList);
+  v14 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v14->ptNext = nullptr;
+  v14->ptPrev = nullptr;
+  v14->zPattern = "WEAPONTYPE_.*";
+  Wildcard_CreateNFA("WEAPONTYPE_.*", v14->atQMatchNFA, v14->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v14, (intptr_t)&WeaponType_tWeaponTypeEnumList);
   WeaponType_tSightDisplayTypeEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tSightDisplayTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tSightDisplayTypeEnumList.ptMiddle;
   WeaponType_tSightDisplayTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tSightDisplayTypeEnumList;
   WeaponType_tSightDisplayTypeEnumList.ptMiddle = nullptr;
-  v15 = Mem_AllocFn(18444, 4);
-  v15[1] = 0;
-  *v15 = 0;
-  v15[4610] = "SIGHTDISPLAYTYPE_.*";
-  Wildcard_CreateNFA("SIGHTDISPLAYTYPE_.*", v15 + 2, (char *)v15 + 10248);
-  List_AddTail(v15, (int)&WeaponType_tSightDisplayTypeEnumList);
+  v15 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v15->ptNext = nullptr;
+  v15->ptPrev = nullptr;
+  v15->zPattern = "SIGHTDISPLAYTYPE_.*";
+  Wildcard_CreateNFA("SIGHTDISPLAYTYPE_.*", v15->atQMatchNFA, v15->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v15, (intptr_t)&WeaponType_tSightDisplayTypeEnumList);
   WeaponType_tAmmoDisplayTypeEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tAmmoDisplayTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tAmmoDisplayTypeEnumList.ptMiddle;
   WeaponType_tAmmoDisplayTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tAmmoDisplayTypeEnumList;
   WeaponType_tAmmoDisplayTypeEnumList.ptMiddle = nullptr;
-  v16 = Mem_AllocFn(18444, 4);
-  v16[1] = 0;
-  *v16 = 0;
-  v16[4610] = "AMMODISPLAYTYPE_.*";
-  Wildcard_CreateNFA("AMMODISPLAYTYPE_.*", v16 + 2, (char *)v16 + 10248);
-  List_AddTail(v16, (int)&WeaponType_tAmmoDisplayTypeEnumList);
+  v16 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v16->ptNext = nullptr;
+  v16->ptPrev = nullptr;
+  v16->zPattern = "AMMODISPLAYTYPE_.*";
+  Wildcard_CreateNFA("AMMODISPLAYTYPE_.*", v16->atQMatchNFA, v16->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v16, (intptr_t)&WeaponType_tAmmoDisplayTypeEnumList);
   WeaponType_tWeaponIDEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tWeaponIDEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tWeaponIDEnumList.ptMiddle;
   WeaponType_tWeaponIDEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tWeaponIDEnumList;
   WeaponType_tWeaponIDEnumList.ptMiddle = nullptr;
-  v17 = Mem_AllocFn(18444, 4);
-  v17[1] = 0;
-  *v17 = 0;
-  v17[4610] = "WEAPON_ID_.*";
-  Wildcard_CreateNFA("WEAPON_ID_.*", v17 + 2, (char *)v17 + 10248);
-  List_AddTail(v17, (int)&WeaponType_tWeaponIDEnumList);
+  v17 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v17->ptNext = nullptr;
+  v17->ptPrev = nullptr;
+  v17->zPattern = "WEAPON_ID_.*";
+  Wildcard_CreateNFA("WEAPON_ID_.*", v17->atQMatchNFA, v17->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v17, (intptr_t)&WeaponType_tWeaponIDEnumList);
   WeaponType_tTaskTypeEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tTaskTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tTaskTypeEnumList.ptMiddle;
   WeaponType_tTaskTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tTaskTypeEnumList;
   WeaponType_tTaskTypeEnumList.ptMiddle = nullptr;
-  v18 = Mem_AllocFn(18444, 4);
-  v18[1] = 0;
-  *v18 = 0;
-  v18[4610] = "TASKTYPE_.*";
-  Wildcard_CreateNFA("TASKTYPE_.*", v18 + 2, (char *)v18 + 10248);
-  List_AddTail(v18, (int)&WeaponType_tTaskTypeEnumList);
+  v18 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v18->ptNext = nullptr;
+  v18->ptPrev = nullptr;
+  v18->zPattern = "TASKTYPE_.*";
+  Wildcard_CreateNFA("TASKTYPE_.*", v18->atQMatchNFA, v18->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v18, (intptr_t)&WeaponType_tTaskTypeEnumList);
   WeaponType_tAIDetectionRangeEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   WeaponType_tAIDetectionRangeEnumList.ptHead = (struct ParameterEnumItem_s *)&WeaponType_tAIDetectionRangeEnumList.ptMiddle;
   WeaponType_tAIDetectionRangeEnumList.ptTail = (struct ParameterEnumItem_s *)&WeaponType_tAIDetectionRangeEnumList;
   WeaponType_tAIDetectionRangeEnumList.ptMiddle = nullptr;
-  v19 = Mem_AllocFn(18444, 4);
-  v19[1] = 0;
-  *v19 = 0;
-  v19[4610] = "HUMANAI_DETECTIONEVENT_.*_RANGE";
-  Wildcard_CreateNFA("HUMANAI_DETECTIONEVENT_.*_RANGE", v19 + 2, (char *)v19 + 10248);
-  List_AddTail(v19, (int)&WeaponType_tAIDetectionRangeEnumList);
-  v20 = (struct ParameterList_s *)Mem_AllocFn(1252, 4);
+  v19 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v19->ptNext = nullptr;
+  v19->ptPrev = nullptr;
+  v19->zPattern = "HUMANAI_DETECTIONEVENT_.*_RANGE";
+  Wildcard_CreateNFA("HUMANAI_DETECTIONEVENT_.*_RANGE", v19->atQMatchNFA, v19->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v19, (intptr_t)&WeaponType_tAIDetectionRangeEnumList);
+  v20 = ParameterList_New(62);
   v21 = Level_eParameterTypeString32;
   v20->ptParameterListItem = (struct ParameterListItem_s *)&v20[1];
   v20->nParameters = 0;
@@ -1908,7 +1708,7 @@ void __cdecl WeaponType_Open()
   v24[3] = 0;
   v24[4] = 0;
   v24[5] = 1090021888;
-  List_AddTail(v24, (int)&ParameterList_tParameterScalarContextList);
+  List_AddTail(v24, (intptr_t)&ParameterList_tParameterScalarContextList);
   ParameterList_AddParameterArray(v23, 0x2C8u, v22, "Firemode Rounds In Succession", 7u, v25, 4u, 3u);
   ParameterList_AddParameterArray(
     WeaponType_ptParameterList,
@@ -2114,23 +1914,18 @@ void __cdecl WeaponType_Open()
     "TracerVelocity(m/s)",
     7u,
     nullptr);
-  v26 = 1308;
-  v27 = (char **)&WeaponType_apzFireTypeParameterNames[0][1];
-  do
+  for (int i = 0; i < 2; ++i)
   {
     ParameterList_AddParameter(
       WeaponType_ptParameterList,
-      v26 - 8,
+      1300 + i * 20,
       ParameterEnumList_eParameterTypeInt32,
-      *(v27 - 1),
+      WeaponType_apzFireTypeParameterNames[i][0],
       7u,
       &WeaponType_tTaskTypeEnumList);
-    ParameterList_AddParameter(WeaponType_ptParameterList, v26, Level_eParameterTypebool8, *v27, 7u, nullptr);
-    ParameterList_AddParameter(WeaponType_ptParameterList, v26 + 1, Level_eParameterTypebool8, v27[1], 7u, nullptr);
-    v27 += 3;
-    v26 += 20;
+    ParameterList_AddParameter(WeaponType_ptParameterList, 1308 + i * 20, Level_eParameterTypebool8, WeaponType_apzFireTypeParameterNames[i][1], 7u, nullptr);
+    ParameterList_AddParameter(WeaponType_ptParameterList, 1309 + i * 20, Level_eParameterTypebool8, WeaponType_apzFireTypeParameterNames[i][2], 7u, nullptr);
   }
-  while ( (int)v27 < 7053128 );
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
     0x344u,
@@ -2198,7 +1993,7 @@ void __cdecl WeaponType_Open()
   v30[3] = 1067743969;
   v30[4] = 0;
   v30[5] = 1076101120;
-  List_AddTail(v30, (int)&ParameterList_tParameterScalarContextList);
+  List_AddTail(v30, (intptr_t)&ParameterList_tParameterScalarContextList);
   ParameterList_AddParameter(v29, 0x794u, v28, "Smoke Particle Size", 7u, v31);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
@@ -2207,14 +2002,14 @@ void __cdecl WeaponType_Open()
     "Can weapon be dropped in 1P game",
     7u,
     nullptr);
-  v32 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v32 = ParameterList_New(1);
   v33 = Level_eParameterTypePushButton;
   v32->ptParameterListItem = (struct ParameterListItem_s *)&v32[1];
   v32->nParameters = 0;
   v32->nMaxParameters = 1;
   WeaponTypeContainer_ptParameterList = v32;
   ParameterList_AddParameter(v32, 0x28u, v33, "Save", 6u, nullptr);
-  v34 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v34 = ParameterList_New(1);
   v34->ptParameterListItem = (struct ParameterListItem_s *)&v34[1];
   v35 = Level_eParameterTypeInt32;
   v34->nParameters = 0;
@@ -2594,10 +2389,13 @@ void __cdecl WeaponType_Open()
     v39 = File_Load("LOCAL:weapons/weapons.res", (unsigned int *)zFilename);
     if ( !v39 )
     {
-      LDebug_Error("Failed to load resource: '%s'", "LOCAL:weapons/weapons.res");
-      abort();
+      LDebug_Warning("Failed to load resource: '%s' (running in stub data mode)", "LOCAL:weapons/weapons.res");
+      v38 = nullptr;
     }
-    v38 = Resource_ParseFile(File_zLastSubstitutedPath, v39, *(unsigned int *)zFilename);
+    else
+    {
+      v38 = Resource_ParseFile(File_zLastSubstitutedPath, v39, *(unsigned int *)zFilename);
+    }
   }
   WeaponType_pxWeaponResource = v38;
   memset(WeaponType_aptWeaponTypeByIDCache, 0, sizeof(WeaponType_aptWeaponTypeByIDCache));
@@ -2739,28 +2537,25 @@ void __cdecl WeaponType_MakeWeaponTypeAnimTables()
 // source: j/0/weapons/weapontype.c:2562  [anchor-mhash]
 void __cdecl WeaponType_DeleteParameters(struct QReference_s **pptQTaskRef)
 {
-  struct QTask_s *v1; // ecx
-  unsigned __int16 *pxObject; // eax
-  void (__cdecl *pfHandler)(unsigned __int16 *, struct WeaponTypeDeleteParameterContext_s *); // edx
-  struct WeaponTypeDeleteParameterContext_s tDeleteParameterContext; // [esp+0h] [ebp-4h] BYREF
+  if ( !pptQTaskRef || !*pptQTaskRef )
+    return;
 
-  tDeleteParameterContext.ptParametersQTask = v1;
-  if ( *pptQTaskRef )
+  struct QTask_s *ptTask = (struct QTask_s *)(*pptQTaskRef)->pxObject;
+  if ( ptTask )
   {
-    pxObject = (unsigned __int16 *)(*pptQTaskRef)->pxObject;
-    if ( pxObject )
+    void (__cdecl *pfHandler)(struct QTask_s *, struct WeaponTypeDeleteParameterContext_s *) =
+      (void (__cdecl *)(struct QTask_s *, struct WeaponTypeDeleteParameterContext_s *))
+        QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][ptTask->eQTaskType].pfHandler;
+    if ( pfHandler )
     {
-      pfHandler = (void (__cdecl *)(unsigned __int16 *, struct WeaponTypeDeleteParameterContext_s *))QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][pxObject[18]].pfHandler;
-      if ( pfHandler )
-      {
-        tDeleteParameterContext.ptParametersQTask = (struct QTask_s *)(*pptQTaskRef)->pxObject;
-        pfHandler(pxObject, &tDeleteParameterContext);
-        if ( *pptQTaskRef )
-        {
-          QReference_Delete(*pptQTaskRef, &QTask_tQTaskRefPool);
-          *pptQTaskRef = nullptr;
-        }
-      }
+      struct WeaponTypeDeleteParameterContext_s tDeleteParameterContext;
+      tDeleteParameterContext.ptParametersQTask = ptTask;
+      pfHandler(ptTask, &tDeleteParameterContext);
+    }
+    if ( *pptQTaskRef )
+    {
+      QReference_Delete(*pptQTaskRef, &QTask_tQTaskRefPool);
+      *pptQTaskRef = nullptr;
     }
   }
 }

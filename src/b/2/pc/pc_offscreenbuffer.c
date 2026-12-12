@@ -171,34 +171,13 @@ void __cdecl OffscreenBuffer_Blit(struct DisplayBlitContext_s *ptDisplayBlitCont
 // source: b/2/pc/pc_offscreenbuffer.c:173  [anchor-hash]
 void __cdecl OffscreenBuffer_New()
 {
-  unsigned __int32 v0; // eax
-  int v1; // ecx
-  unsigned __int32 v2; // edx
-  int v3; // ecx
-  unsigned __int32 v4; // edx
-  int v5; // ecx
-  unsigned __int32 v6; // edx
-  int v7; // ecx
-  unsigned __int32 v8; // edx
-  unsigned __int32 v9; // eax
-
   dword_73D31C = RenderMode_New("OffscreenBuffer");
-  v0 = 130 * dword_73D31C;
-  v1 = Display_eCloseMethod;
-  RenderMode_atRenderMode[v0 / 0x82].apfRenderModeMethod[Display_eOpenMethod] = (void (__cdecl *)(void *))OffscreenBuffer_Open;
-  v2 = v0 + v1;
-  v3 = Display_eClearMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v2] = (void (__cdecl *)(void *))OffscreenBuffer_Close;
-  v4 = v0 + v3;
-  v5 = Display_eSwapBuffersMethod;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v4] = OffscreenBuffer_Clear;
-  v6 = v0 + v5;
-  v7 = Display_eBlitPrim;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v6] = (void (__cdecl *)(void *))OffscreenBuffer_SwapBuffers;
-  v8 = v0 + v7;
-  v9 = Display_eClipWindowPrim + v0;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v8] = (void (__cdecl *)(void *))OffscreenBuffer_Blit;
-  RenderMode_atRenderMode[0].apfRenderModeMethod[v9] = (void (__cdecl *)(void *))OffscreenBuffer_SetClippingWindow;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eOpenMethod] = (void (__cdecl *)(void *))OffscreenBuffer_Open;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eCloseMethod] = (void (__cdecl *)(void *))OffscreenBuffer_Close;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eClearMethod] = OffscreenBuffer_Clear;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eSwapBuffersMethod] = (void (__cdecl *)(void *))OffscreenBuffer_SwapBuffers;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eBlitPrim] = (void (__cdecl *)(void *))OffscreenBuffer_Blit;
+  RenderMode_atRenderMode[dword_73D31C].apfRenderModeMethod[Display_eClipWindowPrim] = (void (__cdecl *)(void *))OffscreenBuffer_SetClippingWindow;
   OffscreenBuffer_isInitialised[0] = 1;
 }
 
@@ -231,7 +210,6 @@ void __cdecl OffscreenBuffer_Alloc(struct OffscreenBuffer_s *ptOffscreenBuffer, 
 void __cdecl OffscreenBuffer_DeAlloc(struct OffscreenBuffer_s *ptOffscreenBuffer)
 {
   void *pxBuffer; // eax
-  int v2; // esi
 
   if ( ptOffscreenBuffer->pxBuffer == OffscreenBuffer_tActiveOffscreenBuffer.pxBuffer )
   {
@@ -242,11 +220,7 @@ void __cdecl OffscreenBuffer_DeAlloc(struct OffscreenBuffer_s *ptOffscreenBuffer
   pxBuffer = ptOffscreenBuffer->pxBuffer;
   if ( pxBuffer )
   {
-    v2 = *(_DWORD *)(((int)pxBuffer - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(pxBuffer);
   }
   ptOffscreenBuffer->pxBuffer = nullptr;
 }

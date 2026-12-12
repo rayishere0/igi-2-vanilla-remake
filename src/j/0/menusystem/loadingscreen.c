@@ -339,7 +339,7 @@ void __cdecl LoadingScreen_UpdateScreen(struct LoadingScreen_s *ptLoadingScreen)
     ++RenderContext_nActiveRenderContextTimeStamp;
     ptLoadingScreen->tRenderContext.ptPrev = nullptr;
     ptLoadingScreen->tRenderContext.ptNext = nullptr;
-    List_AddTail(&ptLoadingScreen->tRenderContext.ptNext, (int)&RenderContext_tDrawList);
+    List_AddTail(&ptLoadingScreen->tRenderContext.ptNext, (intptr_t)&RenderContext_tDrawList);
     v11 = ptLoadingScreen->ptQPicture;
     if ( v11 )
     {

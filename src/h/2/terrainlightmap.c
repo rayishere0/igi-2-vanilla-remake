@@ -157,7 +157,7 @@ void __cdecl TerrainLightMap_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/terrainlightmap.c:426  [size]
 void __cdecl TerrainLightMap_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TerrainLightMap_ptParameterList;
+  *(struct ParameterList_s **)pxContext = TerrainLightMap_ptParameterList;
 }
 
 // source: h/2/terrainlightmap.c:2159  [anchor-caller]
@@ -495,7 +495,7 @@ void __cdecl TerrainLightMap_Open()
   QTask_LinkQTaskEventHandlerFn(v0, 5, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 6, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, 15, TerrainLightMap_EnterHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(312, 4);
+  v1 = ParameterList_New(15);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

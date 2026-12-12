@@ -87,7 +87,8 @@ void __cdecl Shadow_MagicObjEnterHandler(struct QTask_s *ptQTask, void *pxContex
     if ( ptQTask[7].ptParent )
     {
       ptNext = ptQTask[2].ptNext;
-      *(_DWORD *)p_tQTaskRefList = ptNext;
+      /* This QTask slot is consumed below as a 32-bit float overlay, not as a pointer. */
+      *(_DWORD *)p_tQTaskRefList = (uint32_t)(uintptr_t)ptNext;
       ptQTask[7].tQTaskRefList.ptMiddle = (struct QReference_s *)ptNext;
       ptQTask[7].tQTaskRefList.ptTail = (struct QReference_s *)ptNext;
     }
@@ -233,13 +234,12 @@ struct QTask_s *__cdecl Shadow_New(
   *(_DWORD *)&v13[4].eQTaskType = 0;
   v13[4].tQTaskRefList.ptHead = (struct QReference_s *)1;
   v13[4].ptParent = (struct QTask_s *)1;
-  *(_DWORD *)&v13[2].eQTaskType = (char *)v10 + 140;
+  v13[2].ptParent = (struct QTask_s *)((char *)v10 + 140);
   qmemcpy(&v13[1], ptPos, 0x18u);
   qmemcpy(&v13[3], &Shadow_tMatrix, sizeof(struct QTask_s));
   v10[3].tQTaskRefList.ptHead = (struct QReference_s *)&v10[2].ptPrev;
   v10[3].tQTaskChildren.ptTail = v13;
   v10[3].ptParent = (struct QTask_s *)((char *)v10 + 300);
-  *(_DWORD *)&v10[3].eQTaskType = (char *)v10 + 300;
   v10[4].ptNext = (struct QTask_s *)((char *)v10 + 300);
   v10[3].tQTaskRefList.ptMiddle = (struct QReference_s *)&v10[2].tQTaskChildren.ptTail;
   v10[3].tQTaskRefList.ptTail = (struct QReference_s *)&v10[2].tQTaskRefList.ptTail;
@@ -259,7 +259,6 @@ struct QTask_s *__cdecl Shadow_New(
   v10[6].ptPrev = nullptr;
   v10[6].tQTaskRefList.ptMiddle = nullptr;
   v10[5].ptParent = (struct QTask_s *)((char *)v10 + 300);
-  *(_DWORD *)&v10[5].eQTaskType = (char *)v10 + 300;
   v10[6].ptNext = (struct QTask_s *)((char *)v10 + 300);
   v10[5].tQTaskRefList.ptMiddle = (struct QReference_s *)&v10[3];
   v10[6].tQTaskRefList.ptTail = (struct QReference_s *)1065353216;

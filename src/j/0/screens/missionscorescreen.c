@@ -72,7 +72,7 @@ void __cdecl MissionScoreScreen_DrawHandler(struct QTask_s *ptQTask)
     ++RenderContext_nActiveRenderContextTimeStamp;
     ptQTask[1].tQTaskChildren.ptMiddle = nullptr;
     ptQTask[1].tQTaskChildren.ptHead = nullptr;
-    List_AddTail(&ptQTask[1].tQTaskChildren.ptHead, (int)&RenderContext_tDrawList);
+    List_AddTail(&ptQTask[1].tQTaskChildren.ptHead, (intptr_t)&RenderContext_tDrawList);
   }
   if ( ptQTask[3].tQTaskChildren.ptMiddle )
     QSprite_RegisterBlank4RGBAZ(
@@ -303,7 +303,7 @@ struct QTask_s *__cdecl MissionScoreScreen_GetSize(
 
   *pvWidth = *(float *)&ptQTask[4].tQTaskRefList.ptMiddle;
   result = (struct QTask_s *)ptQTask[4].tQTaskRefList.ptTail;
-  *(_DWORD *)pvHeight = result;
+  *pvHeight = *(float *)&ptQTask[4].tQTaskRefList.ptTail;
   return result;
 }
 
@@ -317,7 +317,7 @@ struct QTask_s *__cdecl MissionScoreScreen_GetPos(
 
   *pvX = *(float *)&ptQTask[4].tQTaskChildren.ptTail;
   result = (struct QTask_s *)ptQTask[4].tQTaskRefList.ptHead;
-  *(_DWORD *)pvY = result;
+  *pvY = *(float *)&ptQTask[4].tQTaskRefList.ptHead;
   return result;
 }
 

@@ -149,14 +149,8 @@ struct ParameterEnumItemList_s *__cdecl ParameterEnumList_PrintValueInt(
         int nValue,
         char *zBuffer)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { _DWORD v5[3]; };
-    struct { char igi2_o1[12]; struct EnumListSymbolEnumContext_s tContext; };
-    char igi2_extent[40];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct EnumListSymbolEnumContext_s tContext;
+  struct ParameterEnumListEnumItemsContext_s tEnumContext;
   void (__cdecl *pfEnumItemsCallback)(struct ParameterEnumListEnumItemsContext_s *); // ecx
   struct ParameterEnumItemList_s *result; // eax
 
@@ -165,25 +159,25 @@ struct ParameterEnumItemList_s *__cdecl ParameterEnumList_PrintValueInt(
                                                zBuffer,
                                                (char *const)&g_ptNetManager.tReceiveCounters.tCounters[9].nBytes,
                                                nValue);
-  igi2_frame.tContext.eParameterType = Level_eParameterTypeInt32;
+  tContext.eParameterType = Level_eParameterTypeInt32;
   pfEnumItemsCallback = ptParameterEnumList->pfEnumItemsCallback;
-  igi2_frame.tContext.isMatch = 0;
-  igi2_frame.tContext.ptParameterEnumList = ptParameterEnumList;
-  igi2_frame.tContext.zBuffer = zBuffer;
-  igi2_frame.tContext.nValue = nValue;
-  igi2_frame.tContext.vValue = 0.0;
-  igi2_frame.tContext.zValue = (char *)&g_zInitialValue;
+  tContext.isMatch = 0;
+  tContext.ptParameterEnumList = ptParameterEnumList;
+  tContext.zBuffer = zBuffer;
+  tContext.nValue = nValue;
+  tContext.vValue = 0.0;
+  tContext.zValue = (char *)&g_zInitialValue;
   if ( !pfEnumItemsCallback )
     return (struct ParameterEnumItemList_s *)sprintf(
                                                zBuffer,
                                                (char *const)&g_ptNetManager.tReceiveCounters.tCounters[9].nBytes,
                                                nValue);
-  igi2_frame.v5[0] = ptParameterEnumList;
-  igi2_frame.v5[1] = ParameterEnumList_EnumCallback;
-  igi2_frame.v5[2] = &igi2_frame.tContext;
-  pfEnumItemsCallback((struct ParameterEnumListEnumItemsContext_s *)igi2_frame.v5);
-  result = (struct ParameterEnumItemList_s *)igi2_frame.tContext.isMatch;
-  if ( !igi2_frame.tContext.isMatch )
+  tEnumContext.ptParameterEnumItemList = ptParameterEnumList;
+  tEnumContext.pfParseItems = ParameterEnumList_EnumCallback;
+  tEnumContext.pxContext = &tContext;
+  pfEnumItemsCallback(&tEnumContext);
+  result = (struct ParameterEnumItemList_s *)tContext.isMatch;
+  if ( !tContext.isMatch )
     return (struct ParameterEnumItemList_s *)sprintf(
                                                zBuffer,
                                                (char *const)&g_ptNetManager.tReceiveCounters.tCounters[9].nBytes,
@@ -197,35 +191,29 @@ struct ParameterEnumItemList_s *__cdecl ParameterEnumList_PrintValueReal(
         float vValue,
         char *zBuffer)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { _DWORD v5[3]; };
-    struct { char igi2_o1[12]; struct EnumListSymbolEnumContext_s tContext; };
-    char igi2_extent[40];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct EnumListSymbolEnumContext_s tContext;
+  struct ParameterEnumListEnumItemsContext_s tEnumContext;
   void (__cdecl *pfEnumItemsCallback)(struct ParameterEnumListEnumItemsContext_s *); // ecx
   struct ParameterEnumItemList_s *result; // eax
 
   if ( !ptParameterEnumList )
     return (struct ParameterEnumItemList_s *)sprintf(zBuffer, "%f", vValue);
-  igi2_frame.tContext.vValue = vValue;
+  tContext.vValue = vValue;
   pfEnumItemsCallback = ptParameterEnumList->pfEnumItemsCallback;
-  igi2_frame.tContext.isMatch = 0;
-  igi2_frame.tContext.ptParameterEnumList = ptParameterEnumList;
-  igi2_frame.tContext.zBuffer = zBuffer;
-  igi2_frame.tContext.nValue = 0;
-  igi2_frame.tContext.zValue = (char *)&g_zInitialValue;
-  igi2_frame.tContext.eParameterType = Level_eParameterTypeReal32;
+  tContext.isMatch = 0;
+  tContext.ptParameterEnumList = ptParameterEnumList;
+  tContext.zBuffer = zBuffer;
+  tContext.nValue = 0;
+  tContext.zValue = (char *)&g_zInitialValue;
+  tContext.eParameterType = Level_eParameterTypeReal32;
   if ( !pfEnumItemsCallback )
     return (struct ParameterEnumItemList_s *)sprintf(zBuffer, "%f", vValue);
-  igi2_frame.v5[0] = ptParameterEnumList;
-  igi2_frame.v5[1] = ParameterEnumList_EnumCallback;
-  igi2_frame.v5[2] = &igi2_frame.tContext;
-  pfEnumItemsCallback((struct ParameterEnumListEnumItemsContext_s *)igi2_frame.v5);
-  result = (struct ParameterEnumItemList_s *)igi2_frame.tContext.isMatch;
-  if ( !igi2_frame.tContext.isMatch )
+  tEnumContext.ptParameterEnumItemList = ptParameterEnumList;
+  tEnumContext.pfParseItems = ParameterEnumList_EnumCallback;
+  tEnumContext.pxContext = &tContext;
+  pfEnumItemsCallback(&tEnumContext);
+  result = (struct ParameterEnumItemList_s *)tContext.isMatch;
+  if ( !tContext.isMatch )
     return (struct ParameterEnumItemList_s *)sprintf(zBuffer, "%f", vValue);
   return result;
 }
@@ -236,14 +224,8 @@ struct ParameterEnumItemList_s *__cdecl ParameterEnumList_PrintValueString(
         char *zString,
         char *zBuffer)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { _DWORD v5[3]; };
-    struct { char igi2_o1[12]; struct EnumListSymbolEnumContext_s tContext; };
-    char igi2_extent[40];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct EnumListSymbolEnumContext_s tContext;
+  struct ParameterEnumListEnumItemsContext_s tEnumContext;
   void (__cdecl *pfEnumItemsCallback)(struct ParameterEnumListEnumItemsContext_s *); // ecx
   struct ParameterEnumItemList_s *result; // eax
 
@@ -252,23 +234,23 @@ struct ParameterEnumItemList_s *__cdecl ParameterEnumList_PrintValueString(
                                                zBuffer,
                                                (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle,
                                                zString);
-  igi2_frame.tContext.eParameterType = Level_eParameterTypeString16;
+  tContext.eParameterType = Level_eParameterTypeString16;
   pfEnumItemsCallback = ptParameterEnumList->pfEnumItemsCallback;
-  memset(&igi2_frame.tContext.isMatch, 0, 12);
-  igi2_frame.tContext.ptParameterEnumList = ptParameterEnumList;
-  igi2_frame.tContext.zBuffer = zBuffer;
-  igi2_frame.tContext.zValue = zString;
+  memset(&tContext.isMatch, 0, 12);
+  tContext.ptParameterEnumList = ptParameterEnumList;
+  tContext.zBuffer = zBuffer;
+  tContext.zValue = zString;
   if ( !pfEnumItemsCallback )
     return (struct ParameterEnumItemList_s *)sprintf(
                                                zBuffer,
                                                (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle,
                                                zString);
-  igi2_frame.v5[0] = ptParameterEnumList;
-  igi2_frame.v5[1] = ParameterEnumList_EnumCallback;
-  igi2_frame.v5[2] = &igi2_frame.tContext;
-  pfEnumItemsCallback((struct ParameterEnumListEnumItemsContext_s *)igi2_frame.v5);
-  result = (struct ParameterEnumItemList_s *)igi2_frame.tContext.isMatch;
-  if ( !igi2_frame.tContext.isMatch )
+  tEnumContext.ptParameterEnumItemList = ptParameterEnumList;
+  tEnumContext.pfParseItems = ParameterEnumList_EnumCallback;
+  tEnumContext.pxContext = &tContext;
+  pfEnumItemsCallback(&tEnumContext);
+  result = (struct ParameterEnumItemList_s *)tContext.isMatch;
+  if ( !tContext.isMatch )
     return (struct ParameterEnumItemList_s *)sprintf(
                                                zBuffer,
                                                (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle,
@@ -428,14 +410,14 @@ void __cdecl ParameterEnumList_AddItem(
         struct ParameterEnumItemList_s *ptParameterEnumList,
         char *zPattern)
 {
-  _DWORD *v2; // esi
+  struct ParameterEnumItem_s *v2;
 
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = zPattern;
-  Wildcard_CreateNFA(zPattern, v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)ptParameterEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = zPattern;
+  Wildcard_CreateNFA((_BYTE *)zPattern, (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail(v2, (intptr_t)ptParameterEnumList);
 }
 
 // source: h/1/parameterenumlist.c:519  [anchor-mhash]
@@ -450,7 +432,7 @@ struct ParameterEnumItem_s *__cdecl ParameterEnumList_GetItem(
   ptNext = ptParameterEnumList->ptHead->ptNext;
   if ( !ptNext )
     return nullptr;
-  while ( !Wildcard_MatchNFA(nullptr, nullptr, zName, (int)ptHead->atQMatchNFA, (int)ptHead->atQMatchCharClass, 0) )
+  while ( !Wildcard_MatchNFA(nullptr, nullptr, zName, (uintptr_t)ptHead->atQMatchNFA, (uintptr_t)ptHead->atQMatchCharClass, 0) )
   {
     ptHead = ptNext;
     ptNext = ptNext->ptNext;

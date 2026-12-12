@@ -143,7 +143,7 @@ void __cdecl Plane_AddWheelForces(struct QTask_s *ptQTask)
       v3->vX = v9;
       HIDWORD(igi2_frame.avTraceLength[v8]) = -1061158912;
       vY = FirstChildOfType->tModelObj.tRelativePos.vY;
-      *((_DWORD *)&igi2_frame.aptGear.vX + v8) = FirstChildOfType;
+      *((_DWORD *)&igi2_frame.aptGear.vX + v8) = (uint32_t)(uintptr_t)FirstChildOfType;
       v11 = vY + v3->vY;
       igi2_frame.nTracePos = v8 + 1;
       v3->vY = v11;
@@ -694,7 +694,7 @@ void __cdecl Plane_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/vehicles/plane.c:587  [size]
 void __cdecl Plane_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Plane_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Plane_ptParameterList;
 }
 
 // source: j/0/vehicles/plane.c:603  [anchor-caller]
@@ -910,7 +910,7 @@ LABEL_21:
   if ( !PhysicsObj_IsIdle(&ptPlane->tVehicle.tPhysicsObj) )
   {
     v32 = *((_DWORD *)pxData + 10);
-    LODWORD(igi2_frame.vGammaInertia[1]) = ptPlane;
+    struct CollisionEvaluateContext_s collContext = { 0, (struct QTask_s *)ptPlane };
     if ( v32 && (!ptPlane->tVehicle.tPhysicsObj.nContact || ptPlane->tVehicle.tPhysicsObj.tPhysics.vCMSpeed > 1137.77783203125) )
     {
       igi2_frame.tWindVelocity.vX = ptPlane->tVehicle.tPhysicsObj.tPhysics.tCMVel.vX;
@@ -934,14 +934,15 @@ LABEL_21:
       0.9200000166893005,
       Game_ptGame->ptWorld,
       13,
-      igi2_frame.vGammaInertia);
+      &collContext);
   }
   ptMagicObjContainer = ptPlane->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.ptMagicObjContainer;
   if ( ptMagicObjContainer )
   {
-    LODWORD(igi2_frame.tWindVelocity.vX) = &ptPlane->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
-    LODWORD(igi2_frame.tWindVelocity.vY) = &ptPlane->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
-    LODWORD(igi2_frame.tWindVelocity.vZ) = ptPlane;
+    struct UpdateMagicObjContext_t magicContext;
+    magicContext.ptParentPos = &ptPlane->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
+    magicContext.ptParentOrientation = &ptPlane->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
+    magicContext.ptTriggeredBy = (struct QTask_s *)ptPlane;
     ptHead = (int)ptMagicObjContainer->tQTaskChildren.ptHead;
     if ( *(_DWORD *)ptHead )
     {
@@ -961,7 +962,7 @@ LABEL_21:
           QTask_nProtectedQTaskStackOffset = v41;
           if ( pfHandler )
           {
-            pfHandler(ptHead, &igi2_frame.tWindVelocity);
+            pfHandler(ptHead, (struct real32x3_t *)&magicContext);
             v41 = QTask_nProtectedQTaskStackOffset;
           }
           ptHead = dword_849C7DC[v41];
@@ -1134,9 +1135,10 @@ void __cdecl Plane_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxContex
     v23 = ptQTask[3].ptNext;
     if ( v23 )
     {
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vX) = &ptQTask[1];
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vY) = &ptQTask[3].ptPrev;
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vZ) = ptQTask;
+      struct UpdateMagicObjContext_t magicContext;
+      magicContext.ptParentPos = (struct real64x3_t *)&ptQTask[1];
+      magicContext.ptParentOrientation = (struct real32x9_t *)&ptQTask[3].ptPrev;
+      magicContext.ptTriggeredBy = ptQTask;
       ptHead = (int)v23->tQTaskChildren.ptHead;
       if ( *(_DWORD *)ptHead )
       {
@@ -1155,7 +1157,7 @@ void __cdecl Plane_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxContex
             QTask_nProtectedQTaskStackOffset = v28;
             if ( pfHandler )
             {
-              pfHandler(ptHead, &igi2_frame.Real32x3_Rotate_tTemp);
+              pfHandler(ptHead, (struct real32x3_t *)&magicContext);
               v28 = QTask_nProtectedQTaskStackOffset;
             }
             ptHead = dword_849C7DC[v28];
@@ -1247,14 +1249,7 @@ void __cdecl Plane_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCo
   else if ( *p_tQTaskRefList && BYTE1(ptQTask[10].tQTaskRefList.ptHead) != 42 )
   {
     sprintf(igi2_frame.zString, "Model \"%s\" not available", p_tQTaskRefList);
-    v6 = (char *)&ptQTask[10].tQTaskRefList;
-    do
-    {
-      v7 = *v6;
-      v6[igi2_frame.zTempModel - p_tQTaskRefList] = *v6;
-      ++v6;
-    }
-    while ( v7 );
+    strcpy(igi2_frame.zTempModel, p_tQTaskRefList);
     sprintf(p_tQTaskRefList, "** %s **", igi2_frame.zTempModel);
   }
   ptTail = ptQTask[48].tQTaskChildren.ptTail;
@@ -1351,9 +1346,10 @@ LABEL_22:
 // source: j/0/vehicles/plane.c:1176  [size]
 void __cdecl Plane_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = 0;
-  *((_DWORD *)pxContext + 2) = ptQTask[54].tQTaskChildren.ptHead;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)(ptQTask + 1);
+  ctx->ptParentOrientation = nullptr;
+  ctx->ptChannelList = (struct SoundSysChannelList_t *)ptQTask[54].tQTaskChildren.ptHead;
 }
 
 // source: j/0/vehicles/plane.c:1200  [size]
@@ -1502,9 +1498,9 @@ void __cdecl Plane_SaveKeyframeHandler(struct QTask_s *ptQTask, void *pxContext)
 
   v2 = *(_BYTE **)pxContext;
   Vehicle_SaveKeyframeHandler(ptQTask, pxContext);
-  v2[112] = ptQTask[54].tQTaskChildren.ptMiddle;
+  v2[112] = (uint8_t)(uintptr_t)ptQTask[54].tQTaskChildren.ptMiddle;
   v2[113] = BYTE1(ptQTask[54].tQTaskChildren.ptMiddle);
-  v2[114] = ptQTask[48].tQTaskRefList.ptHead;
+  v2[114] = (uint8_t)(uintptr_t)ptQTask[48].tQTaskRefList.ptHead;
   v2[115] = BYTE2(ptQTask[54].tQTaskChildren.ptMiddle);
   v2[116] = HIBYTE(ptQTask[54].tQTaskChildren.ptMiddle);
 }
@@ -1550,7 +1546,7 @@ void __cdecl Plane_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v2 = ParameterList_New(10);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
   v2->nMaxParameters = 10;

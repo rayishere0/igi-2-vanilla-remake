@@ -1,5 +1,13 @@
 /* h/1/level.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+/* Retail stores this list as three 32-bit pointers per entry. Keep its
+ * Android runtime representation native-width instead of overlaying it. */
+static struct ParameterListReference_s Level_androidParameterListReferences[511];
+#define LEVEL_PARAMETER_LIST_REFERENCE(index) (&Level_androidParameterListReferences[(index)])
+#else
+#define LEVEL_PARAMETER_LIST_REFERENCE(index) (&Level_atQTaskTypeParameterListReference[(index)])
+#endif
 
 // source: h/1/level.c:275  [anchor-mhash]
 enum bool __cdecl Level_IsQTaskIDFree(int nQTaskID)
@@ -26,13 +34,14 @@ void __cdecl Level_GetQTaskRangeHandler(struct QTask_s *ptQTask, void *pxContext
 {
   struct LevelQTaskRange_s *ptHead; // esi
   struct LevelQTaskRange_s *i; // edx
+  struct GetLevelQTaskRangeContext_s *ctx = (struct GetLevelQTaskRangeContext_s *)pxContext;
 
-  *((_DWORD *)pxContext + 16) = 0;
+  ctx->nRanges = 0;
   ptHead = Level_tQTaskRangeList.ptHead;
   for ( i = Level_tQTaskRangeList.ptHead->ptNext; i; i = i->ptNext )
   {
     if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, ptHead->eQTaskType) )
-      *((_DWORD *)pxContext + (*((_DWORD *)pxContext + 16))++) = ptHead;
+      ctx->aptLevelQTaskRange[ctx->nRanges++] = ptHead;
     ptHead = i;
   }
 }
@@ -1187,9 +1196,9 @@ void __cdecl Level_ParseInt32Handler(void *pxData, void *pxContext)
   }
   if ( v4->isQVM )
   {
-    pxContext = nullptr;
-    QVM_EvalArg(&pxContext, 4, v4, v3, 1);
-    *(_DWORD *)pxData = pxContext;
+    int val = 0;
+    QVM_EvalArg(&val, 4, v4, v3, 1);
+    *(_DWORD *)pxData = val;
   }
   else
   {
@@ -1343,7 +1352,7 @@ void __cdecl Level_ParseVarStringHandler(void *pxData, void *pxContext)
   if ( strlen(zBuffer) )
   {
     v6 = (char *)Mem_AllocFn(strlen(zBuffer) + 1, 4);
-    *(_DWORD *)pxData = v6;
+    *(char **)pxData = v6;
     strcpy(v6, zBuffer);
   }
   ++*(_DWORD *)pxContext;
@@ -1386,22 +1395,17 @@ void __cdecl Level_CopyVarStringHandler(void *pxData, void *pxContext)
 // source: h/1/level.c:2050  [anchor-mhash]
 void __cdecl Level_PasteVarStringHandler(void *pxData, void *pxContext)
 {
-  int v2; // esi
   char *v3; // eax
 
-  if ( *(_DWORD *)pxData )
+  if ( *(char **)pxData )
   {
-    v2 = *(_DWORD *)((*(_DWORD *)pxData - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
-    *(_DWORD *)pxData = 0;
+    Mem_DeAllocFn(*(void **)pxData);
+    *(char **)pxData = nullptr;
   }
   if ( strlen(*(char **)pxContext) )
   {
     v3 = (char *)Mem_AllocFn(strlen(*(char **)pxContext) + 1, 4);
-    *(_DWORD *)pxData = v3;
+    *(char **)pxData = v3;
     strcpy(v3, *(char **)pxContext);
   }
 }
@@ -2476,11 +2480,7 @@ struct ParameterListReference_s *__cdecl Level_ClearParameterListReference(
       v3 = Node_Remove(result);
       if ( v3 )
       {
-        v4 = *(_DWORD *)((unsigned int)(v3 - 1) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v4);
-        memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-        free((void *)v4);
+        Mem_DeAllocFn(v3);
       }
       result = ptHead;
       ptHead = (struct ParameterListReference_s *)ptHead->tParameterReferenceList.ptHead;
@@ -2530,7 +2530,7 @@ struct Result_s *__cdecl Level_DeclareTaskParameters(
     QTaskTypeSafe = QTask_GetQTaskTypeSafe(igi2_frame.zQTaskType);
     if ( QTaskTypeSafe != 512 )
     {
-      igi2_frame.ptList = (struct ParameterListReference_s *)(12 * QTaskTypeSafe + 127882232);
+      igi2_frame.ptList = LEVEL_PARAMETER_LIST_REFERENCE(QTaskTypeSafe);
       Level_ClearParameterListReference(igi2_frame.ptList);
       if ( ptArgList->nArguments > 1 )
       {
@@ -2565,13 +2565,13 @@ struct Result_s *__cdecl Level_DeclareTaskParameters(
           }
           else
           {
-            v6 = (char *)Mem_AllocFn(strlen(igi2_frame.zParameterName) + 17, 4);
-            *((_DWORD *)v6 + 2) = v6 + 16;
-            *((_DWORD *)v6 + 1) = 0;
-            *(_DWORD *)v6 = 0;
-            strcpy(v6 + 16, igi2_frame.zParameterName);
-            *((_DWORD *)v6 + 3) = igi2_frame.eParameterType;
-            List_AddTail(v6, (int)igi2_frame.ptList);
+            struct ParameterItemReference_s *item = (struct ParameterItemReference_s *)Mem_AllocFn(sizeof(struct ParameterItemReference_s) + strlen(igi2_frame.zParameterName) + 1, 4);
+            item->ptNext = nullptr;
+            item->ptPrev = nullptr;
+            item->zParameterName = (char *)(item + 1);
+            strcpy(item->zParameterName, igi2_frame.zParameterName);
+            item->eParameterType = igi2_frame.eParameterType;
+            List_AddTail(item, (intptr_t)igi2_frame.ptList);
           }
           if ( v3 >= ptArgList->nArguments )
           {
@@ -2670,7 +2670,7 @@ struct Result_s *__cdecl Level_QTaskNew(
   if ( !Level_isLegalTask )
   {
     LDebug_Error("Too few parameters in line %d of file '%s'", Level_nLinenumber, Level_zScriptfile);
-    goto LABEL_3;
+    abort();
   }
   v3 = ptArgList;
   isQVM = ptArgList->isQVM;
@@ -2744,7 +2744,7 @@ struct Result_s *__cdecl Level_QTaskNew(
       igi2_frame.tParameterParseContext.nLinenumber = Level_nLinenumber;
       eQTaskType = ChildFn->eQTaskType;
       igi2_frame.tParameterParseContext.iArg = 3;
-      ptHead = Level_atQTaskTypeParameterListReference[eQTaskType].tParameterReferenceList.ptHead;
+      ptHead = LEVEL_PARAMETER_LIST_REFERENCE(eQTaskType)->tParameterReferenceList.ptHead;
       igi2_frame.tParameterParseContext.zScriptfile = Level_zScriptfile;
       igi2_frame.tParameterParseContext.ptArgumentList = ptArgList;
       ptNext = ptHead->ptNext;
@@ -2835,12 +2835,7 @@ LABEL_34:
   v24 = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[ParameterList_eUpdateInternalDataQTaskEvent][ChildFn->eQTaskType].pfHandler;
   if ( v24 )
     v24(ChildFn, &unk_6B65C4);
-  v25 = Symbol_ptSymbolHashTable;
-  v26 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, "Task_New");
-  v27 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v25, v26, (const void *)("Task_New"));
-  if ( !v27 || !*(_DWORD *)(v27 + 20) )
-    goto LABEL_63;
-  *(_DWORD *)(v27 + 24) = ChildFn;
+  Script_SetSymbolContext("Task_New", ChildFn);
   if ( v7 < v3->nArguments )
   {
     do
@@ -2859,17 +2854,7 @@ LABEL_34:
     while ( v7 < v3->nArguments );
     igi2_frame.iArg = v7;
   }
-  v30 = Symbol_ptSymbolHashTable;
-  v31 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, "Task_New");
-  v32 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v30, v31, (const void *)("Task_New"));
-  if ( !v32 || !*(_DWORD *)(v32 + 20) )
-  {
-LABEL_63:
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "Task_New");
-LABEL_3:
-    abort();
-  }
-  *(_DWORD *)(v32 + 24) = pxData;
+  Script_SetSymbolContext("Task_New", pxData);
   if ( !--dword_834DD2C )
   {
     v33 = CallQueue_ptFirstFreeItem;
@@ -3001,19 +2986,9 @@ struct QTask_s *__cdecl Level_LoadQTask(
   struct Script_s *v7; // eax
   struct Script_s *v8; // esi
 
-  v3 = Level_atQTaskTypeParameterListReference;
-  do
-    Level_ClearParameterListReference(v3++);
-  while ( (int)v3 < 127888364 );
-  v4 = Symbol_ptSymbolHashTable;
-  v5 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, "Task_New");
-  v6 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v4, v5, (const void *)("Task_New"));
-  if ( !v6 || !*(_DWORD *)(v6 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "Task_New");
-    abort();
-  }
-  *(_DWORD *)(v6 + 24) = ptParent;
+  for (int i = 0; i < 511; ++i)
+    Level_ClearParameterListReference(LEVEL_PARAMETER_LIST_REFERENCE(i));
+  Script_SetSymbolContext("Task_New", ptParent);
   v7 = Script_New(zFilename);
   v8 = v7;
   if ( !v7 )
@@ -4037,7 +4012,7 @@ void __cdecl Level_CompileLevelExpression(struct LevelExpression_s *ptLevelExpre
     {
       if ( !*zExpression )
         goto LABEL_43;
-      if ( String_GetWordEx((int)zExpression, igi2_frame.zSymbol, &igi2_frame.zSource, 127, 0) )
+      if ( String_GetWordEx(zExpression, igi2_frame.zSymbol, &igi2_frame.zSource, 127, 0) )
       {
         TargetQTaskIDFromSymbol = Level_GetTargetQTaskIDFromSymbol(igi2_frame.zSymbol);
         if ( TargetQTaskIDFromSymbol >= 0 && (igi2_frame.zSymbol[0] < 48 || igi2_frame.zSymbol[0] > 57) && TargetQTaskIDFromSymbol < 4096 )
@@ -4322,14 +4297,7 @@ enum bool __cdecl Level_SaveQTask(
 
   v4 = zFilename;
   Level_zErrorString = nullptr;
-  v5 = igi2_frame.zFilenameTemp - zFilename;
-  do
-  {
-    v6 = *zFilename;
-    zFilename[v5] = *zFilename;
-    ++zFilename;
-  }
-  while ( v6 );
+  strcpy(igi2_frame.zFilenameTemp, zFilename);
   strcpy(igi2_frame.zBackupFilename, v4);
   if ( File_IsValidDevicename(nullptr, igi2_frame.zBackupFilename) && (v7 = igi2_frame.zBackupFilename[0], v8 = 0, igi2_frame.zBackupFilename[0]) )
   {
@@ -4527,7 +4495,7 @@ void __cdecl Level_AllocQTaskRangeForQTaskType(unsigned __int16 eQTaskType, int 
   v4[4] = nMaxQTaskID;
   v4[1] = 0;
   *v4 = 0;
-  List_AddTail(v4, (int)&Level_tQTaskRangeList);
+  List_AddTail(v4, (intptr_t)&Level_tQTaskRangeList);
   if ( !QTask_aatQTaskFinalEvent[Level_eGetLevelQTaskRangeQTaskEvent][eQTaskType].pfHandler )
     QTask_LinkQTaskEventHandlerFn(eQTaskType, Level_eGetLevelQTaskRangeQTaskEvent, Level_GetQTaskRangeHandler);
 }
@@ -4612,16 +4580,13 @@ struct QTaskNoteList_s *Level_Open()
   char v68; // [esp-18h] [ebp-18h]
   char v69; // [esp-18h] [ebp-18h]
 
-  v0 = Level_atQTaskTypeParameterListReference;
-  do
+  for (int i = 0; i < 511; ++i)
   {
-    p_ptMiddle = &v0->tParameterReferenceList.ptMiddle;
-    v0->tParameterReferenceList.ptHead = (struct ParameterItemReference_s *)&v0->tParameterReferenceList.ptMiddle;
-    v0->tParameterReferenceList.ptTail = (struct ParameterItemReference_s *)v0;
-    ++v0;
-    *p_ptMiddle = nullptr;
+    struct ParameterListReference_s *ref = LEVEL_PARAMETER_LIST_REFERENCE(i);
+    ref->tParameterReferenceList.ptHead = (struct ParameterItemReference_s *)&ref->tParameterReferenceList.ptMiddle;
+    ref->tParameterReferenceList.ptTail = (struct ParameterItemReference_s *)ref;
+    ref->tParameterReferenceList.ptMiddle = nullptr;
   }
-  while ( (int)v0 < 127888364 );
   BaseQTaskType = QTask_GetBaseQTaskType();
   Level_eLevelQTaskType = QTask_NewQTaskType("Level", 60, BaseQTaskType, 0, 0);
   v3 = QTask_GetBaseQTaskType();
@@ -4646,7 +4611,7 @@ struct QTaskNoteList_s *Level_Open()
     if ( ++v7 >= 16 )
     {
       LDebug_Error("Unable to allocate parameter event");
-      goto LABEL_7;
+      abort();
     }
   }
   ParameterList_atParameterEvent[v7].isUsed = true;
@@ -4657,7 +4622,7 @@ struct QTaskNoteList_s *Level_Open()
     if ( ++v8 >= 16 )
     {
       LDebug_Error("Unable to allocate parameter event");
-      goto LABEL_7;
+      abort();
     }
   }
   v9 = Level_eLevelQTaskType;
@@ -4690,28 +4655,9 @@ struct QTaskNoteList_s *Level_Open()
   QTask_LinkQTaskEventHandlerNoContextFn(Level_eCameraBaseQTaskType, 1, Level_CameraBaseRunHandler);
   QTask_LinkQTaskEventHandlerFn(v13, 0, (void (__cdecl *)(struct QTask_s *, void *))Level_CameraBaseCreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v13, 2, (void (__cdecl *)(struct QTask_s *))Level_CameraBaseDeleteHandler);
-  v14 = 0;
-  p_isUsed = &ParameterList_atParameterType[0].isUsed;
-  while ( *p_isUsed )
-  {
-    p_isUsed += 19;
-    ++v14;
-    if ( (int)p_isUsed >= 128883816 )
-    {
-LABEL_71:
-      LDebug_Error("Unable to allocate parameter type");
-LABEL_7:
-      abort();
-    }
-  }
-  v16 = ParameterList_eQParameterParseEvent;
-  v17 = v14;
-  v18 = ParameterList_eQParameterParseEvent;
-  ParameterList_atParameterType[v17].isUsed = true;
-  ParameterList_atParameterType[v17].zName = "Quat32";
-  ParameterList_atParameterType[v17].eParentParameterType = -1;
+  v14 = ParameterList_NewParameterType("Quat32", -1);
   Level_eParameterTypeQuat32 = v14;
-  ParameterList_LinkParameterEventHandler(v14, v18, Level_ParseQuat32Handler);
+  ParameterList_LinkParameterEventHandler(v14, ParameterList_eQParameterParseEvent, Level_ParseQuat32Handler);
   ParameterList_LinkParameterEventHandler(v14, ParameterList_eQParameterPrintEvent, Level_PrintQuat32Handler);
   ParameterList_LinkParameterEventHandler(
     v14,
@@ -4729,21 +4675,10 @@ LABEL_7:
     v14,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsQuat32Handler);
-  v19 = 0;
-  v20 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v20 )
-  {
-    v20 += 19;
-    ++v19;
-    if ( (int)v20 >= 128883816 )
-      goto LABEL_71;
-  }
-  v21 = v19;
-  ParameterList_atParameterType[v21].isUsed = true;
-  ParameterList_atParameterType[v21].zName = "Real32";
-  ParameterList_atParameterType[v21].eParentParameterType = -1;
+
+  v19 = ParameterList_NewParameterType("Real32", -1);
   Level_eParameterTypeReal32 = v19;
-  ParameterList_LinkParameterEventHandler(v19, v16, Level_ParseReal32Handler);
+  ParameterList_LinkParameterEventHandler(v19, ParameterList_eQParameterParseEvent, Level_ParseReal32Handler);
   ParameterList_LinkParameterEventHandler(v19, ParameterList_eQParameterPrintEvent, Level_PrintReal32Handler);
   ParameterList_LinkParameterEventHandler(v19, ParameterList_eQParameterCopyEvent, Level_CopyReal32Handler);
   ParameterList_LinkParameterEventHandler(v19, ParameterList_eQParameterPasteEvent, Level_PasteReal32Handler);
@@ -4755,21 +4690,10 @@ LABEL_7:
     v19,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsReal32Handler);
-  v22 = 0;
-  v23 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v23 )
-  {
-    v23 += 19;
-    ++v22;
-    if ( (int)v23 >= 128883816 )
-      goto LABEL_71;
-  }
-  v24 = v22;
-  ParameterList_atParameterType[v24].isUsed = true;
-  ParameterList_atParameterType[v24].zName = "Real32x3";
-  ParameterList_atParameterType[v24].eParentParameterType = -1;
+
+  v22 = ParameterList_NewParameterType("Real32x3", -1);
   Level_eParameterTypeReal32x3 = v22;
-  ParameterList_LinkParameterEventHandler(v22, v16, Level_ParseReal32x3Handler);
+  ParameterList_LinkParameterEventHandler(v22, ParameterList_eQParameterParseEvent, Level_ParseReal32x3Handler);
   ParameterList_LinkParameterEventHandler(v22, ParameterList_eQParameterPrintEvent, Level_PrintReal32x3Handler);
   ParameterList_LinkParameterEventHandler(v22, ParameterList_eQParameterCopyEvent, Level_CopyReal32x3Handler);
   ParameterList_LinkParameterEventHandler(v22, ParameterList_eQParameterPasteEvent, Level_PasteReal32x3Handler);
@@ -4781,21 +4705,10 @@ LABEL_7:
     v22,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsReal32x3Handler);
-  v25 = 0;
-  v26 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v26 )
-  {
-    v26 += 19;
-    ++v25;
-    if ( (int)v26 >= 128883816 )
-      goto LABEL_71;
-  }
-  v27 = v25;
-  ParameterList_atParameterType[v27].isUsed = true;
-  ParameterList_atParameterType[v27].zName = "Real32x9";
-  ParameterList_atParameterType[v27].eParentParameterType = -1;
+
+  v25 = ParameterList_NewParameterType("Real32x9", -1);
   Level_eParameterTypeReal32x9 = v25;
-  ParameterList_LinkParameterEventHandler(v25, v16, Level_ParseReal32x9Handler);
+  ParameterList_LinkParameterEventHandler(v25, ParameterList_eQParameterParseEvent, Level_ParseReal32x9Handler);
   ParameterList_LinkParameterEventHandler(v25, ParameterList_eQParameterPrintEvent, Level_PrintReal32x9Handler);
   ParameterList_LinkParameterEventHandler(
     v25,
@@ -4813,21 +4726,10 @@ LABEL_7:
     v25,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsReal32x9Handler);
-  v28 = 0;
-  v29 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v29 )
-  {
-    v29 += 19;
-    ++v28;
-    if ( (int)v29 >= 128883816 )
-      goto LABEL_71;
-  }
-  v30 = v28;
-  ParameterList_atParameterType[v30].isUsed = true;
-  ParameterList_atParameterType[v30].zName = "Real64";
-  ParameterList_atParameterType[v30].eParentParameterType = -1;
+
+  v28 = ParameterList_NewParameterType("Real64", -1);
   Level_eParameterTypeReal64 = v28;
-  ParameterList_LinkParameterEventHandler(v28, v16, Level_ParseReal64Handler);
+  ParameterList_LinkParameterEventHandler(v28, ParameterList_eQParameterParseEvent, Level_ParseReal64Handler);
   ParameterList_LinkParameterEventHandler(v28, ParameterList_eQParameterPrintEvent, Level_PrintReal64Handler);
   ParameterList_LinkParameterEventHandler(v28, ParameterList_eQParameterCopyEvent, Level_CopyReal64Handler);
   ParameterList_LinkParameterEventHandler(v28, ParameterList_eQParameterPasteEvent, Level_PasteReal64Handler);
@@ -4839,21 +4741,10 @@ LABEL_7:
     v28,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsReal64Handler);
-  v31 = 0;
-  v32 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v32 )
-  {
-    v32 += 19;
-    ++v31;
-    if ( (int)v32 >= 128883816 )
-      goto LABEL_71;
-  }
-  v33 = v31;
-  ParameterList_atParameterType[v33].isUsed = true;
-  ParameterList_atParameterType[v33].zName = "Real64x3";
-  ParameterList_atParameterType[v33].eParentParameterType = -1;
+
+  v31 = ParameterList_NewParameterType("Real64x3", -1);
   Level_eParameterTypeReal64x3 = v31;
-  ParameterList_LinkParameterEventHandler(v31, v16, Level_ParseReal64x3Handler);
+  ParameterList_LinkParameterEventHandler(v31, ParameterList_eQParameterParseEvent, Level_ParseReal64x3Handler);
   ParameterList_LinkParameterEventHandler(v31, ParameterList_eQParameterPrintEvent, Level_PrintReal64x3Handler);
   ParameterList_LinkParameterEventHandler(
     v31,
@@ -4871,21 +4762,10 @@ LABEL_7:
     v31,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsReal64x3Handler);
-  v34 = 0;
-  v35 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v35 )
-  {
-    v35 += 19;
-    ++v34;
-    if ( (int)v35 >= 128883816 )
-      goto LABEL_71;
-  }
-  v36 = v34;
-  ParameterList_atParameterType[v36].isUsed = true;
-  ParameterList_atParameterType[v36].zName = "Int32";
-  ParameterList_atParameterType[v36].eParentParameterType = -1;
+
+  v34 = ParameterList_NewParameterType("Int32", -1);
   Level_eParameterTypeInt32 = v34;
-  ParameterList_LinkParameterEventHandler(v34, v16, Level_ParseInt32Handler);
+  ParameterList_LinkParameterEventHandler(v34, ParameterList_eQParameterParseEvent, Level_ParseInt32Handler);
   ParameterList_LinkParameterEventHandler(v34, ParameterList_eQParameterPrintEvent, Level_PrintInt32Handler);
   ParameterList_LinkParameterEventHandler(v34, ParameterList_eQParameterCopyEvent, Level_CopyInt32Handler);
   ParameterList_LinkParameterEventHandler(v34, ParameterList_eQParameterPasteEvent, Level_PasteInt32Handler);
@@ -4897,21 +4777,10 @@ LABEL_7:
     v34,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsInt32Handler);
-  v37 = 0;
-  v38 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v38 )
-  {
-    v38 += 19;
-    ++v37;
-    if ( (int)v38 >= 128883816 )
-      goto LABEL_71;
-  }
-  v39 = v37;
-  ParameterList_atParameterType[v39].isUsed = true;
-  ParameterList_atParameterType[v39].zName = "Int16";
-  ParameterList_atParameterType[v39].eParentParameterType = -1;
+
+  v37 = ParameterList_NewParameterType("Int16", -1);
   Level_eParameterTypeInt16 = v37;
-  ParameterList_LinkParameterEventHandler(v37, v16, Level_ParseInt16Handler);
+  ParameterList_LinkParameterEventHandler(v37, ParameterList_eQParameterParseEvent, Level_ParseInt16Handler);
   ParameterList_LinkParameterEventHandler(v37, ParameterList_eQParameterPrintEvent, Level_PrintInt16Handler);
   ParameterList_LinkParameterEventHandler(v37, ParameterList_eQParameterCopyEvent, Level_CopyInt16Handler);
   ParameterList_LinkParameterEventHandler(v37, ParameterList_eQParameterPasteEvent, Level_PasteInt16Handler);
@@ -4923,21 +4792,10 @@ LABEL_7:
     v37,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsInt16Handler);
-  v40 = 0;
-  v41 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v41 )
-  {
-    v41 += 19;
-    ++v40;
-    if ( (int)v41 >= 128883816 )
-      goto LABEL_71;
-  }
-  v42 = v40;
-  ParameterList_atParameterType[v42].isUsed = true;
-  ParameterList_atParameterType[v42].zName = "VarString";
-  ParameterList_atParameterType[v42].eParentParameterType = -1;
+
+  v40 = ParameterList_NewParameterType("VarString", -1);
   Level_eParameterTypeVarString = v40;
-  ParameterList_LinkParameterEventHandler(v40, v16, Level_ParseVarStringHandler);
+  ParameterList_LinkParameterEventHandler(v40, ParameterList_eQParameterParseEvent, Level_ParseVarStringHandler);
   ParameterList_LinkParameterEventHandler(v40, ParameterList_eQParameterPrintEvent, Level_PrintVarStringHandler);
   ParameterList_LinkParameterEventHandler(v40, ParameterList_eQParameterCopyEvent, Level_CopyVarStringHandler);
   ParameterList_LinkParameterEventHandler(v40, ParameterList_eQParameterPasteEvent, Level_PasteVarStringHandler);
@@ -4946,19 +4804,8 @@ LABEL_7:
     v40,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsVarStringHandler);
-  v43 = 0;
-  v44 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v44 )
-  {
-    v44 += 19;
-    ++v43;
-    if ( (int)v44 >= 128883816 )
-      goto LABEL_71;
-  }
-  v45 = v43;
-  ParameterList_atParameterType[v45].isUsed = true;
-  ParameterList_atParameterType[v45].zName = "FixedString";
-  ParameterList_atParameterType[v45].eParentParameterType = -1;
+
+  v43 = ParameterList_NewParameterType("FixedString", -1);
   Level_eParameterTypeFixedString = v43;
   v46 = ParameterList_NewParameterType("String16", v43);
   Level_eParameterTypeString16 = v46;
@@ -4986,7 +4833,6 @@ LABEL_7:
   Level_eParameterTypeString256 = v48;
   ParameterList_LinkParameterEventHandler(v48, ParameterList_eQParameterParseEvent, Level_ParseString256Handler);
   ParameterList_LinkParameterEventHandler(v48, ParameterList_eQParameterPrintEvent, Level_PrintStringHandler);
-  v49 = ParameterList_eQParameterCopyEvent;
   ParameterList_LinkParameterEventHandler(v48, ParameterList_eQParameterCopyEvent, Level_CopyString256Handler);
   ParameterList_LinkParameterEventHandler(v48, ParameterList_eQParameterPasteEvent, Level_PasteString256Handler);
   ParameterList_LinkParameterEventHandler(v48, ParameterList_eQParameterGetSizeEvent, Level_GetSizeString256Handler);
@@ -4994,24 +4840,12 @@ LABEL_7:
     v48,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsString256Handler);
-  v50 = 0;
-  v51 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v51 )
-  {
-    v51 += 19;
-    ++v50;
-    if ( (int)v51 >= 128883816 )
-      goto LABEL_71;
-  }
-  v52 = v50;
-  v68 = ParameterList_eQParameterParseEvent;
-  ParameterList_atParameterType[v52].isUsed = true;
-  ParameterList_atParameterType[v52].zName = "LevelExpression";
-  ParameterList_atParameterType[v52].eParentParameterType = -1;
+
+  v50 = ParameterList_NewParameterType("LevelExpression", -1);
   Level_eParameterTypeLevelExpression = v50;
-  ParameterList_LinkParameterEventHandler(v50, v68, Level_ParseLevelExpressionHandler);
+  ParameterList_LinkParameterEventHandler(v50, ParameterList_eQParameterParseEvent, Level_ParseLevelExpressionHandler);
   ParameterList_LinkParameterEventHandler(v50, ParameterList_eQParameterPrintEvent, Level_PrintLevelExpressionHandler);
-  ParameterList_LinkParameterEventHandler(v50, v49, Level_CopyLevelExpressionHandler);
+  ParameterList_LinkParameterEventHandler(v50, ParameterList_eQParameterCopyEvent, Level_CopyLevelExpressionHandler);
   ParameterList_LinkParameterEventHandler(v50, ParameterList_eQParameterPasteEvent, Level_PasteLevelExpressionHandler);
   ParameterList_LinkParameterEventHandler(
     v50,
@@ -5021,23 +4855,11 @@ LABEL_7:
     v50,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsLevelExpressionHandler);
-  v53 = 0;
-  v54 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v54 )
-  {
-    v54 += 19;
-    ++v53;
-    if ( (int)v54 >= 128883816 )
-      goto LABEL_71;
-  }
-  v55 = v53;
-  v69 = ParameterList_eQParameterPrintEvent;
-  ParameterList_atParameterType[v55].isUsed = true;
-  ParameterList_atParameterType[v55].zName = "QTaskNote";
-  ParameterList_atParameterType[v55].eParentParameterType = -1;
+
+  v53 = ParameterList_NewParameterType("QTaskNote", -1);
   Level_eParameterTypeQTaskNote = v53;
-  ParameterList_LinkParameterEventHandler(v53, v69, Level_PrintStringHandler);
-  ParameterList_LinkParameterEventHandler(v53, v49, Level_CopyQTaskNoteHandler);
+  ParameterList_LinkParameterEventHandler(v53, ParameterList_eQParameterPrintEvent, Level_PrintStringHandler);
+  ParameterList_LinkParameterEventHandler(v53, ParameterList_eQParameterCopyEvent, Level_CopyQTaskNoteHandler);
   ParameterList_LinkParameterEventHandler(
     v53,
     ParameterList_eQParameterPasteEvent,
@@ -5050,23 +4872,12 @@ LABEL_7:
     v53,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsString16Handler);
-  v56 = 0;
-  v57 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v57 )
-  {
-    v57 += 19;
-    ++v56;
-    if ( (int)v57 >= 128883816 )
-      goto LABEL_71;
-  }
-  v58 = v56;
-  ParameterList_atParameterType[v58].isUsed = true;
-  ParameterList_atParameterType[v58].zName = "bool8";
-  ParameterList_atParameterType[v58].eParentParameterType = -1;
+
+  v56 = ParameterList_NewParameterType("bool8", -1);
   Level_eParameterTypebool8 = v56;
   ParameterList_LinkParameterEventHandler(v56, ParameterList_eQParameterParseEvent, Level_Parsebool8Handler);
   ParameterList_LinkParameterEventHandler(v56, ParameterList_eQParameterPrintEvent, Level_Printbool8Handler);
-  ParameterList_LinkParameterEventHandler(v56, v49, Level_Copybool8Handler);
+  ParameterList_LinkParameterEventHandler(v56, ParameterList_eQParameterCopyEvent, Level_Copybool8Handler);
   ParameterList_LinkParameterEventHandler(v56, ParameterList_eQParameterPasteEvent, Level_Pastebool8Handler);
   ParameterList_LinkParameterEventHandler(
     v56,
@@ -5076,21 +4887,10 @@ LABEL_7:
     v56,
     ParameterList_eQParameterGetNumberOfArgumentsEvent,
     (void (__cdecl *)(void *, void *))Level_GetNumberOfArgumentsbool8Handler);
-  v59 = 0;
-  v60 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v60 )
-  {
-    v60 += 19;
-    ++v59;
-    if ( (int)v60 >= 128883816 )
-      goto LABEL_71;
-  }
-  v61 = v59;
-  ParameterList_atParameterType[v61].isUsed = true;
-  ParameterList_atParameterType[v61].zName = "Graph";
-  ParameterList_atParameterType[v61].eParentParameterType = -1;
+
+  v59 = ParameterList_NewParameterType("Graph", -1);
   Level_eParameterTypeGraph = v59;
-  ParameterList_LinkParameterEventHandler(v59, v49, (void (__cdecl *)(void *, void *))Level_CopyGraphHandler);
+  ParameterList_LinkParameterEventHandler(v59, ParameterList_eQParameterCopyEvent, (void (__cdecl *)(void *, void *))Level_CopyGraphHandler);
   ParameterList_LinkParameterEventHandler(
     v59,
     ParameterList_eQParameterPasteEvent,
@@ -5099,23 +4899,12 @@ LABEL_7:
     v59,
     ParameterList_eQParameterGetSizeEvent,
     (void (__cdecl *)(void *, void *))Level_GetSizeGraphHandler);
-  v62 = 0;
-  v63 = &ParameterList_atParameterType[0].isUsed;
-  while ( *v63 )
-  {
-    v63 += 19;
-    ++v62;
-    if ( (int)v63 >= 128883816 )
-      goto LABEL_71;
-  }
-  v64 = v62;
-  ParameterList_atParameterType[v64].isUsed = true;
-  ParameterList_atParameterType[v64].zName = "GraphEnvelope";
-  ParameterList_atParameterType[v64].eParentParameterType = -1;
+
+  v62 = ParameterList_NewParameterType("GraphEnvelope", -1);
   Level_eParameterTypeGraphEnvelope = v62;
   ParameterList_LinkParameterEventHandler(v62, ParameterList_eQParameterParseEvent, Level_ParseGraphEnvelopeHandler);
   ParameterList_LinkParameterEventHandler(v62, ParameterList_eQParameterPrintEvent, Level_PrintGraphEnvelopeHandler);
-  ParameterList_LinkParameterEventHandler(v62, v49, (void (__cdecl *)(void *, void *))Level_CopyGraphEnvelopeHandler);
+  ParameterList_LinkParameterEventHandler(v62, ParameterList_eQParameterCopyEvent, (void (__cdecl *)(void *, void *))Level_CopyGraphEnvelopeHandler);
   ParameterList_LinkParameterEventHandler(
     v62,
     ParameterList_eQParameterPasteEvent,
@@ -5167,16 +4956,13 @@ LABEL_7:
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   Level_isDynamicQTaskPaused = 0;
   Level_isDynamicQTaskActive = 0;
-  result = Level_atQTaskNoteHashTable;
-  do
+  for ( int k = 0; k < 251; ++k )
   {
-    v67 = &result->ptMiddle;
-    result->ptHead = (struct QTaskNote_s *)&result->ptMiddle;
-    result->ptTail = (struct QTaskNote_s *)result;
-    ++result;
-    *v67 = nullptr;
+    Level_atQTaskNoteHashTable[k].ptHead = (struct QTaskNote_s *)&Level_atQTaskNoteHashTable[k].ptMiddle;
+    Level_atQTaskNoteHashTable[k].ptTail = (struct QTaskNote_s *)&Level_atQTaskNoteHashTable[k];
+    Level_atQTaskNoteHashTable[k].ptMiddle = nullptr;
   }
-  while ( (int)result < 127877748 );
+  result = Level_atQTaskNoteHashTable;
   Level_ptLoadObjectsProfileRegion = nullptr;
   Level_ptRunLevelExpressionRegion = nullptr;
   Level_tQTaskRangeList.ptHead = (struct LevelQTaskRange_s *)&Level_tQTaskRangeList.ptMiddle;
@@ -5272,11 +5058,9 @@ void __cdecl Level_Close()
     }
     v38 = ++v4;
   }
-  while ( (int)v4 < 127877748 );
-  v9 = Level_atQTaskTypeParameterListReference;
-  do
-    Level_ClearParameterListReference(v9++);
-  while ( (int)v9 < 127888364 );
+  while ( v4 < &Level_atQTaskNoteHashTable[251] );
+  for (int i = 0; i < 511; ++i)
+    Level_ClearParameterListReference(LEVEL_PARAMETER_LIST_REFERENCE(i));
   v10 = Level_eParameterTypePushButton;
   v11 = Level_eParameterTypeScriptFile;
   ParameterList_atParameterType[Level_eParameterTypeDropDownCombo].isUsed = false;
@@ -5352,20 +5136,17 @@ void __cdecl Level_Close()
   QTask_DeleteQTaskType(Level_eIdleQTaskType);
   QTask_DeleteQTaskType(Level_eCameraBaseQTaskType);
   QTask_DeleteQTaskType(Level_eLevelQTaskType);
-  v36 = Level_atLevelQTaskID;
-  do
+  for (int i = 0; i < 4096; ++i)
   {
-    v37 = (struct MemPoolFreeItem_s *)*v36;
-    if ( *v36 )
+    v37 = (struct MemPoolFreeItem_s *)Level_atLevelQTaskID[i];
+    if ( Level_atLevelQTaskID[i] )
     {
       if ( v37->ptNext )
         v37 = (struct MemPoolFreeItem_s *)Node_Remove(v37);
       --QTask_tQTaskRefPool.nAllocatedBlocks;
       v37->ptNext = QTask_tQTaskRefPool.tMemPoolFreeList.ptHead;
       QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = v37;
-      *v36 = nullptr;
+      Level_atLevelQTaskID[i] = nullptr;
     }
-    ++v36;
   }
-  while ( (int)v36 < 127904760 );
 }

@@ -258,17 +258,18 @@ void __cdecl CarDoor_ParseMagicObjParametersHandler(struct QTask_s *ptQTask, voi
   v3 = *(_DWORD *)pxContext;
   v4 = *((_DWORD *)pxContext + 2);
   v5 = *((struct ArgList_s **)pxContext + 1);
+  int nAxis = 0;
   if ( v5->isQVM )
   {
-    *(float *)&pxContext = 0.0;
-    QVM_EvalArg(&pxContext, 4, v5, v4, 1);
-    v6 = pxContext;
+    int val = 0;
+    QVM_EvalArg(&val, 4, v5, v4, 1);
+    nAxis = val;
   }
   else
   {
-    v6 = (void *)Expression_EvalInt(v5->aptExpression[v4]);
+    nAxis = Expression_EvalInt(v5->aptExpression[v4]);
   }
-  *(_DWORD *)v3 = v6;
+  *(_DWORD *)v3 = nAxis;
   v7 = *((struct ArgList_s **)v2 + 1);
   v8 = v4 + 1;
   if ( v7->isQVM )
@@ -324,49 +325,39 @@ void __cdecl CarDoor_AILineOfSightHandler(struct QTask_s *ptQTask, void *pxConte
 // source: j/0/vehicles/cardoor.c:352  [anchor-strings]
 void __cdecl CarDoor_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
-  struct QTask_s *v4; // edi
-  int v5; // ebp
-  struct QTask_s *v6; // eax
-  char *v7; // ecx
-  char v8; // dl
-  struct QTask_s *v9; // edi
-  struct QTask_s *v10; // eax
-  double v11; // st7
-  struct QTask_s *v12; // esi
-  struct QTask_s *v13; // eax
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx;
+  struct MagicObjConfig_s *cfg;
+  struct QTask_s *v4;
+  struct QTask_s *v6;
+  char *v7;
+  char v8;
+  struct QTask_s *v9;
+  struct QTask_s *v10;
+  double v11;
+  struct QTask_s *v12;
+  struct QTask_s *v13;
+  _DWORD *doorConfig;
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  ctx = (struct MagicObjConfigUpdateTagItemsContext_s *)pxContext;
+  cfg = ctx->ptMagicObjConfig;
+  if ( cfg->pxConfigData )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    Mem_DeAllocFn(cfg->pxConfigData);
+    cfg->pxConfigData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(12, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, "CARDOOR - Rotation axis");
+  cfg->pxConfigData = Mem_AllocFn(12, 4);
+  doorConfig = (_DWORD *)cfg->pxConfigData;
+  v4 = ctx->ptParent;
+  v6 = TagItem_Find(ctx->ptParent, "CARDOOR - Rotation axis");
   if ( !v6 )
   {
     v6 = QTask_NewFn(v4, TagItem_eInt32QTaskType, nullptr);
-    v7 = "CARDOOR - Rotation axis";
-    do
-    {
-      v8 = *v7;
-      v7[(char *)v6 - "CARDOOR - Rotation axis" + 40] = *v7;
-      ++v7;
-    }
-    while ( v8 );
+    strcpy((char *)v6 + 40, "CARDOOR - Rotation axis");
     v6[7].tQTaskRefList.ptHead = nullptr;
   }
-  *(_DWORD *)v5 = v6[7].tQTaskRefList.ptHead;
-  v9 = *(struct QTask_s **)pxContext;
-  v10 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_6968D8.tQTaskRefList);
+  doorConfig[0] = (uint32_t)(uintptr_t)v6[7].tQTaskRefList.ptHead;
+  v9 = ctx->ptParent;
+  v10 = TagItem_Find(ctx->ptParent, (char *)&stru_6968D8.tQTaskRefList);
   if ( v10
     || (v10 = TagItem_NewReal32MinMax(v9, (char *)&stru_6968D8.tQTaskRefList, 30.0, 0.0, 1000.0)) != nullptr )
   {
@@ -376,23 +367,23 @@ void __cdecl CarDoor_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxCont
   {
     v11 = 0.0;
   }
-  *(float *)(v5 + 4) = v11;
-  v12 = *(struct QTask_s **)pxContext;
-  v13 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_6968D8);
+  *(float *)&doorConfig[1] = v11;
+  v12 = ctx->ptParent;
+  v13 = TagItem_Find(ctx->ptParent, (char *)&stru_6968D8);
   if ( v13 || (v13 = TagItem_NewReal32MinMax(v12, (char *)&stru_6968D8, -118.0, -360.0, 360.0)) != nullptr )
-    *(_DWORD *)(v5 + 8) = v13[7].tQTaskRefList.ptHead;
+    *(float *)&doorConfig[2] = *(float *)&v13[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)(v5 + 8) = 0;
+    *(float *)&doorConfig[2] = 0.0f;
 }
 
 // source: j/0/vehicles/cardoor.c:386  [anchor-strings]
 void __cdecl CarDoor_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
-  _DWORD *v2; // esi
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
+  struct ParameterEnumItem_s *item1;
+  struct ParameterEnumItem_s *item2;
+  struct ParameterEnumItem_s *item3;
+  struct ParameterEnumItem_s *item4;
 
   v0 = QTask_NewQTaskType("CarDoor", 344, RigidMagicObj_eQTaskType, 0, 0);
   CarDoor_eQTaskType = v0;
@@ -417,12 +408,12 @@ void __cdecl CarDoor_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_CARDOOR";
-  Wildcard_CreateNFA("TASKTYPE_CARDOOR", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  item1 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  item1->ptNext = nullptr;
+  item1->ptPrev = nullptr;
+  item1->zPattern = "TASKTYPE_CARDOOR";
+  Wildcard_CreateNFA("TASKTYPE_CARDOOR", item1->atQMatchNFA, item1->atQMatchCharClass);
+  List_AddTail(item1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   Symbol_Register(
     "CARDOOR_AXIS_X",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
@@ -451,24 +442,24 @@ void __cdecl CarDoor_Open()
   CarDoor_tAxisEnumList.ptHead = (struct ParameterEnumItem_s *)&CarDoor_tAxisEnumList.ptMiddle;
   CarDoor_tAxisEnumList.ptTail = (struct ParameterEnumItem_s *)&CarDoor_tAxisEnumList;
   CarDoor_tAxisEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "CARDOOR_AXIS_X";
-  Wildcard_CreateNFA("CARDOOR_AXIS_X", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&CarDoor_tAxisEnumList);
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "CARDOOR_AXIS_Y";
-  Wildcard_CreateNFA("CARDOOR_AXIS_Y", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&CarDoor_tAxisEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "CARDOOR_AXIS_Z";
-  Wildcard_CreateNFA("CARDOOR_AXIS_Z", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&CarDoor_tAxisEnumList);
+  item2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  item2->ptNext = nullptr;
+  item2->ptPrev = nullptr;
+  item2->zPattern = "CARDOOR_AXIS_X";
+  Wildcard_CreateNFA("CARDOOR_AXIS_X", item2->atQMatchNFA, item2->atQMatchCharClass);
+  List_AddTail(item2, (intptr_t)&CarDoor_tAxisEnumList);
+  item3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  item3->ptNext = nullptr;
+  item3->ptPrev = nullptr;
+  item3->zPattern = "CARDOOR_AXIS_Y";
+  Wildcard_CreateNFA("CARDOOR_AXIS_Y", item3->atQMatchNFA, item3->atQMatchCharClass);
+  List_AddTail(item3, (intptr_t)&CarDoor_tAxisEnumList);
+  item4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  item4->ptNext = nullptr;
+  item4->ptPrev = nullptr;
+  item4->zPattern = "CARDOOR_AXIS_Z";
+  Wildcard_CreateNFA("CARDOOR_AXIS_Z", item4->atQMatchNFA, item4->atQMatchCharClass);
+  List_AddTail(item4, (intptr_t)&CarDoor_tAxisEnumList);
 }
 
 // source: j/0/vehicles/cardoor.c:433  [size]

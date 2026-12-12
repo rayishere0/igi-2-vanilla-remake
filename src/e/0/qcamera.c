@@ -59,7 +59,7 @@ void __cdecl QCamera_Set(
     qmemcpy(&ptQCamera->tPos, ptPos, sizeof(ptQCamera->tPos));
     qmemcpy(ptQCamera, ptOrientation, 0x28u);
     ptQCamera->vFOVX = vFOVX;
-    LODWORD(ptQCamera->vTime) = ptSetCameraQTask;
+    memcpy(&ptQCamera->vTime, &ptSetCameraQTask, sizeof(ptQCamera->vTime));
     v11 = LODWORD(vPriority);
     ptQCamera->vPriority = vHeightFactor;
     v12 = LODWORD(vTime);

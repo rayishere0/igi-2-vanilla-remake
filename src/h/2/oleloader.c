@@ -55,26 +55,11 @@ struct OLELoader_s *__cdecl OLELoader_LoadTerrain(struct OLELoader_s *ptOLELoade
   int v9; // ecx
   struct OLELoader_s *result; // eax
 
-  zTerrain = ptOLELoader->zTerrain;
-  v2 = ptOLELoader->zTerrain;
-  do
-  {
-    v3 = *v2;
-    v2[igi2_frame.zFilename - zTerrain] = *v2;
-    ++v2;
-  }
-  while ( v3 );
-  v4 = 0;
-  do
-  {
-    v5 = igi2_frame.zFilename[v4];
-    igi2_frame.zTempname[v4++] = v5;
-  }
-  while ( v5 );
-  v6 = &igi2_frame.v11;
-  while ( *++v6 )
-    ;
-  strcpy(v6, ".tex");
+  strncpy(igi2_frame.zFilename, ptOLELoader->zTerrain, sizeof(igi2_frame.zFilename) - 1);
+  igi2_frame.zFilename[sizeof(igi2_frame.zFilename) - 1] = '\0';
+  strncpy(igi2_frame.zTempname, igi2_frame.zFilename, sizeof(igi2_frame.zTempname) - 5);
+  igi2_frame.zTempname[sizeof(igi2_frame.zTempname) - 5] = '\0';
+  strcat(igi2_frame.zTempname, ".tex");
   if ( Resource_IsLoadedInternal(igi2_frame.zTempname, nullptr) || File_Exists(igi2_frame.zTempname) )
   {
     p_nFrame = &QCube_atCubeHash[0].nFrame;
@@ -93,7 +78,7 @@ struct OLELoader_s *__cdecl OLELoader_LoadTerrain(struct OLELoader_s *ptOLELoade
   {
     strcpy(zTerrain, "file not found");
     result = (struct OLELoader_s *)unk_6842A0;
-    LOBYTE(result) = unk_6842AA;
+    LOBYTE(result) = unk_6842AA[0];
   }
   return result;
 }
@@ -143,7 +128,7 @@ void __cdecl OLELoader_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
 // source: h/2/oleloader.c:209  [size]
 void __cdecl OLELoader_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = OLELoader_ptParameterList;
+  *(struct ParameterList_s **)pxContext = OLELoader_ptParameterList;
 }
 
 // source: h/2/oleloader.c:225  [size]
@@ -174,7 +159,7 @@ void __cdecl OLELoader_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v3 = Level_eParameterTypeString256;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

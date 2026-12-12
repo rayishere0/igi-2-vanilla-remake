@@ -695,166 +695,58 @@ int __cdecl Batch_GetLockedVertex(
 // source: b/4/pc/pc_batch.c:782  [size]
 void __cdecl Batch_Open()
 {
-  struct QObjectVector_s *v0; // esi
-  struct QObjectVector_s *v1; // esi
-  struct Batch_VBDescription_t *v2; // esi
-  struct QObjectVector_s *v3; // ebx
-  unsigned int *p_nAllocated; // ebp
-  struct Batch_VBDescription_t **v5; // ebx
-  struct Batch_VBDescription_t *v6; // eax
-  struct QObjectVector_s *v7; // esi
-  unsigned int *v8; // ebx
-  struct Batch_IBDescription_t **v9; // esi
-  struct Batch_IBDescription_t *v10; // eax
-  int v11; // eax
-  struct DisplayCallbackChain_s *v12; // edx
-  int v13; // eax
-  struct DisplayCallbackChain_s *v14; // edx
-  int v15; // eax
-  struct DisplayCallbackChain_s *v16; // edx
-  int v17; // eax
-  struct DisplayCallbackChain_s *v18; // edx
-  int v19; // eax
+  struct Batch_VBDescription_t **v5;
+  struct Batch_VBDescription_t *v6;
+  struct Batch_IBDescription_t **v9;
+  struct Batch_IBDescription_t *v10;
 
-  v0 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
-  v0->isStrictOrder = false;
-  v0->nSize = 0;
-  v0->nAllocated = 0;
-  v0->nReallocSize = 1;
-  v0->papxElement = nullptr;
-  v0->nElementSize = 12;
-  v0->tMemPool.nBlocks = 0;
-  v0->tMemPool.nAllocatedBlocks = 0;
-  v0->tMemPool.nAlignment = 4;
-  v0->tMemPool.nBlockSize = 12;
-  v0->tMemPool.nReAllocBlocks = 1;
-  v0->tMemPool.tMemPoolFreeList.ptHead = nullptr;
-  v0->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
-  MemPool_ReAlloc(&v0->tMemPool, 5u);
-  QObjectVector_Realloc(v0, 5u);
-  Batch_ptVBList = v0;
-  v1 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
-  v1->isStrictOrder = false;
-  v1->nSize = 0;
-  v1->nAllocated = 0;
-  v1->nReallocSize = 1;
-  v1->papxElement = nullptr;
-  v1->nElementSize = 12;
-  v1->tMemPool.nBlocks = 0;
-  v1->tMemPool.nAllocatedBlocks = 0;
-  v1->tMemPool.nAlignment = 4;
-  v1->tMemPool.nBlockSize = 12;
-  v1->tMemPool.nReAllocBlocks = 1;
-  v1->tMemPool.tMemPoolFreeList.ptHead = nullptr;
-  v1->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
-  MemPool_ReAlloc(&v1->tMemPool, 1u);
-  QObjectVector_Realloc(v1, 1u);
-  Batch_ptIBList = v1;
-  v2 = Batch_atPredefinedVBFormats;
-  do
+  Batch_ptVBList = QObjectVector_New(sizeof(void *) * 3, sizeof(void *), 5, 1, false);
+  Batch_ptIBList = QObjectVector_New(sizeof(void *) * 3, sizeof(void *), 1, 1, false);
+
+  for ( int i = 0; i < 5; i++ )
   {
-    v3 = Batch_ptVBList;
-    p_nAllocated = &Batch_ptVBList->nAllocated;
-    if ( Batch_ptVBList->nAllocated == Batch_ptVBList->nSize )
-      QObjectVector_Realloc(Batch_ptVBList, Batch_ptVBList->nReallocSize);
-    v5 = (struct Batch_VBDescription_t **)v3->papxElement[(*p_nAllocated)++];
-    *v5 = v2;
-    v6 = (struct Batch_VBDescription_t *)Mem_AllocFn(52, 4);
-    ++v2;
+    v5 = (struct Batch_VBDescription_t **)QObjectVector_NewElement(Batch_ptVBList);
+    v5[0] = &Batch_atPredefinedVBFormats[i];
+    v6 = (struct Batch_VBDescription_t *)Mem_AllocFn(sizeof(struct Batch_VBDescription_t) * 2, 4);
     v6[1].eFormat = D3DFMT_UNKNOWN;
     v6[1].ePool = D3DPOOL_DEFAULT;
     v6[1].bUsage = 0;
     v6[1].nMaxVertices = 1;
     v6[1].nStride = 0;
-    v6[1].eType = 44;
+    v6[1].eType = (enum _D3DRESOURCETYPE)44;
     v6->bUsage = 0;
-    v6->eType = 0;
-    v6->eFormat = 4;
+    v6->eType = (enum _D3DRESOURCETYPE)0;
+    v6->eFormat = (enum _D3DFORMAT)4;
     v6->nMaxVertices = 44;
     v6->ePool = D3DPOOL_MANAGED;
     v6->nStride = 0;
     v6->bFVF = 0;
     v5[1] = v6;
   }
-  while ( (int)v2 < 7013556 );
-  v7 = Batch_ptIBList;
-  v8 = &Batch_ptIBList->nAllocated;
-  if ( Batch_ptIBList->nAllocated == Batch_ptIBList->nSize )
-    QObjectVector_Realloc(Batch_ptIBList, Batch_ptIBList->nReallocSize);
-  v9 = (struct Batch_IBDescription_t **)v7->papxElement[(*v8)++];
-  *v9 = Batch_atPredefinedIBFormats;
-  v10 = (struct Batch_IBDescription_t *)Mem_AllocFn(52, 4);
-  v10[1].eType = 0;
+
+  v9 = (struct Batch_IBDescription_t **)QObjectVector_NewElement(Batch_ptIBList);
+  v9[0] = &Batch_atPredefinedIBFormats[0];
+  v10 = (struct Batch_IBDescription_t *)Mem_AllocFn(sizeof(struct Batch_IBDescription_t) * 2, 4);
+  v10[1].eType = (enum _D3DRESOURCETYPE)0;
   v10[1].nMaxIndices = 0;
   v10[1].ePool = D3DPOOL_DEFAULT;
   v10[1].nStride = 1;
   v10[2].eFormat = D3DFMT_UNKNOWN;
   v10[1].bUsage = 40;
   v10->bUsage = 0;
-  v10->eType = 0;
-  v10->eFormat = 4;
+  v10->eType = (enum _D3DRESOURCETYPE)0;
+  v10->eFormat = (enum _D3DFORMAT)4;
   v10->nMaxIndices = 40;
   v10->ePool = D3DPOOL_MANAGED;
   v10->nStride = 0;
   v10[1].eFormat = D3DFMT_UNKNOWN;
   v9[1] = v10;
-  v11 = 0;
-  while ( Direct3D_atCallback[v11].pfCallback )
-  {
-    if ( ++v11 >= 32 )
-    {
-LABEL_10:
-      LDebug_Error("No more Direct3D callbacks available.");
-      goto LABEL_11;
-    }
-  }
-  v12 = Direct3D_ptSetModeCallback;
-  Direct3D_atCallback[v11].pfCallback = Batch_SetModeCallback;
-  Direct3D_atCallback[v11].ptNext = v12;
-  Direct3D_ptSetModeCallback = (struct DisplayCallbackChain_s *)(8 * v11 + 139166048);
-  v13 = 0;
-  while ( Direct3D_atCallback[v13].pfCallback )
-  {
-    if ( ++v13 >= 32 )
-      goto LABEL_10;
-  }
-  v14 = Direct3D_ptUnsetModeCallback;
-  Direct3D_atCallback[v13].pfCallback = Batch_UnsetModeCallback;
-  Direct3D_atCallback[v13].ptNext = v14;
-  Direct3D_ptUnsetModeCallback = (struct DisplayCallbackChain_s *)(8 * v13 + 139166048);
-  v15 = 0;
-  while ( Direct3D_atCallback[v15].pfCallback )
-  {
-    if ( ++v15 >= 32 )
-      goto LABEL_10;
-  }
-  v16 = Direct3D_ptRestoreCallback;
-  Direct3D_atCallback[v15].pfCallback = Batch_RestoreCallback;
-  Direct3D_atCallback[v15].ptNext = v16;
-  Direct3D_ptRestoreCallback = (struct DisplayCallbackChain_s *)(8 * v15 + 139166048);
-  v17 = 0;
-  while ( Direct3D_atCallback[v17].pfCallback )
-  {
-    if ( ++v17 >= 32 )
-      goto LABEL_10;
-  }
-  v18 = Direct3D_ptDestroyCallback;
-  Direct3D_atCallback[v17].pfCallback = Batch_DestroyCallback;
-  Direct3D_atCallback[v17].ptNext = v18;
-  Direct3D_ptDestroyCallback = (struct DisplayCallbackChain_s *)(8 * v17 + 139166048);
-  v19 = 0;
-  while ( Display_atCallback[v19].pfCallback )
-  {
-    if ( ++v19 >= 32 )
-    {
-      LDebug_Error("No more Display callbacks available.");
-LABEL_11:
-      abort();
-    }
-  }
-  Display_atCallback[v19].ptNext = Display_ptStartFrameCallback;
-  Display_atCallback[v19].pfCallback = (void (__cdecl *)())Batch_GetVertexBufferDescription;
-  Display_ptStartFrameCallback = (struct DisplayCallbackChain_s *)(8 * v19 + 137688704);
+
+  Direct3D_RegisterSetModeCallback(Batch_SetModeCallback);
+  Direct3D_RegisterUnsetModeCallback(Batch_UnsetModeCallback);
+  Direct3D_RegisterRestoreCallback(Batch_RestoreCallback);
+  Direct3D_RegisterDestroyCallback(Batch_DestroyCallback);
+  Display_RegisterStartFrameCallback((void (__cdecl *)())Batch_GetVertexBufferDescription);
 }
 
 // source: b/4/pc/pc_batch.c:820  [size]

@@ -74,10 +74,10 @@ void __cdecl Heli_AddWheelForces(struct QTask_s *ptQTask)
       igi2_frame.vWheelRadius = *ptHead;
       igi2_frame.vSpringRadius = ptHead[1];
       v4 = igi2_frame.vWheelRadius;
-      LODWORD(igi2_frame.v22->vX) = FirstChildOfType[5].ptPrev;
+      igi2_frame.v22->vX = *(float *)&FirstChildOfType[5].ptPrev;
       ptMiddle = FirstChildOfType[5].tQTaskChildren.ptMiddle;
-      LODWORD(igi2_frame.v22->vY) = FirstChildOfType[5].tQTaskChildren.ptHead;
-      LODWORD(igi2_frame.v22->vZ) = ptMiddle;
+      igi2_frame.v22->vY = *(float *)&FirstChildOfType[5].tQTaskChildren.ptHead;
+      igi2_frame.v22->vZ = *(float *)&ptMiddle;
       v6 = -(v4 + 8192.0);
       igi2_frame.avTraceLength[igi2_frame.nTracePos] = v6;
       qmemcpy(&igi2_frame.atTracePosStop[v1], &igi2_frame.atTracePos[v1], sizeof(struct real64x3_t));
@@ -568,7 +568,7 @@ void __cdecl Heli_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/vehicles/heli.c:645  [size]
 void __cdecl Heli_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Heli_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Heli_ptParameterList;
 }
 
 // source: j/0/vehicles/heli.c:661  [anchor-caller]
@@ -790,7 +790,7 @@ LABEL_27:
 LABEL_33:
   if ( !PhysicsObj_IsIdle(&ptHeli->tVehicle.tPhysicsObj) )
   {
-    LODWORD(igi2_frame.vGammaInertia[1]) = ptHeli;
+    struct CollisionEvaluateContext_s collContext = { 0, (struct QTask_s *)ptHeli };
     Heli_AddWheelForces(&ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tQTask);
     v38 = (char *)ptHeli->tVehicle.tPhysicsObj.ptType->pxData;
     v39 = *((_DWORD *)v38 + 10);
@@ -817,14 +817,15 @@ LABEL_33:
       0.9200000166893005,
       Game_ptGame->ptWorld,
       13,
-      igi2_frame.vGammaInertia);
+      &collContext);
   }
   ptMagicObjContainer = ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.ptMagicObjContainer;
   if ( ptMagicObjContainer )
   {
-    LODWORD(igi2_frame.tWindVelocity[0].vX) = &ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
-    LODWORD(igi2_frame.tWindVelocity[0].vY) = &ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
-    LODWORD(igi2_frame.tWindVelocity[0].vZ) = ptHeli;
+    struct UpdateMagicObjContext_t magicContext;
+    magicContext.ptParentPos = &ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
+    magicContext.ptParentOrientation = &ptHeli->tVehicle.tPhysicsObj.tRigidDynCubeObj.tModelObj.tOrientation;
+    magicContext.ptTriggeredBy = (struct QTask_s *)ptHeli;
     ptHead = (int)ptMagicObjContainer->tQTaskChildren.ptHead;
     if ( *(_DWORD *)ptHead )
     {
@@ -844,7 +845,7 @@ LABEL_33:
           QTask_nProtectedQTaskStackOffset = v48;
           if ( pfHandler )
           {
-            pfHandler(ptHead, igi2_frame.tWindVelocity);
+            pfHandler(ptHead, (struct real32x3_t *)&magicContext);
             v48 = QTask_nProtectedQTaskStackOffset;
           }
           ptHead = dword_849C7DC[v48];
@@ -979,9 +980,10 @@ void __cdecl Heli_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxContext
     v15 = ptQTask[3].ptNext;
     if ( v15 )
     {
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vX) = &ptQTask[1];
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vY) = &ptQTask[3].ptPrev;
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vZ) = ptQTask;
+      struct UpdateMagicObjContext_t magicContext;
+      magicContext.ptParentPos = (struct real64x3_t *)&ptQTask[1];
+      magicContext.ptParentOrientation = (struct real32x9_t *)&ptQTask[3].ptPrev;
+      magicContext.ptTriggeredBy = ptQTask;
       ptHead = v15->tQTaskChildren.ptHead;
       if ( ptHead->ptNext )
       {
@@ -1001,7 +1003,7 @@ void __cdecl Heli_UpdateAnimDataHandler(struct QTask_s *ptQTask, void *pxContext
             QTask_nProtectedQTaskStackOffset = v21;
             if ( pfHandler )
             {
-              pfHandler(v17, &igi2_frame.Real32x3_Rotate_tTemp);
+              pfHandler(v17, (struct real32x3_t *)&magicContext);
               v21 = QTask_nProtectedQTaskStackOffset;
             }
             v17 = dword_849C7DC[v21];
@@ -1089,14 +1091,7 @@ void __cdecl Heli_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCon
   else if ( *p_tQTaskRefList && BYTE1(ptQTask[10].tQTaskRefList.ptHead) != 42 )
   {
     sprintf(igi2_frame.zString, "Model \"%s\" not available", p_tQTaskRefList);
-    v6 = (char *)&ptQTask[10].tQTaskRefList;
-    do
-    {
-      v7 = *v6;
-      v6[igi2_frame.zTempModel - p_tQTaskRefList] = *v6;
-      ++v6;
-    }
-    while ( v7 );
+    strcpy(igi2_frame.zTempModel, p_tQTaskRefList);
     sprintf(p_tQTaskRefList, "** %s **", igi2_frame.zTempModel);
   }
   v8 = Human_bAIDetectionQTaskMask;
@@ -1181,9 +1176,10 @@ void __cdecl Heli_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCon
 // source: j/0/vehicles/heli.c:1118  [size]
 void __cdecl Heli_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = 0;
-  *((_DWORD *)pxContext + 2) = ptQTask[48].tQTaskRefList.ptMiddle;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)&ptQTask[1];
+  ctx->ptParentOrientation = nullptr;
+  ctx->ptChannelList = (struct SoundSysChannelList_t *)ptQTask[48].tQTaskRefList.ptMiddle;
 }
 
 // source: j/0/vehicles/heli.c:1145  [size]
@@ -1362,8 +1358,8 @@ void __cdecl Heli_ComputerMapFollowQTaskEventHandler(struct QTask_s *ptQTask, vo
 // source: j/0/vehicles/heli.c:1770  [size]
 void __cdecl Heli_GetAIDetectionHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 58;
-  *((_DWORD *)pxContext + 1) = ptQTask + 55;
+  *(void **)pxContext = ptQTask + 58;
+  *((void **)pxContext + 1) = ptQTask + 55;
 }
 
 // source: j/0/vehicles/heli.c:1792  [anchor-strings]
@@ -1431,7 +1427,7 @@ void __cdecl Heli_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(272, 4);
+  v2 = ParameterList_New(13);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;

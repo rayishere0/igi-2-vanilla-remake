@@ -46,10 +46,10 @@ void __cdecl BulletHole_MagicObjEnterHandler(struct QTask_s *ptQTask, void *pxCo
           {
             v6 = &v2[2 * (int)ptPrev];
             v6[482].ptParent = *(p_ptParent - 18);
-            *(_DWORD *)&v6[482].eQTaskType = *(p_ptParent - 17);
+          *(struct QTask_s **)&v6[482].eQTaskType = *(p_ptParent - 17);
             v6[483].ptNext = *(p_ptParent - 16);
             v6[484].ptParent = *(p_ptParent - 18);
-            *(_DWORD *)&v6[484].eQTaskType = *(p_ptParent - 17);
+          *(struct QTask_s **)&v6[484].eQTaskType = *(p_ptParent - 17);
             v6[485].ptNext = *(p_ptParent - 16);
             v6[481].tQTaskRefList.ptMiddle = (struct QReference_s *)p_ptParent;
             v6[481].tQTaskRefList.ptTail = (struct QReference_s *)p_ptParent;
@@ -529,7 +529,7 @@ LABEL_6:
     v18[1481].tQTaskChildren.ptTail = ptParent;
     ptWorld = (struct QTask_s *)v23->ptWorld;
     v25 = QTask_NewFn(v18, PolyListDynCubeObj_eQTaskType, nullptr);
-    *(_DWORD *)&v25[2].eQTaskType = ptBulletHole->atPoly;
+    *(struct RandomPoly_t **)&v25[2].eQTaskType = ptBulletHole->atPoly;
     v25[2].ptParent = ptWorld;
     v25[4].ptPrev = nullptr;
     v25[4].tQTaskChildren.ptHead = (struct QTask_s *)0x200000;
@@ -540,7 +540,7 @@ LABEL_6:
     v25[4].tQTaskRefList.ptMiddle = nullptr;
     v25[4].ptNext = nullptr;
     v25[4].ptParent = (struct QTask_s *)1;
-    *(_DWORD *)&v25[4].eQTaskType = QTask_NewQTaskRef(&ptBulletHole->tQTask);
+    *(struct QReference_s **)&v25[4].eQTaskType = QTask_NewQTaskRef(&ptBulletHole->tQTask);
     qmemcpy(&v25[1], ptPos, 0x18u);
     qmemcpy(&v25[3], ptOrientation, sizeof(struct QTask_s));
     ptBulletHole->ptPolyListDynCubeObj = (struct PolyListDynCubeObj_t *)v25;

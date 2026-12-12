@@ -275,14 +275,7 @@ void __cdecl Client_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   if ( v5 )
   {
     strcpy((char *)&ptQTask[3].tQTaskRefList.ptMiddle, v5);
-    v6 = (char *)pxContext + 24;
-    do
-    {
-      v7 = *v6;
-      v6[(char *)ptQTask - ((_BYTE *)pxContext + 24) + 208] = *v6;
-      ++v6;
-    }
-    while ( v7 );
+    strcpy(((struct Client_s *)ptQTask)->zModel, (char *)pxContext + 24);
   }
   if ( Timer_isPerformanceCounter )
     PerformanceCounter = Timer_GetPerformanceCounter();
@@ -403,10 +396,8 @@ void __cdecl Client_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
       *(float *)&igi2_frame.ptTail[16].tQTaskRefList.ptHead = tan(0.5235987901687622);
     }
   }
-  v30 = StatusScreen_ptStatusScreenQTask;
-  *((_DWORD *)&StatusScreen_ptStatusScreenQTask[49].tQTaskChildren.ptHead
-  + *(_DWORD *)&StatusScreen_ptStatusScreenQTask[48].eQTaskType) = ptQTask;
-  ++*(_DWORD *)&v30[48].eQTaskType;
+  struct StatusScreen_t *pStatus = (struct StatusScreen_t *)StatusScreen_ptStatusScreenQTask;
+  pStatus->aptScoreClient[pStatus->nScoreboardNumPlayers++] = (struct Client_s *)ptQTask;
   v31 = ptQTask[1].ptNext;
   ptQTask[16].tQTaskChildren.ptMiddle = (struct QTask_s *)-1;
   ptQTask[16].tQTaskChildren.ptTail = (struct QTask_s *)-1;
@@ -842,13 +833,11 @@ void __cdecl Client_UpdateWorldRegister(struct Client_s *ptClient)
   }
   if ( !*(_BYTE *)(v1 + 1180) && !*(_BYTE *)(v1 + 1181) )
   {
-    igi2_frame.v6[0] = 0;
-    igi2_frame.v6[2] = 2;
+    struct DynCubeObjRegisterObjContext_s regContext = { 0, Game_ptGame->ptWorld, 2 };
     v4 = *(unsigned __int16 *)(v1 + 36);
-    igi2_frame.v6[1] = Game_ptGame->ptWorld;
-    ((void (__cdecl *)(int, _DWORD *))QTask_aatQTaskFinalEvent[DynCubeObj_eDynCubeObjRegisterQTaskEvent][v4].pfHandler)(
+    ((void (__cdecl *)(int, struct DynCubeObjRegisterObjContext_s *))QTask_aatQTaskFinalEvent[DynCubeObj_eDynCubeObjRegisterQTaskEvent][v4].pfHandler)(
       v1,
-      igi2_frame.v6);
+      &regContext);
     if ( (struct QTask_s *)v1 == v2 )
       LOBYTE(v2[80].tQTaskChildren.ptTail) = 1;
   }
@@ -1230,7 +1219,7 @@ void __cdecl Client_GameMessageActivateHandler(struct QTask_s *ptQTask, void *px
   struct QReference_s *v7; // eax
   void *pxObject; // edi
   struct QTask_s *ptNext; // eax
-  _DWORD *p_ptMiddle; // esi
+  struct QReference_s **p_ptMiddle; // esi
   struct QTask_s *v11; // eax
   struct QTask_s *v12; // ebp
   struct QTask_s *v13; // eax
@@ -1257,7 +1246,7 @@ void __cdecl Client_GameMessageActivateHandler(struct QTask_s *ptQTask, void *px
   {
     if ( ptHead && v6->eQTaskType == HumanRemote_eQTaskType )
       v6[82].ptPrev = v2[7];
-    p_ptMiddle = &ptQTask[17].tQTaskChildren.ptMiddle;
+    p_ptMiddle = (struct QReference_s **)&ptQTask[17].tQTaskChildren.ptMiddle;
     QTask_DeleteQTaskAndQTaskRefSafe((struct QReference_s **)&ptQTask[17].tQTaskChildren.ptMiddle);
     switch ( (unsigned int)v2[4] )
     {
@@ -1292,7 +1281,7 @@ void __cdecl Client_GameMessageActivateHandler(struct QTask_s *ptQTask, void *px
       case 4u:
         if ( v2[7] == (struct QTask_s *)1 )
         {
-          *((_DWORD *)pxObject + 191) = v2[6];
+          *((_DWORD *)pxObject + 191) = (uint32_t)(uintptr_t)v2[6];
           *((_DWORD *)pxObject + 188) = 1;
         }
         else
@@ -1313,7 +1302,7 @@ void __cdecl Client_GameMessageActivateHandler(struct QTask_s *ptQTask, void *px
       case 0xAu:
         if ( v2[7] == (struct QTask_s *)1 )
         {
-          *((_DWORD *)pxObject + 207) = v2[6];
+          *((_DWORD *)pxObject + 207) = (uint32_t)(uintptr_t)v2[6];
           *((_DWORD *)pxObject + 204) = 1;
         }
         else
@@ -1331,8 +1320,8 @@ void __cdecl Client_GameMessageActivateHandler(struct QTask_s *ptQTask, void *px
         break;
       case 0xEu:
         v11 = v2[6];
-        *((_DWORD *)pxObject + 44) = v2[7];
-        *((_DWORD *)pxObject + 48) = v11;
+        *((_DWORD *)pxObject + 44) = (uint32_t)(uintptr_t)v2[7];
+        *((_DWORD *)pxObject + 48) = (uint32_t)(uintptr_t)v11;
         break;
       default:
         return;
@@ -1577,8 +1566,9 @@ void __cdecl Client_GameMessagePickupHandler(struct QTask_s *ptQTask, void *pxCo
         HumanPlayer_ptQTask[80].tQTaskRefList.ptTail = (struct QReference_s *)2;
       if ( QTaskFromID )
       {
-        igi2_frame.v9[0] = ptHead;
-        GunPickup_Pickup(QTaskFromID, igi2_frame.v9);
+        struct PickupContext_t tPickupContext = { 0 };
+        tPickupContext.ptQTask = ptHead;
+        GunPickup_Pickup(QTaskFromID, &tPickupContext);
       }
       else
       {
@@ -1888,14 +1878,7 @@ void __cdecl Client_GameMessageKillHandler(struct QTask_s *ptQTask, void *pxCont
   else
   {
     zName = WeaponType_GetWeaponTypeFromID(v8)->zName;
-    v10 = (char *)(igi2_frame.Buffer - zName);
-    do
-    {
-      v11 = *zName;
-      zName[(_DWORD)v10] = *zName;
-      ++zName;
-    }
-    while ( v11 );
+    strcpy(igi2_frame.Buffer, zName);
   }
   igi2_frame.ptHuman->tHumanDamage.vDamage = 4.0;
   Human_UpdateDie(igi2_frame.ptHuman);
@@ -2405,8 +2388,8 @@ LABEL_10:
       v12 = pxObject[10];
       pxObject[105] = 1;
       *(_BYTE *)(v12 + 652) = 0;
-      *(_DWORD *)(pxObject[10] + 632) = (char *)&MTP_atLODVirModel[11].atBoneVertexRefs[28].atVertexRefs[780].iVertex
-                                      + 3;
+      *(_DWORD *)(pxObject[10] + 632) = (uint32_t)(uintptr_t)((char *)&MTP_atLODVirModel[11].atBoneVertexRefs[28].atVertexRefs[780].iVertex
+                                      + 3);
       QTask_DeleteQTaskAndQTaskRefSafe((struct QReference_s **)(pxObject[10] + 656));
       if ( igi2_frame.v22 )
         igi2_frame.v22[5].tQTaskChildren.ptTail = (struct QTask_s *)v4[2];
@@ -2752,7 +2735,7 @@ void __cdecl Client_CreateHuman(struct Client_s *ptClient)
     else
     {
       v4 = HumanPlayer_New(Level_ptDynamicQTask, &igi2_frame.tPos, 0.0, ptClient->zModel, ptClient->eTeam, ptClient->eNetworkID);
-      BYTE2(v4[80].tQTaskRefList.ptMiddle) = ptNetManagerQTask[9].ptPrev;
+      BYTE2(v4[80].tQTaskRefList.ptMiddle) = (uint8_t)(uintptr_t)ptNetManagerQTask[9].ptPrev;
       v4[33].ptPrev = &ptClient->tQTask;
       ptClient->tReceiveTimeBuffer.nCounter = (int)QTask_NewQTaskRef(v4);
       ptClient->anDR[4] = nullptr;

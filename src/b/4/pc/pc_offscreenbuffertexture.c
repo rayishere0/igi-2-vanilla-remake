@@ -87,7 +87,7 @@ void __cdecl OffscreenBufferTexture_AllocPalette(struct AllocPaletteContext_s *p
   qmemcpy(OffscreenBufferTexture_aanPaletteSourceData, ptAllocPaletteContext->pxData, 0x400u);
   v2 = &OffscreenBufferTexture_aanPalette[0][1];
   v3 = (char *)&OffscreenBufferTexture_aanPaletteSourceData[0][0] + 1;
-  do
+  for (int i = 0; i < 32; ++i)
   {
     v4 = (unsigned __int8)v3[3] >> 3;
     *(v2 - 1) = ((unsigned __int8)*(v3 - 1) >> 3) | (8 * (*v3 & 0xFC | (32 * (v3[1] & 0xF8))));
@@ -130,7 +130,6 @@ void __cdecl OffscreenBufferTexture_AllocPalette(struct AllocPaletteContext_s *p
     *(v2 - 3) = v32;
     *(v2 - 2) = v31 | (unsigned __int16)(8 * (v33 & 0xFFFC | (32 * (*(v3 - 3) & 0xF8))));
   }
-  while ( (int)v3 < 140967713 );
 }
 
 // source: b/4/pc/pc_offscreenbuffertexture.c:168  [size]
@@ -175,7 +174,7 @@ void __cdecl OffscreenBufferTexture_Open()
   v9 = Palette_eDownloadPaletteMethod;
   RenderMode_atRenderMode[0].apfRenderModeMethod[v8] = (void (__cdecl *)(void *))OffscreenBufferTexture_DeAllocPalette;
   *(_DWORD *)OffscreenBufferTexture_aisPaletteAllocated = 0;
-  *((_DWORD *)&RenderMode_atRenderMode[0].apfRenderModeMethod[v9] + v0) = OffscreenBufferTexture_DownloadPalette;
+  RenderMode_atRenderMode[0].apfRenderModeMethod[v9 + v0] = (void (__cdecl *)(void *))OffscreenBufferTexture_DownloadPalette;
   *(_DWORD *)&OffscreenBufferTexture_aisPaletteAllocated[4] = 0;
 }
 

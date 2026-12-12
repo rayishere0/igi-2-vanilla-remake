@@ -130,7 +130,7 @@ void __cdecl ComputerHilight_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/computer/computerhilight.c:308  [size]
 void __cdecl ComputerHilight_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ComputerHilight_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ComputerHilight_ptParameterList;
 }
 
 // source: j/0/computer/computerhilight.c:324  [anchor-caller]
@@ -174,11 +174,12 @@ void __cdecl ComputerHilight_DrawComputerObjectHandler(struct QTask_s *ptQTask, 
 
   if ( ptQTask[31].tQTaskChildren.ptTail )
   {
-    *((_DWORD *)pxContext + 6) = ptQTask[16].tQTaskRefList.ptMiddle;
-    *((_DWORD *)pxContext + 7) = ptQTask[17].tQTaskRefList.ptHead;
-    *((_DWORD *)pxContext + 8) = ptQTask[18].tQTaskChildren.ptTail;
-    *((_DWORD *)pxContext + 9) = (char *)ptQTask + 740;
-    *((_DWORD *)pxContext + 10) = (char *)ptQTask + 996;
+    struct DrawComputerObjectContext_s *ctx = (struct DrawComputerObjectContext_s *)pxContext;
+    ctx->ptQSprite = (struct QSprite_s *)ptQTask[16].tQTaskRefList.ptMiddle;
+    ctx->eComputerObjectMarker = (enum ComputerObjectMarker_e)(uintptr_t)ptQTask[17].tQTaskRefList.ptHead;
+    ctx->eComputerObjectMarkerColor = (enum ComputerObjectMarkerColor_e)(uintptr_t)ptQTask[18].tQTaskChildren.ptTail;
+    ctx->zTitle = (char *)ptQTask + 740;
+    ctx->zInfo = (char *)ptQTask + 996;
     ptPrev = ptQTask[10].ptPrev;
     v4 = 0;
     v5 = ptPrev == nullptr;
@@ -222,8 +223,8 @@ void __cdecl ComputerHilight_DrawComputerObjectHandler(struct QTask_s *ptQTask, 
     {
       if ( ptQTask[16].tQTaskRefList.ptMiddle )
       {
-        *((_DWORD *)pxContext + 3) = ptQTask + 1;
-        ComputerObject_DrawSprite((struct DrawComputerObjectContext_s *)pxContext);
+        ctx->ptPos = (struct real64x3_t *)&ptQTask[1];
+        ComputerObject_DrawSprite(ctx);
       }
     }
   }
@@ -264,7 +265,7 @@ void __cdecl ComputerHilight_Open()
     ComputerObject_eDrawComputerObjectQTaskEvent = v1;
   }
   QTask_LinkQTaskEventHandlerFn(v0, v1, ComputerHilight_DrawComputerObjectHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v2 = ParameterList_New(9);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

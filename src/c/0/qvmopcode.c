@@ -721,15 +721,10 @@ void __cdecl QVMOpCode_CALLEXTDisAsmHandler(void *pxOutputContext, void *pxInput
 // source: c/0/qvmopcode.c:907  [anchor-hash]
 void __cdecl QVMOpCode_LinkAsmHandlers()
 {
-  void (__cdecl **v0)(void *, void *, int, int); // eax
-
-  v0 = &QVM_atOpCode[0].apfOpCodeEvent[2];
-  do
+  for (int i = 0; i < 49; ++i)
   {
-    *v0 = QVMAsm_IMMAsmHandler;
-    v0 += 6;
+    QVM_atOpCode[i].apfOpCodeEvent[2] = QVMAsm_IMMAsmHandler;
   }
-  while ( (int)v0 < 139288328 );
   QVM_atOpCode[8].apfOpCodeEvent[2] = QVMAsm_PUSHAsmHandler;
   QVM_atOpCode[9].apfOpCodeEvent[2] = QVMAsm_PUSHAsmHandler;
   QVM_atOpCode[10].apfOpCodeEvent[2] = QVMAsm_PUSHAsmHandler;
@@ -751,15 +746,10 @@ void __cdecl QVMOpCode_LinkAsmHandlers()
 // source: c/0/qvmopcode.c:942  [anchor-hash]
 void __cdecl QVMOpCode_LinkDisAsmHandlers()
 {
-  void (__cdecl **v0)(void *, void *, int, int); // eax
-
-  v0 = &QVM_atOpCode[0].apfOpCodeEvent[3];
-  do
+  for (int i = 0; i < 49; ++i)
   {
-    *v0 = QVMOpCode_IMMDisAsmHandler;
-    v0 += 6;
+    QVM_atOpCode[i].apfOpCodeEvent[3] = QVMOpCode_IMMDisAsmHandler;
   }
-  while ( (int)v0 < 139288332 );
   QVM_atOpCode[14].apfOpCodeEvent[3] = QVMOpCode_PUSHSTRINGDisAsmHandler;
   QVM_atOpCode[15].apfOpCodeEvent[3] = QVMOpCode_PUSHSTRINGDisAsmHandler;
   QVM_atOpCode[16].apfOpCodeEvent[3] = QVMOpCode_PUSHSTRINGDisAsmHandler;

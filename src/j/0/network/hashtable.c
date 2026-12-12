@@ -52,8 +52,8 @@ struct HashImplementation *__cdecl TableNew2(
   }
   v7->nbuckets = v6;
   v7->freefn = freeFn;
-  v7->compfn = compFn;
-  v7->hashfn = hashFn;
+  v7->compfn = (int (*)(const void *, const void *))compFn;
+  v7->hashfn = (int (*)(const void *, int))hashFn;
   return v7;
 }
 
@@ -106,7 +106,7 @@ void __cdecl TableEnter(struct HashImplementation *table, void *newElem)
   v4 = table->buckets[v3];
   if ( !v4 || !v4->count )
     goto LABEL_6;
-  v5 = mylsearch(newElem, v4->list, v4->count, v4->elemsize, table->compfn);
+  v5 = mylsearch(newElem, v4->list, v4->count, v4->elemsize, (int (__cdecl *)(void *, void *))table->compfn);
   if ( !v5 || (v6 = (signed int)((int)v5 - (unsigned int)v4->list) / v4->elemsize, v6 == -1) )
   {
     v2 = newElem;
@@ -137,7 +137,7 @@ int __cdecl TableRemove(struct HashImplementation *table, void *delElem)
     return 0;
   if ( !v4->count )
     return 0;
-  v5 = mylsearch(delElem, v4->list, v4->count, v4->elemsize, table->compfn);
+  v5 = mylsearch(delElem, v4->list, v4->count, v4->elemsize, (int (__cdecl *)(void *, void *))table->compfn);
   if ( !v5 )
     return 0;
   v6 = (signed int)((int)v5 - (unsigned int)v4->list) / v4->elemsize;
@@ -161,7 +161,7 @@ void *__cdecl TableLookup(struct HashImplementation *table, void *elemKey)
   hash = v2;
   if ( v3
     && v3->count
-    && (v4 = mylsearch(elemKey, v3->list, v3->count, v3->elemsize, table->compfn)) != nullptr
+    && (v4 = mylsearch(elemKey, v3->list, v3->count, v3->elemsize, (int (__cdecl *)(void *, void *))table->compfn)) != nullptr
     && (v5 = (signed int)((int)v4 - (unsigned int)v3->list) / v3->elemsize, v5 != -1) )
   {
     return (char *)table->buckets[hash]->list + v5 * table->buckets[hash]->elemsize;

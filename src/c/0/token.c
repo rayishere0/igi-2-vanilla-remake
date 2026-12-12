@@ -62,18 +62,18 @@ struct QToken_s *__cdecl Token_PutToken(
         struct QToken_s *ptDestinationToken,
         struct QToken_s *ptThis)
 {
-  char *v3; // eax
+  struct QTokenItem_s *v3;
 
-  v3 = (char *)Mem_AllocFn(strlen(ptThis->zToken) + 41, 4);
-  *((_DWORD *)v3 + 1) = 0;
-  *(_DWORD *)v3 = 0;
-  *((_DWORD *)v3 + 4) = v3 + 40;
-  *((_DWORD *)v3 + 2) = ptThis->eClass;
-  *((_DWORD *)v3 + 3) = ptThis->eType;
-  *((_DWORD *)v3 + 8) = ptThis->nTokenVal;
-  *((double *)v3 + 3) = ptThis->vTokenVal;
-  strcpy(v3 + 40, ptThis->zToken);
-  return (struct QToken_s *)List_AddTail(v3, (int)ptDestinationToken);
+  size_t nTokenLength = strlen(ptThis->zToken) + 1;
+  v3 = Mem_AllocFn(sizeof(*v3) + nTokenLength, _Alignof(struct QTokenItem_s));
+  memset(v3, 0, sizeof(*v3));
+  v3->zToken = (char *)(v3 + 1);
+  v3->eClass = ptThis->eClass;
+  v3->eType = ptThis->eType;
+  v3->nTokenVal = ptThis->nTokenVal;
+  v3->vTokenVal = ptThis->vTokenVal;
+  memcpy(v3->zToken, ptThis->zToken, nTokenLength);
+  return (struct QToken_s *)List_AddTail(v3, (intptr_t)ptDestinationToken);
 }
 
 // source: c/0/token.c:112  [anchor-caller]
@@ -159,7 +159,7 @@ LABEL_17:
       }
       goto LABEL_46;
     case '"':
-      if ( !String_GetWordEx((int)zData, ptTok->zToken, ptInputStream, ptTok->nMaxTokenSize, 1) )
+      if ( !String_GetWordEx(zData, ptTok->zToken, ptInputStream, ptTok->nMaxTokenSize, 1) )
         goto LABEL_51;
       ptTok->eClass = QSCRIPT_TOKENCLASS_QSTRING;
       goto LABEL_55;
@@ -303,7 +303,7 @@ LABEL_55:
       {
         if ( Token_IsNotReal(ptTok) )
         {
-          ptTok->nTokenVal = String_GetInteger(v16, (int)ptTok->zToken);
+          ptTok->nTokenVal = String_GetInteger(v16, ptTok->zToken);
           ptTok->eClass = QSCRIPT_TOKENCLASS_INT;
           return ptTok->eClass != QSCRIPT_TOKENCLASS_NONE;
         }
@@ -348,7 +348,7 @@ LABEL_55:
       v12 = 1;
       goto LABEL_46;
     default:
-      if ( !String_GetWordEx((int)zData, ptTok->zToken, ptInputStream, ptTok->nMaxTokenSize, 1) )
+      if ( !String_GetWordEx(zData, ptTok->zToken, ptInputStream, ptTok->nMaxTokenSize, 1) )
         goto LABEL_51;
       ptTok->eClass = QSCRIPT_TOKENCLASS_ID;
       goto LABEL_55;
@@ -383,20 +383,18 @@ char *__cdecl ParseContext_GetLine(struct ParseContext_s *ptParseContext)
   return ptParseContext->ptInputStream->zBuffer;
 }
 
-int __cdecl sub_56F4E0(int a1, _BYTE *a2)
+int __cdecl sub_56F4E0(uintptr_t a1, _BYTE *a2)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int v16; };
-    struct { char igi2_o1[4]; int v17; };
-    struct { char igi2_o2[8]; _BYTE *v18; };
-    struct { char igi2_o3[12]; int v19; };
-    struct { char igi2_o4[16]; int v20; };
-    struct { char igi2_o5[20]; _DWORD v21[256]; };
-    char igi2_extent[1044];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int v16;
+    int v17;
+    _BYTE *v18;
+    int v19;
+    int v20;
+    _DWORD v21[256];
+  } igi2_frame;
+  memset(&igi2_frame, 0, sizeof(igi2_frame));
   _BYTE *v2; // edx
   int v3; // eax
   int v4; // ecx
@@ -622,10 +620,10 @@ LABEL_8:
   return result;
 }
 
-int __cdecl sub_56F830(int a1, int a2, int a3, int *a4, int a5, int a6)
+int __cdecl sub_56F830(int a1, int a2, uintptr_t a3, int *a4, int a5, int a6)
 {
   int v6; // eax
-  int v7; // ecx
+  uintptr_t v7; // ecx
   int v8; // ebx
   int result; // eax
   int *v10; // ecx
@@ -658,31 +656,29 @@ int __cdecl sub_56F830(int a1, int a2, int a3, int *a4, int a5, int a6)
 
 int __cdecl Wildcard_CreateNFA(_BYTE *a1, int *a2, char *a3)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int v27; };
-    struct { int v28; };
-    struct { char igi2_o2[4]; int v29; };
-    struct { char igi2_o3[8]; int *v30; };
-    struct { char igi2_o4[12]; int v31; };
-    struct { char igi2_o5[16]; int v32; };
-    struct { char igi2_o6[20]; int v33; };
-    struct { char igi2_o7[20]; char *v34; };
-    struct { char igi2_o8[24]; int v35; };
-    struct { char igi2_o9[28]; int v36; };
-    struct { char igi2_o10[32]; int *v37; };
-    struct { char igi2_o11[36]; char *v38; };
-    struct { char igi2_o12[44]; int v39; };
-    struct { char igi2_o13[48]; int v40; };
-    struct { char igi2_o14[52]; int v41; };
-    struct { char igi2_o15[56]; _BYTE v42[256]; };
-    struct { char igi2_o16[312]; char a1a[512]; };
-    struct { char igi2_o17[824]; char v44; };
-    struct { char igi2_o18[1848]; _BYTE v45[1024]; };
-    char igi2_extent[2872];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int v27;
+    int v28;
+    int v29;
+    int *v30;
+    int v31;
+    int v32;
+    int v33;
+    char *v34;
+    int v35;
+    int v36;
+    int *v37;
+    char *v38;
+    int v39;
+    int v40;
+    int v41;
+    _BYTE v42[256];
+    char a1a[512];
+    int v44[256];
+    _BYTE v45[1024];
+  } igi2_frame;
+  memset(&igi2_frame, 0, sizeof(igi2_frame));
   int v3; // esi
   int v4; // ebx
   int v5; // kr00_4
@@ -707,7 +703,7 @@ int __cdecl Wildcard_CreateNFA(_BYTE *a1, int *a2, char *a3)
   char *v24; // edi
   int *v25; // eax
 
-  if ( sub_56F4E0((int)igi2_frame.a1a, a1) )
+  if ( sub_56F4E0((uintptr_t)igi2_frame.a1a, a1) )
   {
     v3 = 0;
     memset(a3, 1u, 0x100u);
@@ -733,7 +729,7 @@ LABEL_64:
     igi2_frame.v38 = a3 + 256;
     v8 = (int *)igi2_frame.v45;
     igi2_frame.v39 = 1;
-    igi2_frame.v30 = (int *)&igi2_frame.v44;
+    igi2_frame.v30 = (int *)igi2_frame.v44;
     igi2_frame.v37 = (int *)igi2_frame.v45;
 LABEL_4:
     switch ( igi2_frame.a1a[v3] )
@@ -963,23 +959,21 @@ LABEL_61:
   return 0;
 }
 
-int __cdecl Wildcard_MatchNFA(int *a1, int *a2, char *a3, int a4, int a5, int a6)
+int __cdecl Wildcard_MatchNFA(int *a1, int *a2, char *a3, uintptr_t a4, uintptr_t a5, int a6)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int v26; };
-    struct { char igi2_o1[4]; int v27; };
-    struct { char igi2_o2[8]; int v28; };
-    struct { char igi2_o3[12]; int v29; };
-    struct { char igi2_o4[16]; int v30; };
-    struct { char igi2_o5[20]; int v31; };
-    struct { char igi2_o6[24]; int *v32; };
-    struct { char igi2_o7[28]; signed int v33; };
-    struct { char igi2_o8[32]; int v34; };
-    char igi2_extent[36];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int v26;
+    int v27;
+    int v28;
+    int v29;
+    int v30;
+    int v31;
+    int *v32;
+    signed int v33;
+    int v34;
+  } igi2_frame;
+  memset(&igi2_frame, 0, sizeof(igi2_frame));
   int v6; // ebp
   int v7; // edx
   int v8; // edi
@@ -1106,7 +1100,7 @@ LABEL_61:
       v18 = (v16[2] & 0x20000) == 0;
       igi2_frame.v29 = 0;
       if ( !v18 )
-        sub_56F830(v6, igi2_frame.v26, (int)dword_7ABDE88, &igi2_frame.v28, v7, igi2_frame.v27);
+        sub_56F830(v6, igi2_frame.v26, (uintptr_t)dword_7ABDE88, &igi2_frame.v28, v7, igi2_frame.v27);
       if ( v6 >= 0 )
         v6 = v16[3];
       else
@@ -1170,12 +1164,12 @@ LABEL_61:
     v24 = igi2_frame.v32;
     if ( (igi2_frame.v32[2] & 0x200) != 0 && v22 )
     {
-      sub_56F830(v6, igi2_frame.v26, (int)dword_7ABDE88, &igi2_frame.v28, igi2_frame.v31, igi2_frame.v27);
+      sub_56F830(v6, igi2_frame.v26, (uintptr_t)dword_7ABDE88, &igi2_frame.v28, igi2_frame.v31, igi2_frame.v27);
       v24 = igi2_frame.v32;
     }
     if ( (v24[2] & 0x40000) != 0 && v22 )
     {
-      sub_56F830(v6, igi2_frame.v26, (int)dword_7ABDE88, &igi2_frame.v28, igi2_frame.v31, igi2_frame.v27);
+      sub_56F830(v6, igi2_frame.v26, (uintptr_t)dword_7ABDE88, &igi2_frame.v28, igi2_frame.v31, igi2_frame.v27);
       v24 = igi2_frame.v32;
     }
     if ( v6 >= 0 )
@@ -1214,7 +1208,7 @@ LABEL_78:
   return 1;
 }
 
-int __cdecl Wildcard_SearchNFA(char *a1, _DWORD *a2, _DWORD *a3, int *a4, int a5, int a6, int a7)
+int __cdecl Wildcard_SearchNFA(char *a1, _DWORD *a2, _DWORD *a3, int *a4, uintptr_t a5, uintptr_t a6, int a7)
 {
   int v7; // ebx
   int v8; // esi
@@ -1239,7 +1233,7 @@ int __cdecl Wildcard_SearchNFA(char *a1, _DWORD *a2, _DWORD *a3, int *a4, int a5
 int __cdecl Wildcard_Match(void *a1, void *a2, void *a3, void *a4, int a5)
 {
   if ( Wildcard_CreateNFA(a1, &g_a2_0, g_a3_0) )
-    return Wildcard_MatchNFA((int *)a2, (int *)a3, (char *)a4, (int)&g_a2_0, (int)g_a3_0, a5);
+    return Wildcard_MatchNFA((int *)a2, (int *)a3, (char *)a4, (uintptr_t)&g_a2_0, (uintptr_t)g_a3_0, a5);
   else
     return 0;
 }
@@ -1250,7 +1244,7 @@ int __cdecl Wildcard_MatchSimple(void *a1, void *a2, void *a3, void *a4, int a5)
 
   sub_56F760(a1, a1a);
   if ( Wildcard_CreateNFA(a1a, &g_a2_0, g_a3_0) )
-    return Wildcard_MatchNFA((int *)a2, (int *)a3, (char *)a4, (int)&g_a2_0, (int)g_a3_0, a5);
+    return Wildcard_MatchNFA((int *)a2, (int *)a3, (char *)a4, (uintptr_t)&g_a2_0, (uintptr_t)g_a3_0, a5);
   else
     return 0;
 }
@@ -1261,13 +1255,13 @@ int __cdecl Wildcard_SearchSimple(void *a1, void *a2, void *a3, void *a4, void *
 
   sub_56F760(a1, a2a);
   if ( Wildcard_CreateNFA(a2a, &g_a2_1, g_a3_1) )
-    return Wildcard_SearchNFA((char *)a2, a3, a4, (int *)a5, (int)&g_a2_1, (int)g_a3_1, a6);
+    return Wildcard_SearchNFA((char *)a2, a3, a4, (int *)a5, (uintptr_t)&g_a2_1, (uintptr_t)g_a3_1, a6);
   else
     return 0;
 }
 
 int __cdecl Wildcard_GetMatchedTaggedExpression(
-        int a1,
+        uintptr_t a1,
         int a2,
         int a3,
         _BYTE *a4)
@@ -1302,7 +1296,7 @@ int __cdecl Wildcard_GetMatchedTaggedExpression(
   return 1;
 }
 
-signed int __cdecl Wildcard_SubstituteString(int a1, void *a2, int a3, void *a4)
+signed int __cdecl Wildcard_SubstituteString(uintptr_t a1, void *a2, int a3, void *a4)
 {
   signed int result; // eax
   char v6; // cl

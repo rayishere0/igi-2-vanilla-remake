@@ -205,10 +205,9 @@ LABEL_17:
       memset(v24, 0, v25 & 3);
       v27 = *v20;
       v28 = (int)v27->ptQSprite->ptQTilemap->anID;
-      for ( i = v19; v26; ++i )
+      for ( int idx = 0; v19[idx]; ++idx )
       {
-        i[v27->anID - (unsigned __int8 *)v19] = *(_BYTE *)(v26 + v28);
-        v26 = i[1];
+        v27->anID[idx] = *(_BYTE *)((unsigned char)v19[idx] + v28);
       }
       QTilemap_UpdateGraphicWidth(v27, 0);
       v19 += 1024;
@@ -432,35 +431,35 @@ void __cdecl StatusMessageScreen_UpdateMessage(
         struct StatusMessageScreen_s *ptStatusMessageScreen,
         int iMessage)
 {
-  char *v2; // esi
-  int v3; // ebx
+  struct StatusMessageScreenRegisteredMessage_s *message =
+    &ptStatusMessageScreen->atRegisteredMessage[iMessage];
+  char *pxObject;
   int v4; // edi
-  _BYTE *v5; // eax
+  char *v5; // eax
   bool v6; // zf
   signed int v7; // edi
   double v8; // st7
   float v9; // [esp+0h] [ebp-10h]
   float v10; // [esp+0h] [ebp-10h]
 
-  v2 = (char *)ptStatusMessageScreen + 4148 * iMessage;
-  v3 = *(_DWORD *)(*((_DWORD *)v2 + 10) + 8);
-  if ( !v3 )
+  pxObject = message->ptQTaskRef->pxObject;
+  if ( !pxObject )
     return;
-  if ( *(_BYTE *)(v3 + 710) )
+  if ( pxObject[710] )
   {
-    if ( !*((_DWORD *)v2 + 12) )
+    if ( !message->nTextPrintedTime )
     {
       v10 = (double)Display_tActiveMode.nWidth * 0.96875;
       StatusMessageScreen_FormatMessageText(ptStatusMessageScreen, iMessage, v10);
     }
 LABEL_14:
-    ++*((_DWORD *)v2 + 12);
+    ++message->nTextPrintedTime;
     goto LABEL_15;
   }
-  v4 = *((_DWORD *)v2 + 11);
+  v4 = message->nDisplayTime;
   if ( v4 >= 9 )
   {
-    v5 = *((_BYTE **)v2 + 13);
+    v5 = message->zCurrentTextPos;
     if ( *v5 )
     {
       v7 = (v4 - 9) & 0x80000001;
@@ -469,8 +468,8 @@ LABEL_14:
         v6 = (((_BYTE)v7 - 1) | 0xFFFFFFFE) == -1;
       if ( v6 )
       {
-        v8 = *((float *)v2 + 22) - 6.0;
-        *((_DWORD *)v2 + 13) = v5 + 1;
+        v8 = message->vBoxWidth - 6.0f;
+        message->zCurrentTextPos = v5 + 1;
         v9 = v8;
         StatusMessageScreen_FormatMessageText(ptStatusMessageScreen, iMessage, v9);
       }
@@ -479,70 +478,43 @@ LABEL_14:
     goto LABEL_14;
   }
   if ( v4 >= 2 )
-    *((float *)v2 + 19) = *((float *)v2 + 19) + 0.1428571492433548;
+    message->vBoxSizeScaleX += 0.1428571492433548f;
   else
-    *((float *)v2 + 20) = *((float *)v2 + 20) + 0.5;
+    message->vBoxSizeScaleY += 0.5f;
 LABEL_15:
-  if ( *((int *)v2 + 12) > 30 )
-    *(_BYTE *)(v3 + 988) = 1;
-  ++*((_DWORD *)v2 + 11);
+  if ( message->nTextPrintedTime > 30 )
+    pxObject[988] = 1;
+  ++message->nDisplayTime;
 }
 
 // source: j/0/screens/statusscreen/statusmessagescreen.c:509  [anchor-mhash]
 void __cdecl StatusMessageScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s **p_ptParent; // eax
-  int v3; // ecx
-
-  p_ptParent = &ptQTask[1].ptParent;
-  v3 = 24;
-  do
-  {
-    *(_BYTE *)p_ptParent = 0;
-    p_ptParent += 1037;
-    --v3;
-  }
-  while ( v3 );
+  struct StatusMessageScreen_s *screen = (struct StatusMessageScreen_s *)ptQTask;
+  for (int i = 0; i < 24; ++i)
+    screen->atRegisteredMessage[i].isUsed = 0;
   ComputerLog_ClearLog();
 }
 
 // source: j/0/screens/statusscreen/statusmessagescreen.c:535  [anchor-caller]
 void __cdecl StatusMessageScreen_RunHandler(struct QTask_s *ptQTask)
 {
-  int v1; // esi
-  struct QTask_s **p_ptParent; // edi
-
   if ( !Game_ptGame || !LOBYTE(Game_ptGame->pxSpritesResource) )
   {
-    v1 = 0;
-    p_ptParent = &ptQTask[1].ptParent;
-    do
-    {
-      if ( *(_BYTE *)p_ptParent )
-        StatusMessageScreen_UpdateMessage((struct StatusMessageScreen_s *)ptQTask, v1);
-      ++v1;
-      p_ptParent += 1037;
-    }
-    while ( v1 < 24 );
+    struct StatusMessageScreen_s *screen = (struct StatusMessageScreen_s *)ptQTask;
+    for (int i = 0; i < 24; ++i)
+      if ( screen->atRegisteredMessage[i].isUsed )
+        StatusMessageScreen_UpdateMessage(screen, i);
   }
 }
 
 // source: j/0/screens/statusscreen/statusmessagescreen.c:565  [anchor-mhash]
 void __cdecl StatusMessageScreen_DeleteHandler(struct QTask_s *ptQTask)
 {
-  int v1; // esi
-  struct QTask_s **p_ptParent; // edi
-
-  v1 = 0;
-  p_ptParent = &ptQTask[1].ptParent;
-  do
-  {
-    if ( *(_BYTE *)p_ptParent )
-      StatusMessageScreen_RemoveMessage((struct StatusMessageScreen_s *)ptQTask, v1);
-    ++v1;
-    p_ptParent += 1037;
-  }
-  while ( v1 < 24 );
+  struct StatusMessageScreen_s *screen = (struct StatusMessageScreen_s *)ptQTask;
+  for (int i = 0; i < 24; ++i)
+    if ( screen->atRegisteredMessage[i].isUsed )
+      StatusMessageScreen_RemoveMessage(screen, i);
 }
 
 // source: j/0/screens/statusscreen/statusmessagescreen.c:581  [anchor-mhash]
@@ -610,7 +582,7 @@ void __cdecl StatusMessageScreen_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  v1 = QTask_NewQTaskType("StatusMessageScreen", 99592, BaseQTaskType, 0, 0);
+  v1 = QTask_NewQTaskType("StatusMessageScreen", sizeof(struct StatusMessageScreen_s), BaseQTaskType, 0, 0);
   StatusMessageScreen_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, StatusMessageScreen_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, StatusMessageScreen_RunHandler);

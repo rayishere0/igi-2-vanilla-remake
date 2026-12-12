@@ -29,7 +29,7 @@ void __cdecl MenuButton_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
   if ( v2 )
   {
     Sprite = MenuManager_GetSprite(v2, (char *)&ptQTask[2].tQTaskChildren.ptMiddle);
-    *(_DWORD *)&ptQTask[3].eQTaskType = Sprite;
+    *(struct QSprite_s **)&ptQTask[3].eQTaskType = Sprite;
     if ( Sprite )
     {
       ptQTask[1].tQTaskChildren.ptHead = (struct QTask_s *)Sprite->atQAnimframe[Sprite->nQAnimframes].nWidth;
@@ -86,7 +86,7 @@ void __cdecl MenuButton_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menubutton.c:193  [size]
 void __cdecl MenuButton_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuButton_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuButton_ptParameterList;
 }
 
 // source: j/0/menusystem/menubutton.c:212  [anchor-hash]
@@ -111,7 +111,7 @@ void __cdecl MenuButton_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MenuButton_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, MenuButton_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v1 = ParameterList_New(1);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeString32;
   v1->nParameters = 0;

@@ -71,9 +71,9 @@ void __cdecl AIStationaryGun_SetGunPosAndOrientation(struct QTask_s *ptQTask)
     v1 = igi2_frame.tReal32x9.tZ.vY * *(float *)&ptQTask[9].tQTaskRefList.ptMiddle
        + igi2_frame.tReal32x9.tX.vY * *(float *)&ptQTask[9].tQTaskChildren.ptTail;
     v2 = igi2_frame.tReal32x9.tY.vY * *(float *)&ptQTask[9].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.tSetPositionContext.tOrientation.tY.vX) = (char *)&ptQTask[9].tQTaskRefList.ptTail->ptNext
+    LODWORD(igi2_frame.tSetPositionContext.tOrientation.tY.vX) = (uint32_t)(uintptr_t)((char *)&ptQTask[9].tQTaskRefList.ptTail->ptNext
                                                     + igi2_frame.tReal32x9.nOps
-                                                    + 1;
+                                                    + 1);
     igi2_frame.tSetPositionContext.tOrientation.tX.vY = v1 + v2;
     igi2_frame.tSetPositionContext.tOrientation.tX.vZ = igi2_frame.tReal32x9.tZ.vZ * *(float *)&ptQTask[9].tQTaskRefList.ptMiddle
                                            + igi2_frame.tReal32x9.tX.vZ * *(float *)&ptQTask[9].tQTaskChildren.ptTail
@@ -100,9 +100,9 @@ void __cdecl AIStationaryGun_SetGunPosAndOrientation(struct QTask_s *ptQTask)
                                            + igi2_frame.tReal32x9.tX.vY * *(float *)&ptQTask[9].ptPrev
                                            + igi2_frame.tReal32x9.tY.vY * *(float *)&ptQTask[9].tQTaskChildren.ptHead;
     v3 = igi2_frame.tReal32x9.tZ.vZ * *(float *)&ptQTask[9].tQTaskChildren.ptMiddle;
-    LODWORD(igi2_frame.tSetPositionContext.tOrientation.tY.vX) = (char *)&ptQTask[9].tQTaskRefList.ptTail->ptNext
+    LODWORD(igi2_frame.tSetPositionContext.tOrientation.tY.vX) = (uint32_t)(uintptr_t)((char *)&ptQTask[9].tQTaskRefList.ptTail->ptNext
                                                     + igi2_frame.tReal32x9.nOps
-                                                    + 1;
+                                                    + 1);
     *((float *)&igi2_frame.tSetPositionContext.tPos.vZ + 1) = v3
                                                  + igi2_frame.tReal32x9.tX.vZ * *(float *)&ptQTask[9].ptPrev
                                                  + igi2_frame.tReal32x9.tY.vZ * *(float *)&ptQTask[9].tQTaskChildren.ptHead;
@@ -432,9 +432,10 @@ void __cdecl AIStationaryGun_LimitRotation(struct QTask_s *ptQTask)
 // source: j/0/weapons/aistationarygun.c:473  [size]
 void __cdecl AIStationaryGun_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = (char *)ptQTask + 392;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 416;
-  *((_DWORD *)pxContext + 2) = 0;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)pxContext;
+  ctx->ptParentPos = (struct real64x3_t *)((char *)ptQTask + 392);
+  ctx->ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 416);
+  ctx->ptChannelList = nullptr;
 }
 
 // source: j/0/weapons/aistationarygun.c:496  [anchor-caller]
@@ -480,14 +481,11 @@ void __cdecl AIStationaryGun_CreateHandler(struct QTask_s *ptQTask, void *pxCont
   v2[11].tQTaskChildren.ptTail = ptQTask;
   if ( v7 )
   {
-    v8 = Level_atLevelQTaskID;
-    do
+    for (int i = 0; i < 4096; ++i)
     {
-      if ( *v8 && (*v8)->pxObject == v2 )
+      if ( Level_atLevelQTaskID[i] && Level_atLevelQTaskID[i]->pxObject == v2 )
         break;
-      ++v8;
     }
-    while ( (int)v8 < 127904760 );
   }
   qmemcpy(&v2[8].tQTaskChildren, v3 + 8, 0x18u);
   qmemcpy(&v2[8].ptParent, (char *)pxContext + 44, sizeof(struct QTask_s));
@@ -935,8 +933,9 @@ void __cdecl AIStationaryGun_GetParentParametersHandler(struct QTask_s *ptQTask,
 // source: j/0/weapons/aistationarygun.c:987  [size]
 void __cdecl AIStationaryGun_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = 0;
-  *(_DWORD *)pxContext = ptQTask[12].tQTaskRefList.ptHead;
+  struct GetWeaponObjectContext_t *ctx = (struct GetWeaponObjectContext_t *)pxContext;
+  ctx->isFirstPerson = false;
+  ctx->ptWeaponObject = (struct RigidDynCubeObj_t *)ptQTask[12].tQTaskRefList.ptHead;
 }
 
 // source: j/0/weapons/aistationarygun.c:1009  [size]
@@ -950,7 +949,7 @@ void __cdecl AIStationaryGun_Open()
 {
   unsigned __int16 v0; // si
   __int16 v1; // ax
-  _DWORD *v2; // esi
+  struct ParameterEnumItem_s *v2;
 
   v0 = QTask_NewQTaskType("AIStationaryGun", 504, RigidMagicObj_eQTaskType, 0, 0);
   AIStationaryGun_eQTaskType = v0;
@@ -991,12 +990,12 @@ void __cdecl AIStationaryGun_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "TASKTYPE_AISTATIONARYGUN";
-  Wildcard_CreateNFA("TASKTYPE_AISTATIONARYGUN", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "TASKTYPE_AISTATIONARYGUN";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_AISTATIONARYGUN", (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/weapons/aistationarygun.c:1063  [size]

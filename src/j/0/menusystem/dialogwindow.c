@@ -86,7 +86,7 @@ void __cdecl DialogWindow_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/dialogwindow.c:208  [size]
 void __cdecl DialogWindow_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DialogWindow_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DialogWindow_ptParameterList;
 }
 
 // source: j/0/menusystem/dialogwindow.c:224  [size]
@@ -216,7 +216,7 @@ void __cdecl DialogWindow_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     (void (__cdecl *)(struct QTask_s *))DialogWindow_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v1 = ParameterList_New(5);
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

@@ -944,7 +944,7 @@ LABEL_17:
     }
     while ( v81 );
   }
-  HIDWORD(igi2_frame.nNumPoints) = ptQTask;
+  HIDWORD(igi2_frame.nNumPoints) = (unsigned int)(uintptr_t)(ptQTask);
   World_TraceLinesSpecificMesh(
     Game_ptGame->ptWorld,
     igi2_frame.v258,
@@ -1451,10 +1451,10 @@ LABEL_46:
   {
     qmemcpy(&igi2_frame.v62, &igi2_frame.ptIntersection[0].tPos, sizeof(igi2_frame.v62));
     igi2_frame.v62.vZ = igi2_frame.ptIntersection[0].tPos.vZ + 1638.4;
-    LODWORD(igi2_frame.ptPosition.vX) = &igi2_frame.v62;
+    LODWORD(igi2_frame.ptPosition.vX) = (unsigned int)(uintptr_t)(&igi2_frame.v62);
     qmemcpy(&igi2_frame.v63, &igi2_frame.v62, sizeof(igi2_frame.v63));
     igi2_frame.v63.vZ = igi2_frame.v62.vZ - 3686.4;
-    HIDWORD(igi2_frame.ptPosition.vX) = &igi2_frame.v63;
+    HIDWORD(igi2_frame.ptPosition.vX) = (unsigned int)(uintptr_t)(&igi2_frame.v63);
     igi2_frame.v61 = igi2_frame.v69;
     igi2_frame.v70 = 0;
     igi2_frame.v69[0] = 0;
@@ -1955,27 +1955,25 @@ void __cdecl Human_HitByYouHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/human/human.c:1740  [anchor-mhash]
 void __cdecl Human_MaintainCough(struct Human_s *ptHuman)
 {
-  int v1; // eax
   struct QTask_s *v2; // edi
   struct QReference_s *v3; // eax
 
-  if ( LOBYTE(ptHuman->ptSectorQTask) )
+  if ( ptHuman->isCough )
   {
-    v1 = *((_DWORD *)&ptHuman->ptSectorQTask + 1);
-    if ( !v1 || !*(_DWORD *)(v1 + 8) )
+    if ( !ptHuman->ptCoughRef || !ptHuman->ptCoughRef->pxObject )
     {
       v2 = SoundSys_NewSoundFn(ptHuman->ptHumanViewQTask, "cough");
-      v3 = *((struct QReference_s **)&ptHuman->ptSectorQTask + 1);
+      v3 = ptHuman->ptCoughRef;
       if ( v3 )
       {
         QReference_Delete(v3, &QTask_tQTaskRefPool);
-        *((_DWORD *)&ptHuman->ptSectorQTask + 1) = 0;
+        ptHuman->ptCoughRef = nullptr;
       }
       if ( v2 )
-        *((_DWORD *)&ptHuman->ptSectorQTask + 1) = QTask_NewQTaskRef(v2);
+        ptHuman->ptCoughRef = QTask_NewQTaskRef(v2);
     }
   }
-  LOBYTE(ptHuman->ptSectorQTask) = 0;
+  ptHuman->isCough = false;
 }
 
 // source: j/0/human/human.c:1765  [anchor-mhash]
@@ -2187,43 +2185,39 @@ void __cdecl Human_GetClosestVertexHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/human/human.c:2073  [anchor-mhash]
 void __cdecl Human_GetShadowInfoHandler(struct QTask_s *ptQTask, void *pxData)
 {
-  _DWORD *v2; // eax
+  struct GetShadowInfoContext_t *ptContext = (struct GetShadowInfoContext_t *)pxData;
   struct QTask_s *ptTail; // edi
   BOOL v4; // ecx
-  bool v5; // zf
   long double v6; // st7
   struct real64x3_t a1; // [esp+10h] [ebp-18h] BYREF
 
-  v2 = pxData;
   ptTail = ptQTask[74].tQTaskChildren.ptTail;
-  *((_DWORD *)pxData + 4) = ptQTask;
+  ptContext->ptBoneDynCubeObj = (struct BoneDynCubeObj_s *)ptQTask;
   if ( *(_DWORD *)&ptQTask[32].eQTaskType == 2 )
   {
-    *((_DWORD *)pxData + 3) = 0;
+    ptContext->isDisplay = false;
     *(_DWORD *)&ptQTask[47].eQTaskType = 0;
   }
   else if ( ptTail )
   {
-    *((_DWORD *)pxData + 3) = 0;
+    ptContext->isDisplay = false;
     *(_DWORD *)&ptQTask[47].eQTaskType = !ptQTask[48].ptNext || HIBYTE(ptQTask[50].ptNext) && !ptQTask[48].ptPrev;
   }
   else
   {
     v4 = HIBYTE(ptQTask[50].ptNext) && !ptQTask[48].ptPrev;
     *(_DWORD *)&ptQTask[47].eQTaskType = v4;
-    v5 = *((_DWORD *)pxData + 2) == 0;
-    *((_DWORD *)pxData + 3) = 1;
-    if ( !v5 )
+    ptContext->isDisplay = true;
+    if ( ptContext->isRecalcExtrudeLength )
     {
       if ( !ptQTask[47].ptParent )
       {
         qmemcpy(&a1, &ptQTask[1], sizeof(a1));
         a1.vZ = a1.vZ + 7372.8;
         v6 = sub_5C5840(&a1, Game_ptGame->ptWorld, 204800.0);
-        v2 = pxData;
         *(float *)&ptQTask[48].tQTaskChildren.ptMiddle = v6 + 6144.0;
       }
-      v2[1] = ptQTask[48].tQTaskChildren.ptMiddle;
+      ptContext->vExtrudeLength = *(float *)&ptQTask[48].tQTaskChildren.ptMiddle;
     }
   }
 }
@@ -2450,7 +2444,7 @@ LABEL_39:
   if ( *(float *)&v2[51].ptPrev != 0.0 )
   {
     v26 = *(float *)&v2[3].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.ptDir.vX) = v2[3].tQTaskChildren.ptHead;
+    LODWORD(igi2_frame.ptDir.vX) = (unsigned int)(uintptr_t)(v2[3].tQTaskChildren.ptHead);
     v27 = *(float *)&v2[3].ptParent;
     igi2_frame.ptDir.vY = v26;
     igi2_frame.ptDir.vZ = v27;
@@ -2648,7 +2642,7 @@ void __cdecl Human_WeaponGetParentParametersHandler(struct QTask_s *ptQTask, voi
 // source: j/0/human/human.c:2778  [size]
 void __cdecl Human_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Human_ptParameterList;
+  *(void **)pxContext = Human_ptParameterList;
 }
 
 // source: j/0/human/human.c:2794  [anchor-caller]
@@ -2948,9 +2942,9 @@ void __cdecl Human_DeathZoneHitTestHandler(struct QTask_s *ptQTask, void *pxCont
       v8 = 1.0;
     if ( sqrt(igi2_frame.v13 * igi2_frame.v13 + igi2_frame.v14 * igi2_frame.v14 + (igi2_frame.v19[0] - igi2_frame.a2[0]) * (igi2_frame.v19[0] - igi2_frame.a2[0])) <= v5 * v8 )
     {
-      igi2_frame.v12[0] = igi2_frame.a2;
+      igi2_frame.v12[0] = (unsigned int)(uintptr_t)(igi2_frame.a2);
       igi2_frame.v18 = &igi2_frame.v21;
-      igi2_frame.v12[1] = igi2_frame.v19;
+      igi2_frame.v12[1] = (unsigned int)(uintptr_t)(igi2_frame.v19);
       WORD2(igi2_frame.v13) = 512;
       igi2_frame.v14 = 0.0;
       LODWORD(igi2_frame.v13) = 1;
@@ -2995,6 +2989,7 @@ void __cdecl Human_GetHumanCameraInfoHandler(struct QTask_s *ptQTask, void *pxCo
     char igi2_extent[68];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct GetHumanCameraInfoContext_t *ptContext = (struct GetHumanCameraInfoContext_t *)pxContext;
   struct QReference_s *ptHead; // eax
 
   igi2_frame.ptTail = ptQTask[33].tQTaskChildren.ptTail;
@@ -3029,12 +3024,13 @@ void __cdecl Human_GetHumanCameraInfoHandler(struct QTask_s *ptQTask, void *pxCo
       World_MoveDynCubeObjRadius(Game_ptGame->ptWorld, (struct DynCubeObj_s *)ptQTask, &igi2_frame.ptNewPos, igi2_frame.ptDynCubeObja);
     }
   }
-  qmemcpy(pxContext, &ptQTask[33].tQTaskChildren.ptTail[10].tQTaskChildren, 0x18u);
-  qmemcpy((char *)pxContext + 24, &ptQTask[33].tQTaskChildren.ptTail[10].ptParent, 0x28u);
-  *((_DWORD *)pxContext + 16) = igi2_frame.ptTail[16].tQTaskChildren.ptHead;
-  qmemcpy((char *)pxContext + 68, &ptQTask[3].ptPrev, 0x28u);
-  *((_DWORD *)pxContext + 27) = igi2_frame.ptTail[16].tQTaskRefList.ptHead;
-  *((_DWORD *)pxContext + 28) = ptQTask[33].tQTaskRefList.ptHead;
+  qmemcpy(&ptContext->tPos, &ptQTask[33].tQTaskChildren.ptTail[10].tQTaskChildren, sizeof(ptContext->tPos));
+  qmemcpy(&ptContext->tOrientation, &ptQTask[33].tQTaskChildren.ptTail[10].ptParent, sizeof(ptContext->tOrientation));
+  /* These task slots hold scalar float/enumeration bits, not pointers. */
+  ptContext->vFOV = *(float *)&igi2_frame.ptTail[16].tQTaskChildren.ptHead;
+  qmemcpy(&ptContext->tObjectOrientation, &ptQTask[3].ptPrev, sizeof(ptContext->tObjectOrientation));
+  ptContext->vObjectFOV = *(float *)&igi2_frame.ptTail[16].tQTaskRefList.ptHead;
+  ptContext->eMode = (int)(intptr_t)ptQTask[33].tQTaskRefList.ptHead;
   if ( *(float *)&ptQTask[21].tQTaskChildren.ptMiddle != 0.0 && *(float *)&ptQTask[15].ptNext == 0.0 )
     LOBYTE(ptQTask[33].tQTaskRefList.ptMiddle) ^= 1u;
   ptHead = ptQTask[33].tQTaskRefList.ptHead;
@@ -3042,13 +3038,13 @@ void __cdecl Human_GetHumanCameraInfoHandler(struct QTask_s *ptQTask, void *pxCo
     sub_580CA0((int)ptQTask, (double *)pxContext);
   if ( LOBYTE(ptQTask[33].tQTaskRefList.ptMiddle) )
   {
-    *((_DWORD *)pxContext + 28) = 2;
+    ptContext->eMode = 2;
   }
   else if ( BYTE2(igi2_frame.ptTail[12].tQTaskRefList.ptTail) )
   {
-    qmemcpy(pxContext, &igi2_frame.ptTail[12].ptParent, 0x18u);
-    qmemcpy((char *)pxContext + 24, &igi2_frame.ptTail[13].tQTaskChildren.ptTail, 0x28u);
-    *((_DWORD *)pxContext + 28) = 4;
+    qmemcpy(&ptContext->tPos, &igi2_frame.ptTail[12].ptParent, sizeof(ptContext->tPos));
+    qmemcpy(&ptContext->tOrientation, &igi2_frame.ptTail[13].tQTaskChildren.ptTail, sizeof(ptContext->tOrientation));
+    ptContext->eMode = 4;
   }
 }
 
@@ -3103,7 +3099,7 @@ void __cdecl Human_AIDetectionGetInfoHandler(struct QTask_s *ptQTask, void *pxCo
   double v3; // st7
 
   *(_DWORD *)pxContext = Human_bAIDetectionQTaskMask;
-  *((_DWORD *)pxContext + 20) = ptQTask[10].tQTaskRefList.ptTail;
+  *((_DWORD *)pxContext + 20) = (unsigned int)(uintptr_t)(ptQTask[10].tQTaskRefList.ptTail);
   *((_BYTE *)pxContext + 84) = LOBYTE(ptQTask[29].tQTaskRefList.ptHead) == 0;
   *((_BYTE *)pxContext + 85) = BYTE1(ptQTask[29].tQTaskRefList.ptHead);
   OriginalViewPosition = HumanView_GetOriginalViewPosition((struct real64x3_t *)((char *)pxContext + 8), ptQTask);
@@ -3461,7 +3457,7 @@ void __cdecl Human_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxCo
     qmemcpy(&igi2_frame.ptEnd, igi2_frame.a2, sizeof(igi2_frame.ptEnd));
     igi2_frame.ptEnd.vZ = igi2_frame.a2[2] + 4096.0;
     *((_DWORD *)pxContext + 4) = v2 + 124;
-    *((_DWORD *)pxContext + 3) = igi2_frame.a2;
+    *((_DWORD *)pxContext + 3) = (unsigned int)(uintptr_t)(igi2_frame.a2);
     *((_DWORD *)pxContext + 5) = 1164338790;
     *((_DWORD *)pxContext + 7) = 3;
     v3 = *(_DWORD *)(v2 + 428);
@@ -3515,8 +3511,8 @@ void __cdecl Human_StatusDisplayHandler(struct QTask_s *ptQTask, void *pxContext
 // source: j/0/human/human.c:3941  [size]
 void __cdecl Human_SoundUpdateParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 1;
-  *((_DWORD *)pxContext + 1) = (char *)ptQTask + 124;
+  *(_DWORD *)pxContext = (unsigned int)(uintptr_t)(ptQTask + 1);
+  *((_DWORD *)pxContext + 1) = (unsigned int)(uintptr_t)((char *)ptQTask + 124);
   *((_DWORD *)pxContext + 2) = 0;
 }
 
@@ -3897,6 +3893,7 @@ LABEL_15:
 // source: j/0/human/human.c:4464  [anchor-mhash]
 void __cdecl Human_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct GetWeaponObjectContext_t *ptContext = (struct GetWeaponObjectContext_t *)pxContext;
   int v2; // ebp
   struct QTask_s *ptTail; // edi
   struct QTask_s *ptHead; // eax
@@ -3905,7 +3902,7 @@ void __cdecl Human_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxConte
   int v7; // eax
   struct QTask_s *NextSiblingOfType; // eax
 
-  v2 = *((_DWORD *)pxContext + 1);
+  v2 = ptContext->nWeapon;
   ptTail = ptQTask[33].tQTaskChildren.ptTail;
   if ( ptQTask->eQTaskType != HumanPlayer_eQTaskType
     || LOBYTE(ptQTask[33].tQTaskRefList.ptMiddle)
@@ -3916,17 +3913,17 @@ void __cdecl Human_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxConte
       ptHead = (struct QTask_s *)ptQTask[34].tQTaskRefList.ptHead;
     else
       ptHead = ptQTask[34].tQTaskChildren.ptTail;
-    *((_DWORD *)pxContext + 2) = 0;
+    ptContext->isFirstPerson = false;
   }
   else
   {
     BoneDynCubeObj_UpdateHierarchy((struct BoneDynCubeObj_s *)ptQTask[33].tQTaskChildren.ptTail);
     ptHead = (struct QTask_s *)ptTail[16].tQTaskRefList.ptTail;
-    *((_DWORD *)pxContext + 2) = 1;
+    ptContext->isFirstPerson = true;
   }
   v5 = WeaponMagicObj_eQTaskType;
   FirstChildOfType = QTask_GetFirstChildOfType(ptHead, WeaponMagicObj_eQTaskType);
-  *(_DWORD *)pxContext = FirstChildOfType;
+  ptContext->ptWeaponObject = FirstChildOfType;
   if ( FirstChildOfType )
   {
     while ( 1 )
@@ -3934,10 +3931,10 @@ void __cdecl Human_GetWeaponObjectHandler(struct QTask_s *ptQTask, void *pxConte
       v7 = v2--;
       if ( v7 <= 0 )
         break;
-      NextSiblingOfType = QTask_GetNextSiblingOfType(*(struct QTask_s **)pxContext, v5);
+      NextSiblingOfType = QTask_GetNextSiblingOfType(ptContext->ptWeaponObject, v5);
       if ( !NextSiblingOfType )
         break;
-      *(_DWORD *)pxContext = NextSiblingOfType;
+      ptContext->ptWeaponObject = NextSiblingOfType;
     }
   }
 }
@@ -3968,7 +3965,7 @@ void __cdecl HumanShadow_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
         goto LABEL_11;
     }
     if ( ptParent->eQTaskType == HumanPlayer_eQTaskType )
-      *(_DWORD *)pxContext = "shadowhi_1";
+      *(_DWORD *)pxContext = (unsigned int)(uintptr_t)("shadowhi_1");
   }
 LABEL_11:
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[0][ShadowVolume_eQTaskType].pfHandler)(
@@ -4313,7 +4310,7 @@ void __cdecl Human_UpdateBody(struct QTask_s *ptQTask)
     v7 = igi2_frame.ptSource_4;
     ptQTask[33].ptParent = v5;
     ptQTask[34].ptNext = v6;
-    *(_DWORD *)&ptQTask[33].eQTaskType = v6;
+    *(_DWORD *)&ptQTask[33].eQTaskType = (unsigned int)(uintptr_t)(v6);
     ptQTask[34].tQTaskChildren.ptHead = v7;
     ptQTask[34].ptPrev = v7;
     goto LABEL_30;
@@ -4510,9 +4507,9 @@ void __cdecl Human_Move(struct QTask_s *ptQTask)
   ptPrev = ptQTask[38].ptPrev;
   igi2_frame.pbSignal = *(_DWORD *)&ptQTask[30].eQTaskType;
   ptHead = ptQTask[38].tQTaskChildren.ptHead;
-  LODWORD(igi2_frame.ptSpeed.vZ) = ptQTask[38].tQTaskChildren.ptMiddle;
-  LODWORD(igi2_frame.ptSpeed.vX) = ptPrev;
-  LODWORD(igi2_frame.ptSpeed.vY) = ptHead;
+  LODWORD(igi2_frame.ptSpeed.vZ) = (unsigned int)(uintptr_t)(ptQTask[38].tQTaskChildren.ptMiddle);
+  LODWORD(igi2_frame.ptSpeed.vX) = (unsigned int)(uintptr_t)(ptPrev);
+  LODWORD(igi2_frame.ptSpeed.vY) = (unsigned int)(uintptr_t)(ptHead);
   qmemcpy(&igi2_frame.ptPos0, &ptQTask[1], sizeof(igi2_frame.ptPos0));
   Human_UpdatePlatformMovement(ptQTask, true, true, &igi2_frame.ptPos0);
   ptMiddle = ptQTask[44].tQTaskRefList.ptMiddle;
@@ -4703,11 +4700,11 @@ void __cdecl Human_Attach(struct QTask_s *ptQTask)
   double v10; // st5
 
   ptTail = ptQTask[44].tQTaskRefList.ptTail;
-  LODWORD(igi2_frame.v12[0]) = ptQTask[38].ptPrev;
+  LODWORD(igi2_frame.v12[0]) = (unsigned int)(uintptr_t)(ptQTask[38].ptPrev);
   ptHead = ptQTask[38].tQTaskChildren.ptHead;
-  LODWORD(igi2_frame.v12[1]) = ptQTask[38].tQTaskChildren.ptMiddle;
+  LODWORD(igi2_frame.v12[1]) = (unsigned int)(uintptr_t)(ptQTask[38].tQTaskChildren.ptMiddle);
   v3 = (char)ptQTask[36].tQTaskChildren.ptTail;
-  HIDWORD(igi2_frame.v12[0]) = ptHead;
+  HIDWORD(igi2_frame.v12[0]) = (unsigned int)(uintptr_t)(ptHead);
   if ( v3 )
   {
     v6 = *(float *)&igi2_frame.v12[1];
@@ -4779,17 +4776,18 @@ struct QTask_s *__cdecl Human_Notify(struct QTask_s *ptQTask)
   tNotifyContext.vRadius = v2;
   if ( GameFunctions_ptNotifyQTaskList->nTask > 0 )
   {
-    v4 = 8;
-    do
+    for ( int idx = 0; idx < GameFunctions_ptNotifyQTaskList->nTask; ++idx )
     {
-      ((void (__cdecl *)(_DWORD, struct NotifyContext_t *))QTask_aatQTaskFinalEvent[GameFunctions_eNotifyQTaskEvent][(*(struct QTask_s **)((char *)&result->ptNext + v4))->eQTaskType].pfHandler)(
-        *(struct QTask_s **)((char *)&result->ptNext + v4),
-        &tNotifyContext);
-      result = (struct QTask_s *)GameFunctions_ptNotifyQTaskList;
-      ++v1;
-      v4 += 4;
+      struct QTask_s *target = GameFunctions_ptNotifyQTaskList->ptQTask[idx];
+      if ( target )
+      {
+        void (*pfHandler)(struct QTask_s *, struct NotifyContext_t *) =
+          (void (*)(struct QTask_s *, struct NotifyContext_t *))
+          QTask_aatQTaskFinalEvent[GameFunctions_eNotifyQTaskEvent][target->eQTaskType].pfHandler;
+        if ( pfHandler )
+          pfHandler(target, &tNotifyContext);
+      }
     }
-    while ( v1 < GameFunctions_ptNotifyQTaskList->nTask );
   }
   return result;
 }
@@ -4963,7 +4961,7 @@ void __cdecl Human_PopPosition(struct QTask_s *ptQTask, struct real64x3_t *ptPos
                                 + *((float *)&igi2_frame.v15[2] + 1) * *(float *)&ptQTask[3].tQTaskRefList.ptHead;
         v12 = *(float *)&igi2_frame.v15[4] * *(float *)&ptQTask[3].eQTaskType
             + *(float *)&igi2_frame.v15[1] * *(float *)&ptQTask[3].tQTaskChildren.ptMiddle;
-        HIDWORD(igi2_frame.v14[4]) = (char *)&ptQTask[4].ptNext->ptNext + v10 + 1;
+        HIDWORD(igi2_frame.v14[4]) = (unsigned int)(uintptr_t)((char *)&ptQTask[4].ptNext->ptNext + v10 + 1);
         *(float *)&igi2_frame.v14[4] = v12 + *((float *)&igi2_frame.v15[2] + 1) * *(float *)&ptQTask[3].tQTaskRefList.ptMiddle;
         qmemcpy(&ptQTask[73].ptPrev, igi2_frame.v14, sizeof(struct QTask_s));
       }
@@ -5084,11 +5082,11 @@ struct real32x9_t *__cdecl Human_AttachToTask(
   v9 = *(float *)&ptAttachQTask[3].tQTaskRefList.ptTail;
   v10 = v9 * ptAttachOrientation->tZ.vX;
   v11 = v8 * ptAttachOrientation->tY.vX;
-  HIDWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vY) = ptAttachQTask[3].tQTaskChildren.ptHead;
+  HIDWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vY) = (unsigned int)(uintptr_t)(ptAttachQTask[3].tQTaskChildren.ptHead);
   v12 = v10 + v11;
-  LODWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vZ) = ptAttachQTask[3].tQTaskRefList.ptHead;
+  LODWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vZ) = (unsigned int)(uintptr_t)(ptAttachQTask[3].tQTaskRefList.ptHead);
   v13 = v7 * ptAttachOrientation->tX.vX;
-  HIDWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vZ) = ptAttachQTask[3].ptParent;
+  HIDWORD(igi2_frame.Real64x3_RotateInverse_tTemp.vZ) = (unsigned int)(uintptr_t)(ptAttachQTask[3].ptParent);
   igi2_frame.ptMiddle = ptAttachQTask[3].tQTaskChildren.ptMiddle;
   igi2_frame.v22 = ptAttachQTask[3].tQTaskRefList.ptMiddle;
   igi2_frame.Real32x9_Multiply_tTemp.tX.vX = v12 + v13;
@@ -5543,7 +5541,7 @@ void __cdecl Human_UpdatePlatformPos(
                                       + igi2_frame.tPlatformOrientation.tY.vZ * *(float *)&ptQTask[3].tQTaskRefList.ptHead;
           v11 = igi2_frame.tPlatformOrientation.tZ.vZ * *(float *)&ptQTask[3].eQTaskType
               + igi2_frame.tPlatformOrientation.tX.vZ * *(float *)&ptQTask[3].tQTaskChildren.ptMiddle;
-          *(_DWORD *)&igi2_frame.tPlatformPos[36] = (char *)&ptQTask[4].ptNext->ptNext + nOps + 1;
+          *(_DWORD *)&igi2_frame.tPlatformPos[36] = (unsigned int)(uintptr_t)((char *)&ptQTask[4].ptNext->ptNext + nOps + 1);
           *(float *)&igi2_frame.tPlatformPos[32] = v11 + igi2_frame.tPlatformOrientation.tY.vZ * *(float *)&ptQTask[3].tQTaskRefList.ptMiddle;
           qmemcpy(&ptQTask[73].ptPrev, igi2_frame.tPlatformPos, sizeof(struct QTask_s));
         }
@@ -5705,7 +5703,7 @@ void __cdecl Human_HitSound(struct QTask_s *ptQTask, char **azSounds, int nNumSo
       v15 = SoundSys_NewSoundFn(ptQTask[33].tQTaskChildren.ptTail, v14);
     else
       v15 = SoundSys_NewSoundFn(ptQTask, v14);
-    *(_DWORD *)&ptQTask[48].eQTaskType = QTask_NewQTaskRef(v15);
+    *(_DWORD *)&ptQTask[48].eQTaskType = (unsigned int)(uintptr_t)(QTask_NewQTaskRef(v15));
   }
 }
 
@@ -6488,7 +6486,7 @@ void __cdecl Human_HandleDeathCollision(
         && *(float *)&ptQTask[50].tQTaskChildren.ptMiddle == 0.0
         && *(float *)&ptQTask[50].tQTaskChildren.ptTail == 0.0 )
       {
-        *(_DWORD *)p_ptPrev = tSpeed;
+        *(_DWORD *)p_ptPrev = (unsigned int)(uintptr_t)(tSpeed);
         ptQTask[38].tQTaskChildren.ptHead = tSpeed_4;
         *(float *)&ptQTask[38].tQTaskChildren.ptMiddle = tSpeed_8;
       }
@@ -6563,7 +6561,7 @@ void __cdecl Human_InterpolateZAxisToAveragedGroundNormal(struct QTask_s *ptQTas
   long double v9; // st6
   double v10; // st6
 
-  LODWORD(igi2_frame.tReal32x3.vY) = ptQTask;
+  LODWORD(igi2_frame.tReal32x3.vY) = (unsigned int)(uintptr_t)(ptQTask);
   v1 = sin(0.0) * 409.6000061035156;
   v2 = cos(0.0) * 409.6000061035156;
   *(float *)igi2_frame.avLength = v2 * *(float *)&ptQTask[3].tQTaskChildren.ptHead
@@ -6800,7 +6798,7 @@ void __cdecl Human_Open()
     v1,
     Grenade_eSmokeAreaQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Human_SmokeAreaHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v7 = ParameterList_New(5);
   v8 = Level_eParameterTypeObjectPos;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;
@@ -6844,16 +6842,12 @@ void __cdecl Human_Open()
     QSCRIPT_SYMBOLTYPE_VOID,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   Human_bAreaActivateCriteriaHuman = AreaActivateQTask_RegisterCriteria("CRITERIA_HUMAN", Human_AreaActivateAllHumansCB);
-  v9 = 0;
-  v10 = g_pfAreaActivateCB;
-  do
+  for (int v9 = 0; v9 < 8; ++v9)
   {
-    sprintf(v10, "CRITERIA_HUMAN%d", v9);
-    Human_abAreaActivateCriteriaHuman[v9] = AreaActivateQTask_RegisterCriteria(v10, Human_AreaActivateTeamCB);
-    v10 += 32;
-    ++v9;
+    char zCriteria[32];
+    sprintf(zCriteria, "CRITERIA_HUMAN%d", v9);
+    Human_abAreaActivateCriteriaHuman[v9] = AreaActivateQTask_RegisterCriteria(zCriteria, Human_AreaActivateTeamCB);
   }
-  while ( (int)v10 < 127853256 );
   for ( i = 0; i < 2; ++i )
     Symbol_Register(
       Human_apzTeamStrings[i],
@@ -7014,7 +7008,7 @@ LABEL_19:
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v14 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v14 = ParameterList_New(6);
   v15 = Level_eParameterTypeInt32;
   v14->ptParameterListItem = (struct ParameterListItem_s *)&v14[1];
   v14->nParameters = 0;
@@ -7057,20 +7051,8 @@ LABEL_19:
     7u,
     (void *)0x28);
   v16 = ModelObjParameters_ptSerializeParameterList;
-  v17 = ModelObjParameters_ptSerializeParameterList->nParameters + 82;
-  v18 = (struct ParameterList_s *)Mem_AllocFn(20 * v17 + 12, 4);
-  v18->nParameters = 0;
-  v18->nMaxParameters = v17;
-  v18->ptParameterListItem = (struct ParameterListItem_s *)&v18[1];
-  ptParameterListItem = v16->ptParameterListItem;
-  v20 = 20 * v16->nParameters;
-  qmemcpy(&v18[1], ptParameterListItem, 4 * (v20 >> 2));
-  v22 = &ptParameterListItem->nOffset + (v20 >> 2);
-  v21 = &v18[1].nParameters + (v20 >> 2);
-  v23 = v20;
+  v18 = ParameterList_Derive(v16, 82);
   v24 = SerializeArray_eParameterType;
-  qmemcpy(v21, v22, v23 & 3);
-  v18->nParameters = v16->nParameters;
   Human_ptSerializeParameterList = v18;
   ParameterList_AddParameter(v18, 0x200u, v24, "avLastChannel", 7u, (void *)0xFC);
   ParameterList_AddParameter(
@@ -7626,22 +7608,19 @@ void __cdecl Human_Close()
   v5 = i;
   AreaActivate_atCriteria[v5].isUsed = 0;
   Symbol_Remove(AreaActivate_atCriteria[v5].zName);
-  v6 = Human_abAreaActivateCriteriaHuman;
-  do
+  for (int idx = 0; idx < 8; ++idx)
   {
-    v7 = *v6;
-    for ( j = 0; (v7 & 1) == 0; ++j )
+    int v7 = Human_abAreaActivateCriteriaHuman[idx];
+    int j = 0;
+    for (; (v7 & 1) == 0; ++j)
       v7 >>= 1;
-    v9 = j;
-    AreaActivate_atCriteria[v9].isUsed = 0;
-    Symbol_Remove(AreaActivate_atCriteria[v9].zName);
-    ++v6;
+    AreaActivate_atCriteria[j].isUsed = 0;
+    Symbol_Remove(AreaActivate_atCriteria[j].zName);
   }
-  while ( (int)v6 < 127853292 );
-  v10 = Human_apzTeamStrings;
-  do
-    Symbol_Remove(*v10++);
-  while ( (int)v10 < 7044356 );
+  for (int idx = 0; idx < 2; ++idx)
+  {
+    Symbol_Remove(Human_apzTeamStrings[idx]);
+  }
   QTask_FreeGroup(1u);
   QTask_DeleteQTaskType(HumanShadow_eQTaskType);
   Symbol_Remove("TASKTYPE_HUMANSHADOW");

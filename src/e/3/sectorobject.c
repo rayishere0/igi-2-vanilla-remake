@@ -1423,8 +1423,9 @@ int __cdecl Sector_IsPortalVisible(
     while ( igi2_frame.v69 != 0.0 );
     if ( igi2_frame.isVertexBeyondZ0 )
     {
-      LODWORD(igi2_frame.tContext.vX) = &igi2_frame.tScreenMin;
-      LODWORD(igi2_frame.tContext.vY) = &igi2_frame.tScreenMax;
+      struct CheckTriangleContext_t tCheckContext;
+      tCheckContext.ptMin = &igi2_frame.tScreenMin;
+      tCheckContext.ptMax = &igi2_frame.tScreenMax;
       v52 = 0;
       if ( v10->nNumFaces > 0 )
       {
@@ -1438,7 +1439,7 @@ int __cdecl Sector_IsPortalVisible(
           qmemcpy(&igi2_frame.v62, v55, sizeof(igi2_frame.v62));
           qmemcpy(&igi2_frame.v61, &igi2_frame.atVertex[v53->iPortalVertex1 - iStartVertex], sizeof(igi2_frame.v61));
           qmemcpy(&igi2_frame.v60, &igi2_frame.atVertex[v53->iPortalVertex0 - iStartVertex], sizeof(igi2_frame.v60));
-          SectorObject_CheckTriangle(igi2_frame.v60, igi2_frame.v61, igi2_frame.v62, (struct CheckTriangleContext_t *)&igi2_frame.tContext, 0.04095999896526337);
+          SectorObject_CheckTriangle(igi2_frame.v60, igi2_frame.v61, igi2_frame.v62, &tCheckContext, 0.04095999896526337);
           if ( ++v52 >= igi2_frame.ptPortal->nNumFaces )
             break;
           v10 = igi2_frame.ptPortal;
@@ -1501,8 +1502,8 @@ void __cdecl SectorObject_RequestSector(
     papxElement = SectorObject_tRequestPool->papxElement;
     while ( 1 )
     {
-      v9 = (float *)*papxElement;
-      if ( *((struct Sector_s **)*papxElement + 4) == ptSector )
+      struct SectorRequest_t *req = (struct SectorRequest_t *)*papxElement;
+      if ( req->ptSector == ptSector )
         break;
       ++v7;
       ++papxElement;
@@ -1521,27 +1522,16 @@ void __cdecl SectorObject_RequestSector(
     ptClipWindowsList->nAllocated = v11 + 1;
     *v12 = *ptMin;
     v12[1] = *ptMax;
-    if ( *v9 >= (double)ptMin->vX )
-      vX = ptMin->vX;
-    else
-      vX = *v9;
-    *v9 = vX;
-    if ( v9[1] >= (double)ptMin->vY )
-      vY = ptMin->vY;
-    else
-      vY = v9[1];
-    v9[1] = vY;
-    if ( v9[2] <= (double)ptMax->vX )
-      v15 = ptMax->vX;
-    else
-      v15 = v9[2];
-    v9[2] = v15;
-    if ( v9[3] <= (double)ptMax->vY )
-      v16 = ptMax->vY;
-    else
-      v16 = v9[3];
+    struct SectorRequest_t *curReq = (struct SectorRequest_t *)*papxElement;
+    if ( curReq->tMin.vX >= ptMin->vX )
+      curReq->tMin.vX = ptMin->vX;
+    if ( curReq->tMin.vY >= ptMin->vY )
+      curReq->tMin.vY = ptMin->vY;
+    if ( curReq->tMax.vX <= ptMax->vX )
+      curReq->tMax.vX = ptMax->vX;
+    if ( curReq->tMax.vY <= ptMax->vY )
+      curReq->tMax.vY = ptMax->vY;
     nAllocated = nRequests;
-    v9[3] = v16;
 LABEL_21:
     v5 = SectorObject_tRequestPool;
   }
@@ -1550,9 +1540,9 @@ LABEL_21:
     p_nAllocated = &v5->nAllocated;
     if ( v5->nAllocated == v5->nSize )
       QObjectVector_Realloc(v5, v5->nReallocSize);
-    v18 = (struct real32x2_t *)v5->papxElement[(*p_nAllocated)++];
-    LODWORD(v18[2].vX) = ptSector;
-    LODWORD(v18[3].vX) = iLOD;
+    struct SectorRequest_t *newReq = (struct SectorRequest_t *)v5->papxElement[(*p_nAllocated)++];
+    newReq->ptSector = ptSector;
+    newReq->iLOD = iLOD;
     v19 = ptSector->ptClipWindowsList;
     if ( v19->nAllocated == v19->nSize )
       QObjectVector_Realloc(v19, v19->nReallocSize);
@@ -1561,11 +1551,10 @@ LABEL_21:
     v19->nAllocated = v20 + 1;
     *v21 = *ptMin;
     v21[1] = *ptMax;
-    *v18 = *ptMin;
-    v22 = SectorObject_nRequestTimeStamp;
-    v18[1] = *ptMax;
-    LODWORD(v18[2].vY) = v22 + 1;
-    v18[3].vY = 0.0;
+    newReq->tMin = *ptMin;
+    newReq->tMax = *ptMax;
+    newReq->nTimeStamp = SectorObject_nRequestTimeStamp + 1;
+    newReq->isDrawn = 0;
   }
   SectorObject_TraverseSector(ptSector, ptMin, ptMax, iLOD);
 }
@@ -1635,16 +1624,19 @@ void __cdecl Sector_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
     }
     while ( ptHead && ptHead->ptNext );
   }
-  v8 = v2[8].ptNext;
-  for ( i = 0; i < *(_DWORD *)&v8->eQTaskType; ++i )
+  struct Sector_s *ptSector = (struct Sector_s *)v2;
+  struct QObjectVector_s *pool = ptSector->ptInteriorDynCubeObjPool;
+  if ( pool )
   {
-    v10 = **((_DWORD **)&v8[1].tQTaskChildren.ptHead->ptNext + i);
-    *(_DWORD *)(v10 + 104) = v2;
-    ptQTask = nullptr;
-    v11 = (void (__cdecl *)(int, struct QTask_s **))QTask_aatQTaskFinalEvent[5][*(unsigned __int16 *)(v10 + 36)].pfHandler;
-    if ( v11 )
-      v11(v10, &ptQTask);
-    v8 = v2[8].ptNext;
+    for ( i = 0; i < pool->nAllocated; ++i )
+    {
+      struct DynCubeObj_s *obj = *(struct DynCubeObj_s **)pool->papxElement[i];
+      obj->ptSector = (void *)ptSector;
+      ptQTask = nullptr;
+      v11 = (void (__cdecl *)(int, struct QTask_s **))QTask_aatQTaskFinalEvent[5][obj->tQObj.tQTask.eQTaskType].pfHandler;
+      if ( v11 )
+        v11((int)(uintptr_t)obj, &ptQTask);
+    }
   }
 }
 
@@ -1658,8 +1650,8 @@ struct SectorRequest_t *__cdecl SectorObject_DrawSector(struct SectorRequest_t *
   enum DynCubeRenderGroup_e iRenderGroup; // ecx
   struct Sector_s *pxQData; // edx
   struct CallQueueItem_s *ptNext; // edi
-  int v8; // ecx
-  _DWORD *v9; // edx
+  uintptr_t v8; // ecx
+  uintptr_t *v9; // edx
 
   v1 = SectorObject_ptActiveSectorObject;
   ptSector = ptRequest->ptSector;
@@ -1683,20 +1675,20 @@ struct SectorRequest_t *__cdecl SectorObject_DrawSector(struct SectorRequest_t *
              ptSector,
              0);
   iRenderGroup = ptSector->tRigidDynCubeObj.tModelObj.tDynCubeObj.iRenderGroup;
-  result = (struct SectorRequest_t *)CallQueue_ptFirstFreeItem;
+  struct CallQueueItem_s *item = CallQueue_ptFirstFreeItem;
   pxQData = (struct Sector_s *)ptSector->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.pxQData;
   ptNext = CallQueue_ptFirstFreeItem->ptNext;
   CallQueue_ptFirstFreeItem->ptQTask = &ptSector->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tQTask;
-  v8 = 8 * iRenderGroup + 128714432;
-  LOWORD(result->tMax.vX) = 5;
-  result->tMax.vY = 0.0;
-  result->ptSector = pxQData;
-  result->tMin.vX = 0.0;
-  v9 = *(_DWORD **)(v8 + 4);
+  v8 = 8 * iRenderGroup + (uintptr_t)IGI2_ADDR(128714432);
+  item->uEvent.eQTaskEvent = 5;
+  item->isNoContext = false;
+  item->pxContext = pxQData;
+  item->ptNext = nullptr;
+  v9 = *(uintptr_t **)(v8 + 4);
   CallQueue_ptFirstFreeItem = ptNext;
-  *v9 = result;
-  *(_DWORD *)(v8 + 4) = result;
-  return result;
+  *v9 = (uintptr_t)item;
+  *(uintptr_t *)(v8 + 4) = (uintptr_t)&item->ptNext;
+  return ptRequest;
 }
 
 // source: e/3/sectorobject.c:2063  [anchor-mhash]
@@ -2290,14 +2282,15 @@ void __cdecl SectorObject_GetSectorHandler(struct QTask_s *ptQTask, void *pxCont
   double v19; // st5
   double v20; // st6
 
+  struct GetSectorContext_t *ctx = (struct GetSectorContext_t *)pxContext;
   if ( ptQTask[10].ptNext )
   {
-    v2 = *(void **)pxContext;
-    qmemcpy(igi2_frame.atStart, *(void **)pxContext, 0x18u);
+    v2 = ctx->ptPos;
+    qmemcpy(igi2_frame.atStart, (void *)ctx->ptPos, 0x18u);
     qmemcpy(&igi2_frame.atStart[1], v2, sizeof(struct real64x3_t));
     qmemcpy(igi2_frame.atEnd, v2, 0x18u);
     v3 = v2;
-    v4 = *((_DWORD *)pxContext + 1);
+    v4 = ctx->isTolerance;
     qmemcpy(&igi2_frame.atEnd[1], v3, sizeof(struct real64x3_t));
     v5 = v4 ? 409.6000061035156 : 0.0;
     igi2_frame.atStart[0].vZ = v5 + igi2_frame.atStart[0].vZ;
@@ -2368,7 +2361,7 @@ void __cdecl SectorObject_GetSectorHandler(struct QTask_s *ptQTask, void *pxCont
               vDistance = igi2_frame.atIntersection[1].vDistance;
             else
               vDistance = igi2_frame.atIntersection[0].vDistance;
-            if ( !*((_DWORD *)pxContext + 3) || vDistance < *((double *)pxContext + 6) )
+            if ( !ctx->ptInsideSectorObject || vDistance < ctx->vDistance )
             {
               v18 = *(float *)&ptQTask[3].tQTaskChildren.ptMiddle * *(float *)&ptQTask[10].tQTaskRefList.ptMiddle
                   + *(float *)&ptQTask[3].tQTaskChildren.ptHead * *(float *)&ptQTask[10].tQTaskRefList.ptHead
@@ -2381,14 +2374,13 @@ void __cdecl SectorObject_GetSectorHandler(struct QTask_s *ptQTask, void *pxCont
                                        + *(float *)&ptQTask[3].ptParent * *(float *)&ptQTask[10].tQTaskRefList.ptHead
                                        + *(float *)&ptQTask[3].tQTaskRefList.ptTail
                                        * *(float *)&ptQTask[10].tQTaskChildren.ptTail;
-              *((double *)pxContext + 2) = v18 + ptHead->tPos.vX;
-              *((double *)pxContext + 3) = v19 + ptHead->tPos.vY;
-              v20 = igi2_frame.Real32x3_Rotate_tTemp.vZ + ptHead->tPos.vZ;
-              *((_DWORD *)pxContext + 2) = ptHead;
-              *((_DWORD *)pxContext + 3) = ptQTask;
-              *((double *)pxContext + 4) = v20;
-              *((_DWORD *)pxContext + 10) = ptQTask[10].tQTaskRefList.ptTail;
-              *((double *)pxContext + 6) = vDistance;
+              ctx->tOptimalPos.vX = v18 + ptHead->tPos.vX;
+              ctx->tOptimalPos.vY = v19 + ptHead->tPos.vY;
+              ctx->tOptimalPos.vZ = igi2_frame.Real32x3_Rotate_tTemp.vZ + ptHead->tPos.vZ;
+              ctx->ptInsideSector = (struct DynCubeObj_s *)ptHead;
+              ctx->ptInsideSectorObject = (struct DynCubeObj_s *)ptQTask;
+              ctx->vOptimalRadius = *(float *)&ptQTask[10].tQTaskRefList.ptTail;
+              ctx->vDistance = vDistance;
             }
           }
           ptHead = (struct QObj_s *)ptHead->tQTask.ptNext;

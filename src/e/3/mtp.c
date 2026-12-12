@@ -48,16 +48,9 @@ struct LODVirModel_s *__cdecl MTP_CreateLODVirModel(struct LODVirModel_s *ptLODV
   char zName[32]; // [esp+8h] [ebp-20h] BYREF
 
   v2 = 0;
-  zFirstVirModelName = ptLODVirModel->zFirstVirModelName;
   ptLODVirModel->isLODDistanceSpecified = 0;
-  v4 = (char *)(zName - zFirstVirModelName);
-  do
-  {
-    v5 = *zFirstVirModelName;
-    zFirstVirModelName[(_DWORD)v4] = *zFirstVirModelName;
-    ++zFirstVirModelName;
-  }
-  while ( v5 );
+  strncpy(zName, ptLODVirModel->zFirstVirModelName, sizeof(zName) - 1);
+  zName[sizeof(zName) - 1] = '\0';
   v6 = 1;
   anDetail = ptLODVirModel->anDetail;
   while ( 1 )
@@ -101,16 +94,11 @@ LABEL_8:
 // source: e/3/mtp.c:204  [size]
 void __cdecl MTP_ReloadLOD()
 {
-  struct LODVirModel_s *v0; // esi
-
-  v0 = MTP_atLODVirModel;
-  do
+  for (int i = 0; i < MTP_nLODVirModel; ++i)
   {
-    if ( v0 != (struct LODVirModel_s *)-20 )
-      MTP_CreateLODVirModel(v0);
-    ++v0;
+    if ( MTP_atLODVirModel[i].zFirstVirModelName[0] )
+      MTP_CreateLODVirModel(&MTP_atLODVirModel[i]);
   }
-  while ( (int)v0 < 127844896 );
 }
 
 // source: e/3/mtp.c:250  [anchor-callee]
@@ -1192,7 +1180,7 @@ struct MTP_s *__cdecl MTP_ParseChunkMODS(struct MTP_s *ptMTP)
     do
     {
       v7 = MTP_ModelLoad(v4);
-      List_AddTail(v7, (int)p_tModelList);
+      List_AddTail(v7, (intptr_t)p_tModelList);
       result = (struct MTP_s *)strlen(v4);
       v6 = (struct MTP_s *)((char *)v6 - 1);
       v4 = (char *)&result->ptNext + (_DWORD)v4 + 1;
@@ -1225,7 +1213,7 @@ struct MTP_s *__cdecl MTP_ParseChunkSVOL(struct MTP_s *ptMTP)
       do
       {
         v7 = MTP_ShadowVolumeLoad(p_ptPrev);
-        List_AddTail(v7, (int)p_tShadowVolumeList);
+        List_AddTail(v7, (intptr_t)p_tShadowVolumeList);
         result = (struct MTP_s *)strlen(p_ptPrev);
         v6 = (struct MTP_s *)((char *)v6 - 1);
         p_ptPrev = (char *)&result->ptNext + (_DWORD)p_ptPrev + 1;
@@ -1350,7 +1338,7 @@ struct MTP_s *__cdecl MTP_ParseChunkBANM(struct MTP_s *ptMTP)
     {
       sprintf(MTP_zFileName, "LOCAL:anims/%s.iff", v4);
       Anim = Hierarchy_LoadAnim(MTP_zFileName);
-      List_AddTail(Anim, (int)p_tAnimHeaderList);
+      List_AddTail(Anim, (intptr_t)p_tAnimHeaderList);
       result = (struct MTP_s *)strlen(v4);
       v6 = (struct MTP_s *)((char *)v6 - 1);
       v4 = (char *)&result->ptNext + (_DWORD)v4 + 1;
@@ -1404,7 +1392,7 @@ char *__cdecl MTP_ParseMTP(
   int v26; // edx
   struct Model_s *ptNext; // eax
   int v28; // ebx
-  _DWORD *v29; // esi
+  struct VirModel_s *v29; // esi
   char *v30; // edi
   char *v31; // eax
   unsigned int v32; // kr00_4
@@ -1535,19 +1523,19 @@ LABEL_27:
       ptHead = nullptr;
 LABEL_28:
       v28 = *v22;
-      igi2_frame.v44 = 8 * *v22 + 28;
+      igi2_frame.v44 = sizeof(struct VirModel_s) + 2 * v28 * sizeof(void *);
       v20 = (char *)(v22 + 1);
-      v29 = Mem_AllocFn(igi2_frame.v44, 4);
-      v29[5] = &v29[v28 + 7];
-      v29[4] = v29 + 7;
-      v29[6] = v28;
-      v29[1] = 0;
-      *v29 = 0;
-      List_AddTail(v29, (int)&ptMTP->tVirModelList);
-      v29[3] = ptHead;
+      v29 = (struct VirModel_s *)Mem_AllocFn(igi2_frame.v44, 4);
+      v29->pptTexInfo = (struct TexInfo_s **)((char *)v29 + sizeof(struct VirModel_s));
+      v29->pptPalInfo = (struct PalInfo **)((char *)v29 + sizeof(struct VirModel_s) + v28 * sizeof(struct TexInfo_s *));
+      v29->nNumTexInfo = v28;
+      v29->ptPrev = nullptr;
+      v29->ptNext = nullptr;
+      List_AddTail((struct Node_s *)v29, (intptr_t)&ptMTP->tVirModelList);
+      v29->ptModel = ptHead;
       v30 = igi2_frame.pzName;
       v31 = igi2_frame.pzName;
-      v29[2] = igi2_frame.pzName;
+      v29->pzName = igi2_frame.pzName;
       v32 = strlen(v31);
       v33 = ptMTP->pxRawFile;
       igi2_frame.pzName = &v30[v32 + 1];
@@ -1606,9 +1594,9 @@ LABEL_43:
           v42 = &paPalInfo[v39];
 LABEL_44:
           v43 = igi2_frame.nLookIdx;
-          *(_DWORD *)(v29[4] + 4 * igi2_frame.nLookIdx) = v37;
+          v29->pptTexInfo[igi2_frame.nLookIdx] = v37;
           v20 = igi2_frame.pzData;
-          *(_DWORD *)(v29[5] + 4 * v43) = v42;
+          v29->pptPalInfo[v43] = v42;
           igi2_frame.nLookIdx = v43 + 1;
         }
         while ( v43 + 1 < v28 );
@@ -1727,8 +1715,6 @@ struct LODVirModel_s *__cdecl MTP_GetLODVirModel(char *zName)
 {
   struct LODVirModel_s *result; // eax
   int v2; // edi
-  int v3; // esi
-  char v4; // dl
 
   if ( !zName )
     return nullptr;
@@ -1738,6 +1724,14 @@ struct LODVirModel_s *__cdecl MTP_GetLODVirModel(char *zName)
     LDebug_Error("MTP_nLODVirModel >= %d", 600);
     abort();
   }
+#if defined(__ANDROID__) || defined(ANDROID)
+  result = &MTP_atLODVirModel[v2];
+  memset(result, 0, sizeof(*result));
+  strncpy(result->zFirstVirModelName, zName, sizeof(result->zFirstVirModelName) - 1);
+  result->zFirstVirModelName[sizeof(result->zFirstVirModelName) - 1] = '\0';
+#else
+  int v3; // esi
+  char v4; // dl
   result = (struct LODVirModel_s *)(200272 * MTP_nLODVirModel + 7681696);
   v3 = 200272 * MTP_nLODVirModel + 7681716 - (_DWORD)zName;
   do
@@ -1747,6 +1741,7 @@ struct LODVirModel_s *__cdecl MTP_GetLODVirModel(char *zName)
     ++zName;
   }
   while ( v4 );
+#endif
   MTP_nLODVirModel = v2 + 1;
   return result;
 }
@@ -1759,8 +1754,6 @@ struct LODVirModel_s *__cdecl MTP_GetLODVirModelExistsFn(char *zName)
   char *zFirstVirModelName; // esi
   char *v4; // edx
   int v6; // edi
-  char *v7; // eax
-  char v8; // cl
 
   v1 = MTP_nLODVirModel;
   v2 = 0;
@@ -1773,7 +1766,7 @@ struct LODVirModel_s *__cdecl MTP_GetLODVirModelExistsFn(char *zName)
       if ( !strcmp(zName, zFirstVirModelName) )
         break;
       ++v2;
-      zFirstVirModelName += 200272;
+      zFirstVirModelName = MTP_atLODVirModel[v2].zFirstVirModelName;
       if ( v2 >= MTP_nLODVirModel )
       {
         v1 = MTP_nLODVirModel;
@@ -1792,6 +1785,13 @@ LABEL_10:
     abort();
   }
   v6 = v1;
+#if defined(__ANDROID__) || defined(ANDROID)
+  memset(&MTP_atLODVirModel[v6], 0, sizeof(MTP_atLODVirModel[v6]));
+  strncpy(MTP_atLODVirModel[v6].zFirstVirModelName, v4, sizeof(MTP_atLODVirModel[v6].zFirstVirModelName) - 1);
+  MTP_atLODVirModel[v6].zFirstVirModelName[sizeof(MTP_atLODVirModel[v6].zFirstVirModelName) - 1] = '\0';
+#else
+  char *v7; // eax
+  char v8; // cl
   v7 = v4;
   do
   {
@@ -1800,6 +1800,7 @@ LABEL_10:
     ++v7;
   }
   while ( v8 );
+#endif
   MTP_CreateLODVirModel(&MTP_atLODVirModel[v6]);
   if ( !MTP_atLODVirModel[v6].nLOD )
     return nullptr;
@@ -1828,7 +1829,13 @@ void __cdecl MTP_Open()
   enum RenderMode_enum v3; // eax
 
   v0 = APPCONTEXT_RENDER_MODE_SOFTWARE;
+#if defined(__ANDROID__) || defined(ANDROID)
+  /* Retail mmapped anonymous memory is already zero-filled by the OS kernel.
+   * Clear the active entry to avoid touching 120MB of physical pages. */
+  memset(MTP_atLODVirModel, 0, sizeof(struct LODVirModel_s));
+#else
   memset(MTP_atLODVirModel, 0, 4 * (_DWORD)&MTP_atLODVirModel[111].atBoneVertexRefs[32].atVertexRefs[177]);
+#endif
   MTP_tMTPList.ptHead = (struct MTP_s *)&MTP_tMTPList.ptMiddle;
   MTP_tMTPList.ptTail = (struct MTP_s *)&MTP_tMTPList;
   MTP_tMTPList.ptMiddle = nullptr;
@@ -1940,7 +1947,7 @@ struct MTP_s *__cdecl MTP_Load(char *pzName)
   v2->ptPrev = nullptr;
   v2->ptNext = nullptr;
   v2->isMTPFileEmbedded = 0;
-  List_AddTail(v2, (int)&MTP_tMTPList);
+  List_AddTail(v2, (intptr_t)&MTP_tMTPList);
   v2->tModelList.ptHead = (struct Model_s *)&v2->tModelList.ptMiddle;
   v2->tModelList.ptMiddle = nullptr;
   v2->tModelList.ptTail = (struct Model_s *)&v2->tModelList;
@@ -1975,14 +1982,11 @@ struct MTP_s *__cdecl MTP_Load(char *pzName)
   v2->pxRawFile = v6;
   MTP_ParseMTP(v2, pzName, (enum bool)(AppContext_tAppContext.isServer == false));
   Game_MPRunNetwork(v8);
-  v9 = MTP_atLODVirModel;
-  do
+  for (int i = 0; i < MTP_nLODVirModel; ++i)
   {
-    if ( v9 != (struct LODVirModel_s *)-20 )
-      MTP_CreateLODVirModel(v9);
-    ++v9;
+    if ( MTP_atLODVirModel[i].zFirstVirModelName[0] )
+      MTP_CreateLODVirModel(&MTP_atLODVirModel[i]);
   }
-  while ( (int)v9 < 127844896 );
   return v2;
 }
 
@@ -1996,7 +2000,7 @@ struct MTP_s *__cdecl MTP_New(void *pxMTPFile, int nMTPFileSize)
   v3[1] = 0;
   *v3 = 0;
   v3[21] = 1;
-  result = (struct MTP_s *)List_AddTail(v3, (int)&MTP_tMTPList);
+  result = (struct MTP_s *)List_AddTail(v3, (intptr_t)&MTP_tMTPList);
   result->tModelList.ptMiddle = nullptr;
   result->tVirModelList.ptMiddle = nullptr;
   result->tModelList.ptHead = (struct Model_s *)&result->tModelList.ptMiddle;
@@ -2029,14 +2033,11 @@ struct MTP_s *__cdecl MTP_InstallRest(struct MTP_s *ptMTP, char *pzName)
   struct LODVirModel_s *v3; // esi
 
   result = (struct MTP_s *)MTP_ParseMTP(ptMTP, pzName, false);
-  v3 = MTP_atLODVirModel;
-  do
+  for (int i = 0; i < MTP_nLODVirModel; ++i)
   {
-    if ( v3 != (struct LODVirModel_s *)-20 )
-      result = (struct MTP_s *)MTP_CreateLODVirModel(v3);
-    ++v3;
+    if ( MTP_atLODVirModel[i].zFirstVirModelName[0] )
+      result = (struct MTP_s *)MTP_CreateLODVirModel(&MTP_atLODVirModel[i]);
   }
-  while ( (int)v3 < 127844896 );
   return result;
 }
 
@@ -2297,15 +2298,11 @@ LABEL_64:
   memset(*(void **)(v46 + 8), 0xCDu, *(_DWORD *)(v46 + 16));
   free((void *)v46);
   Game_MPRunNetwork(v47);
-  v48 = MTP_atLODVirModel;
-  do
+  for (int i = 0; i < MTP_nLODVirModel; ++i)
   {
-    result = (struct MTP_s *)v48->zFirstVirModelName;
-    if ( v48 != (struct LODVirModel_s *)-20 )
-      result = (struct MTP_s *)MTP_CreateLODVirModel(v48);
-    ++v48;
+    if ( MTP_atLODVirModel[i].zFirstVirModelName[0] )
+      result = (struct MTP_s *)MTP_CreateLODVirModel(&MTP_atLODVirModel[i]);
   }
-  while ( (int)v48 < 127844896 );
   return result;
 }
 

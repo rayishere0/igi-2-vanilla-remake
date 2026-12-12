@@ -135,7 +135,7 @@ void __cdecl ViewportQTask_DrawHandler(struct QTask_s *ptQTask)
   ++RenderContext_nActiveRenderContextTimeStamp;
   v5->ptPrev = nullptr;
   v5->ptNext = nullptr;
-  List_AddTail(v5, (int)&RenderContext_tDrawList);
+  List_AddTail(v5, (intptr_t)&RenderContext_tDrawList);
   v6 = (float *)ptQTask[2].tQTaskChildren.ptHead;
   v7 = v6[16] * *(float *)&ptQTask[1].tQTaskChildren.ptTail;
   qmemcpy(&igi2_frame.v25, v6, sizeof(igi2_frame.v25));
@@ -149,14 +149,11 @@ void __cdecl ViewportQTask_DrawHandler(struct QTask_s *ptQTask)
   if ( v9 )
     v9(&igi2_frame.ptTail);
   QVertex_isFog = (int)ptQTask[10].tQTaskChildren.ptHead;
-  v10 = ViewportQTask_apfDrawCallback;
-  do
+  for (int i = 0; i < 15; ++i)
   {
-    if ( *v10 )
-      (*v10)((struct QCamera_s *)ptQTask[2].tQTaskChildren.ptHead);
-    ++v10;
+    if ( ViewportQTask_apfDrawCallback[i] )
+      ViewportQTask_apfDrawCallback[i]((struct QCamera_s *)ptQTask[2].tQTaskChildren.ptHead);
   }
-  while ( (int)v10 < 127904924 );
   SortRender_ptActiveList = (struct SortRenderList_t *)ptQTask[10].tQTaskChildren.ptTail;
   SortRender_isActive = 1;
   ViewPortQTask_FindSector((struct QViewportQTask_s *)ptQTask);

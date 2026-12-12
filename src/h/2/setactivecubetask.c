@@ -100,7 +100,7 @@ void __cdecl SetActiveCubeQTask_UpdateInternalDataHandler(struct QTask_s *ptQTas
 // source: h/2/setactivecubetask.c:220  [size]
 void __cdecl SetActiveCubeQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SetActiveCubeQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SetActiveCubeQTask_ptParameterList;
 }
 
 // source: h/2/setactivecubetask.c:256  [anchor-mhash]
@@ -154,7 +154,7 @@ void __cdecl SetActiveCubeQTask_Open()
     v0,
     ParameterList_eUpdateInternalDataQTaskEvent,
     SetActiveCubeQTask_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v1 = ParameterList_New(3);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

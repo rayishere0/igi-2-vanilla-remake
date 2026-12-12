@@ -64,23 +64,14 @@ void __cdecl QObjectVector_Realloc(struct QObjectVector_s *ptQObjectVector, unsi
 
   v3 = nReallocSize + ptQObjectVector->nSize;
   nNewSize = v3;
-  v4 = (void **)Mem_AllocFn(4 * v3, 4);
+  v4 = (void **)Mem_AllocFn(sizeof(void *) * v3, sizeof(void *));
   papxElement = ptQObjectVector->papxElement;
   v6 = v4;
   ptQObjectVectora = (struct QObjectVector_s *)v4;
   if ( papxElement )
   {
-    qmemcpy(v4, papxElement, 4 * ptQObjectVector->nSize);
-    v7 = ptQObjectVector->papxElement;
-    if ( v7 )
-    {
-      v8 = *(_DWORD *)((unsigned int)(v7 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v8);
-      memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-      free((void *)v8);
-      v6 = (void **)ptQObjectVectora;
-    }
+    qmemcpy(v4, papxElement, sizeof(void *) * ptQObjectVector->nSize);
+    Mem_DeAllocFn(papxElement);
     ptQObjectVector->papxElement = nullptr;
   }
   nSize = ptQObjectVector->nSize;
@@ -96,7 +87,7 @@ void __cdecl QObjectVector_Realloc(struct QObjectVector_s *ptQObjectVector, unsi
     ++ptQObjectVector->tMemPool.nAllocatedBlocks;
     ptQObjectVector->tMemPool.tMemPoolFreeList.ptHead = ptHead->ptNext;
     v6[nSize] = ptHead;
-    *(struct MemPoolFreeItem_s **)((char *)&ptHead[-1].ptNext + ptQObjectVector->nElementSize) = (struct MemPoolFreeItem_s *)nSize;
+    *(_DWORD *)((char *)ptHead + ptQObjectVector->nElementSize - 4) = nSize;
   }
   ptQObjectVector->nSize = v3;
 }
@@ -126,7 +117,7 @@ struct QObjectVector_s *__cdecl QObjectVector_New(
     v7 = 4;
   }
   v8 = ~(v7 - 1) & (v6 + nElementSize + 3);
-  v9 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
+  v9 = (struct QObjectVector_s *)Mem_AllocFn(sizeof(struct QObjectVector_s), sizeof(void *));
   v9->isStrictOrder = isStrictOrder;
   v9->nSize = 0;
   v9->nAllocated = 0;
@@ -156,27 +147,19 @@ struct QObjectVector_s *__cdecl QObjectVector_New(
 // source: b/1/objectvector.c:172  [anchor-hash]
 void __cdecl QObjectVector_Delete(struct QObjectVector_s *ptQObjectVector)
 {
-  void **papxElement; // eax
-  int v3; // esi
-  int v4; // esi
+  void **papxElement;
 
+  if ( !ptQObjectVector )
+    return;
   ptQObjectVector->tMemPool.nAllocatedBlocks = 0;
   MemPool_DeInit(&ptQObjectVector->tMemPool);
   papxElement = ptQObjectVector->papxElement;
   if ( papxElement )
   {
-    v3 = *(_DWORD *)((unsigned int)(papxElement - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    Mem_DeAllocFn(papxElement);
     ptQObjectVector->papxElement = nullptr;
   }
-  v4 = *(_DWORD *)((unsigned int)&ptQObjectVector[-1].papxElement & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v4);
-  memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-  free((void *)v4);
+  Mem_DeAllocFn(ptQObjectVector);
 }
 
 // source: b/1/objectvector.c:191  [anchor-hash]
@@ -263,5 +246,5 @@ void __cdecl QObjectVector_QSort(
 
   nAllocated = ptObjectVector->nAllocated;
   if ( nAllocated )
-    qsort(ptObjectVector->papxElement, nAllocated, 4, pfQSortCallback);
+    qsort(ptObjectVector->papxElement, nAllocated, 4, (int (*)(const void *, const void *))pfQSortCallback);
 }

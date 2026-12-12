@@ -17,6 +17,7 @@ void __cdecl B_Open()
   DbgMap_Open();
   DebugConsole_nAllocID = 1;
   DebugConsole_ptActiveDebugConsole = nullptr;
+  DebugConsole_nStackPointer = 0;
   DebugConsole_tConsoleList.ptHead = (struct DebugConsole_s *)&DebugConsole_tConsoleList.ptMiddle;
   DebugConsole_tConsoleList.ptTail = (struct DebugConsole_s *)&DebugConsole_tConsoleList;
   DebugConsole_tConsoleList.ptMiddle = nullptr;

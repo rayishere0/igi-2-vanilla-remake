@@ -324,6 +324,7 @@ void __cdecl ComputerMap_Trace(struct QTask_s *ptQTask)
   double v38; // st7
   struct QTaskList_s *v39; // ebx
   double v40; // st7
+  struct QTaskList_s *ptSCameraLensTasks;
   enum bool nTask; // edx
   bool v42; // cc
   struct QTask_s **v43; // ebx
@@ -337,9 +338,9 @@ void __cdecl ComputerMap_Trace(struct QTask_s *ptQTask)
   __int32 v51; // ebx
   int v52; // edx
   unsigned int v53; // eax
-  int v54; // ebx
+  struct QTask_s **pptCameraTask; // ebx
   double v55; // st7
-  int v56; // edx
+  struct QTask_s *ptCameraCandidate; // edx
   double v57; // st6
   double v58; // st5
   struct QTask_s *v59; // eax
@@ -619,7 +620,7 @@ LABEL_74:
   v40 = v38
       * (*(float *)&igi2_frame.isZoomIn + *(float *)&igi2_frame.isZoomIn - (double)Display_tActiveMode.nHeight)
       / *(double *)&igi2_frame.tReal64x3_8;
-  LODWORD(igi2_frame.tReal64x3_8) = SCamera_ptSCameraLensQTaskList;
+  ptSCameraLensTasks = SCamera_ptSCameraLensQTaskList;
   igi2_frame.ptQCamera = nullptr;
   igi2_frame.tReal64x3_16 = 0;
   igi2_frame.ptComputerMenu = nullptr;
@@ -701,28 +702,28 @@ LABEL_101:
   if ( Game_eGameMode != GAME_GAMEMODE_MULTIPLAYER )
   {
 LABEL_111:
-    v42 = (int)(*(_DWORD *)igi2_frame.tReal64x3_8) <= 0;
-    igi2_frame.isZoomOut = *(enum bool *)igi2_frame.tReal64x3_8;
+    v42 = ptSCameraLensTasks->nTask <= 0;
+    igi2_frame.isZoomOut = (enum bool)ptSCameraLensTasks->nTask;
     *(float *)&igi2_frame.isZoomIn = 0.0;
     if ( !v42 )
     {
-      v54 = igi2_frame.tReal64x3_8 + 8;
+      pptCameraTask = ptSCameraLensTasks->ptQTask;
       v55 = *(float *)&ptQTask[3].ptNext * 167772160.0;
       while ( 1 )
       {
-        v56 = *(_DWORD *)v54;
-        v57 = *(double *)(*(_DWORD *)v54 + 56);
-        v58 = *(double *)(*(_DWORD *)v54 + 40);
+        ptCameraCandidate = *pptCameraTask;
+        v57 = *(double *)((char *)ptCameraCandidate + 56);
+        v58 = *(double *)((char *)ptCameraCandidate + 40);
         qmemcpy(&igi2_frame.tViewVector, &igi2_frame.tGetCameraTargetInfoContext.tPos, sizeof(igi2_frame.tViewVector));
-        if ( (*(double *)(v56 + 56) - v57) * (*(double *)(v56 + 56) - v57)
-           + (*(double *)(v56 + 48) - igi2_frame.tViewVector.vY) * (*(double *)(v56 + 48) - igi2_frame.tViewVector.vY)
+        if ( (*(double *)((char *)ptCameraCandidate + 56) - v57) * (*(double *)((char *)ptCameraCandidate + 56) - v57)
+           + (*(double *)((char *)ptCameraCandidate + 48) - igi2_frame.tViewVector.vY) * (*(double *)((char *)ptCameraCandidate + 48) - igi2_frame.tViewVector.vY)
            + (v58 - igi2_frame.tViewVector.vX) * (v58 - igi2_frame.tViewVector.vX) < v55 )
           break;
-        v54 += 4;
+        ++pptCameraTask;
         if ( ++igi2_frame.isZoomIn >= igi2_frame.isZoomOut )
           goto LABEL_117;
       }
-      ptQTask[4].tQTaskChildren.ptHead = (struct QTask_s *)v56;
+      ptQTask[4].tQTaskChildren.ptHead = ptCameraCandidate;
       LODWORD(igi2_frame.tReal64x3_16) = 1;
     }
   }
@@ -1412,7 +1413,7 @@ int __cdecl sub_4DE830(int a1)
   igi2_frame.v61 = 0;
   v2 = (double *)(a1 + 40);
   v3 = (float *)&unk_6B80D4;
-  do
+  for (int iter = 0; iter < 2; ++iter)
   {
     qmemcpy((char *)&igi2_frame.ptIntersection + v1, v2, 0x18u);
     v4 = *(v3 - 2) * 2048.0;
@@ -1460,7 +1461,6 @@ int __cdecl sub_4DE830(int a1)
     *(double *)&igi2_frame.v67[v1 + 152] = igi2_frame.v48 * 2048.0 + igi2_frame.ptIntersection.tPos.vX;
     *(double *)&igi2_frame.v67[v1 + 160] = igi2_frame.v60 + igi2_frame.ptIntersection.tPos.vY;
   }
-  while ( (int)v3 < 7045476 );
   World_TraceLines(
     Game_ptGame->ptWorld,
     &igi2_frame.v70,

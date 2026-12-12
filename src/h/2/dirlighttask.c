@@ -93,7 +93,7 @@ void __cdecl DirlightQTask_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/dirlighttask.c:172  [size]
 void __cdecl DirlightQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DirlightQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DirlightQTask_ptParameterList;
 }
 
 // source: h/2/dirlighttask.c:189  [anchor-strings]
@@ -298,7 +298,7 @@ void __cdecl DirlightKeyframeQTask_UpdateInternalDataHandler(struct QTask_s *ptQ
     }
     else
     {
-      *(_DWORD *)(v10 + 152) = Lightsource_NewDirlight(
+      *(struct Dirlight_s **)(v10 + 152) = Lightsource_NewDirlight(
                                  (struct real32x3_t *)(v10 + 116),
                                  (struct real32x3_t *)(v10 + 128),
                                  (struct real32x3_t *)(v10 + 140),
@@ -320,7 +320,7 @@ void __cdecl DirlightKeyframeQTask_UpdateInternalDataHandler(struct QTask_s *ptQ
 // source: h/2/dirlighttask.c:355  [size]
 void __cdecl DirlightKeyframeQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DirlightKeyframeQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DirlightKeyframeQTask_ptParameterList;
 }
 
 // source: h/2/dirlighttask.c:371  [size]
@@ -364,12 +364,14 @@ void __cdecl DirlightQTask_EnterHandler(struct QTask_s *ptQTask, void *pxContext
     {
       v4 = *(float *)&ptQTask[6].tQTaskRefList.ptMiddle * 0.5;
       v5 = 4;
-      LODWORD(igi2_frame.tStripContext.vZ) = igi2_frame.atQVertex;
+      struct QVertexStripContext_s tStripContext;
+      tStripContext.isLine = 0;
+      tStripContext.bFlags = 0x010C0000u;
+      tStripContext.nDepth = -1;
+      tStripContext.nStripLength = 4;
+      tStripContext.atQVertex = igi2_frame.atQVertex;
       eQTaskType = ptQTask[3].eQTaskType;
       QVertex_ptActiveTexture = (struct TexInfo_s *)&ptQTask[5].tQTaskChildren.ptTail;
-      HIDWORD(igi2_frame.tStripContext.vX) = &MTP_atLODVirModel[49].atBoneVertexRefs[17].atVertexRefs[120];
-      LODWORD(igi2_frame.tStripContext.vX) = 0;
-      *(_QWORD *)&igi2_frame.tStripContext.vY = 0x4FFFFFFFFLL;
       p_vR = (struct QTaskNodeList_s *)&igi2_frame.atQVertex[0].vR;
       do
       {
@@ -406,7 +408,7 @@ void __cdecl DirlightQTask_EnterHandler(struct QTask_s *ptQTask, void *pxContext
       igi2_frame.atQVertex[2].vX = igi2_frame.atQVertex[0].vX;
       igi2_frame.atQVertex[2].vY = v4 + igi2_frame.tScreenPos.vY;
       igi2_frame.atQVertex[3].vY = igi2_frame.atQVertex[2].vY;
-      RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&igi2_frame.tStripContext);
+      RenderMode_tActiveRenderMode.apfRenderModeMethod[QVertex_eRegisterQVertexStripMethod](&tStripContext);
     }
   }
 }
@@ -432,121 +434,99 @@ struct DirlightQTask_s *__cdecl DirlightQTask_Update(struct DirlightQTask_s *ptD
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   unsigned __int16 v1; // dx
-  struct QTask_s *v3; // esi
+  struct DirlightKeyframeQTask_t *kf3; // esi
   struct DirlightQTask_s *result; // eax
-  float *v5; // ebp
+  struct DirlightKeyframeQTask_t *kf5; // ebp
   struct QTask_s *NextSiblingOfType; // edi
-  float v7; // edx
-  float *v8; // ebp
-  struct real32x3_t *v9; // ebx
   double v10; // st7
   double v11; // st7
   double v12; // st7
   struct real32x3_t *v13; // ebx
   double v14; // st7
   double v15; // st6
-  float v16; // ecx
-  float *p_tQTaskChildren; // esi
-  struct real32x3_t *p_tDirection; // ebx
-  struct QTask_s *FirstChildOfType; // eax
-  float v20; // ecx
+  struct DirlightKeyframeQTask_t *FirstChildOfType; // eax
 
   v1 = DirlightKeyframeQTask_eQTaskType;
-  v3 = nullptr;
+  kf3 = nullptr;
   ptDirlightQTask->ptWorld->isLightingTablesValid = 0;
   result = (struct DirlightQTask_s *)QTask_GetFirstChildOfType(&ptDirlightQTask->tDynCubeObj.tQObj.tQTask, v1);
   if ( result )
   {
     if ( ptDirlightQTask->vMaxTime == ptDirlightQTask->vMinTime )
     {
-      FirstChildOfType = QTask_GetFirstChildOfType(&ptDirlightQTask->tDynCubeObj.tQObj.tQTask, v1);
-      ptDirlightQTask->tFrontColor = (*(struct real32x3_t *)&FirstChildOfType[1].tQTaskRefList);
-      LODWORD(ptDirlightQTask->tBackColor.vX) = FirstChildOfType[1].ptParent;
-      ptDirlightQTask->tBackColor.vY = *(float *)&FirstChildOfType[1].eQTaskType;
-      v20 = *(float *)&FirstChildOfType[2].ptNext;
-      result = (struct DirlightQTask_s *)&FirstChildOfType[1].tQTaskChildren;
-      ptDirlightQTask->tBackColor.vZ = v20;
-      ptDirlightQTask->tDirection = *(struct real32x3_t *)&result->tDynCubeObj.tQObj.tQTask.ptNext;
+      FirstChildOfType = (struct DirlightKeyframeQTask_t *)QTask_GetFirstChildOfType(&ptDirlightQTask->tDynCubeObj.tQObj.tQTask, v1);
+      ptDirlightQTask->tFrontColor = FirstChildOfType->tFrontColor;
+      ptDirlightQTask->tBackColor = FirstChildOfType->tBackColor;
+      ptDirlightQTask->tDirection = FirstChildOfType->tDirection;
     }
     else
     {
-      v5 = nullptr;
+      kf5 = nullptr;
       NextSiblingOfType = QTask_GetFirstChildOfType(&ptDirlightQTask->tDynCubeObj.tQObj.tQTask, v1);
       if ( !NextSiblingOfType )
         goto LABEL_17;
-      while ( *(float *)&NextSiblingOfType[2].tQTaskChildren.ptHead != ptDirlightQTask->vCurrentTime )
+      while ( ((struct DirlightKeyframeQTask_t *)NextSiblingOfType)->vTime != ptDirlightQTask->vCurrentTime )
       {
-        if ( *(float *)&NextSiblingOfType[2].tQTaskChildren.ptHead < (double)ptDirlightQTask->vCurrentTime
-          && (!v3
-           || *(float *)&NextSiblingOfType[2].tQTaskChildren.ptHead > (double)*(float *)&v3[2].tQTaskChildren.ptHead) )
+        if ( ((struct DirlightKeyframeQTask_t *)NextSiblingOfType)->vTime < (double)ptDirlightQTask->vCurrentTime
+          && (!kf3 || ((struct DirlightKeyframeQTask_t *)NextSiblingOfType)->vTime > (double)kf3->vTime) )
         {
-          v3 = NextSiblingOfType;
+          kf3 = (struct DirlightKeyframeQTask_t *)NextSiblingOfType;
         }
-        if ( *(float *)&NextSiblingOfType[2].tQTaskChildren.ptHead > (double)ptDirlightQTask->vCurrentTime
-          && (!v5 || *(float *)&NextSiblingOfType[2].tQTaskChildren.ptHead < (double)v5[22]) )
+        if ( ((struct DirlightKeyframeQTask_t *)NextSiblingOfType)->vTime > (double)ptDirlightQTask->vCurrentTime
+          && (!kf5 || ((struct DirlightKeyframeQTask_t *)NextSiblingOfType)->vTime < (double)kf5->vTime) )
         {
-          v5 = (float *)NextSiblingOfType;
+          kf5 = (struct DirlightKeyframeQTask_t *)NextSiblingOfType;
         }
         NextSiblingOfType = QTask_GetNextSiblingOfType(NextSiblingOfType, v1);
         if ( !NextSiblingOfType )
           goto LABEL_16;
       }
-      v3 = NextSiblingOfType;
-      v5 = (float *)NextSiblingOfType;
+      kf3 = (struct DirlightKeyframeQTask_t *)NextSiblingOfType;
+      kf5 = (struct DirlightKeyframeQTask_t *)NextSiblingOfType;
 LABEL_16:
-      if ( v3 )
+      if ( kf3 )
       {
-        if ( !v5 || v3 == (struct QTask_s *)v5 || *(float *)&v3[2].tQTaskChildren.ptHead == v5[22] )
+        if ( !kf5 || kf3 == kf5 || kf3->vTime == kf5->vTime )
         {
-          LODWORD(ptDirlightQTask->tFrontColor.vX) = v3[1].tQTaskRefList.ptHead;
-          LODWORD(ptDirlightQTask->tFrontColor.vY) = v3[1].tQTaskRefList.ptMiddle;
-          LODWORD(ptDirlightQTask->tFrontColor.vZ) = v3[1].tQTaskRefList.ptTail;
-          LODWORD(ptDirlightQTask->tBackColor.vX) = v3[1].ptParent;
-          ptDirlightQTask->tBackColor.vY = *(float *)&v3[1].eQTaskType;
-          v16 = *(float *)&v3[2].ptNext;
-          p_tQTaskChildren = (float *)&v3[1].tQTaskChildren;
-          ptDirlightQTask->tBackColor.vZ = v16;
-          p_tDirection = &ptDirlightQTask->tDirection;
-          p_tDirection->vX = *p_tQTaskChildren;
-          result = *((struct DirlightQTask_s **)p_tQTaskChildren + 1);
-          LODWORD(p_tDirection->vY) = result;
-          p_tDirection->vZ = p_tQTaskChildren[2];
+          ptDirlightQTask->tFrontColor = kf3->tFrontColor;
+          ptDirlightQTask->tBackColor = kf3->tBackColor;
+          ptDirlightQTask->tDirection = kf3->tDirection;
         }
         else
         {
-          igi2_frame.vT = (ptDirlightQTask->vCurrentTime - *(float *)&v3[2].tQTaskChildren.ptHead)
-             / (v5[22] - *(float *)&v3[2].tQTaskChildren.ptHead);
-          ptDirlightQTask->tFrontColor.vX = (v5[15] - *(float *)&v3[1].tQTaskRefList.ptHead) * igi2_frame.vT
-                                          + *(float *)&v3[1].tQTaskRefList.ptHead;
-          ptDirlightQTask->tFrontColor.vY = (v5[16] - *(float *)&v3[1].tQTaskRefList.ptMiddle) * igi2_frame.vT
-                                          + *(float *)&v3[1].tQTaskRefList.ptMiddle;
-          ptDirlightQTask->tFrontColor.vZ = (v5[17] - *(float *)&v3[1].tQTaskRefList.ptTail) * igi2_frame.vT
-                                          + *(float *)&v3[1].tQTaskRefList.ptTail;
-          ptDirlightQTask->tBackColor.vX = (v5[18] - *(float *)&v3[1].ptParent) * igi2_frame.vT + *(float *)&v3[1].ptParent;
-          ptDirlightQTask->tBackColor.vY = (v5[19] - *(float *)&v3[1].eQTaskType) * igi2_frame.vT + *(float *)&v3[1].eQTaskType;
-          ptDirlightQTask->tBackColor.vZ = (v5[20] - *(float *)&v3[2].ptNext) * igi2_frame.vT + *(float *)&v3[2].ptNext;
-          igi2_frame.tTemp_ = *(float *)&v3[1].tQTaskChildren.ptMiddle * v5[14] - *(float *)&v3[1].tQTaskChildren.ptTail * v5[13];
-          v10 = v5[14] * *(float *)&v3[1].tQTaskChildren.ptHead;
+          igi2_frame.vT = (ptDirlightQTask->vCurrentTime - kf3->vTime)
+             / (kf5->vTime - kf3->vTime);
+          ptDirlightQTask->tFrontColor.vX = (kf5->tFrontColor.vX - kf3->tFrontColor.vX) * igi2_frame.vT
+                                          + kf3->tFrontColor.vX;
+          ptDirlightQTask->tFrontColor.vY = (kf5->tFrontColor.vY - kf3->tFrontColor.vY) * igi2_frame.vT
+                                          + kf3->tFrontColor.vY;
+          ptDirlightQTask->tFrontColor.vZ = (kf5->tFrontColor.vZ - kf3->tFrontColor.vZ) * igi2_frame.vT
+                                          + kf3->tFrontColor.vZ;
+          ptDirlightQTask->tBackColor.vX = (kf5->tBackColor.vX - kf3->tBackColor.vX) * igi2_frame.vT + kf3->tBackColor.vX;
+          ptDirlightQTask->tBackColor.vY = (kf5->tBackColor.vY - kf3->tBackColor.vY) * igi2_frame.vT + kf3->tBackColor.vY;
+          ptDirlightQTask->tBackColor.vZ = (kf5->tBackColor.vZ - kf3->tBackColor.vZ) * igi2_frame.vT + kf3->tBackColor.vZ;
+          igi2_frame.tTemp_ = kf3->tDirection.vY * kf5->tDirection.vZ - kf3->tDirection.vZ * kf5->tDirection.vY;
+          v10 = kf5->tDirection.vZ * kf3->tDirection.vX;
           igi2_frame.tAxis.vX = igi2_frame.tTemp_;
-          igi2_frame.tTemp__4 = -(v10 - v5[12] * *(float *)&v3[1].tQTaskChildren.ptTail);
-          v11 = *(float *)&v3[1].tQTaskChildren.ptHead;
+          igi2_frame.tTemp__4 = -(v10 - kf5->tDirection.vX * kf3->tDirection.vZ);
+          v11 = kf3->tDirection.vX;
           igi2_frame.tAxis.vY = igi2_frame.tTemp__4;
-          igi2_frame.tTemp__8 = v11 * v5[13] - *(float *)&v3[1].tQTaskChildren.ptMiddle * v5[12];
-          v12 = v5[14] * *(float *)&v3[1].tQTaskChildren.ptTail;
+          igi2_frame.tTemp__8 = v11 * kf5->tDirection.vY - kf3->tDirection.vY * kf5->tDirection.vX;
+          v12 = kf5->tDirection.vZ * kf3->tDirection.vZ;
           igi2_frame.tAxis.vZ = igi2_frame.tTemp__8;
-          igi2_frame.x = v12 + v5[12] * *(float *)&v3[1].tQTaskChildren.ptHead + *(float *)&v3[1].tQTaskChildren.ptMiddle * v5[13];
+          igi2_frame.x = v12 + kf5->tDirection.vX * kf3->tDirection.vX + kf3->tDirection.vY * kf5->tDirection.vY;
           igi2_frame.xa = Real32_Acos(igi2_frame.x) * igi2_frame.vT;
           Real32x9_CreateRotationAroundAxis(&igi2_frame.tTempMatrix, &igi2_frame.tAxis, igi2_frame.xa);
           v13 = &ptDirlightQTask->tDirection;
-          igi2_frame.tTemp_a = igi2_frame.tTempMatrix.tX.vY * *(float *)&v3[1].tQTaskChildren.ptMiddle
-                  + igi2_frame.tTempMatrix.tX.vZ * *(float *)&v3[1].tQTaskChildren.ptTail
-                  + igi2_frame.tTempMatrix.tX.vX * *(float *)&v3[1].tQTaskChildren.ptHead;
-          igi2_frame.tTemp__4a = igi2_frame.tTempMatrix.tY.vY * *(float *)&v3[1].tQTaskChildren.ptMiddle
-                    + igi2_frame.tTempMatrix.tY.vZ * *(float *)&v3[1].tQTaskChildren.ptTail
-                    + igi2_frame.tTempMatrix.tY.vX * *(float *)&v3[1].tQTaskChildren.ptHead;
-          v14 = igi2_frame.tTempMatrix.tZ.vY * *(float *)&v3[1].tQTaskChildren.ptMiddle
-              + igi2_frame.tTempMatrix.tZ.vZ * *(float *)&v3[1].tQTaskChildren.ptTail;
-          v15 = igi2_frame.tTempMatrix.tZ.vX * *(float *)&v3[1].tQTaskChildren.ptHead;
+          igi2_frame.tTemp_a = igi2_frame.tTempMatrix.tX.vY * kf3->tDirection.vY
+                  + igi2_frame.tTempMatrix.tX.vZ * kf3->tDirection.vZ
+                  + igi2_frame.tTempMatrix.tX.vX * kf3->tDirection.vX;
+          igi2_frame.tTemp__4a = igi2_frame.tTempMatrix.tY.vY * kf3->tDirection.vY
+                    + igi2_frame.tTempMatrix.tY.vZ * kf3->tDirection.vZ
+                    + igi2_frame.tTempMatrix.tY.vX * kf3->tDirection.vX;
+          v14 = igi2_frame.tTempMatrix.tZ.vY * kf3->tDirection.vY
+              + igi2_frame.tTempMatrix.tZ.vZ * kf3->tDirection.vZ;
+          v15 = igi2_frame.tTempMatrix.tZ.vX * kf3->tDirection.vX;
           v13->vX = igi2_frame.tTemp_a;
           v13->vY = igi2_frame.tTemp__4a;
           igi2_frame.tTemp__8a = v14 + v15;
@@ -557,19 +537,9 @@ LABEL_16:
       else
       {
 LABEL_17:
-        ptDirlightQTask->tFrontColor.vX = v5[15];
-        ptDirlightQTask->tFrontColor.vY = v5[16];
-        ptDirlightQTask->tFrontColor.vZ = v5[17];
-        ptDirlightQTask->tBackColor.vX = v5[18];
-        ptDirlightQTask->tBackColor.vY = v5[19];
-        v7 = v5[20];
-        v8 = v5 + 12;
-        ptDirlightQTask->tBackColor.vZ = v7;
-        result = *(struct DirlightQTask_s **)v8;
-        v9 = &ptDirlightQTask->tDirection;
-        v9->vX = *v8;
-        v9->vY = v8[1];
-        v9->vZ = v8[2];
+        ptDirlightQTask->tFrontColor = kf5->tFrontColor;
+        ptDirlightQTask->tBackColor = kf5->tBackColor;
+        ptDirlightQTask->tDirection = kf5->tDirection;
       }
     }
   }
@@ -639,7 +609,7 @@ void __cdecl DirlightQTask_DrawCallback(struct QCamera_s *ptQCamera)
     }
     else
     {
-      *(_DWORD *)(v3 + 152) = Lightsource_NewDirlight(
+      *(struct Dirlight_s **)(v3 + 152) = Lightsource_NewDirlight(
                                 (struct real32x3_t *)(v3 + 116),
                                 (struct real32x3_t *)(v3 + 128),
                                 (struct real32x3_t *)(v3 + 140),
@@ -707,12 +677,12 @@ void __cdecl DirlightQTask_Open()
     v4,
     ParameterList_eUpdateInternalDataQTaskEvent,
     DirlightKeyframeQTask_UpdateInternalDataHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v6 = ParameterList_New(8);
   v6->nParameters = 0;
   v6->nMaxParameters = 8;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   DirlightQTask_ptParameterList = v6;
-  v7 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v7 = ParameterList_New(6);
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v8 = Level_eParameterTypebool8;
   v7->nParameters = 0;

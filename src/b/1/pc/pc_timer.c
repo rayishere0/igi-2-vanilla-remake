@@ -45,7 +45,14 @@ int __cdecl Timer_Read()
 }
 
 // source: b/1/pc/pc_timer.c:124  [anchor-mhash]
-unsigned __int64 __cdecl GetTick()
+uint64_t __cdecl GetTick()
 {
+#if defined(__aarch64__)
+  struct timespec now;
+  if ( clock_gettime(CLOCK_MONOTONIC, &now) != 0 )
+    return 0;
+  return (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+#else
   return __rdtsc();
+#endif
 }

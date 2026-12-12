@@ -33,7 +33,7 @@ void __cdecl ProjectileLauncher_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/projectilelauncher.c:98  [size]
 void __cdecl ProjectileLauncher_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ProjectileLauncher_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ProjectileLauncher_ptParameterList;
 }
 
 // source: j/0/weapons/projectilelauncher.c:116  [size]
@@ -63,14 +63,15 @@ void __cdecl ProjectileLauncher_CreateWeaponTypeParametersHandler(struct QTask_s
   struct QTask_s *v2; // esi
 
   v2 = QTask_NewFn(*((struct QTask_s **)pxContext + 1), ProjectileLauncher_eQTaskType, nullptr);
-  *((_DWORD *)pxContext + 2) = v2;
+  ((struct QTask_s **)pxContext)[2] = v2;
   v2[7].tQTaskRefList.ptMiddle = WeaponType_CreateParameters((unsigned __int16)v2[7].tQTaskChildren.ptTail, v2);
 }
 
 // source: j/0/weapons/projectilelauncher.c:204  [size]
 void __cdecl ProjectileLauncher_DeleteWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  WeaponType_DeleteParameters((struct QReference_s **)(*(_DWORD *)pxContext + 304));
+  struct WeaponTypeDeleteParameterContext_s *ctx = (struct WeaponTypeDeleteParameterContext_s *)pxContext;
+  WeaponType_DeleteParameters(&ctx->ptParametersQTask[7].tQTaskRefList.ptMiddle);
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[WeaponType_eDeleteParametersQTaskEvent][FireType_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
@@ -119,7 +120,7 @@ void __cdecl ProjectileLauncher_GetAnimHandler(struct QTask_s *ptQTask, void *px
     }
     if ( tFireTypeAmmoInfo.nAmmoAvailable || (v4 = (char *)(v2 + 168), !*(_BYTE *)(v2 + 168)) )
       v4 = (char *)(v2 + 136);
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v4);
+    ((struct AnimHeader_s **)pxContext)[6] = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v4);
   }
 }
 
@@ -407,7 +408,7 @@ void __cdecl ProjectileLauncher_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(352, 4);
+  v1 = ParameterList_New(17);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypebool8;
   v1->nParameters = 0;

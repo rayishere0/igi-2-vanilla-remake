@@ -155,7 +155,7 @@ LABEL_22:
 // source: h/2/sound/soundmanager.c:192  [size]
 void __cdecl SoundManager_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundManager_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundManager_ptParameterList;
 }
 
 // source: h/2/sound/soundmanager.c:210  [anchor-hash]
@@ -190,7 +190,7 @@ void __cdecl SoundManager_Open()
     v1,
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SoundManager_GetParameterListHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v3 = ParameterList_New(1);
   v4 = Level_eParameterTypeString32;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

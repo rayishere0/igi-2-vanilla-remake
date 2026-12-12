@@ -329,14 +329,14 @@ void __cdecl ComputerMenu_DrawHandler(struct QTask_s *ptQTask)
   void (__cdecl *pfHandler)(struct QTask_s *); // eax
   int v7; // edx
   struct QSprite_s *p_tQSpritePointerHand; // ecx
-  struct QTask_s *ptPrev; // edx
+  float vMouseX;
   int nQAnimframes; // eax
   int v11; // eax
   struct Game_s *v12; // eax
   unsigned int v13; // ecx
   unsigned int v14; // edi
   int v15; // edx
-  struct QTask_s *ptQTaskb = *(struct QTask_s * *)&ptQTask; // [esp+40h] [ebp+4h] ARGSLOT
+  int16_t nPointerHeight;
   struct QTask_s *ptQTaska = *(struct QTask_s * *)&ptQTask; // [esp+40h] [ebp+4h] ARGSLOT
   float ptQTaskc = *(float *)&ptQTask; // [esp+40h] [ebp+4h] ARGSLOT
 
@@ -386,14 +386,13 @@ void __cdecl ComputerMenu_DrawHandler(struct QTask_s *ptQTask)
   p_tQSpritePointerHand = &ComputerMenu_tComputerMenuResource.tQSpritePointerHand;
   if ( !LOBYTE(ptQTask[1].tQTaskChildren.ptMiddle) )
     p_tQSpritePointerHand = &ComputerMenu_tComputerMenuResource.tQSpritePointer;
-  ptPrev = ptQTask[1].ptPrev;
-  LODWORD(igi2_frame.tPos.vY) = ptQTask[1].tQTaskChildren.ptHead;
+   vMouseX = *(float *)&ptQTask[1].ptPrev;
+   igi2_frame.tPos.vY = *(float *)&ptQTask[1].tQTaskChildren.ptHead;
   nQAnimframes = p_tQSpritePointerHand->nQAnimframes;
-  LODWORD(igi2_frame.tPos.vX) = ptPrev;
   v11 = (int)&p_tQSpritePointerHand->atQAnimframe[nQAnimframes];
-  ptQTaskb = (struct QTask_s *)*(__int16 *)(v11 + 14);
-  igi2_frame.tPos.vX = *(float *)&ptPrev - (double)*(__int16 *)(v11 + 12) * 0.5;
-  igi2_frame.tPos.vY = igi2_frame.tPos.vY - (double)(int)ptQTaskb * 0.5;
+   nPointerHeight = *(__int16 *)(v11 + 14);
+   igi2_frame.tPos.vX = vMouseX - (double)*(__int16 *)(v11 + 12) * 0.5;
+   igi2_frame.tPos.vY = igi2_frame.tPos.vY - (double)nPointerHeight * 0.5;
   QSprite_RegisterAZ(p_tQSpritePointerHand, igi2_frame.tPos.vX, igi2_frame.tPos.vY, 128.0, 128.0, 128.0, 1.0, 512.47998046875, 0, 0x400C0000u, -1);
   QSprite_Register4AZ(
     &ComputerMenu_tComputerMenuResource.tQSpriteOverlay,
@@ -684,16 +683,11 @@ LABEL_17:
   QSprite_Load(&ComputerMenu_tComputerMenuResource.tQSpriteHUD1, "COMPUTER:hud_1.spr");
   QSprite_Load(&ComputerMenu_tComputerMenuResource.tQSpriteHUD2, "COMPUTER:hud_2.spr");
   QSprite_Load(&ComputerMenu_tComputerMenuResource.tQSpriteCompass, "COMPUTER:compass.spr");
-  atQSpriteHilight = ComputerMenu_tComputerMenuResource.atQSpriteHilight;
-  v13 = 0;
-  do
+  for (int v13 = 0; v13 < 20; ++v13)
   {
-    QSprite_Load(atQSpriteHilight, ComputerMenu_azSpriteHilight[v13]);
+    QSprite_Load(&ComputerMenu_tComputerMenuResource.atQSpriteHilight[v13], ComputerMenu_azSpriteHilight[v13]);
     ComputerMenu_tComputerMenuResource.azQSpriteHilight[v13] = ComputerMenu_azSpriteHilight[v13];
-    ++atQSpriteHilight;
-    ++v13;
   }
-  while ( (int)atQSpriteHilight < 127857812 );
 }
 
 // source: j/0/computer/computermenu.c:804  [size]
@@ -711,10 +705,8 @@ void __cdecl ComputerMenu_FreeComputerMenuResource()
   struct Resource_s *v9; // ecx
   unsigned int v10; // eax
 
-  atQSpriteHilight = ComputerMenu_tComputerMenuResource.atQSpriteHilight;
-  do
-    QSprite_DeAlloc(atQSpriteHilight++);
-  while ( (int)atQSpriteHilight < 127857812 );
+  for (int i = 0; i < 20; ++i)
+    QSprite_DeAlloc(&ComputerMenu_tComputerMenuResource.atQSpriteHilight[i]);
   QSprite_DeAlloc(&ComputerMenu_tComputerMenuResource.tQSpriteCompass);
   QSprite_DeAlloc(&ComputerMenu_tComputerMenuResource.tQSpriteBattery);
   QSprite_DeAlloc(&ComputerMenu_tComputerMenuResource.tQSpriteGlow);

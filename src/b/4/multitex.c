@@ -20,6 +20,7 @@ struct MultiTex_s *__cdecl MultiTex_Load(char *zFilename)
   int v6; // ebp
   int v7; // edi
   struct MultiTex_s *v8; // ebp
+  struct TexInfo_s *ptTexInfo;
   unsigned int v9; // ebx
   int *v10; // edi
   unsigned int v11; // eax
@@ -79,12 +80,12 @@ LABEL_5:
     v9 = 0;
     if ( *((_DWORD *)v3 + 8) )
     {
-      *(_DWORD *)igi2_frame.zFilenamea = v8->atTexInfo;
+      ptTexInfo = v8->atTexInfo;
       v10 = (int *)(v3 + 60);
       do
       {
         Texture_AllocAndDownload(
-          *(struct TexInfo_s **)igi2_frame.zFilenamea,
+          ptTexInfo,
           v8->ptPalInfo,
           *(v10 - 1),
           *v10,
@@ -96,7 +97,7 @@ LABEL_5:
         v11 = *((_DWORD *)v3 + 8);
         ++v9;
         v10 += 10;
-        *(_DWORD *)igi2_frame.zFilenamea += (int)(44);
+        ++ptTexInfo;
       }
       while ( v9 < v11 );
     }
@@ -127,12 +128,12 @@ LABEL_34:
   v17 = 0;
   if ( *((_DWORD *)v3 + 8) )
   {
-    *(_DWORD *)igi2_frame.zFilenamea = v8->atTexInfo;
+    ptTexInfo = v8->atTexInfo;
     v18 = (unsigned __int16 *)(v3 + 64);
     do
     {
       Texture_AllocAndDownload(
-        *(struct TexInfo_s **)igi2_frame.zFilenamea,
+        ptTexInfo,
         v8->ptPalInfo,
         *(v18 - 2),
         *(v18 - 1),
@@ -144,7 +145,7 @@ LABEL_34:
       v19 = *((_DWORD *)v3 + 8);
       ++v17;
       v18 += 16;
-      *(_DWORD *)igi2_frame.zFilenamea += (int)(44);
+      ++ptTexInfo;
     }
     while ( v17 < v19 );
   }

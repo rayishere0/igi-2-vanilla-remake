@@ -197,7 +197,7 @@ LABEL_9:
 // source: j/0/effects/smoke.c:505  [size]
 void __cdecl Smoke_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Smoke_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Smoke_ptParameterList;
 }
 
 // source: j/0/effects/smoke.c:521  [anchor-caller]
@@ -305,8 +305,9 @@ void __cdecl Smoke_RunHandler(struct QTask_s *ptQTask)
           Smoke_tRandomState.anRandom[1] = Smoke_tRandomState.anRandom[2] ^ v14;
           Smoke_tRandomState.anRandom[0] = (Smoke_tRandomState.anRandom[2] ^ v14) + v14 + v11;
           ptMiddle = ptQTask[3].tQTaskChildren.ptMiddle;
-          LODWORD(igi2_frame.tMove.vZ) = ptQTask[3].tQTaskChildren.ptHead;
-          HIDWORD(igi2_frame.tMove.vZ) = ptMiddle;
+          /* These task slots hold the low and high data words of a double. */
+          LODWORD(igi2_frame.tMove.vZ) = (uint32_t)(uintptr_t)ptQTask[3].tQTaskChildren.ptHead;
+          HIDWORD(igi2_frame.tMove.vZ) = (uint32_t)(uintptr_t)ptMiddle;
           igi2_frame.tMove.vX = cos(v15) * v17 + *(double *)&ptQTask[2].ptParent;
           igi2_frame.tMove.vY = sin(v15) * v17 + *(double *)&ptQTask[3].ptNext;
           igi2_frame.vIntensity = ((double)LOWORD(Smoke_tRandomState.anRandom[0])
@@ -879,7 +880,7 @@ void __cdecl Smoke_Open()
   QTask_LinkQTaskEventHandlerFn(v0, 5, nullptr);
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRegisterQTaskEvent, Smoke_RegisterHandler);
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRemoveQTaskEvent, Smoke_RemoveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(552, 4);
+  v1 = ParameterList_New(27);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

@@ -4,7 +4,7 @@
 // source: j/0/weapons/firemode.c:49  [size]
 void __cdecl FireMode_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), FireMode_eQTaskType, nullptr);
+  ((struct QTask_s **)pxContext)[2] = QTask_NewFn(((struct QTask_s **)pxContext)[1], FireMode_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/firemode.c:69  [anchor-mhash]

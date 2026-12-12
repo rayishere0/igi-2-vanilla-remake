@@ -351,14 +351,15 @@ LABEL_30:
         v19 = 0;
         v20 = 0;
         v21 = v14[1] <= 0;
-        *((_DWORD *)v14 - 1) = v18;
+        *(void **)((char *)v14 - sizeof(void *)) = v18;
         if ( !v21 )
         {
+          uint32_t *pTexels = (uint32_t *)v18;
           do
           {
             for ( i = 0; i < *v14; ++v19 )
             {
-              *(_DWORD *)(*((_DWORD *)v14 - 1) + 4 * v19) = -1;
+              pTexels[v19] = -1;
               ++i;
             }
             ++v20;
@@ -369,7 +370,7 @@ LABEL_30:
         igi2_frame.v35 = *v14;
         Texture_eCategory = TEXTURE_CATEGORY_LIGHTMAP;
         Texture_Alloc((struct TexInfo_s *)(v14 - 24), nullptr, 4 * igi2_frame.v35, igi2_frame.v35, igi2_frame.v37, 3, 0, 0x20000001u);
-        igi2_frame.v34 = *((void **)v17 + 11);
+        igi2_frame.v34 = v18;
         igi2_frame.v32 = v17[25];
         igi2_frame.v30 = *v14;
         Texture_eCategory = TEXTURE_CATEGORY_LIGHTMAP;
@@ -756,7 +757,7 @@ LABEL_20:
 // source: h/2/lightmapinfo.c:1883  [size]
 void __cdecl LightmapInfo_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LightmapInfo_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LightmapInfo_ptParameterList;
 }
 
 // source: h/2/lightmapinfo.c:1899  [anchor-hash]
@@ -894,9 +895,10 @@ LABEL_10:
     }
     if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, SectorObject_eQTaskType) )
     {
-      p_tMyContext[5] = ptQTask[10].ptPrev;
-      p_tMyContext[6] = ptQTask[10].tQTaskChildren.ptHead;
-      p_tMyContext[7] = ptQTask[10].tQTaskChildren.ptMiddle;
+      struct EnumerateLightmapVirModelsContext_t *ctx = (struct EnumerateLightmapVirModelsContext_t *)p_tMyContext;
+      *(_DWORD *)&ctx->tAmbientColor.vX = (uint32_t)(uintptr_t)ptQTask[10].ptPrev;
+      *(_DWORD *)&ctx->tAmbientColor.vY = (uint32_t)(uintptr_t)ptQTask[10].tQTaskChildren.ptHead;
+      *(_DWORD *)&ctx->tAmbientColor.vZ = (uint32_t)(uintptr_t)ptQTask[10].tQTaskChildren.ptMiddle;
       v13 = ptQTask[10].ptNext;
       if ( v13 )
       {
@@ -1035,14 +1037,7 @@ void __cdecl LightmapInfo_AddLightmapVirModelToEnumeration(
                 v9[1].ptPrev = nullptr;
                 v9[1].ptNext = (struct VirModel_s *)ptLODVirModel->nLOD;
                 v9->ptPrev = v4->aptVirModel[0];
-                v14 = igi2_frame.zFilename;
-                do
-                {
-                  v15 = *v14;
-                  v14[(char *)v9 - igi2_frame.zFilename + 36] = *v14;
-                  ++v14;
-                }
-                while ( v15 );
+                strcpy((char *)v9 + 36, igi2_frame.zFilename);
                 v16 = LightmapInfo_ptLightmapVirModelHashTable;
                 v17 = LightmapInfo_ptLightmapVirModelHashTable->tPrivate.pfHashFunction(
                         LightmapInfo_ptLightmapVirModelHashTable->tPrivate.nHashTableSize,
@@ -1139,47 +1134,28 @@ void __cdecl LightmapInfo_LoadResource()
   LightmapInfo_ptLightmapVirModelVector = v2;
   v3 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
   v3->tPrivate.nHashTableSize = 256;
-  v3->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v3->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
-  v3->tPrivate.pfDuplicateKey = QHashTable_StringDuplicateKeyFunction;
-  v3->tPrivate.pfCreateElement = QHashTable_CreateElementChained;
-  v3->tPrivate.pfFindElement = QHashTable_FindElementChained;
-  v3->tPrivate.pfDeleteElement = QHashTable_DeleteElementChained;
-  v3->tPrivate.pfMap = QHashTable_MapChained;
+  v3->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+  v3->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
+  v3->tPrivate.pfDuplicateKey = (void *(*)(const void *))QHashTable_StringDuplicateKeyFunction;
+  v3->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementChained;
+  v3->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementChained;
+  v3->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementChained;
+  v3->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapChained;
   v3->tPrivate.nEntries = 0;
-  v4 = Mem_AllocFn(3072, 4);
-  v5 = 0;
-  v3->tPrivate.papxElement = v4;
-  memset(v4, 0, 0xC00u);
-  do
   {
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5) = (char *)v3->tPrivate.papxElement + v5 + 4;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 8) = (char *)v3->tPrivate.papxElement + v5;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 4) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 12) = (char *)v3->tPrivate.papxElement + v5 + 16;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 20) = (char *)v3->tPrivate.papxElement + v5 + 12;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 16) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 24) = (char *)v3->tPrivate.papxElement + v5 + 28;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 32) = (char *)v3->tPrivate.papxElement + v5 + 24;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 28) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 36) = (char *)v3->tPrivate.papxElement + v5 + 40;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 44) = (char *)v3->tPrivate.papxElement + v5 + 36;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 40) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 48) = (char *)v3->tPrivate.papxElement + v5 + 52;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 56) = (char *)v3->tPrivate.papxElement + v5 + 48;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 52) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 60) = (char *)v3->tPrivate.papxElement + v5 + 64;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 68) = (char *)v3->tPrivate.papxElement + v5 + 60;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 64) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 72) = (char *)v3->tPrivate.papxElement + v5 + 76;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 80) = (char *)v3->tPrivate.papxElement + v5 + 72;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 76) = 0;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 84) = (char *)v3->tPrivate.papxElement + v5 + 88;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 92) = (char *)v3->tPrivate.papxElement + v5 + 84;
-    *(_DWORD *)((char *)v3->tPrivate.papxElement + v5 + 88) = 0;
-    v5 += 96;
+    const unsigned int nBuckets = 256;
+    const unsigned int nBytes = nBuckets * (unsigned int)(3 * sizeof(void *));
+    v4 = Mem_AllocFn(nBytes, 4);
+    v3->tPrivate.papxElement = v4;
+    memset(v4, 0, nBytes);
+    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
+    {
+      char *n = (char *)v3->tPrivate.papxElement + bi * 3 * sizeof(void *);
+      *(void **)n = n + sizeof(void *);
+      *(void **)(n + sizeof(void *)) = nullptr;
+      *(void **)(n + 2 * sizeof(void *)) = n;
+    }
   }
-  while ( v5 < 0xC00 );
   LightmapInfo_ptLightmapVirModelHashTable = v3;
 }
 
@@ -1474,7 +1450,7 @@ void __cdecl LightmapInfo_Open()
     v1,
     Level_eUpdateInternalDataAfterLoadEvent,
     LightmapInfo_UpdateInternalDataAfterLoadHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v2 = ParameterList_New(10);
   v3 = Level_eParameterTypeInt32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
@@ -1550,11 +1526,10 @@ void __cdecl LightmapInfo_Open()
   LightmapInfo_tRandomState.anRandom[0] = -923067897;
   LightmapInfo_tRandomState.anRandom[1] = 971667286;
   LightmapInfo_tRandomState.anRandom[2] = 2146516173;
-  iSide = 0;
-  v14 = sin(1.5707963705062866);
   p_vZ = &LightmapInfo_atHemicubeMatrix[0].tX.vZ;
+  v14 = sin(1.5707963705062866);
   v15 = cos(1.5707963705062866);
-  do
+  for (int iSide = 0; iSide < 4; ++iSide)
   {
     v16 = -v14;
     p_vZ[3] = v16;
@@ -1571,9 +1546,7 @@ void __cdecl LightmapInfo_Open()
     p_vZ[7] = 0.0;
     Real32x9_Rotate(v10, v10, 0.0, vAlpha, 0.0);
     p_vZ += 10;
-    ++iSide;
   }
-  while ( (int)p_vZ < 127858808 );
   LightmapInfo_eEnumerateLightmapVirModelsEvent = QTask_NewQTaskEventFn(
                                                     LightmapInfo_eQTaskType,
                                                     "EnumerateLightmapVirModels");

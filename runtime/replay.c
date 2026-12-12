@@ -197,7 +197,7 @@ void __cdecl Igi2_ReplayBeforeFrame(void)
 /* IGI2_PROBE=vertex: call our Terrain_VertexFunction and the retail one (0x585D10, which only
    reads terrain data) on the same points around the player, and log where they disagree. The
    retail code is made runnable for it (a C build otherwise never executes it). */
-typedef void (__cdecl *VertexFn)(float *, struct real32x3_t *, unsigned int *, unsigned __int8 *, unsigned __int8 *,
+typedef void (__cdecl *VertexFn)(float *, struct real32x3_t *, unsigned int *, uint8_t *, uint8_t *,
                                  float, float, float);
 
 static void Replay_ProbeVertex(const struct real64x3_t *p)
@@ -216,7 +216,7 @@ static void Replay_ProbeVertex(const struct real64x3_t *p)
             float zA = 0, zB = 0;
             struct real32x3_t nA = {0}, nB = {0};
             unsigned int cA = 0, cB = 0;
-            unsigned __int8 mA = 0, mB = 0, lA = 0, lB = 0;
+            uint8_t mA = 0, mB = 0, lA = 0, lB = 0;
             Terrain_VertexFunction(&zA, &nA, &cA, &mA, &lA, vX, vY, 0.0f);
             pfRetail(&zB, &nB, &cB, &mB, &lB, vX, vY, 0.0f);
             if (memcmp(&zA, &zB, 4) || memcmp(&nA, &nB, sizeof nA) || mA != mB || lA != lB) {

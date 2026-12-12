@@ -87,24 +87,9 @@ void __cdecl SoundDefTriggerOnce_CreateHandler(struct QTask_s *ptQTask, void *px
     ptQTask[6].tQTaskChildren.ptMiddle = *(struct QTask_s **)(v2 + 252);
     LOBYTE(ptQTask[6].tQTaskChildren.ptTail) = *(_BYTE *)(v2 + 256);
     BYTE1(ptQTask[6].tQTaskChildren.ptTail) = *(_BYTE *)(v2 + 257);
-    v3 = (char *)(v2 + 259);
     BYTE2(ptQTask[6].tQTaskChildren.ptTail) = *((_BYTE *)pxContext + 4);
-    do
-    {
-      v4 = *v3;
-      v3[(_DWORD)ptQTask - v2] = *v3;
-      ++v3;
-    }
-    while ( v4 );
-    v5 = (char *)(v2 + 291);
-    v6 = (char *)&ptQTask[7].tQTaskChildren.ptHead + 3 - v5;
-    do
-    {
-      v7 = *v5;
-      v5[v6] = *v5;
-      ++v5;
-    }
-    while ( v7 );
+    strcpy((char *)ptQTask + 259, (char *)(v2 + 259));
+    strcpy((char *)&ptQTask[7].tQTaskChildren.ptHead + 3, (char *)(v2 + 291));
   }
   else
   {
@@ -222,7 +207,7 @@ void __cdecl SoundDefTriggerOnce_SaveHandler(struct QTask_s *ptQTask, void *pxCo
     {
       while ( *++v6 )
         ;
-      *(_WORD *)v6 = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+      memcpy(v6, &g_zSpriteName_0.tQTaskChildren.ptMiddle, sizeof(uint16_t));
     }
     else
     {
@@ -240,10 +225,11 @@ void __cdecl SoundDefTriggerOnce_SaveHandler(struct QTask_s *ptQTask, void *pxCo
 // source: f/1/sound/sounddeftriggeronce.c:365  [size]
 void __cdecl SoundDefTriggerOnce_FindSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  if ( !*((_DWORD *)pxContext + 1)
-    && !strcmp(*(char **)pxContext, (char *)&ptQTask[6].tQTaskChildren.ptTail + 3) )
+  struct SoundSysFindSoundDefContext_t *ptContext = pxContext;
+  if ( !ptContext->ptSoundDef
+    && !strcmp(ptContext->pzSoundDef, (char *)&ptQTask[6].tQTaskChildren.ptTail + 3) )
   {
-    *((_DWORD *)pxContext + 1) = ptQTask;
+    ptContext->ptSoundDef = ptQTask;
   }
 }
 
@@ -251,7 +237,7 @@ void __cdecl SoundDefTriggerOnce_FindSoundDefHandler(struct QTask_s *ptQTask, vo
 void __cdecl SoundDefTriggerOnce_RequestSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   if ( HIBYTE(ptQTask[6].tQTaskChildren.ptTail) )
-    *(_DWORD *)pxContext = (char *)ptQTask + 259;
+    *(char **)pxContext = (char *)ptQTask + 259;
 }
 
 // source: f/1/sound/sounddeftriggeronce.c:421  [size]

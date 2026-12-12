@@ -4,7 +4,7 @@
 // source: j/0/objects/cabinet.c:134  [size]
 void __cdecl Cabinet_GetSerializeParameterlistHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Cabinet_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Cabinet_ptSerializeParameterList;
 }
 
 // source: j/0/objects/cabinet.c:150  [anchor-mhash]
@@ -453,7 +453,7 @@ LABEL_9:
 // source: j/0/objects/cabinet.c:483  [size]
 void __cdecl Cabinet_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Cabinet_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Cabinet_ptParameterList;
 }
 
 // source: j/0/objects/cabinet.c:499  [anchor-mhash]
@@ -740,7 +740,7 @@ void __cdecl Cabinet_Open()
   struct ParameterList_s *v1; // eax
   int v2; // edx
   unsigned __int16 v3; // si
-  _DWORD *v4; // esi
+  struct ParameterEnumItem_s *v4; // esi
 
   v0 = QTask_NewQTaskType("Cabinet", 424, SectorInteriorObject_eQTaskType, 0, 0);
   Cabinet_eQTaskType = v0;
@@ -771,7 +771,7 @@ void __cdecl Cabinet_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     Cabinet_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, Cabinet_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v1 = ParameterList_New(5);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -808,12 +808,12 @@ void __cdecl Cabinet_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "TASKTYPE_DRAWER";
-  Wildcard_CreateNFA("TASKTYPE_DRAWER", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v4 = Mem_AllocFn(sizeof(*v4), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "TASKTYPE_DRAWER";
+  Wildcard_CreateNFA(v4->zPattern, (int *)v4->atQMatchNFA, (char *)v4->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v4, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   LOWORD(v4) = Cabinet_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(
     Cabinet_eQTaskType,

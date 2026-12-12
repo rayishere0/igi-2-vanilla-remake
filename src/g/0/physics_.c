@@ -624,7 +624,8 @@ struct Physics_s *__cdecl Physics_UpdateSpeedApproximation(struct Physics_s *ptB
   p_tCMVelDir = &ptBody->tCMVelDir;
   p_tCMVelDir->vX = tVelocity.vX;
   p_tCMVelDir->vY = v7;
-  LODWORD(p_tCMVelDir->vZ) = result;
+  /* result is a pointer-shaped view of the original float bits, not a runtime pointer value. */
+  p_tCMVelDir->vZ = tVelocity.vZ;
   return result;
 }
 

@@ -465,17 +465,14 @@ LABEL_13:
 // source: c/0/scriptcompiler.c:715  [anchor-strings]
 int __cdecl ScriptCompiler_CompileScript(char *zDestinationFile, struct Script_s *ptScript)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct QVMGetNameContext_s tGetNameContext; };
-    struct { char igi2_o1[8]; struct __anon_2f08 tControlBlockList; };
-    struct { char igi2_o2[20]; struct InputStream_s tInputStream; };
-    struct { char igi2_o3[52]; struct ParseContext_s tParseContext; };
-    struct { char igi2_o4[100]; char zTokenBuffer[2048]; };
-    char igi2_extent[2152];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    struct QVMGetNameContext_s tGetNameContext;
+    struct __anon_2f08 tControlBlockList;
+    struct InputStream_s tInputStream;
+    struct ParseContext_s tParseContext;
+    char zTokenBuffer[2048];
+  } igi2_frame;
   int v2; // ebp
   char *v3; // esi
   void (__cdecl **v4)(void *, void *, int, int); // edi
@@ -496,19 +493,17 @@ int __cdecl ScriptCompiler_CompileScript(char *zDestinationFile, struct Script_s
   igi2_frame.tControlBlockList.ptTail = (struct ScriptControlBlock_s *)&igi2_frame.tControlBlockList;
   igi2_frame.tControlBlockList.ptMiddle = nullptr;
   ScriptCompiler_nErrors = 0;
-  v2 = 0;
-  v3 = ScriptCompiler_azOpCode;
-  v4 = &QVM_atOpCode[0].apfOpCodeEvent[1];
-  do
+  for (int i = 0; i < 49; ++i)
   {
-    if ( (int)v4 >= 139287148 && (int)v4 < 139288324 && *v4 )
-      (*v4)(&igi2_frame.tGetNameContext, nullptr, v2, 1);
+    if ( QVM_atOpCode[i].apfOpCodeEvent[1] )
+      QVM_atOpCode[i].apfOpCodeEvent[1](&igi2_frame.tGetNameContext, nullptr, i, 1);
+    char *v3 = &ScriptCompiler_azOpCode[20 * i];
     strcpy(v3, "                   ");
-    v5 = igi2_frame.tGetNameContext.zName[0];
-    if ( igi2_frame.tGetNameContext.zName[0] )
+    char v5 = igi2_frame.tGetNameContext.zName[0];
+    if ( v5 )
     {
-      p_tGetNameContext = &igi2_frame.tGetNameContext;
-      v7 = v3 + 11;
+      struct QVMGetNameContext_s *p_tGetNameContext = &igi2_frame.tGetNameContext;
+      char *v7 = v3 + 11;
       do
       {
         *v7 = v5;
@@ -518,11 +513,7 @@ int __cdecl ScriptCompiler_CompileScript(char *zDestinationFile, struct Script_s
       }
       while ( v5 );
     }
-    v4 += 6;
-    ++v2;
-    v3 += 20;
   }
-  while ( (int)v4 < 139288324 );
   igi2_frame.tParseContext.tToken.ptHead = (struct QTokenItem_s *)&igi2_frame.tParseContext.tToken.ptMiddle;
   nSize = ptScript->nSize;
   zScript = ptScript->zScript;
@@ -550,7 +541,7 @@ int __cdecl ScriptCompiler_CompileScript(char *zDestinationFile, struct Script_s
     {
       while ( ScriptControl_ParseStatementBlock(&igi2_frame.tParseContext, (struct ScriptControlBlock_s **)&igi2_frame.tGetNameContext) )
       {
-        v11 = (struct ScriptControlBlock_s *)List_AddTail(*(_DWORD **)igi2_frame.tGetNameContext.zName, (int)&igi2_frame.tControlBlockList);
+        v11 = (struct ScriptControlBlock_s *)List_AddTail(*(_DWORD **)igi2_frame.tGetNameContext.zName, (intptr_t)&igi2_frame.tControlBlockList);
         ScriptCompiler_ConvertControlBlockRecursive(v10, v11);
         *(_DWORD *)igi2_frame.tGetNameContext.zName = 0;
         if ( Token_GetToken(&igi2_frame.tParseContext, &igi2_frame.tParseContext.tToken) == false )

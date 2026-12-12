@@ -261,7 +261,7 @@ LABEL_9:
 // source: h/2/moverigidobj.c:304  [size]
 void __cdecl MoveRigidObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MoveRigidObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MoveRigidObj_ptParameterList;
 }
 
 // source: h/2/moverigidobj.c:349  [size]
@@ -509,7 +509,7 @@ void __cdecl MoveRigidObj_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     MoveRigidObj_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(412, 4);
+  v1 = ParameterList_New(20);
   v1->nParameters = 0;
   v1->nMaxParameters = 20;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

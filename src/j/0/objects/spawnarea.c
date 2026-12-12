@@ -38,7 +38,7 @@ void __cdecl SpawnArea_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v3->ptPrev = nullptr;
   v3->ptNext = nullptr;
   v3->pxObject = ptQTask;
-  List_AddTail(v3, (int)&SpawnArea_tSpawnAreaList);
+  List_AddTail(v3, (intptr_t)&SpawnArea_tSpawnAreaList);
   if ( !SpawnArea_ptActive )
     SpawnArea_ptActive = ptQTask;
   ptQTask[5].tQTaskRefList.ptTail = (struct QReference_s *)1166016512;
@@ -72,7 +72,7 @@ void __cdecl SpawnArea_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/spawnarea.c:282  [size]
 void __cdecl SpawnArea_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SpawnArea_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SpawnArea_ptParameterList;
 }
 
 // source: j/0/objects/spawnarea.c:298  [anchor-mhash]
@@ -156,11 +156,8 @@ void __cdecl SpawnArea_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
   *(float *)&ptQTask[5].tQTaskRefList.ptHead = v9;
   v11 = *(float *)&ptQTask[5].tQTaskRefList.ptMiddle;
   igi2_frame.v21 = *(float *)&ptNext;
-  HIDWORD(igi2_frame.v33) = ptQTask[2].tQTaskChildren.ptMiddle;
   igi2_frame.v17 = v11 * 0.5;
-  HIDWORD(igi2_frame.v34) = ptQTask[2].tQTaskRefList.ptHead;
   *(float *)&ptQTask[5].tQTaskRefList.ptMiddle = igi2_frame.v17;
-  v12 = ptQTask[2].tQTaskRefList.ptTail;
   igi2_frame.v32 = igi2_frame.v17;
   igi2_frame.v27 = v7;
   igi2_frame.v24 = ptQTask[3].tQTaskRefList.ptHead;
@@ -168,11 +165,10 @@ void __cdecl SpawnArea_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *
   igi2_frame.v28 = *(float *)&ptQTask[3].eQTaskType;
   igi2_frame.v20 = ptQTask[3].tQTaskRefList.ptTail;
   igi2_frame.ptPrev = ptQTask[4].ptPrev;
-  LODWORD(igi2_frame.v33) = ptQTask[2].tQTaskChildren.ptHead;
-  LODWORD(igi2_frame.v34) = ptQTask[2].tQTaskChildren.ptTail;
+  igi2_frame.v33 = *(double *)&ptQTask[2].tQTaskChildren.ptHead;
+  igi2_frame.v34 = *(double *)&ptQTask[2].tQTaskChildren.ptTail;
+  igi2_frame.v35 = *(double *)&ptQTask[2].tQTaskRefList.ptMiddle;
   v13 = 0;
-  LODWORD(igi2_frame.v35) = ptQTask[2].tQTaskRefList.ptMiddle;
-  HIDWORD(igi2_frame.v35) = v12;
   do
   {
     v14 = (double)(1 - 2 * (v13 & 1)) * igi2_frame.v27;
@@ -226,7 +222,7 @@ void __cdecl SpawnArea_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SpawnArea_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, SpawnArea_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v1 = ParameterList_New(6);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

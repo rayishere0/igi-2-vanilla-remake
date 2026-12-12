@@ -10,11 +10,10 @@ void __cdecl HumanAIConfig_SetConfigItemTaskNode(struct HumanAIConfigItem_t *ptH
 // source: j/0/humanai/humanaiconfig.c:98  [anchor-mhash]
 void __cdecl HumanAIConfig_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  LOBYTE(ptQTask[1].ptNext) = 0;
-  memset(&ptQTask[1].ptPrev, 0, 0x18u);
-  ptQTask[1].tQTaskRefList.ptTail = nullptr;
-  ptQTask[1].ptParent = nullptr;
-  *(_DWORD *)&ptQTask[1].eQTaskType = 0;
+  struct HumanAIConfig_t *pConfig = (struct HumanAIConfig_t *)ptQTask;
+  pConfig->isSave = 0;
+  memset(pConfig->aptBaseDifficultyQTasks, 0, sizeof(pConfig->aptBaseDifficultyQTasks));
+  memset(pConfig->aptDifficultyScaleQTask, 0, sizeof(pConfig->aptDifficultyScaleQTask));
 }
 
 // source: j/0/humanai/humanaiconfig.c:116  [size]
@@ -26,7 +25,7 @@ void __cdecl HumanAIConfig_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/humanai/humanaiconfig.c:128  [size]
 void __cdecl HumanAIConfig_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanAIConfig_ptParameterList;
+  *(struct ParameterList_s **)pxContext = HumanAIConfig_ptParameterList;
 }
 
 // source: j/0/humanai/humanaiconfig.c:144  [size]
@@ -38,224 +37,64 @@ void __cdecl HumanAIConfig_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
 // source: j/0/humanai/humanaiconfig.c:165  [anchor-mhash]
 void __cdecl HumanAIConfigItem_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  char ptPrev; // cl
-  double v3; // st7
-  double v4; // st7
-  double v5; // st7
-  double v6; // st7
-  double v7; // st7
-  double v8; // st7
-  double v9; // st7
-  double v10; // st7
-  double v11; // st7
-  double v12; // st7
-  double v13; // st7
-  double v14; // st7
-  double v15; // st7
-  double v16; // st7
-  double v17; // st7
-  double v18; // st7
-  double v19; // st7
-  double v20; // st7
-  double v21; // st7
-  double v22; // st7
-  double v23; // st7
-  double v24; // st7
-  double v25; // st7
-  double v26; // st7
-  double v27; // st7
-  double v28; // st7
-  double v29; // st7
-  double v30; // st7
-  double v31; // st7
-  double v32; // st7
-  double v33; // st7
-  double v34; // st7
-  double v35; // st7
+  struct HumanAIConfigItem_t *pItem = (struct HumanAIConfigItem_t *)ptQTask;
+  struct HumanAIConfigItemCreateContext_t *ctx = (struct HumanAIConfigItemCreateContext_t *)pxContext;
+  char ptPrev;
 
-  if ( pxContext )
+  if ( ctx )
   {
-    strcpy((char *)&ptQTask[1].ptPrev + 1, *(char **)pxContext);
-    LOBYTE(ptQTask[1].ptPrev) = *((_BYTE *)pxContext + 4);
+    strcpy(pItem->zAIType, ctx->pzAIType);
+    pItem->isBaseData = ctx->isBaseData;
   }
   else
   {
-    BYTE1(ptQTask[1].ptPrev) = 0;
-    LOBYTE(ptQTask[1].ptPrev) = 0;
+    pItem->zAIType[0] = '\0';
+    pItem->isBaseData = 0;
   }
-  ptPrev = (char)ptQTask[1].ptPrev;
-  ptQTask[1].ptNext = nullptr;
-  if ( ptPrev )
-    v3 = 5.0;
-  else
-    v3 = 1.0;
-  *(float *)&ptQTask[14].ptNext = v3;
-  if ( ptPrev )
-    v4 = 5.0;
-  else
-    v4 = 1.0;
-  *(float *)&ptQTask[14].ptPrev = v4;
-  if ( ptPrev )
-    v5 = 0.10000000149011612;
-  else
-    v5 = 1.0;
-  *(float *)&ptQTask[14].tQTaskChildren.ptHead = v5;
-  if ( ptPrev )
-    v6 = 50.0;
-  else
-    v6 = 1.0;
-  *(float *)&ptQTask[14].tQTaskRefList.ptHead = v6;
-  if ( ptPrev )
-    v7 = 10.0;
-  else
-    v7 = 1.0;
-  *(float *)&ptQTask[14].tQTaskRefList.ptMiddle = v7;
-  if ( ptPrev )
-    v8 = 5.0;
-  else
-    v8 = 1.0;
-  *(float *)&ptQTask[14].tQTaskRefList.ptTail = v8;
-  if ( ptPrev )
-    v9 = 50.0;
-  else
-    v9 = 1.0;
-  *(float *)&ptQTask[14].ptParent = v9;
-  if ( ptPrev )
-    v10 = 100.0;
-  else
-    v10 = 1.0;
-  *(float *)&ptQTask[14].eQTaskType = v10;
-  ptQTask[15].ptNext = nullptr;
-  ptQTask[15].ptPrev = nullptr;
-  ptQTask[17].tQTaskRefList.ptHead = (struct QReference_s *)1065353216;
-  ptQTask[15].ptParent = (struct QTask_s *)1065353216;
-  if ( ptPrev )
-    v11 = 30.0;
-  else
-    v11 = 1.0;
-  *(float *)&ptQTask[16].ptPrev = v11;
-  if ( ptPrev )
-    v12 = 100.0;
-  else
-    v12 = 1.0;
-  *(float *)&ptQTask[16].tQTaskChildren.ptHead = v12;
-  if ( ptPrev )
-    v13 = 90.0;
-  else
-    v13 = 1.0;
-  *(float *)&ptQTask[16].tQTaskChildren.ptMiddle = v13;
-  if ( ptPrev )
-    v14 = 10.0;
-  else
-    v14 = 1.0;
-  *(float *)&ptQTask[16].tQTaskChildren.ptTail = v14;
-  if ( ptPrev )
-    v15 = 30.0;
-  else
-    v15 = 1.0;
-  *(float *)&ptQTask[14].tQTaskChildren.ptTail = v15;
-  if ( ptPrev )
-    v16 = 4.0;
-  else
-    v16 = 1.0;
-  *(float *)&ptQTask[15].tQTaskRefList.ptMiddle = v16;
-  if ( ptPrev )
-    v17 = 50.0;
-  else
-    v17 = 1.0;
-  *(float *)&ptQTask[15].tQTaskRefList.ptTail = v17;
-  if ( ptPrev )
-    v18 = 50.0;
-  else
-    v18 = 1.0;
-  *(float *)&ptQTask[15].tQTaskRefList.ptHead = v18;
-  if ( ptPrev )
-    v19 = 100.0;
-  else
-    v19 = 1.0;
-  *(float *)&ptQTask[15].eQTaskType = v19;
-  if ( ptPrev )
-    v20 = 10.0;
-  else
-    v20 = 1.0;
-  *(float *)&ptQTask[16].ptNext = v20;
-  if ( ptPrev )
-    v21 = 30.0;
-  else
-    v21 = 1.0;
-  *(float *)&ptQTask[16].eQTaskType = v21;
-  if ( ptPrev )
-    v22 = 20.0;
-  else
-    v22 = 1.0;
-  *(float *)&ptQTask[16].tQTaskRefList.ptHead = v22;
-  if ( ptPrev )
-    v23 = 40.0;
-  else
-    v23 = 1.0;
-  *(float *)&ptQTask[16].tQTaskRefList.ptMiddle = v23;
-  if ( ptPrev )
-    v24 = 90.0;
-  else
-    v24 = 1.0;
-  *(float *)&ptQTask[16].tQTaskRefList.ptTail = v24;
-  if ( ptPrev )
-    v25 = 5.0;
-  else
-    v25 = 1.0;
-  *(float *)&ptQTask[16].ptParent = v25;
-  if ( ptPrev )
-    v26 = 10.0;
-  else
-    v26 = 1.0;
-  *(float *)&ptQTask[17].tQTaskChildren.ptTail = v26;
-  if ( ptPrev )
-    v27 = 40.0;
-  else
-    v27 = 1.0;
-  *(float *)&ptQTask[17].ptNext = v27;
-  if ( ptPrev )
-    v28 = 60.0;
-  else
-    v28 = 1.0;
-  *(float *)&ptQTask[17].ptPrev = v28;
-  if ( ptPrev )
-    v29 = 90.0;
-  else
-    v29 = 1.0;
-  *(float *)&ptQTask[17].tQTaskChildren.ptHead = v29;
-  if ( ptPrev )
-    v30 = 10.0;
-  else
-    v30 = 1.0;
-  *(float *)&ptQTask[17].tQTaskChildren.ptMiddle = v30;
-  if ( ptPrev )
-    v31 = 0.30000001192092896;
-  else
-    v31 = 1.0;
-  *(float *)&ptQTask[15].tQTaskChildren.ptHead = v31;
-  if ( ptPrev )
-    v32 = 10.0;
-  else
-    v32 = 1.0;
-  *(float *)&ptQTask[14].tQTaskChildren.ptMiddle = v32;
-  if ( ptPrev )
-    v33 = 100.0;
-  else
-    v33 = 1.0;
-  *(float *)&ptQTask[15].tQTaskChildren.ptTail = v33;
-  if ( ptPrev )
-    v34 = 30.0;
-  else
-    v34 = 1.0;
-  *(float *)&ptQTask[15].tQTaskChildren.ptMiddle = v34;
-  if ( ptPrev )
-    v35 = 2.0;
-  else
-    v35 = 0.5;
-  *(float *)&ptQTask[17].tQTaskRefList.ptMiddle = v35;
-  memset32(&ptQTask[17].tQTaskRefList.ptTail, 1065353216, 0x11u);
-  BYTE1(ptQTask[7].tQTaskRefList.ptHead) = 0;
+  ptPrev = pItem->isBaseData;
+  pItem->eAIType = 0;
+
+  pItem->tValues.vDangerTimeout = ptPrev ? 5.0f : 1.0f;
+  pItem->tValues.vInquireTimeout = ptPrev ? 5.0f : 1.0f;
+  pItem->tValues.vDetectionTimeDistanceFactor = ptPrev ? 0.1f : 1.0f;
+  pItem->tValues.vPercentageFiredPerBurst = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vEvasiveActionProb = ptPrev ? 30.0f : 1.0f;
+  pItem->tValues.vMinRangeAccuracy = ptPrev ? 50.0f : 1.0f;
+  pItem->tValues.vMedRangeAccuracy = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vMaxRangeAccuracy = ptPrev ? 5.0f : 1.0f;
+  pItem->tValues.vAccuracyMedRange = ptPrev ? 50.0f : 1.0f;
+  pItem->tValues.vAccuracyMaxRange = ptPrev ? 100.0f : 1.0f;
+  pItem->tValues.vMedRangeAccuracyFactor = 0.0f;
+  pItem->tValues.vMaxRangeAccuracyFactor = 0.0f;
+  pItem->tValues.vMinDelayBetweenFiring = ptPrev ? 0.3f : 1.0f;
+  pItem->tValues.vTrackingTimeout = ptPrev ? 30.0f : 1.0f;
+  pItem->tValues.vTrackingMaxDistance = ptPrev ? 100.0f : 1.0f;
+  pItem->tValues.vGrenadeThrowProb = ptPrev ? 50.0f : 1.0f;
+  pItem->tValues.vGrenadeDetonationTimer = ptPrev ? 4.0f : 1.0f;
+  pItem->tValues.vGrenadeLandingReactionProb = ptPrev ? 50.0f : 1.0f;
+  pItem->tValues.vCloseCombatDamage = 1.0f;
+  pItem->tValues.vHitPoints = ptPrev ? 100.0f : 1.0f;
+  pItem->tValues.vHitRecoilThreshold = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vCombatViewCone1Alpha = ptPrev ? 30.0f : 1.0f;
+  pItem->tValues.vCombatViewCone1Length = ptPrev ? 100.0f : 1.0f;
+  pItem->tValues.vCombatViewCone2Alpha = ptPrev ? 90.0f : 1.0f;
+  pItem->tValues.vCombatViewCone2Length = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vIdleViewCone1Alpha = ptPrev ? 20.0f : 1.0f;
+  pItem->tValues.vIdleViewCone1Length = ptPrev ? 40.0f : 1.0f;
+  pItem->tValues.vIdleViewCone2Alpha = ptPrev ? 90.0f : 1.0f;
+  pItem->tValues.vIdleViewCone2Length = ptPrev ? 5.0f : 1.0f;
+  pItem->tValues.vIdleAnimationFrequency = ptPrev ? 30.0f : 1.0f;
+  pItem->tValues.vInvestigateViewCone1Alpha = ptPrev ? 40.0f : 1.0f;
+  pItem->tValues.vInvestigateViewCone1Length = ptPrev ? 60.0f : 1.0f;
+  pItem->tValues.vInvestigateViewCone2Alpha = ptPrev ? 90.0f : 1.0f;
+  pItem->tValues.vInvestigateViewCone2Length = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vInvestigateShoutFrequency = ptPrev ? 10.0f : 1.0f;
+  pItem->tValues.vAnimSpeedFactor = 1.0f;
+  pItem->tValues.vDetectionToAttackTime = ptPrev ? 2.0f : 0.5f;
+  for (int i = 0; i < 17; ++i)
+    pItem->tValues.avDamageMultiplier[i] = 1.0f;
+
+  pItem->zAccuracyDisplay[0] = '\0';
 }
 
 // source: j/0/humanai/humanaiconfig.c:250  [size]
@@ -273,91 +112,73 @@ void __cdecl HumanAIConfigItem_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/humanai/humanaiconfig.c:274  [size]
 void __cdecl HumanAIConfigItem_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanAIConfigItem_ptParameterList;
+  *(struct ParameterList_s **)pxContext = HumanAIConfigItem_ptParameterList;
 }
 
 // source: j/0/humanai/humanaiconfig.c:295  [anchor-caller]
 void __cdecl HumanAIConfigItem_UpdateAccuracyDisplay(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct HumanAIConfigItem_t *pItem = (struct HumanAIConfigItem_t *)ptQTask;
+  if ( pItem->isBaseData )
   {
-    struct { float vAccuracyMedRange; };
-    struct { char igi2_o1[4]; float vAccuracyMaxRange; };
-    struct { char igi2_o2[16]; float vDistanceToCalcFor; };
-    struct { char igi2_o3[32]; int iI; };
-    struct { char igi2_o4[32]; float iIa; };
-    struct { char igi2_o5[32]; __int64 iIb; };
-    struct { char igi2_o6[40]; float vMaxAccuracyFactor; };
-    struct { char igi2_o7[44]; float vMedAccuracyFactor; };
-    struct { char igi2_o8[48]; char zText[256]; };
-    char igi2_extent[304];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  int v1; // esi
-  int v2; // ebp
-  char *v3; // edi
-  unsigned int v5; // eax
-  struct QReferenceList_s *p_tQTaskRefList; // edi
-  char v7; // cl
+    float vMedRange = pItem->tValues.vAccuracyMedRange * 4096.0f;
+    float vMaxRange = pItem->tValues.vAccuracyMaxRange * 4096.0f;
+    float vMedFactor = pow(
+      pItem->tValues.vMedRangeAccuracy / pItem->tValues.vMinRangeAccuracy,
+      1.0 / (vMedRange - 1.0));
+    float vMaxFactor = pow(
+      pItem->tValues.vMaxRangeAccuracy / pItem->tValues.vMedRangeAccuracy,
+      1.0 / (vMaxRange - vMedRange));
 
-  if ( LOBYTE(ptQTask[1].ptPrev) )
-  {
-    igi2_frame.iIa = *(float *)&ptQTask[14].ptParent * 4096.0;
-    igi2_frame.vMedAccuracyFactor = pow(
-                           *(float *)&ptQTask[14].tQTaskRefList.ptMiddle / *(float *)&ptQTask[14].tQTaskRefList.ptHead,
-                           1.0 / (igi2_frame.iIa - 1.0));
-    igi2_frame.vMaxAccuracyFactor = pow(
-                           *(float *)&ptQTask[14].tQTaskRefList.ptTail / *(float *)&ptQTask[14].tQTaskRefList.ptMiddle,
-                           1.0 / (*(float *)&ptQTask[14].eQTaskType * 4096.0 - igi2_frame.iIa));
-    v1 = 0;
-    BYTE1(ptQTask[7].tQTaskRefList.ptHead) = 0;
-    igi2_frame.iI = 0;
-    do
+    pItem->zAccuracyDisplay[0] = '\0';
+    for (int i = 0; i <= 100; i += 20)
     {
-      igi2_frame.vDistanceToCalcFor = (double)igi2_frame.iI * 4096.0;
-      igi2_frame.vAccuracyMaxRange = *(float *)&ptQTask[14].eQTaskType * 4096.0;
-      igi2_frame.vAccuracyMedRange = *(float *)&ptQTask[14].ptParent * 4096.0;
-      igi2_frame.iIb = (__int64)(HumanAIConfig_CalculateAccuracy(
-                        *(float *)&ptQTask[14].tQTaskRefList.ptHead,
-                        *(float *)&ptQTask[14].tQTaskRefList.ptMiddle,
-                        igi2_frame.vAccuracyMedRange,
-                        igi2_frame.vAccuracyMaxRange,
-                        igi2_frame.vMedAccuracyFactor,
-                        igi2_frame.vMaxAccuracyFactor,
-                        igi2_frame.vDistanceToCalcFor)
-                    + 0.5);
-      sprintf(igi2_frame.zText, "%i%%", (_DWORD)igi2_frame.iIb);
-      v2 = v1 + 20;
-      if ( v1 + 20 <= 100 )
-      {
-        v3 = (char *)&igi2_frame.vMedAccuracyFactor + 3;
-        while ( *++v3 )
-          ;
-        strcpy(v3, ", ");
-      }
-      v5 = strlen(igi2_frame.zText) + 1;
-      p_tQTaskRefList = &ptQTask[7].tQTaskRefList;
-      do
-      {
-        v7 = BYTE1(p_tQTaskRefList->ptHead);
-        p_tQTaskRefList = (struct QReferenceList_s *)((char *)p_tQTaskRefList + 1);
-      }
-      while ( v7 );
-      qmemcpy(p_tQTaskRefList, igi2_frame.zText, v5);
-      v1 += 20;
-      igi2_frame.iI = v2;
+      float vDist = (double)i * 4096.0;
+      int nAcc = (int)(HumanAIConfig_CalculateAccuracy(
+        pItem->tValues.vMinRangeAccuracy,
+        pItem->tValues.vMedRangeAccuracy,
+        vMedRange,
+        vMaxRange,
+        vMedFactor,
+        vMaxFactor,
+        vDist) + 0.5);
+
+      char zText[32];
+      sprintf(zText, "%i%%", nAcc);
+      if ( i > 0 )
+        strcat(pItem->zAccuracyDisplay, ", ");
+      strcat(pItem->zAccuracyDisplay, zText);
     }
-    while ( v2 <= 100 );
   }
 }
 
 // source: j/0/humanai/humanaiconfig.c:355  [anchor-caller]
 void __cdecl HumanAIConfigItem_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  ptQTask[1].ptNext = (struct QTask_s *)Script_ParseLineInt32((char *)&ptQTask[1].ptPrev + 1);
+  struct HumanAIConfigItem_t *pItem = (struct HumanAIConfigItem_t *)ptQTask;
+  pItem->eAIType = Script_ParseLineInt32(pItem->zAIType);
   HumanAIConfigItem_UpdateAccuracyDisplay(ptQTask);
   HumanSoldier_InitDamagePartTable();
+}
+
+static struct ParameterList_s *HumanAIConfigItem_AddParam(
+    struct ParameterList_s *ptParameterList,
+    unsigned int nOffset,
+    int eParameterType,
+    char *zName,
+    unsigned __int8 bParameterProperties,
+    void *pxContext)
+{
+  unsigned int actualOffset = nOffset;
+  if ( nOffset == 0x2Du )
+    actualOffset = offsetof(struct HumanAIConfigItem_t, zAIType);
+  else if ( nOffset == 0x2Cu )
+    actualOffset = offsetof(struct HumanAIConfigItem_t, isBaseData);
+  else if ( nOffset == 0x12Du )
+    actualOffset = offsetof(struct HumanAIConfigItem_t, zAccuracyDisplay);
+  else if ( nOffset >= 0x230u )
+    actualOffset = offsetof(struct HumanAIConfigItem_t, tValues) + (nOffset - 0x230u);
+  return ParameterList_AddParameter(ptParameterList, actualOffset, eParameterType, zName, bParameterProperties, pxContext);
 }
 
 // source: j/0/humanai/humanaiconfig.c:386  [anchor-hash]
@@ -374,9 +195,9 @@ void __cdecl HumanAIConfig_Open()
   int v8; // edx
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  HumanAIConfig_eQTaskType = QTask_NewQTaskType("HumanAIConfig", 80, BaseQTaskType, 0, 0);
+  HumanAIConfig_eQTaskType = QTask_NewQTaskType("HumanAIConfig", sizeof(struct HumanAIConfig_t), BaseQTaskType, 0, 0);
   v1 = QTask_GetBaseQTaskType();
-  v2 = QTask_NewQTaskType("HumanAIConfigItem", 776, v1, 0, 0);
+  v2 = QTask_NewQTaskType("HumanAIConfigItem", sizeof(struct HumanAIConfigItem_t), v1, 0, 0);
   v3 = HumanAIConfig_eQTaskType;
   HumanAIConfigItem_eQTaskType = v2;
   QTask_LinkQTaskEventHandlerFn(HumanAIConfig_eQTaskType, 0, HumanAIConfig_CreateHandler);
@@ -393,13 +214,13 @@ void __cdecl HumanAIConfig_Open()
     v3,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v4 = ParameterList_New(1);
   v5 = Level_eParameterTypePushButton;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;
   v4->nMaxParameters = 1;
   HumanAIConfig_ptParameterList = v4;
-  ParameterList_AddParameter(v4, 0x28u, v5, "Save all settings", 7u, nullptr);
+  ParameterList_AddParameter(v4, offsetof(struct HumanAIConfig_t, isSave), v5, "Save all settings", 7u, nullptr);
   v6 = HumanAIConfigItem_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(HumanAIConfigItem_eQTaskType, 0, HumanAIConfigItem_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v6, 1, (void (__cdecl *)(struct QTask_s *))HumanAIConfigItem_RunHandler);
@@ -422,385 +243,385 @@ void __cdecl HumanAIConfig_Open()
   HumanAIConfig_ViewAngleLimitContext.vMax = 90.0;
   HumanAIConfig_ViewLengthLimitContext.vMin = 0.0;
   HumanAIConfig_ViewLengthLimitContext.vMax = 500.0;
-  v7 = (struct ParameterList_s *)Mem_AllocFn(1112, 4);
+  v7 = ParameterList_New(55);
   v8 = Level_eParameterTypeString256;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;
   v7->nMaxParameters = 55;
   HumanAIConfigItem_ptParameterList = v7;
-  ParameterList_AddParameter(v7, 0x2Du, v8, "AI Type", 3u, nullptr);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(v7, 0x2Du, v8, "AI Type", 3u, nullptr);
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2Cu,
     Level_eParameterTypebool8,
     "isBaseData",
     3u,
     nullptr);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x230u,
     Level_eParameterTypeReal32,
     "DangerTimeout[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x234u,
     Level_eParameterTypeReal32,
     "InquireTimeout[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x238u,
     Level_eParameterTypeReal32,
     "DetectionTimeDistanceFactor[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x244u,
     Level_eParameterTypeReal32,
     "MinRangeAccuracy[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x248u,
     Level_eParameterTypeReal32,
     "MedRangeAccuracy[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x24Cu,
     Level_eParameterTypeReal32,
     "MaxRangeAccuracy[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x250u,
     Level_eParameterTypeReal32,
     "AccuracyMedRange[0..]",
     7u,
     nullptr);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x254u,
     Level_eParameterTypeReal32,
     "AccuracyMaxRange[0..]",
     7u,
     nullptr);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x12Du,
     Level_eParameterTypeString256,
     "Accuracy values",
     2u,
     nullptr);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2BCu,
     Level_eParameterTypeReal32,
     "AnimSpeed[0..1]",
     7u,
     &unk_6B09D8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x278u,
     Level_eParameterTypeReal32,
     "CloseCombatDamage[0..10]",
     7u,
     &HumanAIConfig_DamageScaleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x284u,
     Level_eParameterTypeReal32,
     "CombatView1Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x288u,
     Level_eParameterTypeReal32,
     "CombatView1Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x28Cu,
     Level_eParameterTypeReal32,
     "CombatView2Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x290u,
     Level_eParameterTypeReal32,
     "CombatView2Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x240u,
     Level_eParameterTypeReal32,
     "EvasiveActionProb[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x270u,
     Level_eParameterTypeReal32,
     "GrenadeTimer[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x274u,
     Level_eParameterTypeReal32,
     "GrenadeReactionProb[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x26Cu,
     Level_eParameterTypeReal32,
     "GrenadeThrowProb[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x27Cu,
     Level_eParameterTypeReal32,
     "HitPoints[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x280u,
     Level_eParameterTypeReal32,
     "HitAnimThreshold[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2A4u,
     Level_eParameterTypeReal32,
     "IdleAnimFreq[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x294u,
     Level_eParameterTypeReal32,
     "IdleView1Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x298u,
     Level_eParameterTypeReal32,
     "IdleView1Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x29Cu,
     Level_eParameterTypeReal32,
     "IdleView2Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2A0u,
     Level_eParameterTypeReal32,
     "IdleView2Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2B8u,
     Level_eParameterTypeReal32,
     "InvShoutFreq[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2A8u,
     Level_eParameterTypeReal32,
     "InvView1Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2ACu,
     Level_eParameterTypeReal32,
     "InvView1Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2B0u,
     Level_eParameterTypeReal32,
     "InvView2Alpha[0..180]",
     7u,
     &HumanAIConfig_ViewAngleLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2B4u,
     Level_eParameterTypeReal32,
     "InvView2Length[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x260u,
     Level_eParameterTypeReal32,
     "MinFireInterval[0..1]",
     7u,
     &unk_6B09D8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x23Cu,
     Level_eParameterTypeReal32,
     "PercentFirecPerBurst[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x268u,
     Level_eParameterTypeReal32,
     "MaxTrackingDist[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x264u,
     Level_eParameterTypeReal32,
     "MaxTrackingTime[0..500]",
     7u,
     &HumanAIConfig_ViewLengthLimitContext);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2C0u,
     Level_eParameterTypeReal32,
     "DetectionToAttackTime[0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2C4u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Foot [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2C8u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Lower Leg [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2CCu,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Upper Leg [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2D0u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Hand [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2D4u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Lower Arm [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2D8u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Right Upper Arm [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2DCu,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Foot [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2E0u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Lower Leg [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2E4u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Upper Leg [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2E8u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Hand [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2ECu,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Lower Arm [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2F0u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Left Upper Arm [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2F4u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Upper Body [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2F8u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Chest [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x2FCu,
     Level_eParameterTypeReal32,
     "Damagemultiplier Back [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x300u,
     Level_eParameterTypeReal32,
     "Damagemultiplier Groin [0..100]",
     7u,
     &unk_6B09F8);
-  ParameterList_AddParameter(
+  HumanAIConfigItem_AddParam(
     HumanAIConfigItem_ptParameterList,
     0x304u,
     Level_eParameterTypeReal32,
@@ -812,32 +633,17 @@ void __cdecl HumanAIConfig_Open()
 // source: j/0/humanai/humanaiconfig.c:492  [anchor-hash]
 void __cdecl HumanAIConfig_Close()
 {
-  char *v0; // esi
-  int v1; // esi
-  int v2; // esi
-
-  v0 = HumanAIConfig_azDifficultyScaleName;
-  do
-  {
-    Symbol_Remove(v0);
-    v0 += 80;
-  }
-  while ( (int)v0 < 7375216 );
+  for (int i = 0; i < 3; ++i)
+    Symbol_Remove(&HumanAIConfig_azDifficultyScaleName[i * 80]);
   if ( HumanAIConfig_ptParameterList )
   {
-    v1 = *(_DWORD *)((unsigned int)&HumanAIConfig_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    ParameterList_Delete(HumanAIConfig_ptParameterList);
+    HumanAIConfig_ptParameterList = nullptr;
   }
   if ( HumanAIConfigItem_ptParameterList )
   {
-    v2 = *(_DWORD *)((unsigned int)&HumanAIConfigItem_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    ParameterList_Delete(HumanAIConfigItem_ptParameterList);
+    HumanAIConfigItem_ptParameterList = nullptr;
   }
   QTask_DeleteQTaskType(HumanAIConfig_eQTaskType);
   QTask_DeleteQTaskType(HumanAIConfigItem_eQTaskType);
@@ -858,132 +664,101 @@ unsigned __int16 __cdecl HumanAIConfigItem_GetQTaskType()
 // source: j/0/humanai/humanaiconfig.c:549  [anchor-strings]
 void __cdecl HumanAIConfig_LoadSettings(struct QTask_s *ptParentQTask)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { char *iI; };
-    struct { char igi2_o1[4]; struct QTask_s *ptHumanAIConfigQTask; };
-    struct { char igi2_o2[8]; char v19; };
-    char igi2_extent[16];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  char *v1; // ebx
-  char *v2; // ebp
-  struct QTask_s *v3; // ebp
-  char **v4; // esi
-  struct QTask_s **v5; // ebx
-  char *v6; // esi
-  _DWORD *v7; // ebx
-  struct QTask_s *ptHead; // eax
-  char **v9; // esi
-  struct QTask_s **p_ptPrev; // ebx
-  struct QTask_s *v11; // eax
-  int v12; // ecx
-  char *v13; // esi
-  _DWORD *p_ptTail; // ebx
-  struct QTask_s *v15; // eax
-  int v16; // edx
+  struct HumanAIConfig_t *pConfig;
+  struct QTask_s *ptHead;
+  char **v9;
+  char *v13;
+  char **v4;
+  char *v6;
 
-  igi2_frame.ptHumanAIConfigQTask = QTask_NewFn(ptParentQTask, HumanAIConfig_eQTaskType, nullptr);
-  igi2_frame.iI = nullptr;
-  v1 = HumanAIConfig_azDifficultyScaleName;
-  v2 = Config_azGameDifficulty;
-  do
+  pConfig = (struct HumanAIConfig_t *)QTask_NewFn(ptParentQTask, HumanAIConfig_eQTaskType, nullptr);
+  for (int i = 0; i < 3; ++i)
   {
+    char *v1 = &HumanAIConfig_azDifficultyScaleName[i * 80];
+    char *v2 = &Config_azGameDifficulty[i * 16];
     strcpy(v1, "DIFF_SCALE_");
     strcat(v1, v2);
     Symbol_Register(
       v1,
       (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      igi2_frame.iI,
+      (void *)(intptr_t)i,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    v2 += 16;
-    v1 += 80;
-    ++igi2_frame.iI;
   }
-  while ( (int)v2 < 6828928 );
-  v3 = igi2_frame.ptHumanAIConfigQTask;
-  if ( igi2_frame.ptHumanAIConfigQTask )
+
+  if ( pConfig )
   {
-    HumanAIConfig_ptHumanAIConfigQTask = igi2_frame.ptHumanAIConfigQTask;
-    if ( Level_LoadQTask(igi2_frame.ptHumanAIConfigQTask, "LOCAL:common/ai/settings.qsc", false) )
+    HumanAIConfig_ptHumanAIConfigQTask = (struct QTask_s *)pConfig;
+    if ( Level_LoadQTask((struct QTask_s *)pConfig, "LOCAL:common/ai/settings.qsc", false) )
     {
-      ptHead = igi2_frame.ptHumanAIConfigQTask->tQTaskChildren.ptHead;
-      if ( ptHead->ptNext && ptHead )
+      ptHead = pConfig->tQTask.tQTaskChildren.ptHead;
+      if ( ptHead && ptHead->ptNext )
       {
         do
         {
-          if ( LOBYTE(ptHead[1].ptPrev) )
-            *((_DWORD *)&v3[1].ptPrev + (int)ptHead[1].ptNext) = ptHead;
+          struct HumanAIConfigItem_t *pItem = (struct HumanAIConfigItem_t *)ptHead;
+          if ( pItem->isBaseData )
+            pConfig->aptBaseDifficultyQTasks[pItem->eAIType] = ptHead;
           else
-            *((_DWORD *)&v3[1].tQTaskRefList.ptTail + (int)ptHead[1].ptNext) = ptHead;
+            pConfig->aptDifficultyScaleQTask[pItem->eAIType] = ptHead;
           ptHead = ptHead->ptNext;
         }
         while ( ptHead && ptHead->ptNext );
       }
       v9 = HumanAI_azAITypeStrings;
-      p_ptPrev = &v3[1].ptPrev;
-      do
+      for (int i = 0; i < 6; ++i)
       {
-        if ( !*p_ptPrev )
+        if ( !pConfig->aptBaseDifficultyQTasks[i] )
         {
-          igi2_frame.ptHumanAIConfigQTask = (struct QTask_s *)*v9;
-          igi2_frame.v19 = 1;
-          v11 = QTask_NewFn(v3, HumanAIConfigItem_eQTaskType, &igi2_frame.ptHumanAIConfigQTask);
-          v12 = ParameterList_eUpdateInternalDataQTaskEvent;
-          *p_ptPrev = v11;
+          struct HumanAIConfigItemCreateContext_t ctx;
+          ctx.pzAIType = *v9;
+          ctx.isBaseData = 1;
+          struct QTask_s *v11 = QTask_NewFn((struct QTask_s *)pConfig, HumanAIConfigItem_eQTaskType, &ctx);
+          int v12 = ParameterList_eUpdateInternalDataQTaskEvent;
+          pConfig->aptBaseDifficultyQTasks[i] = v11;
           ((void (__cdecl *)(struct QTask_s *, _DWORD))QTask_aatQTaskFinalEvent[v12][v11->eQTaskType].pfHandler)(v11, 0);
         }
         ++v9;
-        ++p_ptPrev;
       }
-      while ( (int)v9 < 7050968 );
       v13 = HumanAIConfig_azDifficultyScaleName;
-      p_ptTail = &v3[1].tQTaskRefList.ptTail;
-      do
+      for (int i = 0; i < 3; ++i)
       {
-        if ( !*p_ptTail )
+        if ( !pConfig->aptDifficultyScaleQTask[i] )
         {
-          igi2_frame.ptHumanAIConfigQTask = (struct QTask_s *)v13;
-          igi2_frame.v19 = 0;
-          v15 = QTask_NewFn(v3, HumanAIConfigItem_eQTaskType, &igi2_frame.ptHumanAIConfigQTask);
-          v16 = ParameterList_eUpdateInternalDataQTaskEvent;
-          *p_ptTail = v15;
+          struct HumanAIConfigItemCreateContext_t ctx;
+          ctx.pzAIType = v13;
+          ctx.isBaseData = 0;
+          struct QTask_s *v15 = QTask_NewFn((struct QTask_s *)pConfig, HumanAIConfigItem_eQTaskType, &ctx);
+          int v16 = ParameterList_eUpdateInternalDataQTaskEvent;
+          pConfig->aptDifficultyScaleQTask[i] = v15;
           ((void (__cdecl *)(struct QTask_s *, _DWORD))QTask_aatQTaskFinalEvent[v16][v15->eQTaskType].pfHandler)(v15, 0);
         }
         v13 += 80;
-        ++p_ptTail;
       }
-      while ( (int)v13 < 7375216 );
     }
     else
     {
       v4 = HumanAI_azAITypeStrings;
-      v5 = &igi2_frame.ptHumanAIConfigQTask[1].ptPrev;
-      do
+      for (int i = 0; i < 6; ++i)
       {
-        igi2_frame.ptHumanAIConfigQTask = (struct QTask_s *)*v4;
-        igi2_frame.v19 = 1;
-        *v5 = QTask_NewFn(v3, HumanAIConfigItem_eQTaskType, &igi2_frame.ptHumanAIConfigQTask);
+        struct HumanAIConfigItemCreateContext_t ctx;
+        ctx.pzAIType = *v4;
+        ctx.isBaseData = 1;
+        pConfig->aptBaseDifficultyQTasks[i] = QTask_NewFn((struct QTask_s *)pConfig, HumanAIConfigItem_eQTaskType, &ctx);
         ++v4;
-        ++v5;
       }
-      while ( (int)v4 < 7050968 );
       v6 = HumanAIConfig_azDifficultyScaleName;
-      v7 = &v3[1].tQTaskRefList.ptTail;
-      do
+      for (int i = 0; i < 3; ++i)
       {
-        igi2_frame.ptHumanAIConfigQTask = (struct QTask_s *)v6;
-        igi2_frame.v19 = 0;
-        *v7 = QTask_NewFn(v3, HumanAIConfigItem_eQTaskType, &igi2_frame.ptHumanAIConfigQTask);
+        struct HumanAIConfigItemCreateContext_t ctx;
+        ctx.pzAIType = v6;
+        ctx.isBaseData = 0;
+        pConfig->aptDifficultyScaleQTask[i] = QTask_NewFn((struct QTask_s *)pConfig, HumanAIConfigItem_eQTaskType, &ctx);
         v6 += 80;
-        ++v7;
       }
-      while ( (int)v6 < 7375216 );
-      QTask_TriggerQTaskEventChildrenRecursively(v3, ParameterList_eUpdateInternalDataQTaskEvent, nullptr);
+      QTask_TriggerQTaskEventChildrenRecursively((struct QTask_s *)pConfig, ParameterList_eUpdateInternalDataQTaskEvent, nullptr);
     }
   }
 }
@@ -1047,101 +822,108 @@ void __cdecl HumanAIConfig_SetAISettingsFromConfig(struct HumanAI_s *ptHumanAI)
   {
     if ( 2752 * Config_tConfig.iActiveProfile != -7392072 )
     {
-      v2 = *((float **)&HumanAIConfig_ptHumanAIConfigQTask[1].ptPrev + LODWORD(ptHumanAI->vHearingRangeFactor));
-      if ( v2 )
+      struct HumanAIConfig_t *pConfig = (struct HumanAIConfig_t *)HumanAIConfig_ptHumanAIConfigQTask;
+      int nAIType = LODWORD(ptHumanAI->vHearingRangeFactor);
+      if ( nAIType >= 0 && nAIType < 6 && pConfig->aptBaseDifficultyQTasks[nAIType] )
       {
+        struct HumanAIConfigItem_t *pItemAIType = (struct HumanAIConfigItem_t *)pConfig->aptBaseDifficultyQTasks[nAIType];
+        v2 = (float *)&pItemAIType->tValues - 140;
         if ( LevelFlow_ptLevelFlow )
         {
-          v3 = *((float **)&HumanAIConfig_ptHumanAIConfigQTask[1].tQTaskRefList.ptTail
-               + LevelFlow_ptLevelFlow->eDifficultySetting);
-          ptHumanAI->tTweakParameters.vMedRangeAccuracyFactor = v3[140] * v2[140];
-          ptHumanAI->tTweakParameters.vMaxRangeAccuracyFactor = v3[141] * v2[141];
-          v4 = v3[142] * v2[142];
-          ptHumanAI->tTweakParameters.vMinDelayBetweenFiring = v4;
-          if ( v4 >= 0.0 )
+          int nDiff = LevelFlow_ptLevelFlow->eDifficultySetting;
+          if ( nDiff >= 0 && nDiff < 3 && pConfig->aptDifficultyScaleQTask[nDiff] )
           {
-            if ( v4 > 1.0 )
-              v4 = 1.0;
+            struct HumanAIConfigItem_t *pItemDiff = (struct HumanAIConfigItem_t *)pConfig->aptDifficultyScaleQTask[nDiff];
+            v3 = (float *)&pItemDiff->tValues - 140;
+            ptHumanAI->tTweakParameters.vMedRangeAccuracyFactor = v3[140] * v2[140];
+            ptHumanAI->tTweakParameters.vMaxRangeAccuracyFactor = v3[141] * v2[141];
+            v4 = v3[142] * v2[142];
+            ptHumanAI->tTweakParameters.vMinDelayBetweenFiring = v4;
+            if ( v4 >= 0.0 )
+            {
+              if ( v4 > 1.0 )
+                v4 = 1.0;
+            }
+            else
+            {
+              v4 = 0.0;
+            }
+            ptHumanAI->tTweakParameters.vMinDelayBetweenFiring = v4;
+            v5 = v3[145] * v2[145] * 0.009999999776482582;
+            ptHumanAI->tTweakParameters.vGrenadeThrowProb = v5;
+            if ( v5 <= 0.009999999776482582 )
+              v5 = 0.009999999776482582;
+            ptHumanAI->tTweakParameters.vGrenadeThrowProb = v5;
+            v6 = v3[146] * v2[146] * 0.009999999776482582;
+            ptHumanAI->tTweakParameters.vGrenadeDetonationTimer = v6;
+            if ( v6 <= 0.009999999776482582 )
+              v6 = 0.009999999776482582;
+            ptHumanAI->tTweakParameters.vGrenadeDetonationTimer = v6;
+            v7 = v3[147] * v2[147] * 0.009999999776482582;
+            ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb = v7;
+            if ( v7 <= 0.0 )
+              v7 = 0.0;
+            ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb = v7;
+            v8 = v3[148] * v2[148] * 4096.0;
+            ptHumanAI->tTweakParameters.vCloseCombatDamage = v8;
+            if ( v8 <= 1.0 )
+              v8 = 1.0;
+            ptHumanAI->tTweakParameters.vCloseCombatDamage = v8;
+            v9 = v3[149] * v2[149] * 4096.0;
+            ptHumanAI->tTweakParameters.vHitPoints = v9;
+            if ( v9 <= 1.0 )
+              v9 = 1.0;
+            ptHumanAI->tTweakParameters.vHitPoints = v9;
+            ptHumanAI->tTweakParameters.vHitRecoilThreshold = pow(
+                                                                ptHumanAI->tTweakParameters.vGrenadeDetonationTimer
+                                                              / ptHumanAI->tTweakParameters.vGrenadeThrowProb,
+                                                                1.0 / ptHumanAI->tTweakParameters.vCloseCombatDamage);
+            ptHumanAI->tTweakParameters.vCombatViewCone1Alpha = pow(
+                                                                  ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb
+                                                                / ptHumanAI->tTweakParameters.vGrenadeDetonationTimer,
+                                                                  1.0
+                                                                / (ptHumanAI->tTweakParameters.vHitPoints
+                                                                 - ptHumanAI->tTweakParameters.vCloseCombatDamage));
+            v10 = v3[175] * v2[175];
+            if ( v10 >= 0.800000011920929 )
+            {
+              if ( v10 > 1.2000000476837158 )
+                v10 = 1.2000000476837158;
+            }
+            else
+            {
+              v10 = 0.800000011920929;
+            }
+            ptHumanAI->tTweakParameters.avDamageMultiplier[8] = v10;
+            ptHumanAI->tTweakParameters.vIdleViewCone2Length = v3[158] * v2[158];
+            ptHumanAI->tTweakParameters.vInvestigateViewCone1Length = v2[161] * 0.01745329238474369 * v3[161];
+            ptHumanAI->tTweakParameters.vInvestigateViewCone2Alpha = v3[162] * v2[162] * 4096.0;
+            ptHumanAI->tTweakParameters.vInvestigateViewCone2Length = v2[163] * 0.01745329238474369 * v3[163];
+            ptHumanAI->tTweakParameters.vInvestigateShoutFrequency = v3[164] * v2[164] * 4096.0;
+            ptHumanAI->tTweakParameters.vTrackingMaxDistance = v2[144] * 0.009999999776482582 * v3[144];
+            ptHumanAI->tTweakParameters.vIdleViewCone1Length = v2[156] * 30.0;
+            ptHumanAI->tTweakParameters.vIdleViewCone2Alpha = v2[157] * 0.009999999776482582 * v3[157];
+            ptHumanAI->tTweakParameters.vIdleViewCone1Alpha = v2[155] * 0.009999999776482582 * v3[155];
+            ptHumanAI->tTweakParameters.vIdleAnimationFrequency = v2[159] * 0.009999999776482582 * v3[159];
+            ptHumanAI->tTweakParameters.vInvestigateViewCone1Alpha = v2[160] * 0.009999999776482582 * v3[160];
+            ptHumanAI->tTweakParameters.avDamageMultiplier[2] = v2[169] * 30.0 * v3[169];
+            ptHumanAI->tTweakParameters.vAnimSpeedFactor = v2[165] * 0.01745329238474369 * v3[165];
+            ptHumanAI->tTweakParameters.vDetectionToAttackTime = v3[166] * v2[166] * 4096.0;
+            ptHumanAI->tTweakParameters.avDamageMultiplier[0] = v2[167] * 0.01745329238474369 * v3[167];
+            ptHumanAI->tTweakParameters.avDamageMultiplier[1] = v3[168] * v2[168] * 4096.0;
+            ptHumanAI->tTweakParameters.avDamageMultiplier[7] = v3[174] * v2[174] * 30.0;
+            vIdleAnimationFrequency = ptHumanAI->tTweakParameters.vIdleAnimationFrequency;
+            ptHumanAI->tTweakParameters.avDamageMultiplier[3] = v2[170] * 0.01745329238474369 * v3[170];
+            ptHumanAI->tTweakParameters.avDamageMultiplier[4] = v3[171] * v2[171] * 4096.0;
+            ptHumanAI->tTweakParameters.avDamageMultiplier[5] = v2[172] * 0.01745329238474369 * v3[172];
+            ptHumanAI->tTweakParameters.avDamageMultiplier[6] = v3[173] * v2[173] * 4096.0;
+            ptHumanAI->tTweakParameters.vCombatViewCone1Length = v3[152] * v2[152] * 30.0;
+            ptHumanAI->tTweakParameters.vTrackingTimeout = v2[143] * 0.009999999776482582 * v3[143];
+            ptHumanAI->tTweakParameters.vCombatViewCone2Length = v3[154] * v2[154] * 4096.0;
+            ptHumanAI->tTweakParameters.vCombatViewCone2Alpha = v3[153] * v2[153] * 30.0;
+            ptHumanAI->tTweakParameters.avDamageMultiplier[9] = v3[176] * v2[176] * 30.0;
+            *(float *)&ptParent[25].tQTaskRefList.ptMiddle = vIdleAnimationFrequency;
           }
-          else
-          {
-            v4 = 0.0;
-          }
-          ptHumanAI->tTweakParameters.vMinDelayBetweenFiring = v4;
-          v5 = v3[145] * v2[145] * 0.009999999776482582;
-          ptHumanAI->tTweakParameters.vGrenadeThrowProb = v5;
-          if ( v5 <= 0.009999999776482582 )
-            v5 = 0.009999999776482582;
-          ptHumanAI->tTweakParameters.vGrenadeThrowProb = v5;
-          v6 = v3[146] * v2[146] * 0.009999999776482582;
-          ptHumanAI->tTweakParameters.vGrenadeDetonationTimer = v6;
-          if ( v6 <= 0.009999999776482582 )
-            v6 = 0.009999999776482582;
-          ptHumanAI->tTweakParameters.vGrenadeDetonationTimer = v6;
-          v7 = v3[147] * v2[147] * 0.009999999776482582;
-          ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb = v7;
-          if ( v7 <= 0.0 )
-            v7 = 0.0;
-          ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb = v7;
-          v8 = v3[148] * v2[148] * 4096.0;
-          ptHumanAI->tTweakParameters.vCloseCombatDamage = v8;
-          if ( v8 <= 1.0 )
-            v8 = 1.0;
-          ptHumanAI->tTweakParameters.vCloseCombatDamage = v8;
-          v9 = v3[149] * v2[149] * 4096.0;
-          ptHumanAI->tTweakParameters.vHitPoints = v9;
-          if ( v9 <= 1.0 )
-            v9 = 1.0;
-          ptHumanAI->tTweakParameters.vHitPoints = v9;
-          ptHumanAI->tTweakParameters.vHitRecoilThreshold = pow(
-                                                              ptHumanAI->tTweakParameters.vGrenadeDetonationTimer
-                                                            / ptHumanAI->tTweakParameters.vGrenadeThrowProb,
-                                                              1.0 / ptHumanAI->tTweakParameters.vCloseCombatDamage);
-          ptHumanAI->tTweakParameters.vCombatViewCone1Alpha = pow(
-                                                                ptHumanAI->tTweakParameters.vGrenadeLandingReactionProb
-                                                              / ptHumanAI->tTweakParameters.vGrenadeDetonationTimer,
-                                                                1.0
-                                                              / (ptHumanAI->tTweakParameters.vHitPoints
-                                                               - ptHumanAI->tTweakParameters.vCloseCombatDamage));
-          v10 = v3[175] * v2[175];
-          if ( v10 >= 0.800000011920929 )
-          {
-            if ( v10 > 1.2000000476837158 )
-              v10 = 1.2000000476837158;
-          }
-          else
-          {
-            v10 = 0.800000011920929;
-          }
-          ptHumanAI->tTweakParameters.avDamageMultiplier[8] = v10;
-          ptHumanAI->tTweakParameters.vIdleViewCone2Length = v3[158] * v2[158];
-          ptHumanAI->tTweakParameters.vInvestigateViewCone1Length = v2[161] * 0.01745329238474369 * v3[161];
-          ptHumanAI->tTweakParameters.vInvestigateViewCone2Alpha = v3[162] * v2[162] * 4096.0;
-          ptHumanAI->tTweakParameters.vInvestigateViewCone2Length = v2[163] * 0.01745329238474369 * v3[163];
-          ptHumanAI->tTweakParameters.vInvestigateShoutFrequency = v3[164] * v2[164] * 4096.0;
-          ptHumanAI->tTweakParameters.vTrackingMaxDistance = v2[144] * 0.009999999776482582 * v3[144];
-          ptHumanAI->tTweakParameters.vIdleViewCone1Length = v2[156] * 30.0;
-          ptHumanAI->tTweakParameters.vIdleViewCone2Alpha = v2[157] * 0.009999999776482582 * v3[157];
-          ptHumanAI->tTweakParameters.vIdleViewCone1Alpha = v2[155] * 0.009999999776482582 * v3[155];
-          ptHumanAI->tTweakParameters.vIdleAnimationFrequency = v2[159] * 0.009999999776482582 * v3[159];
-          ptHumanAI->tTweakParameters.vInvestigateViewCone1Alpha = v2[160] * 0.009999999776482582 * v3[160];
-          ptHumanAI->tTweakParameters.avDamageMultiplier[2] = v2[169] * 30.0 * v3[169];
-          ptHumanAI->tTweakParameters.vAnimSpeedFactor = v2[165] * 0.01745329238474369 * v3[165];
-          ptHumanAI->tTweakParameters.vDetectionToAttackTime = v3[166] * v2[166] * 4096.0;
-          ptHumanAI->tTweakParameters.avDamageMultiplier[0] = v2[167] * 0.01745329238474369 * v3[167];
-          ptHumanAI->tTweakParameters.avDamageMultiplier[1] = v3[168] * v2[168] * 4096.0;
-          ptHumanAI->tTweakParameters.avDamageMultiplier[7] = v3[174] * v2[174] * 30.0;
-          vIdleAnimationFrequency = ptHumanAI->tTweakParameters.vIdleAnimationFrequency;
-          ptHumanAI->tTweakParameters.avDamageMultiplier[3] = v2[170] * 0.01745329238474369 * v3[170];
-          ptHumanAI->tTweakParameters.avDamageMultiplier[4] = v3[171] * v2[171] * 4096.0;
-          ptHumanAI->tTweakParameters.avDamageMultiplier[5] = v2[172] * 0.01745329238474369 * v3[172];
-          ptHumanAI->tTweakParameters.avDamageMultiplier[6] = v3[173] * v2[173] * 4096.0;
-          ptHumanAI->tTweakParameters.vCombatViewCone1Length = v3[152] * v2[152] * 30.0;
-          ptHumanAI->tTweakParameters.vTrackingTimeout = v2[143] * 0.009999999776482582 * v3[143];
-          ptHumanAI->tTweakParameters.vCombatViewCone2Length = v3[154] * v2[154] * 4096.0;
-          ptHumanAI->tTweakParameters.vCombatViewCone2Alpha = v3[153] * v2[153] * 30.0;
-          ptHumanAI->tTweakParameters.avDamageMultiplier[9] = v3[176] * v2[176] * 30.0;
-          *(float *)&ptParent[25].tQTaskRefList.ptMiddle = vIdleAnimationFrequency;
         }
       }
     }

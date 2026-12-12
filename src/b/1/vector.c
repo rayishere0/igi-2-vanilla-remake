@@ -9,7 +9,6 @@ void __cdecl QVector_Realloc(struct QVector_s *ptVector, unsigned int nElements)
   void **v4; // ecx
   unsigned int v5; // eax
   void **papxElement; // eax
-  int v7; // ebx
   void **papxNewElement; // [esp+4h] [ebp-4h]
 
   nArraySize = ptVector->tPrivate.nArraySize;
@@ -20,18 +19,14 @@ void __cdecl QVector_Realloc(struct QVector_s *ptVector, unsigned int nElements)
       nArraySize += ptVector->tPrivate.nReallocSize;
     while ( nArraySize < v3 );
   }
-  v4 = (void **)Mem_AllocFn(4 * nArraySize, 4);
+  v4 = (void **)Mem_AllocFn(sizeof(void *) * nArraySize, 4);
   v5 = 0;
   for ( papxNewElement = v4; v5 < ptVector->tPrivate.nElements; ++v5 )
     v4[v5] = ptVector->tPrivate.papxElement[v5];
   papxElement = ptVector->tPrivate.papxElement;
   if ( papxElement && ptVector->tPrivate.isPrivateMem == false )
   {
-    --Mem_nCurrentAllocations;
-    v7 = *(_DWORD *)((unsigned int)(papxElement - 1) & 0xFFFFFFFC);
-    Node_Remove((_DWORD **)v7);
-    memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-    free((void *)v7);
+    Mem_DeAllocFn(papxElement);
     v4 = papxNewElement;
     ptVector->tPrivate.papxElement = nullptr;
   }
@@ -69,8 +64,8 @@ struct QVector_s *__cdecl QVector_New(
 
   v3 = nullptr;
   if ( nInitialSize )
-    v3 = (void **)Mem_AllocFn(4 * nInitialSize, 4);
-  result = (struct QVector_s *)Mem_AllocFn(24, 4);
+    v3 = (void **)Mem_AllocFn(sizeof(void *) * nInitialSize, 4);
+  result = (struct QVector_s *)Mem_AllocFn(sizeof(struct QVector_s), 4);
   result->tPrivate.papxElement = v3;
   result->tPrivate.nArraySize = nInitialSize;
   result->tPrivate.nReallocSize = nReallocSize;
@@ -83,30 +78,17 @@ struct QVector_s *__cdecl QVector_New(
 // source: b/1/vector.c:120  [anchor-hash]
 void __cdecl QVector_Delete(struct QVector_s *ptVector)
 {
-  void **papxElement; // eax
-  int v3; // esi
-  int v4; // esi
+  void **papxElement;
 
   if ( ptVector )
   {
     papxElement = ptVector->tPrivate.papxElement;
-    if ( papxElement )
+    if ( papxElement && ptVector->tPrivate.isPrivateMem == false )
     {
-      if ( ptVector->tPrivate.isPrivateMem == false )
-      {
-        v3 = *(_DWORD *)((unsigned int)(papxElement - 1) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v3);
-        memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-        free((void *)v3);
-        ptVector->tPrivate.papxElement = nullptr;
-      }
+      Mem_DeAllocFn(papxElement);
+      ptVector->tPrivate.papxElement = nullptr;
     }
-    v4 = *(_DWORD *)((unsigned int)&ptVector[-1].tPrivate.isStrictOrder & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v4);
-    memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-    free((void *)v4);
+    Mem_DeAllocFn(ptVector);
   }
 }
 
@@ -135,7 +117,7 @@ unsigned int __cdecl QVector_AddElement(struct QVector_s *ptVector, void *pxElem
     memmove(
       &ptVector->tPrivate.papxElement[nElements + 1],
       &ptVector->tPrivate.papxElement[nElements],
-      4 * (ptVector->tPrivate.nElements - nElements));
+      sizeof(void *) * (ptVector->tPrivate.nElements - nElements));
   ++ptVector->tPrivate.nElements;
   ptVector->tPrivate.papxElement[nElements] = (void *)pxElement;
   return nElements;
@@ -153,7 +135,7 @@ unsigned int __cdecl QVector_InsertElement(
     memmove(
       &ptVector->tPrivate.papxElement[iElement + 1],
       &ptVector->tPrivate.papxElement[iElement],
-      4 * (ptVector->tPrivate.nElements - iElement));
+      sizeof(void *) * (ptVector->tPrivate.nElements - iElement));
   ++ptVector->tPrivate.nElements;
   ptVector->tPrivate.papxElement[iElement] = (void *)pxElement;
   return iElement;
@@ -173,7 +155,7 @@ void __cdecl QVector_RemoveElement(struct QVector_s *ptVector, unsigned int iEle
     isStrictOrder = ptVector->tPrivate.isStrictOrder;
     papxElement = ptVector->tPrivate.papxElement;
     if ( isStrictOrder )
-      memmove(&papxElement[iElement], &papxElement[iElement + 1], 4 * (v2 - iElement));
+      memmove(&papxElement[iElement], &papxElement[iElement + 1], sizeof(void *) * (v2 - iElement));
     else
       papxElement[iElement] = papxElement[v2];
   }
@@ -227,7 +209,7 @@ void __cdecl QVector_RemoveElementByPointer(struct QVector_s *ptVector, void *px
     if ( v3 < nElements - 1 )
     {
       if ( ptVector->tPrivate.isStrictOrder )
-        memmove(&papxElement[v3], &papxElement[v3 + 1], 4 * (v6 - v3));
+        memmove(&papxElement[v3], &papxElement[v3 + 1], sizeof(void *) * (v6 - v3));
       else
         papxElement[v3] = papxElement[v6];
     }
@@ -264,7 +246,8 @@ void __cdecl QVector_QSort(
         int (__cdecl *pfQSortCallback)(void **, void **))
 {
   if ( ptVector->tPrivate.nElements )
-    qsort(ptVector->tPrivate.papxElement, ptVector->tPrivate.nElements, 4, pfQSortCallback);
+    qsort(ptVector->tPrivate.papxElement, ptVector->tPrivate.nElements, 4,
+          (int (*)(const void *, const void *))pfQSortCallback);
 }
 
 // source: b/1/vector.c:324  [anchor-mhash]
@@ -275,7 +258,8 @@ struct QVector_s *__cdecl QVector_QSortPart(
         int (__cdecl *pfQSortCallback)(void **, void **))
 {
   if ( ptVector->tPrivate.nElements )
-    qsort(&ptVector->tPrivate.papxElement[iStart], nNum, 4, pfQSortCallback);
+    qsort(&ptVector->tPrivate.papxElement[iStart], nNum, 4,
+          (int (*)(const void *, const void *))pfQSortCallback);
     return 0;
   return ptVector;
 }

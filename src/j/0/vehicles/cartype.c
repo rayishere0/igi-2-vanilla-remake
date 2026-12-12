@@ -49,6 +49,7 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   int v30; // eax
   struct CarType_s *v31; // eax
   float v32; // ecx
+  int32_t *pExplodeMagicVertex;
   int v34; // eax
 
   v2 = *(struct CarType_s **)pxContext;
@@ -228,7 +229,7 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   igi2_frame.iExplodeVertex = 0;
   if ( (int)v29 > 0 )
   {
-    LODWORD(igi2_frame.v40) = v2->anExplodeMagicVertex;
+    pExplodeMagicVertex = v2->anExplodeMagicVertex;
     do
     {
       v30 = *((_DWORD *)pxContext + 2);
@@ -243,9 +244,7 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
       {
         v31 = (struct CarType_s *)Expression_EvalInt(v3->aptExpression[v30]);
       }
-      v32 = igi2_frame.v40;
-      *(_DWORD *)LODWORD(igi2_frame.v40) = v31;
-      LODWORD(igi2_frame.v40) = LODWORD(v32) + 4;
+      *pExplodeMagicVertex++ = (int32_t)(intptr_t)v31;
     }
     while ( ++igi2_frame.iExplodeVertex < v2->nExplodeMagicVertex );
   }

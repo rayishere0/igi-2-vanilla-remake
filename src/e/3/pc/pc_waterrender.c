@@ -133,12 +133,11 @@ void __cdecl WaterRender_UnsetModeCallback()
   char *ErrorString; // eax
   char zString[1024]; // [esp+8h] [ebp-400h] BYREF
 
-  v0 = WaterRender_anVertexShader;
-  do
+  for (int i = 0; i < 3; ++i)
   {
-    if ( *v0 )
+    if ( WaterRender_anVertexShader[i] )
     {
-      v1 = Direct3D_ptDevice->lpVtbl->DeleteVertexShader(Direct3D_ptDevice, *v0);
+      v1 = Direct3D_ptDevice->lpVtbl->DeleteVertexShader(Direct3D_ptDevice, WaterRender_anVertexShader[i]);
       if ( v1 )
       {
         sprintf(zString, "Error occured in d3d water renderer");
@@ -152,9 +151,7 @@ void __cdecl WaterRender_UnsetModeCallback()
         abort();
       }
     }
-    ++v0;
   }
-  while ( (int)v0 < 128908748 );
   if ( WaterRender_ptVertexShaderFunction )
     WaterRender_ptVertexShaderFunction->lpVtbl->Release(WaterRender_ptVertexShaderFunction);
   if ( WaterRender_ptVertexShaderErrors )
@@ -2034,7 +2031,7 @@ void __cdecl WaterRender_Draw(struct WaterContext_t *ptContext)
       ++igi2_frame.v152;
       ++igi2_frame.v166;
     }
-    while ( (int)v17 < 128908784 );
+    while ( igi2_frame.v152 < 3 );
     bOutcode = WaterRender_atManualVertex[2].bOutcode;
     v22 = WaterRender_atManualVertex[1].bOutcode;
     v23 = WaterRender_nNumStackItems;
@@ -2368,7 +2365,6 @@ LABEL_65:
                 igi2_frame.v161 = v80 * 0.5;
                 igi2_frame.v168 = v82;
                 *(float *)(v83 * 8 + 128908756) = igi2_frame.v161;
-                LODWORD(igi2_frame.v196[v75]) = v78;
                 v78->tPos.vX = (v81->tPos.vX + v82->tPos.vX) * 0.5;
                 v78->tPos.vY = (v81->tPos.vY + v82->tPos.vY) * 0.5;
                 igi2_frame.v151 = igi2_frame.v161;

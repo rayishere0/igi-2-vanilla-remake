@@ -234,7 +234,7 @@ void __cdecl EnvironmentSound_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/effects/environmentsound.c:533  [size]
 void __cdecl EnvironmentSound_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EnvironmentSound_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EnvironmentSound_ptParameterList;
 }
 
 // source: j/0/effects/environmentsound.c:549  [anchor-caller]
@@ -269,7 +269,7 @@ void __cdecl EnvironmentSound_Open()
     v1,
     ParameterList_eUpdateInternalDataQTaskEvent,
     EnvironmentSound_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypebool8;
   v2->nParameters = 0;

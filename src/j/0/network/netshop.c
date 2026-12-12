@@ -431,6 +431,7 @@ struct Result_s *__cdecl Netshop_AddMoneyAllCB(
   __int32 isSuperUser; // eax
   int v4; // esi
   char zTemp[40]; // [esp+8h] [ebp-28h] BYREF
+  struct Result_s output;
 
   if ( NetworkCommand_eEvalNetworkID != -1 )
   {
@@ -463,11 +464,10 @@ LABEL_8:
   }
 LABEL_12:
   NetworkCommand_SetEvalResponse(zTemp);
-  *(_DWORD *)zTemp = 0;
-  *(_DWORD *)&zTemp[8] = 0;
-  *(_DWORD *)&zTemp[12] = 0;
-  *(_DWORD *)&zTemp[16] = &g_zInitialValue;
-  qmemcpy(retstr, zTemp, sizeof(struct Result_s));
+  output.nResult = 0;
+  output.vResult = 0.0;
+  output.zResult = (char *)&g_zInitialValue;
+  *retstr = output;
   return retstr;
 }
 
@@ -486,6 +486,7 @@ struct Result_s *__cdecl Netshop_ListMoneyAllCB(
   struct QTask_s *v9; // esi
   struct QTask_s *v10; // eax
   char zTemp[40]; // [esp+8h] [ebp-28h] BYREF
+  struct Result_s output;
 
   ptNetManagerQTask = Flow_ptFlow->ptNetManagerQTask;
   if ( ptNetManagerQTask[6].tQTaskChildren.ptMiddle || NetworkCommand_eEvalNetworkID == -1 )
@@ -540,11 +541,10 @@ struct Result_s *__cdecl Netshop_ListMoneyAllCB(
     strncpy(zTemp, &g_zFileName.atSpriteResources[18].zResourceFilename[28], 0x28u);
   }
   NetworkCommand_SetEvalResponse(zTemp);
-  *(_DWORD *)zTemp = 0;
-  *(_DWORD *)&zTemp[8] = 0;
-  *(_DWORD *)&zTemp[12] = 0;
-  *(_DWORD *)&zTemp[16] = &g_zInitialValue;
-  qmemcpy(retstr, zTemp, sizeof(struct Result_s));
+  output.nResult = 0;
+  output.vResult = 0.0;
+  output.zResult = (char *)&g_zInitialValue;
+  *retstr = output;
   return retstr;
 }
 
@@ -737,7 +737,7 @@ struct Result_s *__cdecl Netshop_InventoryCB(
   #pragma pack(push, 1)
   union
   {
-    struct { _DWORD v8[6]; };
+    struct { struct Result_s Rs; };
     struct { char igi2_o1[24]; char Destination[60]; };
     char igi2_extent[84];
   } igi2_frame; // the original stack frame: every local at its own offset
@@ -779,11 +779,10 @@ struct Result_s *__cdecl Netshop_InventoryCB(
   {
     strncpy(igi2_frame.Destination, "?NO PLAYER FOUND", 0x3Cu);
   }
-  igi2_frame.v8[0] = 0;
-  igi2_frame.v8[2] = 0;
-  igi2_frame.v8[3] = 0;
-  igi2_frame.v8[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v8, sizeof(struct Result_s));
+  igi2_frame.Rs.nResult = 0;
+  igi2_frame.Rs.vResult = 0.0;
+  igi2_frame.Rs.zResult = (char *)&g_zInitialValue;
+  *retstr = igi2_frame.Rs;
   return retstr;
 }
 
@@ -1004,16 +1003,9 @@ struct QTask_s *__cdecl Netshop_Add(int a1)
     LDebug_Error("Shop is full");
     abort();
   }
-  v3 = &result[1].ptPrev + 14 * (_DWORD)ptNext;
-  *((_DWORD *)&result[2].ptNext + 14 * (_DWORD)ptNext) = *(_DWORD *)(a1 + 36);
-  v4 = (char *)(a1 + 4);
-  do
-  {
-    v5 = *v4;
-    v4[(_DWORD)v3 - a1] = *v4;
-    ++v4;
-  }
-  while ( v5 );
+  v3 = (struct QTask_s **)((char *)&result[1].ptPrev + (size_t)(intptr_t)ptNext * 56);
+  *(int *)((char *)&result[2].ptNext + (size_t)(intptr_t)ptNext * 56) = *(int *)(a1 + 36);
+  strcpy((char *)v3 + 4, (char *)(a1 + 4));
   *((_BYTE *)v3 + 40) = *(_BYTE *)(a1 + 40);
   v3[11] = *(struct QTask_s **)(a1 + 44);
   v3[12] = *(struct QTask_s **)(a1 + 48);
@@ -1226,7 +1218,11 @@ void __cdecl Netshop_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+#if defined(__ANDROID__) || defined(ANDROID)
+  v1 = QTask_NewQTaskType("Netshop", sizeof(struct Netshop_s), BaseQTaskType, 0, 0);
+#else
   v1 = QTask_NewQTaskType("Netshop", 6772, BaseQTaskType, 0, 0);
+#endif
   Netshop_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, Netshop_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))Netshop_RunHandler);

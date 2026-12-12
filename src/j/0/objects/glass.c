@@ -214,7 +214,8 @@ void __cdecl Glass_AIDetectionLineOfSightHandler(struct QTask_s *ptQTask, void *
 void __cdecl Glass_GetGameItemDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   *((_WORD *)pxContext + 1) = 1;
-  *(_WORD *)pxContext = ptQTask[8].tQTaskRefList.ptMiddle;
+  /* The reference-list slot carries the serialized 16-bit game-item id here. */
+  *(_WORD *)pxContext = (uint16_t)(uintptr_t)ptQTask[8].tQTaskRefList.ptMiddle;
   *((_WORD *)pxContext + 2) = Glass_eQTaskType;
   *((_BYTE *)pxContext + 6) = BYTE1(ptQTask[8].tQTaskRefList.ptHead);
 }
@@ -277,7 +278,7 @@ char *__cdecl Glass_GetGlassContainerID(struct QTask_s *ptQTask)
 void __cdecl Glass_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("Glass", 608, RigidMagicObj_eQTaskType, 0, 0);
   Glass_eQTaskType = v0;
@@ -314,12 +315,12 @@ void __cdecl Glass_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_GLASS";
-  Wildcard_CreateNFA("TASKTYPE_GLASS", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_GLASS";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/objects/glass.c:640  [size]

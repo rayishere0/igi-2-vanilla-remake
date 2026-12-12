@@ -126,7 +126,7 @@ LABEL_6:
 // source: h/2/wind.c:235  [size]
 void __cdecl Wind_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Wind_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Wind_ptParameterList;
 }
 
 // source: h/2/wind.c:252  [anchor-mhash]
@@ -223,7 +223,7 @@ void __cdecl Wind_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v2 = ParameterList_New(10);
   v3 = Level_eParameterTypeReal32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

@@ -466,11 +466,7 @@ LABEL_18:
     Resource_Flush(v1);
     if ( v4 )
     {
-      v10 = *(_DWORD *)((unsigned int)&v4[-1].isCompiled & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v10);
-      memset(*(void **)(v10 + 8), 0xCDu, *(_DWORD *)(v10 + 16));
-      free((void *)v10);
+      Mem_DeAllocFn(v4);
     }
     return nullptr;
   }
@@ -528,25 +524,20 @@ void __cdecl Script_Delete(struct Script_s *ptScript)
 {
   struct QVM_s *ptQVM; // eax
   int v3; // eax
-  int v4; // esi
-  char zFilename[4]; // [esp+Ch] [ebp-4h] BYREF
+  struct Resource_s *ptResource = nullptr;
 
   ptQVM = ptScript->ptQVM;
   if ( ptQVM )
   {
     QVM_Delete(ptQVM);
   }
-  else if ( Resource_IsLoadedInternal(ptScript->zFilename, (struct Resource_s **)zFilename) )
+  else if ( Resource_IsLoadedInternal(ptScript->zFilename, &ptResource) )
   {
-    v3 = *(_DWORD *)(*(_DWORD *)zFilename + 36);
+    v3 = ptResource->nType;
     if ( v3 != 3 && v3 != 1 )
-      Resource_Remove(*(struct Resource_s **)zFilename);
+      Resource_Remove(ptResource);
   }
-  v4 = *(_DWORD *)((unsigned int)&ptScript[-1].isCompiled & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v4);
-  memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-  free((void *)v4);
+  Mem_DeAllocFn(ptScript);
 }
 
 // source: c/0/script.c:672  [anchor-strings]
@@ -627,17 +618,14 @@ void __cdecl Script_Compile(char *zFilename)
 // source: c/0/script.c:765  [anchor-strings]
 void __cdecl Script_Execute(struct Script_s *ptScript)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct ScriptControlBlock_s *ptBlock; };
-    struct { char igi2_o1[4]; struct ParseContext_s tCtxt; };
-    struct { char igi2_o2[52]; struct InputStream_s tInp; };
-    struct { char igi2_o3[84]; char zTokenBuffer[2048]; };
-    char igi2_extent[2136];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  struct QVM_s *ptQVM; // eax
+    struct ScriptControlBlock_s *ptBlock;
+    struct ParseContext_s tCtxt;
+    struct InputStream_s tInp;
+    char zTokenBuffer[2048];
+  } igi2_frame;
+  struct QVM_s *ptQVM;
   int nSize; // edx
   char *zScript; // eax
   struct ScriptControlBlock_s *v5; // esi
@@ -686,11 +674,8 @@ void __cdecl Script_Execute(struct Script_s *ptScript)
     }
     if ( igi2_frame.tInp.zBuffer )
     {
-      v6 = *(_DWORD *)((int)(igi2_frame.tInp.zBuffer - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v6);
-      memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-      free((void *)v6);
+      Mem_DeAllocFn(igi2_frame.tInp.zBuffer);
+      igi2_frame.tInp.zBuffer = nullptr;
     }
   }
   Script_isBreak = false;
@@ -699,17 +684,13 @@ void __cdecl Script_Execute(struct Script_s *ptScript)
 // source: c/0/script.c:839  [anchor-callee]
 struct QExpression_s *__cdecl Script_ParseLine(char *zLine)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct QExpression_s *ptExpression; };
-    struct { char igi2_o1[4]; struct ParseContext_s tParseContext; };
-    struct { char igi2_o2[52]; struct InputStream_s tInputStream; };
-    struct { char igi2_o3[84]; char zTokenBuffer[2048]; };
-    char igi2_extent[2136];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-
+    struct QExpression_s *ptExpression;
+    struct ParseContext_s tParseContext;
+    struct InputStream_s tInputStream;
+    char zTokenBuffer[2048];
+  } igi2_frame;
   igi2_frame.tParseContext.ptInputStream = &igi2_frame.tInputStream;
   igi2_frame.tParseContext.tToken.zToken = igi2_frame.zTokenBuffer;
   igi2_frame.tParseContext.tToken.ptHead = (struct QTokenItem_s *)&igi2_frame.tParseContext.tToken.ptMiddle;
@@ -748,17 +729,14 @@ char *__cdecl Script_ParseLineString(char *zBuffer, unsigned int nBufferSize, ch
 // source: c/0/script.c:897  [anchor-callee]
 int __cdecl Script_ParseLineInt32(char *zLine)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct QExpression_s *ptExp; };
-    struct { char igi2_o1[4]; struct ParseContext_s tCtxt; };
-    struct { char igi2_o2[52]; struct InputStream_s tInp; };
-    struct { char igi2_o3[84]; char zTokenBuffer[2048]; };
-    char igi2_extent[2136];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  struct QExpression_s *v1; // esi
+    struct QExpression_s *ptExp;
+    struct ParseContext_s tCtxt;
+    struct InputStream_s tInp;
+    char zTokenBuffer[2048];
+  } igi2_frame;
+  struct QExpression_s *v1;
   int v2; // edi
 
   igi2_frame.tCtxt.ptInputStream = &igi2_frame.tInp;
@@ -788,17 +766,15 @@ int __cdecl Script_ParseLineInt32(char *zLine)
 // source: c/0/script.c:940  [anchor-callee]
 double __cdecl Script_ParseLineFloat(char *zLine)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { double ptExp; };
-    struct { char igi2_o1[8]; struct ParseContext_s tCtxt; };
-    struct { char igi2_o2[56]; struct InputStream_s tInp; };
-    struct { char igi2_o3[88]; char zTokenBuffer[2048]; };
-    char igi2_extent[2140];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    struct QExpression_s *ptExp;
+    struct ParseContext_s tCtxt;
+    struct InputStream_s tInp;
+    char zTokenBuffer[2048];
+  } igi2_frame;
   struct QExpression_s *v1; // esi
+  double result;
 
   igi2_frame.tCtxt.ptInputStream = &igi2_frame.tInp;
   igi2_frame.tCtxt.tToken.zToken = igi2_frame.zTokenBuffer;
@@ -807,14 +783,14 @@ double __cdecl Script_ParseLineFloat(char *zLine)
   igi2_frame.tCtxt.tToken.ptTail = (struct QTokenItem_s *)&igi2_frame.tCtxt.tToken;
   igi2_frame.tCtxt.tToken.ptMiddle = nullptr;
   InputStream_Alloc(&igi2_frame.tInp, (void *)zLine, strlen(zLine), SingleLine_GetInput);
-  if ( Token_GetToken(&igi2_frame.tCtxt, &igi2_frame.tCtxt.tToken) && Expression_Parse(&igi2_frame.tCtxt, (struct QExpression_s **)&igi2_frame.ptExp, 0, 0) )
+  if ( Token_GetToken(&igi2_frame.tCtxt, &igi2_frame.tCtxt.tToken) && Expression_Parse(&igi2_frame.tCtxt, &igi2_frame.ptExp, 0, 0) )
   {
-    v1 = (struct QExpression_s *)LODWORD(igi2_frame.ptExp);
-    igi2_frame.ptExp = Expression_EvalFloat((struct QExpression_s *)LODWORD(igi2_frame.ptExp));
+    v1 = igi2_frame.ptExp;
+    result = Expression_EvalFloat(igi2_frame.ptExp);
     Expression_Delete(v1);
     InputStream_DeAlloc(&igi2_frame.tInp);
     Script_isError = false;
-    return igi2_frame.ptExp;
+    return result;
   }
   else
   {
@@ -1044,19 +1020,15 @@ void __cdecl Script_RemoveSymbol(char *zName)
 // source: c/0/script.c:1182  [anchor-mhash]
 void __cdecl Script_SetSymbolContext(char *zName, void *pxContext)
 {
-  struct QHashTable_s *v2; // esi
-  int v3; // eax
-  int v4; // eax
-
-  v2 = Symbol_ptSymbolHashTable;
-  v3 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zName);
-  v4 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(zName));
-  if ( !v4 || !*(_DWORD *)(v4 + 20) )
+  struct QHashTable_s *v2 = Symbol_ptSymbolHashTable;
+  unsigned int v3 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(Symbol_ptSymbolHashTable->tPrivate.nHashTableSize, zName);
+  struct ScriptSymbol_s *pSym = (struct ScriptSymbol_s *)((void *(*)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(zName));
+  if ( !pSym || !pSym->zSymbolName )
   {
     LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", zName);
     abort();
   }
-  *(_DWORD *)(v4 + 24) = pxContext;
+  pSym->pxUserdata = pxContext;
 }
 
 // source: c/0/script.c:1205  [size]
@@ -1183,11 +1155,11 @@ void *__cdecl Script_SetErrorCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  Script_pfErrorCallback = pfCallback;
+  Script_pfErrorCallback = (void (*)(const char *, void *))pfCallback;
   Script_pxErrorContext = pxContext;
-  ScriptCompiler_pfErrorCallback = pfCallback;
+  ScriptCompiler_pfErrorCallback = (void (*)(char *, void *))pfCallback;
   ScriptCompiler_pxErrorContext = pxContext;
-  QVMAsm_pfErrorCallback = pfCallback;
+  QVMAsm_pfErrorCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxErrorContext = pxContext;
   return pxContext;
 }
@@ -1197,11 +1169,11 @@ void *__cdecl Script_SetWarningCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  Script_pfWarningCallback = pfCallback;
+  Script_pfWarningCallback = (void (*)(const char *, void *))pfCallback;
   Script_pxWarningContext = pxContext;
-  ScriptCompiler_pfWarningCallback = pfCallback;
+  ScriptCompiler_pfWarningCallback = (void (*)(char *, void *))pfCallback;
   ScriptCompiler_pxWarningContext = pxContext;
-  QVMAsm_pfWarningCallback = pfCallback;
+  QVMAsm_pfWarningCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxWarningContext = pxContext;
   return pxContext;
 }
@@ -1211,11 +1183,11 @@ void *__cdecl Script_SetMessageCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  Script_pfMessageCallback = pfCallback;
+  Script_pfMessageCallback = (void (*)(const char *, void *))pfCallback;
   Script_pxMessageContext = pxContext;
-  ScriptCompiler_pfMessageCallback = pfCallback;
+  ScriptCompiler_pfMessageCallback = (void (*)(char *, void *))pfCallback;
   ScriptCompiler_pxMessageContext = pxContext;
-  QVMAsm_pfMessageCallback = pfCallback;
+  QVMAsm_pfMessageCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxMessageContext = pxContext;
   return pxContext;
 }
@@ -1260,61 +1232,52 @@ void __cdecl Script_DirListCallback(
         struct FileDirListCallbackContext_s *ptDirListCallbackContext,
         struct ScriptDirListContext_s *ptScriptDirListContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { char v9; };
-    struct { char igi2_o1[1]; char zFilename[260]; };
-    char igi2_extent[261];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  enum bool isQVMUsed; // eax
-  char *v3; // eax
-  int v4; // edx
-  char v5; // cl
-  unsigned int i; // eax
-  char *v7; // edi
+  char zFilename[260];
+  enum bool isQVMUsed;
+
+  if ( !ptDirListCallbackContext || !ptScriptDirListContext )
+    return;
 
   if ( Wildcard_SearchSimple("*.qsc", (void *)ptDirListCallbackContext->zFilename, nullptr, nullptr, nullptr, 1) )
   {
     isQVMUsed = AppContext_tAppContext.isQVMUsed;
-    goto LABEL_13;
+    if ( isQVMUsed )
+      return;
+    if ( ptScriptDirListContext->pfCallback )
+      ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
+    return;
   }
   if ( Wildcard_SearchSimple("*.qvm", (void *)ptDirListCallbackContext->zFilename, nullptr, nullptr, nullptr, 1) )
   {
     if ( AppContext_tAppContext.isQVMUsed )
     {
-LABEL_14:
-      ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
+      if ( ptScriptDirListContext->pfCallback )
+        ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
       return;
     }
-    v3 = ptDirListCallbackContext->zFilename;
-    v4 = igi2_frame.zFilename - ptDirListCallbackContext->zFilename;
-    do
+    strncpy(zFilename, ptDirListCallbackContext->zFilename, sizeof(zFilename) - 1);
+    zFilename[sizeof(zFilename) - 1] = '\0';
+    for ( size_t i = strlen(zFilename); i > 0; --i )
     {
-      v5 = *v3;
-      v3[v4] = *v3;
-      ++v3;
-    }
-    while ( v5 );
-    for ( i = strlen(igi2_frame.zFilename); i; --i )
-    {
-      if ( igi2_frame.zFilename[i] == 46 )
+      if ( zFilename[i] == '.' )
+      {
+        zFilename[i] = '\0';
         break;
+      }
     }
-    igi2_frame.zFilename[i] = 0;
-    v7 = &igi2_frame.v9;
-    while ( *++v7 )
-      ;
-    strcpy(v7, ".qsc");
-    isQVMUsed = File_Exists(igi2_frame.zFilename);
-LABEL_13:
+    strncat(zFilename, ".qsc", sizeof(zFilename) - strlen(zFilename) - 1);
+    isQVMUsed = File_Exists(zFilename);
     if ( isQVMUsed )
       return;
-    goto LABEL_14;
+    if ( ptScriptDirListContext->pfCallback )
+      ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
+    return;
   }
   if ( ptDirListCallbackContext->isDirectory )
-    ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
+  {
+    if ( ptScriptDirListContext->pfCallback )
+      ptScriptDirListContext->pfCallback(ptDirListCallbackContext, ptScriptDirListContext->pxContext);
+  }
 }
 
 // source: c/0/script.c:1578  [anchor-mhash]

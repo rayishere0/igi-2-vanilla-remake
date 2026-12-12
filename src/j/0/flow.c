@@ -1,5 +1,8 @@
 /* j/0/flow.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 // source: j/0/flow.c:105  [size]
 void __cdecl Flow_ParseScreenshotCmdLineArgs(char *zArg)
@@ -25,15 +28,8 @@ void __cdecl Flow_ReloadSettingsHandler(struct QTask_s *ptQTask, void *pxContext
   }
   Script_Execute(v2);
   Script_Delete(v3);
-  v4 = GameMaterial_atGameMaterial;
-  aptQMaterial = Game_ptGame->ptWorld->aptQMaterial;
-  do
-  {
-    *aptQMaterial = &v4->tQMaterial;
-    ++v4;
-    ++aptQMaterial;
-  }
-  while ( (int)v4 < 7505672 );
+  for (int i = 0; i < 64; ++i)
+    Game_ptGame->ptWorld->aptQMaterial[i] = &GameMaterial_atGameMaterial[i].tQMaterial;
 }
 
 // source: j/0/flow.c:134  [size]
@@ -120,18 +116,19 @@ void __cdecl Flow_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     v8 = QTask_NewFn(ptQTask, MagicObjConfigContainer_eQTaskType, nullptr);
   Level_ClearQTaskIDRecursive(v8);
   MagicObjConfigContainer_zFilename = nullptr;
-  igi2_frame.v20 = (int)AnimTrigger_ProcessFileCB;
-  igi2_frame.v21 = 0;
+  struct ScriptDirListContext_s dirCtx;
+  dirCtx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))AnimTrigger_ProcessFileCB;
+  dirCtx.pxContext = nullptr;
   File_DirList(
     "LOCAL:animtrigger",
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-    &igi2_frame.v20);
-  igi2_frame.v20 = (int)PhysicsObjType_ProcessFileCB;
-  igi2_frame.v21 = 0;
+    &dirCtx);
+  dirCtx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))PhysicsObjType_ProcessFileCB;
+  dirCtx.pxContext = nullptr;
   File_DirList(
     "LOCAL:physicsobj",
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-    &igi2_frame.v20);
+    &dirCtx);
   QTask_NewFn(ptQTask, ModelLODSettingsContainer_eQTaskType, nullptr);
   HumanAIConfig_LoadSettings(ptQTask);
   v9 = QTask_NewFn(ptQTask, HumanPlayerConfig_eQTaskType, nullptr);
@@ -155,9 +152,7 @@ void __cdecl Flow_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v16 = QTask_NewFn(&v15->tQTask, NetManager_eQTaskType, nullptr);
   v17 = Flow_ptFlow;
   Flow_ptFlow->ptNetManagerQTask = v16;
-  v18 = (int)&v16[32].tQTaskChildren.ptTail->ptNext + 1;
-  v16[32].tQTaskChildren.ptTail = (struct QTask_s *)v18;
-  *((_DWORD *)&v16[31].tQTaskChildren.ptTail + v18) = 0;
+  NetManager_PushBufferingState(false, "Flow_CreateHandler");
   QTask_NewFn(&v17->tQTask, SoundSys_eSystemControlQTaskType, nullptr);
   if ( Keyboard_tKeyboard.isConnected )
   {
@@ -202,28 +197,31 @@ void __cdecl Flow_RunNetworkInterrupt()
 // source: j/0/flow.c:336  [anchor-strings]
 void __cdecl Flow_RunHandler(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { char *v91; };
-    struct { char *v92; };
-    struct { char *v93; };
-    struct { char *v94; };
-    struct { char *v95; };
-    struct { char *v96; };
-    struct { char *v97; };
-    struct { char *v98; };
-    struct { char *v99; };
-    struct { char igi2_o9[16]; int v100; };
-    struct { char igi2_o10[16]; BOOL v101; };
-    struct { char igi2_o11[20]; struct QTask_s ptParent; };
-    struct { char igi2_o12[73]; char v103; };
-    struct { char igi2_o13[76]; char zText[256]; };
-    char igi2_extent[332];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    char *v91;
+    char *v92;
+    char *v93;
+    char *v94;
+    char *v95;
+    char *v96;
+    char *v97;
+    char *v98;
+    char *v99;
+    int v100;
+    BOOL v101;
+    struct QTask_s ptParent;
+    char v103;
+    char zText[256];
+  } igi2_frame;
   struct Node_s *v1; // eax
   struct Node_s *v2; // ecx
+#ifdef __ANDROID__
+  if (Flow_ptFlow && (Flow_ptFlow->nTicks < 30 || (Flow_ptFlow->nTicks % 300) == 0)) {
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "Flow_RunHandler: tick=%d currEvent=%d reqEvent=%d",
+                        Flow_ptFlow->nTicks, Flow_ptFlow->eCurrentEvent, Flow_ptFlow->eRequestedEvent);
+  }
+#endif
   int v3; // eax
   struct Flow_t *v4; // ecx
   struct QReference_s *v5; // esi
@@ -611,6 +609,9 @@ void __cdecl Flow_RunHandler(struct QTask_s *ptQTask)
   eRequestedEvent = v4->eRequestedEvent;
   if ( eRequestedEvent )
   {
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "Flow_RunHandler: processing requestedEvent=%d", eRequestedEvent);
+#endif
     v4->eCurrentEvent = eRequestedEvent;
     Flow_isForbidDrawOneTick = 1;
     v4->eRequestedEvent = 0;

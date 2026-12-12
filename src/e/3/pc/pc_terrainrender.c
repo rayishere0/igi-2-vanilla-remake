@@ -2002,7 +2002,7 @@ LABEL_71:
           break;
         v49 += 6;
         ++v24;
-        if ( (int)v49 >= 137445636 )
+        if ( v24 >= 4 )
           return false;
       }
       goto LABEL_71;
@@ -2092,7 +2092,7 @@ LABEL_71:
       if ( v81 == 255 )
         break;
       v69 += 6;
-      if ( (int)v69 >= 137445636 )
+      if ( v69 >= &TerrainRender_atClippingPlanes[4].tPos.vY )
         return false;
     }
     return true;
@@ -2425,7 +2425,7 @@ void __cdecl TerrainRender_Draw(struct TerrainContext_t *ptContext, int ltcg_arg
   int v84; // ebx
   int v85; // ecx
   int v86; // ecx
-  float vZ; // esi
+  unsigned __int16 *pEdgeVertexCursor; // typed replacement for a pointer stored in vZ's low word
   int v88; // edx
   int v89; // edx
   _WORD *v90; // esi
@@ -2650,7 +2650,7 @@ void __cdecl TerrainRender_Draw(struct TerrainContext_t *ptContext, int ltcg_arg
         p_vY += 8;
         ++v20;
       }
-      while ( (int)p_vY < 133165380 );
+      while ( v20 < 4 );
       TerrainRender_nNumVertices = v20;
       v34 = (unsigned __int16)v20 - 4;
       v35 = 4;
@@ -2902,7 +2902,7 @@ LABEL_100:
           igi2_frame.v174 = &TerrainRender_atEdge[TerrainRender_nNumEdges].aiChild[1];
           igi2_frame.aiVertex = TerrainRender_atEdge[TerrainRender_nNumEdges].aiVertex;
           igi2_frame.nPitch = &TerrainRender_atEdge[TerrainRender_nNumEdges];
-          LODWORD(igi2_frame.ptDisplacement.vZ) = &TerrainRender_atEdge[TerrainRender_nNumEdges].aiVertex[1];
+          pEdgeVertexCursor = &TerrainRender_atEdge[TerrainRender_nNumEdges].aiVertex[1];
           igi2_frame.v158 = igi2_frame.v217;
           igi2_frame.v160 = igi2_frame.v183 + 10;
           igi2_frame.v156 = 0;
@@ -2949,9 +2949,8 @@ LABEL_100:
                 if ( (int)igi2_frame.aiVertex >= 135525264 )
                   goto LABEL_115;
                 *igi2_frame.aiVertex = *(_WORD *)(v86 + 8);
-                vZ = igi2_frame.ptDisplacement.vZ;
                 v88 = TerrainRender_nNumEdges;
-                *(_WORD *)LODWORD(igi2_frame.ptDisplacement.vZ) = igi2_frame.v148;
+                *pEdgeVertexCursor = igi2_frame.v148;
                 igi2_frame.nPitch->aiChild[0] = -1;
                 *igi2_frame.v174 = -1;
                 *igi2_frame.p_iSplitVertex = -1;
@@ -2962,7 +2961,7 @@ LABEL_100:
                 igi2_frame.v144 = v88;
                 v89 = v88 + 1;
                 igi2_frame.v154 = igi2_frame.p_nMorph + 10;
-                v90 = (_WORD *)(LODWORD(vZ) + 20);
+                v90 = pEdgeVertexCursor + 10;
                 TerrainRender_nNumEdges = v89;
                 *(_DWORD *)v86 = igi2_frame.v144;
                 if ( (int)(igi2_frame.aiVertex + 10) >= 135525264 )
@@ -2974,7 +2973,7 @@ LABEL_100:
                 *igi2_frame.v151 = -1;
                 TerrainRender_nNumEdges = v89 + 1;
                 *igi2_frame.v141 = 0;
-                LODWORD(igi2_frame.ptDisplacement.vZ) = v90 + 10;
+                pEdgeVertexCursor = v90 + 10;
                 igi2_frame.nPitch += 2;
                 *igi2_frame.v154 = 0;
                 igi2_frame.aiVertex += 20;

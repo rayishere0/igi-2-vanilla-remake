@@ -31,7 +31,7 @@ void __cdecl TelnetDaemon_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: h/2/telnetdaemon.c:110  [size]
 void __cdecl TelnetDaemon_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TelnetDaemon_ptParameterList;
+  *(struct ParameterList_s **)pxContext = TelnetDaemon_ptParameterList;
 }
 
 // source: h/2/telnetdaemon.c:128  [size]
@@ -65,7 +65,7 @@ void __cdecl TelnetDaemon_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v2->nParameters = 0;
   v2->nMaxParameters = 1;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];

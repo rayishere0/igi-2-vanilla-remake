@@ -461,7 +461,7 @@ void __cdecl SniperOverlay_CreateParameterHandler(struct QTask_s *ptQTask, void 
 
   v2 = QTask_NewFn(nullptr, SniperOverlay_eQTaskType, nullptr);
   v3 = *((struct QTask_s **)pxContext + 1);
-  *((_DWORD *)pxContext + 2) = v2;
+  ((struct QTask_s **)pxContext)[2] = v2;
   v4 = TagItem_Find(v3, (char *)&stru_6972D4);
   if ( v4 || (v4 = TagItem_NewBool8(v3, (char *)&stru_6972D4, false)) != nullptr )
     v2[1].tQTaskRefList.ptHead = (struct QReference_s *)SLOBYTE(v4[7].tQTaskRefList.ptHead);

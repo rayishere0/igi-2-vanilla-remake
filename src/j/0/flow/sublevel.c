@@ -82,7 +82,7 @@ void __cdecl SubLevel_MagicObjEnterHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/flow/sublevel.c:127  [size]
 void __cdecl SubLevel_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SubLevel_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SubLevel_ptParameterList;
 }
 
 // source: j/0/flow/sublevel.c:143  [anchor-mhash]
@@ -135,7 +135,7 @@ void __cdecl SubLevel_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SubLevel_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v1, ParameterList_eUpdateInternalDataQTaskEvent, SubLevel_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v3 = Level_eParameterTypeString256;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

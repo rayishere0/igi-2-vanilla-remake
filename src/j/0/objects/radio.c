@@ -128,7 +128,7 @@ void __cdecl Radio_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/radio.c:259  [size]
 void __cdecl Radio_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Radio_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Radio_ptParameterList;
 }
 
 // source: j/0/objects/radio.c:275  [anchor-mhash]
@@ -220,18 +220,12 @@ void __cdecl Radio_Open()
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRegisterLevelScriptSymbolsEvent, Radio_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, Radio_RemoveScriptSymbolsHandler);
   Radio_ptParameterList = ParameterList_Derive(ExplodeObject_ptParameterList, 6);
-  v1 = 0;
-  v2 = 716;
-  v3 = unk_74C58C;
-  do
+  for (int j = 0; j < 4; ++j)
   {
-    sprintf(v3, "Radio sound %d", v1);
-    ParameterList_AddParameter(Radio_ptParameterList, v2, Level_eParameterTypeString16, v3, 7u, nullptr);
-    v3 += 15;
-    ++v1;
-    v2 += 16;
+    char *pSound = &unk_74C58C[j * 15];
+    sprintf(pSound, "Radio sound %d", j);
+    ParameterList_AddParameter(Radio_ptParameterList, 716 + j * 16, Level_eParameterTypeString16, pSound, 7u, nullptr);
   }
-  while ( (int)v3 < 7652808 );
   ParameterList_AddParameter(Radio_ptParameterList, 0x30Cu, Level_eParameterTypeString16, "Shutdown sound", 7u, nullptr);
   ParameterList_AddParameter(Radio_ptParameterList, 0x27Cu, Level_eParameterTypeVarString, "On expression", 7u, nullptr);
 }

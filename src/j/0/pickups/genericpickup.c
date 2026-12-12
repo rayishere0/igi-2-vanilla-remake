@@ -125,7 +125,7 @@ void __cdecl GenericPickup_GetSerializeInfoHandler(struct QTask_s *ptQTask, void
 // source: j/0/pickups/genericpickup.c:160  [size]
 void __cdecl GenericPickup_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GenericPickup_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = GenericPickup_ptSerializeParameterList;
 }
 
 // source: j/0/pickups/genericpickup.c:178  [anchor-mhash]
@@ -228,7 +228,7 @@ LABEL_9:
 // source: j/0/pickups/genericpickup.c:283  [size]
 void __cdecl GenericPickup_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GenericPickup_ptParameterList;
+  *(struct ParameterList_s **)pxContext = GenericPickup_ptParameterList;
 }
 
 // source: j/0/pickups/genericpickup.c:299  [anchor-mhash]
@@ -512,7 +512,7 @@ void __cdecl GenericPickup_Open()
     v0,
     Serialize_eGetSerializeInfoQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))GenericPickup_GetSerializeInfoHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v1 = ParameterList_New(3);
   v1->nParameters = 0;
   v1->nMaxParameters = 3;
   v2 = Level_eParameterTypeObjectPos;

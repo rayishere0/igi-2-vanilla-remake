@@ -260,7 +260,7 @@ LABEL_6:
     HIDWORD(v7->tLastVisiblePosition.vZ) = 0;
     v7->ptPrev = nullptr;
     v7->ptNext = nullptr;
-    return (struct AIDetectionListItem_s *)List_AddTail(v7, (int)ptAddToList);
+    return (struct AIDetectionListItem_s *)List_AddTail(v7, (intptr_t)ptAddToList);
   }
   return result;
 }

@@ -197,7 +197,7 @@ struct StatusMessage_s *__cdecl StatusMessage_InitText(struct StatusMessage_s *p
 // source: j/0/screens/statusscreen/statusmessage.c:294  [size]
 void __cdecl StatusMessage_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = StatusMessage_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = StatusMessage_ptSerializeParameterList;
 }
 
 // source: j/0/screens/statusscreen/statusmessage.c:328  [size]
@@ -446,7 +446,7 @@ LABEL_13:
 // source: j/0/screens/statusscreen/statusmessage.c:587  [size]
 void __cdecl StatusMessage_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = StatusMessage_ptParameterList;
+  *(struct ParameterList_s **)pxContext = StatusMessage_ptParameterList;
 }
 
 // source: j/0/screens/statusscreen/statusmessage.c:603  [anchor-mhash]
@@ -693,7 +693,7 @@ void __cdecl StatusMessage_Open()
   dword_79EE4E4 = 1079574528;
   dword_79EE4D8 = 0;
   dword_79EE4DC = 0;
-  v3 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v3 = ParameterList_New(10);
   v4 = Level_eParameterTypeObjectPos;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;
@@ -748,7 +748,7 @@ void __cdecl StatusMessage_Open()
     (unsigned __int16)v1,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))StatusMessage_GetSerializeParameterListHandler);
-  v5 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v5 = ParameterList_New(9);
   v5->ptParameterListItem = (struct ParameterListItem_s *)&v5[1];
   v6 = Level_eParameterTypeInt32;
   v5->nParameters = 0;

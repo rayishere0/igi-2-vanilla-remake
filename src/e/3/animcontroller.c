@@ -195,13 +195,13 @@ void __cdecl AnimController_Seek(struct AnimController_t *ptAnimController, int 
             ptNext = ptFirstEvent[1].ptNext;
             v15[0] = v6;
             v8 = ptFirstEvent[3].nTime;
-            v15[3] = ptNext;
+            v15[3] = (uint32_t)(uintptr_t)ptNext;
             v9 = ptFirstEvent[3].ptNext;
             v15[2] = v8;
             v10 = ptFirstEvent[2].ptNext;
-            v15[5] = v9;
+            v15[5] = (uint32_t)(uintptr_t)v9;
             v11 = *(_DWORD *)&ptFirstEvent[3].nType;
-            v15[4] = v10;
+            v15[4] = (uint32_t)(uintptr_t)v10;
             v12 = *(_DWORD *)&ptFirstEvent[2].nType;
             v15[7] = v11;
             v13 = ptFirstEvent[4].nTime;
@@ -209,7 +209,7 @@ void __cdecl AnimController_Seek(struct AnimController_t *ptAnimController, int 
             v14 = *(_DWORD *)&ptFirstEvent[4].nType;
             v15[9] = v13;
             v15[8] = v14;
-            qmemcpy(&AttachObject[4].ptPrev, v15, sizeof(struct QTask_s));
+            qmemcpy(&AttachObject[4].ptPrev, v15, sizeof(v15));
             QTask_TriggerQTaskEventParent(AttachObject, Attach_eAttachEvent, &AttachObject[5].tQTaskChildren.ptTail);
             i = nTime;
           }
@@ -961,13 +961,13 @@ LABEL_11:
             ptNext = ptFirstEvent[1].ptNext;
             igi2_frame.v27[0] = v14;
             v16 = ptFirstEvent[3].nTime;
-            igi2_frame.v27[3] = ptNext;
+            igi2_frame.v27[3] = (uint32_t)(uintptr_t)ptNext;
             v17 = ptFirstEvent[3].ptNext;
             igi2_frame.v27[2] = v16;
             v18 = ptFirstEvent[2].ptNext;
-            igi2_frame.v27[5] = v17;
+            igi2_frame.v27[5] = (uint32_t)(uintptr_t)v17;
             v19 = *(_DWORD *)&ptFirstEvent[3].nType;
-            igi2_frame.v27[4] = v18;
+            igi2_frame.v27[4] = (uint32_t)(uintptr_t)v18;
             v20 = *(_DWORD *)&ptFirstEvent[2].nType;
             igi2_frame.v27[7] = v19;
             v21 = ptFirstEvent[4].nTime;
@@ -975,7 +975,7 @@ LABEL_11:
             v22 = *(_DWORD *)&ptFirstEvent[4].nType;
             igi2_frame.v27[9] = v21;
             igi2_frame.v27[8] = v22;
-            qmemcpy(&AttachObject[4].ptPrev, igi2_frame.v27, sizeof(struct QTask_s));
+            qmemcpy(&AttachObject[4].ptPrev, igi2_frame.v27, sizeof(igi2_frame.v27));
             QTask_TriggerQTaskEventParent(AttachObject, Attach_eAttachEvent, &AttachObject[5].tQTaskChildren.ptTail);
             v4 = nTime;
           }

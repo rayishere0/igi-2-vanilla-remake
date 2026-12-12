@@ -844,33 +844,28 @@ void __cdecl Explosion0_CreateExplosion(struct QTask_s *ptQTask)
             v58 = *((_DWORD *)pxObject + 107);
         }
       }
-      LODWORD(igi2_frame.tPos.vX) = igi2_frame.ptFireBallQTask;
-      ptHead = v1[2].tQTaskChildren.ptHead;
-      HIDWORD(igi2_frame.tPos.vY) = &igi2_frame.ptPos;
-      v61 = v1[2].tQTaskChildren.ptMiddle;
-      igi2_frame.v83 = v58;
-      *(_QWORD *)&igi2_frame.tPos.vZ = __PAIR64__((unsigned int)v61, (unsigned int)ptHead);
-      v62 = v1[3].tQTaskRefList.ptHead;
-      v63 = 0;
-      igi2_frame.ptTail = v1[2].tQTaskChildren.ptTail;
-      igi2_frame.v81 = 90;
-      igi2_frame.v82 = v62;
-      if ( ptMiddle )
-        HIDWORD(igi2_frame.tPos.vX) = ptMiddle->pxObject;
-      else
-        HIDWORD(igi2_frame.tPos.vX) = 0;
-      v64 = v1[3].ptParent;
-      LOWORD(igi2_frame.tPos.vY) = v1[3].tQTaskRefList.ptTail;
+      struct ExplosionHitContext_t hitContext;
+      hitContext.ptQTask = igi2_frame.ptFireBallQTask;
+      hitContext.ptOwnerQTask = ptMiddle ? (struct QTask_s *)ptMiddle->pxObject : nullptr;
+      hitContext.eCreatorQTaskType = (unsigned short)(uintptr_t)v1[3].tQTaskRefList.ptTail;
+      hitContext.ptPos = &igi2_frame.ptPos;
+      hitContext.vDamage = *(float *)&ptHead;
+      hitContext.vFullRange = *(float *)&v61;
+      hitContext.vFallOffRange = *(float *)&v1[2].tQTaskChildren.ptTail;
+      hitContext.nExplosionTime = 90;
+      hitContext.ptWeaponType = (struct WeaponType_s *)v62;
+      hitContext.eTeam = v58;
+      hitContext.eDamageFalloffType = (enum ExplosionDamageFalloffType_e)(uintptr_t)v64;
+
       v65 = GameFunctions_ptExplosionQTaskList;
-      igi2_frame.v84 = v64;
       if ( GameFunctions_ptExplosionQTaskList->nTask > 0 )
       {
         v66 = 8;
         do
         {
-          ((void (__cdecl *)(_DWORD, struct real64x3_t *))QTask_aatQTaskFinalEvent[GameFunctions_eExplosionHitQTaskEvent][*(unsigned __int16 *)(*(int *)((char *)&v65->nTask + v66) + 36)].pfHandler)(
+          ((void (__cdecl *)(_DWORD, void *))QTask_aatQTaskFinalEvent[GameFunctions_eExplosionHitQTaskEvent][*(unsigned __int16 *)(*(int *)((char *)&v65->nTask + v66) + 36)].pfHandler)(
             *(int *)((char *)&v65->nTask + v66),
-            &igi2_frame.tPos);
+            &hitContext);
           v65 = GameFunctions_ptExplosionQTaskList;
           ++v63;
           v66 += 4;
@@ -930,7 +925,7 @@ void __cdecl Explosion0_SmokeRunHandler(struct QTask_s *ptQTask)
                                           + 0.800000011920929)
                                          * ptPrev)});
       v6 = LODWORD(igi2_frame.tSize.vX);
-      LODWORD(igi2_frame.tSize.vX) = ptQTask[1].ptParent;
+      igi2_frame.tSize.vX = *(float *)&ptQTask[1].ptParent;
       igi2_frame.tSize.vY = igi2_frame.tSize.vX;
       igi2_frame.vSizeDelta = 1.0 / ptPrev;
       ptQTaskc = (Random_GetRandomNumberReal32(p_tRunRandomState) + 1.0) * 0.10000000149011612;
@@ -948,10 +943,10 @@ void __cdecl Explosion0_SmokeRunHandler(struct QTask_s *ptQTask)
     igi2_frame.tSize = (*(struct real32x2_t *)&(__int64){(__int64)(0.8999999761581421 * v8)});
     if ( ptQTask[1].ptNext == (struct QTask_s *)LODWORD(igi2_frame.tSize.vX) )
     {
-      LODWORD(igi2_frame.tSize.vX) = ptQTask[1].ptParent;
+      igi2_frame.tSize.vX = *(float *)&ptQTask[1].ptParent;
       igi2_frame.tSize.vY = igi2_frame.tSize.vX;
       ptQTaskd = 1.0 / v8;
-      *(_DWORD *)&ptQTask[1].eQTaskType = Explosion0_AddSmoke(
+      *(struct QTask_s **)&ptQTask[1].eQTaskType = Explosion0_AddSmoke(
                                             (struct Explosion0Smoke_s *)ptQTask,
                                             (int)&MTP_atLODVirModel[45].atBoneVertexRefs[20].atVertexRefs[785],
                                             &igi2_frame.tSize,
@@ -1217,8 +1212,8 @@ void __cdecl Explosion0_FireBallEnterHandler(struct QTask_s *ptQTask, void *pxCo
     }
     igi2_frame.tRot.tX.vX = *p_ptPrev;
     ptHead = ptQTask[3].tQTaskChildren.ptHead;
-    LODWORD(igi2_frame.tRot.tX.vZ) = ptQTask[3].tQTaskChildren.ptMiddle;
-    LODWORD(igi2_frame.tRot.tX.vY) = ptHead;
+    igi2_frame.tRot.tX.vZ = *(float *)&ptQTask[3].tQTaskChildren.ptMiddle;
+    igi2_frame.tRot.tX.vY = *(float *)&ptHead;
     if ( igi2_frame.tRot.tX.vX != 0.0 || igi2_frame.tRot.tX.vY != 0.0 || igi2_frame.tRot.tX.vZ != 0.0 )
     {
       v13 = sqrt(igi2_frame.tRot.tX.vX * igi2_frame.tRot.tX.vX + igi2_frame.tRot.tX.vY * igi2_frame.tRot.tX.vY + igi2_frame.tRot.tX.vZ * igi2_frame.tRot.tX.vZ);
@@ -1269,20 +1264,20 @@ void __cdecl Explosion0_FireBallEnterHandler(struct QTask_s *ptQTask, void *pxCo
     vX = igi2_frame.tRot.tX.vX;
     v21 = ptQTask[3].tQTaskChildren.ptTail;
     *(float *)&igi2_frame.tMagicObjEnterContext.tParentPos.vX = *p_ptPrev;
-    *(_QWORD *)&igi2_frame.tMagicObjEnterContext.tParentPos.vY = __PAIR64__(ptQTask[3].tQTaskChildren.ptHead, (unsigned int)ptTail);
+    *(_QWORD *)&igi2_frame.tMagicObjEnterContext.tParentPos.vY = __PAIR64__((unsigned int)(uintptr_t)ptQTask[3].tQTaskChildren.ptHead, (unsigned int)(uintptr_t)ptTail);
     v22 = ptQTask[3].ptParent;
-    HIDWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vX) = v21;
+    HIDWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vX) = (uintptr_t)v21;
     v23 = ptQTask[3].tQTaskRefList.ptHead;
     ptMiddle = ptQTask[3].tQTaskChildren.ptMiddle;
-    HIDWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vZ) = v22;
+    HIDWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vZ) = (uintptr_t)v22;
     v25 = *(float *)&ptQTask[3].eQTaskType;
-    LODWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vZ) = v23;
+    LODWORD(igi2_frame.tMagicObjEnterContext.tParentPos.vZ) = (uintptr_t)v23;
     v26 = ptQTask[3].tQTaskRefList.ptMiddle;
-    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tX.vX) = ptMiddle;
+    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tX.vX) = (uintptr_t)ptMiddle;
     ptNext = ptQTask[4].ptNext;
     igi2_frame.tMagicObjEnterContext.tParentOrientation.tX.vZ = v25;
-    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tX.vY) = v26;
-    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tY.vX) = ptNext;
+    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tX.vY) = (uintptr_t)v26;
+    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tY.vX) = (uintptr_t)ptNext;
     qmemcpy(p_ptPrev, &igi2_frame.tMagicObjEnterContext, 0x28u);
     *(float *)&igi2_frame.tMagicObjEnterContext.tParentPos.vX = vX * *(float *)&ptQTask[3].ptPrev
                                                    + igi2_frame.tRot.tY.vX * *(float *)&ptQTask[3].tQTaskChildren.ptHead
@@ -1296,7 +1291,7 @@ void __cdecl Explosion0_FireBallEnterHandler(struct QTask_s *ptQTask, void *pxCo
     v28 = igi2_frame.tRot.tZ.vX * *(float *)&ptQTask[3].tQTaskRefList.ptMiddle;
     v29 = igi2_frame.tRot.tX.vX * *(float *)&ptQTask[3].tQTaskChildren.ptTail;
     v30 = Lightsource_nLightDataStackPos;
-    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tY.vX) = (char *)&ptQTask[4].ptNext->ptNext + igi2_frame.tRot.nOps + 1;
+    LODWORD(igi2_frame.tMagicObjEnterContext.tParentOrientation.tY.vX) = (uintptr_t)((char *)&ptQTask[4].ptNext->ptNext + igi2_frame.tRot.nOps + 1);
     v31 = Lightsource_nLightDataBufferPos;
     *((float *)&igi2_frame.tMagicObjEnterContext.tParentPos.vY + 1) = v28
                                                          + v29
@@ -1330,7 +1325,7 @@ void __cdecl Explosion0_FireBallEnterHandler(struct QTask_s *ptQTask, void *pxCo
     Hazinglayers_iHazingBuffer = v37;
     if ( (int)v38 >= 0 )
     {
-      *(_DWORD *)(*(_DWORD *)(*(_DWORD *)(**(_DWORD **)&ptQTask[2].eQTaskType + 12) + 20) + 4) = v38;
+      *(_DWORD *)(*(_DWORD *)(*(_DWORD *)(**(_DWORD **)&ptQTask[2].eQTaskType + 12) + 20) + 4) = (uintptr_t)v38;
       ((void (__cdecl *)(struct QTask_s *, _DWORD))QTask_aatQTaskFinalEvent[5][RigidDynCubeObj_eQTaskType].pfHandler)(
         ptQTask,
         0);
@@ -1775,12 +1770,14 @@ struct QTask_s *__cdecl Explosion0_NewEx(
       v40 = BulletHole_eCreateBulletHoleTaskEvent;
       if ( QTask_aatQTaskFinalEvent[v40][ptHitObj->tQTask.eQTaskType].pfHandler )
       {
-        *(_QWORD *)&igi2_frame.tRotationVelocity.vX = (unsigned int)ptIntersection;
-        LODWORD(igi2_frame.tRotationVelocity.vY) = &Explosion0_ptBurnMark->tTexInfo;
-        *((float *)&igi2_frame.tRotationVelocity.vY + 1) = vBurnRange;
-        ((void (__cdecl *)(struct QObj_s *, struct real64x3_t *))QTask_aatQTaskFinalEvent[v40][ptHitObj->tQTask.eQTaskType].pfHandler)(
+        struct CreateBulletHoleContext_t holeContext;
+        holeContext.ptIntersection = (struct QIntersection_s *)ptIntersection;
+        holeContext.nBulletHoleType = 0;
+        holeContext.ptTexInfo = &Explosion0_ptBurnMark->tTexInfo;
+        holeContext.vRadius = vBurnRange;
+        ((void (__cdecl *)(struct QObj_s *, void *))QTask_aatQTaskFinalEvent[v40][ptHitObj->tQTask.eQTaskType].pfHandler)(
           ptHitObj,
-          &igi2_frame.tRotationVelocity);
+          &holeContext);
       }
     }
   }

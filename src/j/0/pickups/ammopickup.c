@@ -155,7 +155,7 @@ void __cdecl AmmoPickup_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/pickups/ammopickup.c:330  [size]
 void __cdecl AmmoPickup_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AmmoPickup_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AmmoPickup_ptParameterList;
 }
 
 // source: j/0/pickups/ammopickup.c:346  [size~]
@@ -282,7 +282,8 @@ void __cdecl AmmoPickup_PickupHandler(struct QTask_s *ptQTask, void *pxContext)
   double v9; // st5
   int ptMiddle_low; // eax
   int v11; // eax
-  void (__cdecl *pfHandler)(int, double *); // ecx
+  void (__cdecl *pfHandler)(struct QTask_s *, struct AmmoPickupContext_t *); // ecx
+  struct AmmoPickupContext_t pickupContext;
 
   if ( HIBYTE(ptQTask[10].tQTaskRefList.ptMiddle) )
   {
@@ -318,13 +319,14 @@ void __cdecl AmmoPickup_PickupHandler(struct QTask_s *ptQTask, void *pxContext)
       && Game_eGameMode == GAME_GAMEMODE_SINGLEPLAYER )
     {
       ptMiddle_low = SLOWORD(ptQTask[10].tQTaskRefList.ptMiddle);
-      LODWORD(igi2_frame.vHeight) = ptQTask[8].tQTaskRefList.ptTail;
-      HIDWORD(igi2_frame.vHeight) = ptMiddle_low;
+      pickupContext.iID = *(int *)&ptQTask[8].tQTaskRefList.ptTail;
+      pickupContext.nAmmo = ptMiddle_low;
+      pickupContext.isExternalAdd = 0;
       v11 = *(_DWORD *)pxContext;
       igi2_frame.v15 = 0;
-      pfHandler = (void (__cdecl *)(int, double *))QTask_aatQTaskFinalEvent[AmmoPickup_eAmmoPickupQTaskEvent][*(unsigned __int16 *)(v11 + 36)].pfHandler;
+      pfHandler = (void (__cdecl *)(struct QTask_s *, struct AmmoPickupContext_t *))QTask_aatQTaskFinalEvent[AmmoPickup_eAmmoPickupQTaskEvent][*(unsigned __int16 *)(v11 + 36)].pfHandler;
       if ( pfHandler )
-        pfHandler(v11, &igi2_frame.vHeight);
+        pfHandler((struct QTask_s *)v11, &pickupContext);
       igi2_frame.v13 = Level_ptDynamicQTask;
       HIBYTE(ptQTask[10].tQTaskRefList.ptMiddle) = 0;
       StatusMessage_New(igi2_frame.v13, "PICKEDUPAMMO", "STATUSSCREEN:ammo.spr", (char *)&g_zInitialValue, true);
@@ -378,7 +380,7 @@ void __cdecl AmmoPickup_Open()
     NetworkGameItem_eGetGameItemDataQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))AmmoPickup_GetGameItemDataHandler);
   QTask_LinkQTaskEventHandlerFn(v1, NetworkGameItem_eGameItemUpdateQTaskEvent, AmmoPickup_GameItemUpdateHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

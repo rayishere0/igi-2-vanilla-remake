@@ -70,34 +70,30 @@ void __cdecl WarningLog_Open()
   unsigned int v2; // eax
   struct QVector_s *v3; // eax
 
-  v0 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v0 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   v0->tPrivate.nHashTableSize = 1023;
-  v0->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v0->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
+  v0->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+  v0->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
   v0->tPrivate.pfDuplicateKey = nullptr;
-  v0->tPrivate.pfCreateElement = QHashTable_CreateElementChained;
-  v0->tPrivate.pfFindElement = QHashTable_FindElementChained;
-  v0->tPrivate.pfDeleteElement = QHashTable_DeleteElementChained;
-  v0->tPrivate.pfMap = QHashTable_MapChained;
+  v0->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementChained;
+  v0->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementChained;
+  v0->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementChained;
+  v0->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapChained;
   v0->tPrivate.nEntries = 0;
-  v1 = Mem_AllocFn(12276, 4);
-  v2 = 0;
-  v0->tPrivate.papxElement = v1;
-  memset(v1, 0, 0x2FF4u);
-  do
   {
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2) = (char *)v0->tPrivate.papxElement + v2 + 4;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 8) = (char *)v0->tPrivate.papxElement + v2;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 4) = 0;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 12) = (char *)v0->tPrivate.papxElement + v2 + 16;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 20) = (char *)v0->tPrivate.papxElement + v2 + 12;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 16) = 0;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 24) = (char *)v0->tPrivate.papxElement + v2 + 28;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 32) = (char *)v0->tPrivate.papxElement + v2 + 24;
-    *(_DWORD *)((char *)v0->tPrivate.papxElement + v2 + 28) = 0;
-    v2 += 36;
+    const unsigned int nBuckets = 1023;
+    const unsigned int nBytes = nBuckets * (unsigned int)(3 * sizeof(void *));
+    v1 = Mem_AllocFn(nBytes, 4);
+    v0->tPrivate.papxElement = v1;
+    memset(v1, 0, nBytes);
+    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
+    {
+      char *n = (char *)v0->tPrivate.papxElement + bi * 3 * sizeof(void *);
+      *(void **)n = n + sizeof(void *);
+      *(void **)(n + sizeof(void *)) = nullptr;
+      *(void **)(n + 2 * sizeof(void *)) = n;
+    }
   }
-  while ( v2 < 0x2FF4 );
   WarningLog_ptHashTable = v0;
   v3 = (struct QVector_s *)Mem_AllocFn(24, 4);
   v3->tPrivate.nArraySize = 0;

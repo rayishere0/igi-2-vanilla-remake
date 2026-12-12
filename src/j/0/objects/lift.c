@@ -4,7 +4,7 @@
 // source: j/0/objects/lift.c:181  [size]
 void __cdecl Lift_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Lift_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Lift_ptSerializeParameterList;
 }
 
 // source: j/0/objects/lift.c:199  [size]
@@ -775,13 +775,13 @@ void __cdecl Floor_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/lift.c:841  [size]
 void __cdecl Lift_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Lift_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Lift_ptParameterList;
 }
 
 // source: j/0/objects/lift.c:857  [size]
 void __cdecl Floor_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Floor_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Floor_ptParameterList;
 }
 
 // source: j/0/objects/lift.c:874  [anchor-mhash]
@@ -1004,7 +1004,7 @@ void __cdecl Lift_Open()
   Lift_tParameterReal32ContextMaxSpeed.vMax = 10000.0;
   Lift_tParameterReal32ContextInertia.vMin = 0.0;
   Lift_tParameterReal32ContextInertia.vMax = 1.0;
-  v6 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v6 = ParameterList_New(12);
   v6->nParameters = 0;
   v6->nMaxParameters = 12;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
@@ -1034,14 +1034,10 @@ void __cdecl Lift_Open()
   ParameterList_AddParameter(Lift_ptParameterList, 0x2BCu, Level_eParameterTypeVarString, "Floor down", 7u, nullptr);
   ParameterList_AddParameter(Lift_ptParameterList, 0x26Cu, Level_eParameterTypeVarString, "Floor up", 7u, nullptr);
   ParameterList_AddParameter(Lift_ptParameterList, 0x30Cu, Level_eParameterTypeVarString, "Can start", 7u, nullptr);
-  v7 = 860;
-  v8 = (char **)off_6B9678;
-  do
+  for (int i = 0; i < 3; ++i)
   {
-    ParameterList_AddParameter(Lift_ptParameterList, v7, Level_eParameterTypeString32, *v8++, 7u, nullptr);
-    v7 += 32;
+    ParameterList_AddParameter(Lift_ptParameterList, 860 + i * 32, Level_eParameterTypeString32, off_6B9678[i], 7u, nullptr);
   }
-  while ( (int)v8 < 7050884 );
   ParameterList_AddParameter(Lift_ptParameterList, 0x148u, Level_eParameterTypeObjectPos, "Start Position", 1u, nullptr);
   ParameterList_AddParameter(
     Lift_ptParameterList,
@@ -1050,7 +1046,7 @@ void __cdecl Lift_Open()
     "Start Orientation",
     1u,
     nullptr);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v9 = ParameterList_New(2);
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v10 = Level_eParameterTypeObjectPos;
   v9->nParameters = 0;
@@ -1065,14 +1061,8 @@ void __cdecl Lift_Open()
     (void (__cdecl *)(struct QTask_s *, void *))Lift_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v11, Serialize_eDeSerializeQTaskEvent, Lift_DeSerializeHandler);
   v12 = ModelObjParameters_ptSerializeParameterList;
-  v13 = ModelObjParameters_ptSerializeParameterList->nParameters + 18;
-  v14 = (struct ParameterList_s *)Mem_AllocFn(20 * v13 + 12, 4);
-  v14->nParameters = 0;
-  v14->nMaxParameters = v13;
-  v14->ptParameterListItem = (struct ParameterListItem_s *)&v14[1];
-  qmemcpy(&v14[1], v12->ptParameterListItem, 20 * v12->nParameters);
+  v14 = ParameterList_Derive(v12, 18);
   v15 = SerializeQTaskRef_eParameterType;
-  v14->nParameters = v12->nParameters;
   Lift_ptSerializeParameterList = v14;
   ParameterList_AddParameter(v14, 0x140u, v15, "ptActiveFloor", 7u, nullptr);
   ParameterList_AddParameter(

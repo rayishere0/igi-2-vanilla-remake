@@ -913,16 +913,11 @@ int __cdecl AISquad_GetNumberOfMembersWithVisibleTargets(struct QTask_s *ptQTask
 // source: j/0/humanai/aisquad.c:1198  [anchor-mhash]
 int __cdecl AISquad_MakeTeamLeader(struct QTask_s *ptQTask, int iTeam, int iTeamMember)
 {
-  struct QTask_s *v3; // ecx
-  int result; // eax
-  struct QTask_s *ptNext; // esi
-
-  v3 = &ptQTask[iTeam + 1];
-  result = (int)&ptQTask[iTeam + 1] + 4 * iTeamMember;
-  ptNext = v3->ptNext;
-  v3->ptNext = *(struct QTask_s **)result;
-  *(_DWORD *)result = ptNext;
-  return result;
+  struct AISquad_s *pSquad = (struct AISquad_s *)ptQTask;
+  struct QReference_s *tmp = pSquad->atTeam[iTeam].aptMemberRef[0];
+  pSquad->atTeam[iTeam].aptMemberRef[0] = pSquad->atTeam[iTeam].aptMemberRef[iTeamMember];
+  pSquad->atTeam[iTeam].aptMemberRef[iTeamMember] = tmp;
+  return (int)(uintptr_t)tmp;
 }
 
 // source: j/0/humanai/aisquad.c:1222  [anchor-mhash]
@@ -983,56 +978,33 @@ int __cdecl AISquad_GetMemberCount(struct QTask_s *ptQTask)
 // source: j/0/humanai/aisquad.c:1283  [anchor-hash]
 struct QTask_s *__cdecl AISquad_MakeOneTeam(struct QTask_s *ptQTask)
 {
-  int v1; // edx
-  struct QTask_s *v2; // ecx
-
-  v1 = 0;
-  if ( (int)ptQTask[2].ptParent > 0 )
+  struct AISquad_s *pSquad = (struct AISquad_s *)ptQTask;
+  int n1 = pSquad->atTeam[1].nMembers;
+  for ( int v1 = 0; v1 < n1; ++v1 )
   {
-    v2 = ptQTask + 2;
-    do
-    {
-      *((_DWORD *)&ptQTask[1].ptNext + (int)ptQTask[1].ptParent) = v2->ptNext;
-      v2->ptNext = nullptr;
-      ++*(int *)&ptQTask[1].ptParent;
-      ++v1;
-      v2 = (struct QTask_s *)((char *)v2 + 4);
-    }
-    while ( v1 < (int)ptQTask[2].ptParent );
+    pSquad->atTeam[0].aptMemberRef[pSquad->atTeam[0].nMembers++] = pSquad->atTeam[1].aptMemberRef[v1];
+    pSquad->atTeam[1].aptMemberRef[v1] = nullptr;
   }
-  ptQTask[2].ptParent = nullptr;
-  ptQTask[215].tQTaskRefList.ptTail = (struct QReference_s *)1;
+  pSquad->atTeam[1].nMembers = 0;
+  pSquad->nNumTeams = 1;
   return ptQTask;
 }
 
 // source: j/0/humanai/aisquad.c:1316  [anchor-hash]
 void __cdecl AISquad_MakeTwoTeams(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptParent; // kr00_4
-  int v2; // ecx
-  struct QTask_s *v3; // edi
-  struct QTask_s *v4; // eax
-  struct QTask_s *v5; // eax
-
+  struct AISquad_s *pSquad = (struct AISquad_s *)ptQTask;
   AISquad_MakeOneTeam(ptQTask);
-  ptParent = ptQTask[1].ptParent;
-  if ( (int)ptParent / 2 > 0 )
+  int count = pSquad->atTeam[0].nMembers / 2;
+  while ( count > 0 )
   {
-    v2 = (int)ptParent / 2;
-    do
-    {
-      v3 = ptQTask[2].ptParent;
-      v4 = (struct QTask_s *)((char *)ptQTask[1].ptParent - 1);
-      ptQTask[1].ptParent = v4;
-      *((_DWORD *)&ptQTask[2].ptNext + (_DWORD)v3) = *((_DWORD *)&ptQTask[1].ptNext + (_DWORD)v4);
-      v5 = ptQTask[1].ptParent;
-      --v2;
-      ++*(int *)&ptQTask[2].ptParent;
-      *((_DWORD *)&ptQTask[1].ptNext + (_DWORD)v5) = 0;
-    }
-    while ( v2 );
+    int srcIdx = --pSquad->atTeam[0].nMembers;
+    int dstIdx = pSquad->atTeam[1].nMembers++;
+    pSquad->atTeam[1].aptMemberRef[dstIdx] = pSquad->atTeam[0].aptMemberRef[srcIdx];
+    pSquad->atTeam[0].aptMemberRef[srcIdx] = nullptr;
+    --count;
   }
-  ptQTask[215].tQTaskRefList.ptTail = (struct QReference_s *)2;
+  pSquad->nNumTeams = 2;
 }
 
 // source: j/0/humanai/aisquad.c:1345  [anchor-callee]
@@ -1126,22 +1098,14 @@ void __cdecl AISquad_UpdateMemberCount(struct QTask_s *ptQTask)
       if ( v10 >= (int)v1[215].tQTaskRefList.ptTail )
         goto LABEL_26;
     }
-    v13 = 0;
-    if ( (int)v1[2].ptParent > 0 )
+    struct AISquad_s *pSquad = (struct AISquad_s *)v1;
+    for ( int v13 = 0; v13 < pSquad->atTeam[1].nMembers; ++v13 )
     {
-      v14 = v1 + 2;
-      do
-      {
-        *((_DWORD *)&v1[1].ptNext + (_DWORD)*v11) = v14->ptNext;
-        v14->ptNext = nullptr;
-        *v11 = (struct QTask_s *)((char *)*v11 + 1);
-        ++v13;
-        v14 = (struct QTask_s *)((char *)v14 + 4);
-      }
-      while ( v13 < (int)v1[2].ptParent );
+      pSquad->atTeam[0].aptMemberRef[pSquad->atTeam[0].nMembers++] = pSquad->atTeam[1].aptMemberRef[v13];
+      pSquad->atTeam[1].aptMemberRef[v13] = nullptr;
     }
-    v1[2].ptParent = nullptr;
-    v1[215].tQTaskRefList.ptTail = (struct QReference_s *)1;
+    pSquad->atTeam[1].nMembers = 0;
+    pSquad->nNumTeams = 1;
   }
 LABEL_26:
   BYTE1(v1[218].ptNext) = igi2_frame.nSquadMembers == 0;
@@ -1340,128 +1304,74 @@ int __cdecl AISquad_SetFormation(struct QTask_s *ptQTask, int iTeam, enum AISqua
 // source: j/0/humanai/aisquad.c:1601  [anchor-callee]
 void __cdecl AISquad_InitFormations()
 {
-  float *p_vY; // eax
-  int v1; // eax
-  float *v2; // ecx
-  double v3; // st7
-  double v4; // st6
-  float *v5; // eax
-  float *v6; // ebx
-  long double v7; // st7
-  double v8; // st7
-  int v9; // ecx
-  float *v10; // eax
-  double v11; // st7
-  double v12; // st7
-  int v13; // eax
-  float *v14; // ecx
-  double v15; // st7
-  int iI; // [esp+8h] [ebp-14h]
-  int iIa; // [esp+8h] [ebp-14h]
-  float tReal32x3; // [esp+10h] [ebp-Ch]
-  float tReal32x3_4; // [esp+14h] [ebp-8h]
+  for (int i = 0; i < 8; ++i)
+  {
+    AISquad_aatFormationData[0][i].tRelativePosition.vX = 0.0f;
+    AISquad_aatFormationData[0][i].tRelativePosition.vY = 0.0f;
+    AISquad_aatFormationData[0][i].tRelativePosition.vZ = 0.0f;
+    AISquad_aatFormationData[0][i].tRelativeDirection.vX = 0.0f;
+    AISquad_aatFormationData[0][i].tRelativeDirection.vY = 0.0f;
+    AISquad_aatFormationData[0][i].tRelativeDirection.vZ = 0.0f;
+  }
 
-  p_vY = &AISquad_aatFormationData[0][0].tRelativeDirection.vY;
-  do
+  AISquad_aatFormationData[1][0].tRelativeDirection.vY = 0.0f;
+  AISquad_aatFormationData[1][0].tRelativePosition.vX = 0.0f;
+  AISquad_aatFormationData[1][0].tRelativePosition.vZ = 0.0f;
+  for (int v1 = 1; v1 < 8; ++v1)
   {
-    *(p_vY - 1) = 0.0;
-    *p_vY = 0.0;
-    p_vY[1] = 0.0;
-    *(p_vY - 4) = 0.0;
-    *(p_vY - 3) = 0.0;
-    *(p_vY - 2) = 0.0;
-    p_vY += 7;
+    double v3 = ((v1 & 1) != 0) ? -1.0 : 1.0;
+    double v4 = (double)((v1 + 1) / 2);
+    AISquad_aatFormationData[1][v1].tRelativeDirection.vX = 0.0f;
+    AISquad_aatFormationData[1][v1].tRelativeDirection.vY = 1.0f;
+    AISquad_aatFormationData[1][v1].tRelativeDirection.vZ = 0.0f;
+    AISquad_aatFormationData[1][v1].tRelativePosition.vY = 0.0f;
+    AISquad_aatFormationData[1][v1].tRelativePosition.vX = (float)(v4 * v3);
+    AISquad_aatFormationData[1][v1].tRelativePosition.vZ = (float)(v4 * -1.0);
   }
-  while ( (int)p_vY < 7672004 );
-  *(_QWORD *)&AISquad_aatFormationData[1][0].tRelativeDirection.vY = 0;
-  *(_QWORD *)&AISquad_aatFormationData[1][0].tRelativePosition.vX = 0;
-  *(_QWORD *)&AISquad_aatFormationData[1][0].tRelativePosition.vZ = 0;
-  v1 = 1;
-  v2 = &AISquad_aatFormationData[1][1].tRelativeDirection.vY;
-  do
+
+  AISquad_aatFormationData[2][0].tRelativeDirection.vY = 0.0f;
+  AISquad_aatFormationData[2][0].tRelativePosition.vX = 0.0f;
+  AISquad_aatFormationData[2][0].tRelativePosition.vZ = 0.0f;
+  for (int iI = 1; iI < 8; ++iI)
   {
-    if ( (v1 & 1) != 0 )
-      v3 = -1.0;
-    else
-      v3 = 1.0;
-    *(v2 - 1) = 0.0;
-    v4 = (double)((v1 + 1) / 2);
-    *v2 = 1.0;
-    v2[1] = 0.0;
-    *(v2 - 2) = 0.0;
-    v2 += 7;
-    ++v1;
-    *(v2 - 11) = v4 * v3;
-    *(v2 - 10) = v4 * -1.0;
+    double v7 = (double)iI * 0.7853981852531433;
+    float tReal32x3 = (float)-sin(v7);
+    float tReal32x3_4 = (float)cos(v7);
+    AISquad_aatFormationData[2][iI].tRelativePosition.vX = tReal32x3;
+    AISquad_aatFormationData[2][iI].tRelativeDirection.vX = tReal32x3;
+    AISquad_aatFormationData[2][iI].tRelativePosition.vY = tReal32x3_4 - 1.0f;
+    AISquad_aatFormationData[2][iI].tRelativePosition.vZ = 0.0f;
+    AISquad_aatFormationData[2][iI].tRelativeDirection.vY = tReal32x3_4;
+    AISquad_aatFormationData[2][iI].tRelativeDirection.vZ = 0.0f;
   }
-  while ( (int)v2 < 7672228 );
-  *(_QWORD *)&AISquad_aatFormationData[2][0].tRelativeDirection.vY = 0;
-  *(_QWORD *)&AISquad_aatFormationData[2][0].tRelativePosition.vX = 0;
-  *(_QWORD *)&AISquad_aatFormationData[2][0].tRelativePosition.vZ = 0;
-  iI = 1;
-  v5 = &AISquad_aatFormationData[2][1].tRelativePosition.vY;
-  do
+
+  AISquad_aatFormationData[3][0].tRelativeDirection.vY = 0.0f;
+  AISquad_aatFormationData[3][0].tRelativePosition.vX = 0.0f;
+  AISquad_aatFormationData[3][0].tRelativePosition.vZ = 0.0f;
+  for (int v9 = 1; v9 < 8; ++v9)
   {
-    v6 = v5 + 2;
-    v5 += 7;
-    v7 = (double)iI * 0.7853981852531433;
-    tReal32x3 = -sin(v7);
-    *(v5 - 8) = tReal32x3;
-    *v6 = tReal32x3;
-    tReal32x3_4 = cos(v7);
-    *(v5 - 7) = tReal32x3_4;
-    *(v5 - 6) = 0.0;
-    v8 = *(v5 - 7) - 1.0;
-    v6[1] = tReal32x3_4;
-    v6[2] = 0.0;
-    *(v5 - 7) = v8;
-    ++iI;
+    double v11 = ((v9 & 1) != 0) ? -1.0 : 1.0;
+    AISquad_aatFormationData[3][v9].tRelativeDirection.vX = (float)v11;
+    AISquad_aatFormationData[3][v9].tRelativeDirection.vY = 1.0f;
+    AISquad_aatFormationData[3][v9].tRelativeDirection.vZ = 0.0f;
+    AISquad_aatFormationData[3][v9].tRelativePosition.vX = (float)v11;
+    AISquad_aatFormationData[3][v9].tRelativePosition.vY = 0.0f;
+    AISquad_aatFormationData[3][v9].tRelativePosition.vZ = (float)((double)v9 * -1.0);
   }
-  while ( (int)v5 < 7672440 );
-  v9 = 1;
-  *(_QWORD *)&AISquad_aatFormationData[3][0].tRelativeDirection.vY = 0;
-  *(_QWORD *)&AISquad_aatFormationData[3][0].tRelativePosition.vX = 0;
-  *(_QWORD *)&AISquad_aatFormationData[3][0].tRelativePosition.vZ = 0;
-  iIa = 1;
-  v10 = &AISquad_aatFormationData[3][1].tRelativeDirection.vY;
-  do
+
+  AISquad_aatFormationData[4][0].tRelativeDirection.vY = 0.0f;
+  AISquad_aatFormationData[4][0].tRelativePosition.vX = 0.0f;
+  AISquad_aatFormationData[4][0].tRelativePosition.vZ = 0.0f;
+  for (int v13 = 1; v13 < 8; ++v13)
   {
-    if ( (v9 & 1) != 0 )
-      v11 = -1.0;
-    else
-      v11 = 1.0;
-    *(v10 - 1) = v11;
-    *v10 = 1.0;
-    *(v10 - 4) = v11;
-    v10[1] = 0.0;
-    *(v10 - 2) = 0.0;
-    ++v9;
-    v10 += 7;
-    v12 = (double)iIa * -1.0;
-    iIa = v9;
-    *(v10 - 10) = v12;
+    double v15 = ((v13 & 1) != 0) ? -1.0 : 1.0;
+    AISquad_aatFormationData[4][v13].tRelativeDirection.vX = 0.0f;
+    AISquad_aatFormationData[4][v13].tRelativeDirection.vY = 1.0f;
+    AISquad_aatFormationData[4][v13].tRelativeDirection.vZ = 0.0f;
+    AISquad_aatFormationData[4][v13].tRelativePosition.vY = 0.0f;
+    AISquad_aatFormationData[4][v13].tRelativePosition.vX = (float)((double)((v13 + 1) / 2) * v15);
+    AISquad_aatFormationData[4][v13].tRelativePosition.vZ = (float)((double)(v13 + 1) * 0.5);
   }
-  while ( (int)v10 < 7672676 );
-  *(_QWORD *)&AISquad_aatFormationData[4][0].tRelativeDirection.vY = 0;
-  *(_QWORD *)&AISquad_aatFormationData[4][0].tRelativePosition.vX = 0;
-  *(_QWORD *)&AISquad_aatFormationData[4][0].tRelativePosition.vZ = 0;
-  v13 = 1;
-  v14 = &AISquad_aatFormationData[4][1].tRelativeDirection.vY;
-  do
-  {
-    if ( (v13 & 1) != 0 )
-      v15 = -1.0;
-    else
-      v15 = 1.0;
-    *(v14 - 1) = 0.0;
-    *v14 = 1.0;
-    v14[1] = 0.0;
-    *(v14 - 2) = 0.0;
-    v14 += 7;
-    *(v14 - 11) = (double)(++v13 / 2) * v15;
-    *(v14 - 10) = (double)v13 * 0.5;
-  }
-  while ( (int)v14 < 7672900 );
 }
 
 // source: j/0/humanai/aisquad.c:1691  [anchor-mhash]
@@ -1759,7 +1669,7 @@ LABEL_7:
     }
     while ( v3 < (int)ptQTask[215].ptParent );
   }
-  *(_DWORD *)&ptQTask[215].eQTaskType = ptQTask[215].ptParent;
+  *(_DWORD *)&ptQTask[215].eQTaskType = (uint32_t)(uintptr_t)ptQTask[215].ptParent;
   ptQTask[215].ptParent = nullptr;
   return true;
 }
@@ -1990,9 +1900,10 @@ LABEL_6:
   QReference_Delete(ptReceiverRef, &QTask_tQTaskRefPool);
   if ( v4 >= 0 )
   {
-    ptNext = ptQTask[1].ptNext;
-    ptQTask[1].ptNext = *(&ptQTask[1].ptNext + v4);
-    *((_DWORD *)&ptQTask[1].ptNext + v4) = ptNext;
+    struct AISquad_s *pSquad = (struct AISquad_s *)ptQTask;
+    struct QReference_s *tmp = pSquad->atTeam[0].aptMemberRef[0];
+    pSquad->atTeam[0].aptMemberRef[0] = pSquad->atTeam[0].aptMemberRef[v4];
+    pSquad->atTeam[0].aptMemberRef[v4] = tmp;
     igi2_frame.tOrderContext.eOrder = AISQUAD_ORDER_LOOK_AT_POSITION;
     igi2_frame.tOrderContext.iDelay = AISquad_GetOrderDelay((struct AISquad_s *)ptQTask);
     qmemcpy(&igi2_frame.tOrderContext.uContext, igi2_frame.p_ptTail, 0x18u);
@@ -2413,108 +2324,62 @@ LABEL_17:
 // source: j/0/humanai/aisquad.c:2742  [anchor-callee]
 void __cdecl AISquad_UpdateLeapfrogTeams(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v18; };
-    struct { char igi2_o1[4]; struct QTask_s *v19; };
-    struct { char igi2_o2[8]; float DistanceToTarget; };
-    struct { char igi2_o3[12]; struct QTask_s *v21; };
-    struct { char igi2_o4[16]; struct QTaskNodeList_s *v22; };
-    struct { char igi2_o5[20]; _DWORD v23[8]; };
-    char igi2_extent[52];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  struct QTaskNodeList_s *p_tQTaskChildren; // ebx
-  struct QTask_s *ptMiddle; // edi
-  int v3; // ebp
-  int v4; // eax
-  struct QTask_s *v5; // ecx
-  struct QTask_s *ptParent; // ecx
-  int v7; // eax
-  int v8; // edi
-  int v9; // ebx
-  int v10; // eax
-  int v11; // eax
-  int v12; // eax
-  int v13; // eax
-  int v14; // eax
-  struct QTask_s **p_ptParent; // eax
-  int v16; // edx
-  struct QTask_s *ptHead; // eax
-
-  p_tQTaskChildren = &ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren;
-  igi2_frame.v22 = p_tQTaskChildren;
+  struct AISquad_s *pSquad = (struct AISquad_s *)ptQTask;
+  struct QTaskNodeList_s *p_tQTaskChildren = &ptQTask[7 * (int)ptQTask[215].tQTaskChildren.ptHead + 180].tQTaskChildren;
   AISquad_MakeOneTeam(ptQTask);
-  ptMiddle = p_tQTaskChildren->ptMiddle;
-  v3 = 1 - (_DWORD)ptMiddle;
-  igi2_frame.v19 = ptMiddle;
-  igi2_frame.DistanceToTarget = AISquad_GetDistanceToTarget(ptQTask, 1 - (_DWORD)ptMiddle);
-  v4 = 0;
-  if ( (int)ptQTask[1].ptParent > 0 )
+  int ptMiddle = (int)(uintptr_t)p_tQTaskChildren->ptMiddle;
+  int v3 = 1 - ptMiddle;
+  float DistanceToTarget = AISquad_GetDistanceToTarget(ptQTask, 1 - ptMiddle);
+
+  int nOldMembers = pSquad->atTeam[0].nMembers;
+  struct QReference_s *savedMembers[8];
+  for ( int i = 0; i < nOldMembers; ++i )
   {
-    v5 = ptQTask + 1;
-    do
-    {
-      igi2_frame.v23[v4] = v5->ptNext;
-      v5->ptNext = nullptr;
-      ++v4;
-      v5 = (struct QTask_s *)((char *)v5 + 4);
-    }
-    while ( v4 < (int)ptQTask[1].ptParent );
+    savedMembers[i] = pSquad->atTeam[0].aptMemberRef[i];
+    pSquad->atTeam[0].aptMemberRef[i] = nullptr;
   }
-  ptParent = ptQTask[1].ptParent;
-  v7 = 0;
-  igi2_frame.v21 = ptParent;
-  ptQTask[1].ptParent = nullptr;
-  ptQTask[2].ptParent = nullptr;
-  igi2_frame.v18 = 0;
-  if ( (int)ptParent > 0 )
+  pSquad->atTeam[0].nMembers = 0;
+  pSquad->atTeam[1].nMembers = 0;
+
+  for ( int i = 0; i < nOldMembers; ++i )
   {
-    do
+    struct QReference_s *ref = savedMembers[i];
+    if ( ref && ref->pxObject )
     {
-      v8 = *(_DWORD *)(igi2_frame.v23[v7] + 8);
-      if ( v8 )
-      {
-        v9 = *(_DWORD *)(v8 + 32);
-        if ( HumanAI_GetTargetQTask((struct HumanAI_s *)v8, true)
-          && (igi2_frame.DistanceToTarget < 122880.0
+      struct HumanAI_s *v8 = (struct HumanAI_s *)ref->pxObject;
+      int v9 = *(_DWORD *)((char *)v8 + 32);
+      int v10, v11, v12, v13, v14;
+      int team;
+      if ( (HumanAI_GetTargetQTask(v8, true)
+          && (DistanceToTarget < 122880.0
            || (v10 = *(_DWORD *)(v9 + 1320)) != 0
            && (v11 = *(_DWORD *)(v10 + 44)) != 0
            && (v12 = *(_DWORD *)(v11 + 16)) != 0
            && *(_DWORD *)(v12 + 672) == 3
            && *(_DWORD *)(v12 + 708) == 8
            || *(_DWORD *)(v9 + 1316) == 2
-           || *(int *)(v8 + 4444) < 150)
+           || *(int *)((char *)v8 + 4444) < 150)
           && ((v13 = *(_DWORD *)(*(_DWORD *)(v9 + 1320) + 44)) == 0
            || (v14 = *(_DWORD *)(v13 + 16)) == 0
-           || *(_DWORD *)(v14 + 668) != 2)
-          || *(_DWORD *)(v8 + 344) == 2 && *(_DWORD *)(v8 + 480) == *(_DWORD *)(v8 + 29948) )
-        {
-          p_ptParent = &ptQTask[v3 + 1].ptParent;
-          v16 = (int)&(*p_ptParent)->tQTaskChildren.ptHead + 10 * v3 + 2;
-        }
-        else
-        {
-          p_ptParent = &ptQTask[(int)igi2_frame.v19 + 1].ptParent;
-          v16 = (int)&(*p_ptParent)->tQTaskChildren.ptHead + 10 * (_DWORD)igi2_frame.v19 + 2;
-        }
-        *((_DWORD *)&ptQTask->ptNext + v16) = igi2_frame.v23[igi2_frame.v18];
-        *p_ptParent = (struct QTask_s *)((char *)*p_ptParent + 1);
+           || *(_DWORD *)(v14 + 668) != 2))
+          || (*(_DWORD *)((char *)v8 + 344) == 2 && *(_DWORD *)((char *)v8 + 480) == *(_DWORD *)((char *)v8 + 29948)) )
+      {
+        team = v3;
       }
-      v7 = ++igi2_frame.v18;
+      else
+      {
+        team = ptMiddle;
+      }
+      pSquad->atTeam[team].aptMemberRef[pSquad->atTeam[team].nMembers++] = ref;
     }
-    while ( igi2_frame.v18 < (int)igi2_frame.v21 );
-    p_tQTaskChildren = igi2_frame.v22;
-    ptMiddle = igi2_frame.v19;
   }
-  if ( ptQTask[(int)ptMiddle + 1].ptParent )
+  if ( pSquad->atTeam[ptMiddle].nMembers )
   {
-    ptHead = ptQTask[(int)ptMiddle + 1].ptNext->tQTaskChildren.ptHead;
+    struct QTask_s *ptHead = (struct QTask_s *)pSquad->atTeam[ptMiddle].aptMemberRef[0]->pxObject;
     if ( ptHead )
       p_tQTaskChildren->ptHead = (struct QTask_s *)ptHead[748].tQTaskRefList.ptTail;
   }
-  ptQTask[215].tQTaskRefList.ptTail = (struct QReference_s *)2;
+  pSquad->nNumTeams = 2;
 }
 
 // source: j/0/humanai/aisquad.c:2849  [anchor-callee]
@@ -3468,7 +3333,7 @@ enum bool __cdecl AISquad_SquadActionLookSearchInDirectionRunHandler(struct QTas
       return true;
     v10 = *(float *)&p_tQTaskChildren->ptHead;
     v11 = *(float *)&p_tQTaskChildren->ptTail;
-    LODWORD(igi2_frame.tReal32x3.vY) = p_tQTaskChildren->ptMiddle;
+    LODWORD(igi2_frame.tReal32x3.vY) = (uint32_t)(uintptr_t)p_tQTaskChildren->ptMiddle;
     igi2_frame.tReal32x3.vZ = v11;
     igi2_frame.tReal32x3.vX = v10;
     v12 = sqrt(v10 * v10 + igi2_frame.tReal32x3.vY * igi2_frame.tReal32x3.vY + v11 * v11);
@@ -3593,8 +3458,8 @@ enum bool __cdecl AISquad_SquadActionDangerRunHandler(struct QTask_s *ptQTask)
     igi2_frame.v31.ePrevAction = AISquad_GetOrderDelay((struct AISquad_s *)ptQTask);
     ptHead = p_tQTaskChildren[2].ptHead;
     ptTail = (struct QReference_s *)p_tQTaskChildren[2].ptTail;
-    HIDWORD(igi2_frame.v31.tToInquireContext.tPosition.vZ) = p_tQTaskChildren[2].ptMiddle;
-    LODWORD(igi2_frame.v31.tToInquireContext.tPosition.vZ) = ptHead;
+    HIDWORD(igi2_frame.v31.tToInquireContext.tPosition.vZ) = (uint32_t)(uintptr_t)p_tQTaskChildren[2].ptMiddle;
+    LODWORD(igi2_frame.v31.tToInquireContext.tPosition.vZ) = (uint32_t)(uintptr_t)ptHead;
     igi2_frame.v31.tToInquireContext.ptReceiverRef = ptTail;
     qmemcpy(&igi2_frame.v31.tToPatrolContext, p_tQTaskChildren, 0x18u);
     AISquad_SendOrderToSquad(ptQTask, (struct AISquadOrderContext_s *)&igi2_frame.v31);
@@ -3665,9 +3530,9 @@ LABEL_29:
       v17 = p_tQTaskChildren + 2;
       ptMiddle = v17->ptMiddle;
       v19 = v17->ptTail;
-      LODWORD(igi2_frame.v31.tToMoveContext.tPosition.vX) = v17->ptHead;
-      LODWORD(igi2_frame.v31.tToMoveContext.tPosition.vY) = v19;
-      HIDWORD(igi2_frame.v31.tToMoveContext.tPosition.vX) = ptMiddle;
+      LODWORD(igi2_frame.v31.tToMoveContext.tPosition.vX) = (uint32_t)(uintptr_t)v17->ptHead;
+      LODWORD(igi2_frame.v31.tToMoveContext.tPosition.vY) = (uint32_t)(uintptr_t)v19;
+      HIDWORD(igi2_frame.v31.tToMoveContext.tPosition.vX) = (uint32_t)(uintptr_t)ptMiddle;
       AISquad_ReceiveEvent(ptQTask, (struct AISquadEventContext_s *)&igi2_frame.v31);
       return true;
     }
@@ -3736,7 +3601,7 @@ LABEL_29:
 // source: j/0/humanai/aisquad.c:4081  [size]
 void __cdecl AISquad_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AISquad_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = AISquad_ptSerializeParameterList;
 }
 
 // source: j/0/humanai/aisquad.c:4101  [anchor-mhash]
@@ -4493,14 +4358,7 @@ void __cdecl AISquad_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
       }
     }
     sprintf(zFilename, "MISSION:AI/Squad_%d.qsc", v5);
-    v7 = zFilename;
-    do
-    {
-      v8 = *v7;
-      v7[(char *)ptQTask - zFilename + 8760] = *v7;
-      ++v7;
-    }
-    while ( v8 );
+    strcpy((char *)ptQTask + 8760, zFilename);
     ptQTask[225].tQTaskChildren.ptTail = (struct QTask_s *)Script_New(zFilename);
   }
 LABEL_17:
@@ -4546,7 +4404,7 @@ LABEL_5:
 // source: j/0/humanai/aisquad.c:4937  [size]
 void __cdecl AISquad_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AISquad_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AISquad_ptParameterList;
 }
 
 // source: j/0/humanai/aisquad.c:4953  [size]
@@ -4741,11 +4599,9 @@ LABEL_21:
         break;
     }
   }
-  igi2_frame.v9[4] = &g_zInitialValue;
-  igi2_frame.v9[3] = 1072693248;
-  igi2_frame.v9[2] = 0;
-  igi2_frame.v9[0] = 1;
-  qmemcpy(retstr, igi2_frame.v9, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -4861,11 +4717,9 @@ LABEL_13:
     }
     while ( v11 );
   }
-  igi2_frame.v15[0] = 1;
-  igi2_frame.v15[2] = 0;
-  igi2_frame.v15[3] = 1072693248;
-  igi2_frame.v15[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v15, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -4939,11 +4793,9 @@ LABEL_13:
     }
     while ( v11 );
   }
-  igi2_frame.v15[0] = 1;
-  igi2_frame.v15[2] = 0;
-  igi2_frame.v15[3] = 1072693248;
-  igi2_frame.v15[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v15, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -5216,10 +5068,9 @@ struct Result_s *__cdecl AISquad_SF_ManStationaryGunCB(
       }
     }
   }
-  LODWORD(igi2_frame.tGunPos.vZ) = &g_zInitialValue;
-  igi2_frame.tGunPos.vY = 1.0;
-  LODWORD(igi2_frame.tGunPos.vX) = 1;
-  qmemcpy(retstr, &igi2_frame.tGunPos, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -5436,17 +5287,15 @@ struct Result_s *__cdecl AISquad_SF_ThrowGrenadeCB(
       }
       while ( v10 );
     }
-    LODWORD(igi2_frame.ptTargetPos.vX) = 1;
-    HIDWORD(igi2_frame.ptTargetPos.vY) = 1072693248;
+    retstr->nResult = 1;
+    retstr->vResult = 1.0;
   }
   else
   {
-    HIDWORD(igi2_frame.ptTargetPos.vY) = 0;
-    LODWORD(igi2_frame.ptTargetPos.vX) = 0;
+    retstr->nResult = 0;
+    retstr->vResult = 0.0;
   }
-  LODWORD(igi2_frame.ptTargetPos.vY) = 0;
-  LODWORD(igi2_frame.ptTargetPos.vZ) = &g_zInitialValue;
-  qmemcpy(retstr, &igi2_frame.ptTargetPos, sizeof(struct Result_s));
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -5859,14 +5708,7 @@ struct QTask_s *__cdecl AISquad_SelectAndPlaySoundAtMembersPos(
   p_tRunRandomState = &Game_ptGame->tRunRandomState;
   AISQuad_anVoiceLastPlayedTickTable[v5] = nTick;
   v7 = &AISquad_aazVoiceTable[8 * v5 + 32 * Random_GetRandomNumberBelowLimit(p_tRunRandomState, 4)];
-  v8 = (char *)(igi2_frame.zSound - v7);
-  do
-  {
-    v9 = *v7;
-    v7[(_DWORD)v8] = *v7;
-    ++v7;
-  }
-  while ( v9 );
+  strcpy(igi2_frame.zSound, v7);
   v10 = 0;
   for ( i = ptMemberQTask; (int)i > 0; v10 += v12 )
   {
@@ -6531,9 +6373,9 @@ void __cdecl AISquad_Open()
   unsigned __int16 BaseQTaskType; // ax
   unsigned __int16 v1; // si
   __int16 v2; // ax
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
-  _DWORD *v5; // esi
+  struct ParameterEnumItem_s *v3; // esi
+  struct ParameterEnumItem_s *v4; // esi
+  struct ParameterEnumItem_s *v5; // esi
   struct ParameterList_s *v6; // eax
   int v7; // edx
   struct ParameterList_s *v8; // eax
@@ -6579,25 +6421,25 @@ void __cdecl AISquad_Open()
   AISquad_tSquadTypeCategoryEnumList.ptHead = (struct ParameterEnumItem_s *)&AISquad_tSquadTypeCategoryEnumList.ptMiddle;
   AISquad_tSquadTypeCategoryEnumList.ptTail = (struct ParameterEnumItem_s *)&AISquad_tSquadTypeCategoryEnumList;
   AISquad_tSquadTypeCategoryEnumList.ptMiddle = nullptr;
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "AIType_Offensive";
-  Wildcard_CreateNFA("AIType_Offensive", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&AISquad_tSquadTypeCategoryEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "AIType_Defensive";
-  Wildcard_CreateNFA("AIType_Defensive", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&AISquad_tSquadTypeCategoryEnumList);
-  v5 = Mem_AllocFn(18444, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[4610] = "AIType_OnVehicle";
-  Wildcard_CreateNFA("AIType_OnVehicle", v5 + 2, (char *)v5 + 10248);
-  List_AddTail(v5, (int)&AISquad_tSquadTypeCategoryEnumList);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(232, 4);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->ptNext = nullptr;
+  v3->ptPrev = nullptr;
+  v3->zPattern = "AIType_Offensive";
+  Wildcard_CreateNFA(v3->zPattern, v3->atQMatchNFA, v3->atQMatchCharClass);
+  List_AddTail(v3, (intptr_t)&AISquad_tSquadTypeCategoryEnumList);
+  v4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "AIType_Defensive";
+  Wildcard_CreateNFA(v4->zPattern, v4->atQMatchNFA, v4->atQMatchCharClass);
+  List_AddTail(v4, (intptr_t)&AISquad_tSquadTypeCategoryEnumList);
+  v5 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v5->ptNext = nullptr;
+  v5->ptPrev = nullptr;
+  v5->zPattern = "AIType_OnVehicle";
+  Wildcard_CreateNFA(v5->zPattern, v5->atQMatchNFA, v5->atQMatchCharClass);
+  List_AddTail(v5, (intptr_t)&AISquad_tSquadTypeCategoryEnumList);
+  v6 = ParameterList_New(11);
   v7 = Level_eParameterTypeReal32;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v6->nParameters = 0;
@@ -6655,7 +6497,7 @@ void __cdecl AISquad_Open()
     (void (__cdecl *)(struct QTask_s *, void *))AISquad_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn((unsigned __int16)v5, Serialize_eDeSerializeQTaskEvent, AISquad_DeSerializeHandler);
   QTask_LinkQTaskEventHandlerFn((unsigned __int16)v5, Serialize_eSerializeQTaskEvent, AISquad_SerializeHandler);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v8 = ParameterList_New(8);
   v9 = Level_eParameterTypebool8;
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v8->nParameters = 0;
@@ -7077,7 +6919,7 @@ LABEL_19:
       if ( igi2_frame.v25 < 8 )
       {
         result = (struct QTask_s *)QTask_NewQTaskRef(result);
-        *((_DWORD *)&ptQTask[3].tQTaskChildren.ptMiddle + 28 * v12 + igi2_frame.v25) = result;
+        *((_DWORD *)&ptQTask[3].tQTaskChildren.ptMiddle + 28 * v12 + igi2_frame.v25) = (uint32_t)(uintptr_t)result;
         ++*((_DWORD *)&ptQTask[3].tQTaskChildren.ptHead + 28 * v12);
       }
       return result;
@@ -7092,7 +6934,7 @@ LABEL_32:
 LABEL_42:
     v20 = ptEvent->ptReferenceQTaskRef;
     if ( v20 && (v21 = (struct QTask_s *)v20->pxObject) != nullptr )
-      v16[11] = QTask_NewQTaskRef(v21);
+      v16[11] = (uint32_t)(uintptr_t)QTask_NewQTaskRef(v21);
     else
       v16[11] = 0;
     if ( ptEvent->nNumSquadMemberQTaskRefs == 1 )
@@ -7105,11 +6947,11 @@ LABEL_42:
       v22 = nullptr;
       v16[2] = 0;
     }
-    v16[3] = v22;
+    v16[3] = (uint32_t)(uintptr_t)v22;
     qmemcpy(v16 + 12, &ptEvent->tPosition, 0x20u);
     result = (struct QTask_s *)LODWORD(ptEvent->tDirection.vZ);
     v23 = (int)igi2_frame.v24;
-    v16[20] = result;
+    v16[20] = (uint32_t)(uintptr_t)result;
     qmemcpy(v16 + 22, &ptEvent->uSpecificData, 0x18u);
     if ( (int)igi2_frame.v24 > 0 )
     {
@@ -7152,7 +6994,7 @@ LABEL_41:
   if ( igi2_frame.v26 < 8 )
   {
     result = (struct QTask_s *)QTask_NewQTaskRef(result);
-    *((_DWORD *)&ptQTask[92].eQTaskType + 28 * v12 + igi2_frame.v26) = result;
+    *((_DWORD *)&ptQTask[92].eQTaskType + 28 * v12 + igi2_frame.v26) = (uint32_t)(uintptr_t)result;
     ++*((_DWORD *)&ptQTask[92].ptParent + 28 * v12);
   }
   return result;

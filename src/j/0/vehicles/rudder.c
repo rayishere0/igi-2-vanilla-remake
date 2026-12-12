@@ -254,14 +254,14 @@ void __cdecl Rudder_ParseMagicObjParametersHandler(struct QTask_s *ptQTask, void
   {
     v6 = (void *)Expression_EvalInt(v5->aptExpression[v3]);
   }
-  *(_DWORD *)v4 = v6;
+  *(_DWORD *)v4 = (uint32_t)(uintptr_t)v6;
   v7 = *((struct ArgList_s **)v2 + 1);
   v8 = v3 + 1;
   if ( v7->isQVM )
   {
     pxContext = nullptr;
     QVM_EvalArg(&pxContext, 4, v7, v8, 2);
-    *((_DWORD *)v4 + 1) = pxContext;
+    *((_DWORD *)v4 + 1) = (uint32_t)(uintptr_t)pxContext;
   }
   else
   {
@@ -278,31 +278,29 @@ void __cdecl Rudder_GetMagicObjParameterSizeHandler(struct QTask_s *ptQTask, voi
 // source: j/0/vehicles/rudder.c:294  [anchor-strings]
 void __cdecl Rudder_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
+  void *v2; // eax
   int v3; // ebx
   struct QTask_s *v4; // edi
-  int v5; // ebp
+  uintptr_t v5; // ebp
   struct QTask_s *v6; // eax
   double v7; // st7
   struct QTask_s *v8; // esi
   struct QTask_s *v9; // eax
   struct QTask_s *v10; // eax
-  struct QTask_s *v11; // ecx
-  char ptNext; // dl
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
+  v2 = *(void **)(*((char **)pxContext + 1) + 80);
   if ( v2 )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
+    v3 = *(_DWORD *)(((uintptr_t)v2 - 4) & 0xFFFFFFFC);
     --Mem_nCurrentAllocations;
     Node_Remove((_DWORD **)v3);
     memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
     free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    *(void **)(*((char **)pxContext + 1) + 80) = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(8, 4);
+  *(void **)(*((char **)pxContext + 1) + 80) = Mem_AllocFn(8, 4);
   v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
+  v5 = (uintptr_t)*(void **)(*((char **)pxContext + 1) + 80);
   v6 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_694424.tQTaskRefList.ptMiddle);
   if ( v6
     || (v6 = TagItem_NewReal32MinMax(v4, (char *)&stru_694424.tQTaskRefList.ptMiddle, 10.0, 0.0, 360.0)) != nullptr )
@@ -318,21 +316,14 @@ void __cdecl Rudder_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxConte
   v9 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_694424);
   if ( v9 )
   {
-    *(_DWORD *)v5 = v9[7].tQTaskRefList.ptHead;
+    *(_DWORD *)v5 = (uint32_t)(uintptr_t)v9[7].tQTaskRefList.ptHead;
   }
   else
   {
     v10 = QTask_NewFn(v8, TagItem_eInt32QTaskType, nullptr);
-    v11 = &stru_694424;
-    do
-    {
-      ptNext = (char)v11->ptNext;
-      *((_BYTE *)&v11[1].ptNext + ((char *)v10 - (char *)&stru_694424)) = v11->ptNext;
-      v11 = (struct QTask_s *)((char *)v11 + 1);
-    }
-    while ( ptNext );
+    strcpy((char *)&v10[1], (char *)&stru_694424);
     v10[7].tQTaskRefList.ptHead = nullptr;
-    *(_DWORD *)v5 = v10[7].tQTaskRefList.ptHead;
+    *(_DWORD *)v5 = 0;
   }
 }
 
@@ -340,11 +331,11 @@ void __cdecl Rudder_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxConte
 void __cdecl Rudder_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
-  _DWORD *v2; // esi
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
-  _DWORD *v5; // esi
+  struct ParameterEnumItem_s *v1;
+  struct ParameterEnumItem_s *v2;
+  struct ParameterEnumItem_s *v3;
+  struct ParameterEnumItem_s *v4;
+  struct ParameterEnumItem_s *v5;
 
   v0 = QTask_NewQTaskType("Rudder", 336, RigidMagicObj_eQTaskType, 0, 0);
   Rudder_eQTaskType = v0;
@@ -366,12 +357,12 @@ void __cdecl Rudder_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_RUDDER";
-  Wildcard_CreateNFA("TASKTYPE_RUDDER", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_RUDDER";
+  Wildcard_CreateNFA("TASKTYPE_RUDDER", v1->atQMatchNFA, v1->atQMatchCharClass);
+  List_AddTail(v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   Symbol_Register(
     "RUDDER_TAILERON_LEFT",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
@@ -408,30 +399,30 @@ void __cdecl Rudder_Open()
   Rudder_tRudderTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&Rudder_tRudderTypeEnumList.ptMiddle;
   Rudder_tRudderTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&Rudder_tRudderTypeEnumList;
   Rudder_tRudderTypeEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "RUDDER_TAILERON_LEFT";
-  Wildcard_CreateNFA("RUDDER_TAILERON_LEFT", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&Rudder_tRudderTypeEnumList);
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "RUDDER_TAILERON_RIGHT";
-  Wildcard_CreateNFA("RUDDER_TAILERON_RIGHT", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&Rudder_tRudderTypeEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "RUDDER_AILERON";
-  Wildcard_CreateNFA("RUDDER_AILERON", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&Rudder_tRudderTypeEnumList);
-  v5 = Mem_AllocFn(18444, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  v5[4610] = "RUDDER_GAMMA";
-  Wildcard_CreateNFA("RUDDER_GAMMA", v5 + 2, (char *)v5 + 10248);
-  List_AddTail(v5, (int)&Rudder_tRudderTypeEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "RUDDER_TAILERON_LEFT";
+  Wildcard_CreateNFA("RUDDER_TAILERON_LEFT", v2->atQMatchNFA, v2->atQMatchCharClass);
+  List_AddTail(v2, (intptr_t)&Rudder_tRudderTypeEnumList);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->ptNext = nullptr;
+  v3->ptPrev = nullptr;
+  v3->zPattern = "RUDDER_TAILERON_RIGHT";
+  Wildcard_CreateNFA("RUDDER_TAILERON_RIGHT", v3->atQMatchNFA, v3->atQMatchCharClass);
+  List_AddTail(v3, (intptr_t)&Rudder_tRudderTypeEnumList);
+  v4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "RUDDER_AILERON";
+  Wildcard_CreateNFA("RUDDER_AILERON", v4->atQMatchNFA, v4->atQMatchCharClass);
+  List_AddTail(v4, (intptr_t)&Rudder_tRudderTypeEnumList);
+  v5 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v5->ptNext = nullptr;
+  v5->ptPrev = nullptr;
+  v5->zPattern = "RUDDER_GAMMA";
+  Wildcard_CreateNFA("RUDDER_GAMMA", v5->atQMatchNFA, v5->atQMatchCharClass);
+  List_AddTail(v5, (intptr_t)&Rudder_tRudderTypeEnumList);
 }
 
 // source: j/0/vehicles/rudder.c:373  [size]

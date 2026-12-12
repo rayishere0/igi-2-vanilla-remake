@@ -4,7 +4,7 @@
 // source: j/0/objects/terminal.c:49  [size]
 void __cdecl Terminal_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Terminal_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Terminal_ptSerializeParameterList;
 }
 
 // source: j/0/objects/terminal.c:67  [size]
@@ -67,7 +67,8 @@ void __cdecl Terminal_RunHandler(struct QTask_s *ptQTask)
   }
   if ( LevelFlow_ptLevelFlow->nTick <= (int)&ptQTask[18].tQTaskRefList.ptTail->ptNext + 2 )
   {
-    BYTE1(ptQTask[18].tQTaskRefList.ptMiddle) = ptQTask[18].tQTaskRefList.ptMiddle;
+    /* The pointer-shaped task slot stores packed state bytes in this handler. */
+    BYTE1(ptQTask[18].tQTaskRefList.ptMiddle) = (uint8_t)(uintptr_t)ptQTask[18].tQTaskRefList.ptMiddle;
   }
   else
   {
@@ -110,7 +111,7 @@ LABEL_9:
 // source: j/0/objects/terminal.c:238  [size]
 void __cdecl Terminal_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Terminal_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Terminal_ptParameterList;
 }
 
 // source: j/0/objects/terminal.c:254  [size]

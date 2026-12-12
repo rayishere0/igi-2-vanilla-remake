@@ -17,17 +17,9 @@ void __cdecl SoundDefGroup_CreateHandler(struct QTask_s *ptQTask, void *pxContex
   ptQTask[2].tQTaskRefList.ptHead = nullptr;
   if ( pxContext )
   {
-    v2 = *(_DWORD *)pxContext;
+    uintptr_t v2 = *(uintptr_t *)pxContext;
     LOBYTE(ptQTask[1].ptNext) = *((_BYTE *)pxContext + 4);
-    v3 = (char *)(v2 + 41);
-    v4 = (char *)ptQTask - v2;
-    do
-    {
-      v5 = *v3;
-      v3[(_DWORD)v4] = *v3;
-      ++v3;
-    }
-    while ( v5 );
+    strcpy((char *)ptQTask + 41, (char *)(v2 + 41));
   }
   else
   {
@@ -153,7 +145,7 @@ void __cdecl SoundDefGroup_SaveHandler(struct QTask_s *ptQTask, void *pxContext)
     {
       while ( *++v11 )
         ;
-      *(_WORD *)v11 = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+      memcpy(v11, &g_zSpriteName_0.tQTaskChildren.ptMiddle, sizeof(uint16_t));
     }
     else
     {
@@ -185,24 +177,26 @@ void __cdecl SoundDefGroup_UpdateParameterListHandler(struct QTask_s *ptQTask, v
   pfHandler = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[v2][ptParent->eQTaskType].pfHandler;
   if ( pfHandler )
     pfHandler(ptParent, pxContext);
-  if ( !*(_DWORD *)pxContext )
-    *(_DWORD *)pxContext = ptQTask + 2;
+  if ( !*(void **)pxContext )
+    *(void **)pxContext = ptQTask + 2;
 }
 
 // source: f/1/sound/sounddefgroup.c:245  [anchor-mhash]
 void __cdecl SoundDefGroup_FindSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct SoundDefFindContext_s { char *zName; struct QTask_s *ptFound; } *context;
   struct QTask_s *ptHead; // esi
   __int16 v3; // ax
   struct QTask_s *v4; // ecx
   int v5; // edx
   void (__cdecl *pfHandler)(struct QTask_s *, void *); // ecx
 
-  if ( !*((_DWORD *)pxContext + 1) )
+  context = pxContext;
+  if ( !context->ptFound )
   {
-    if ( !strcmp(*(char **)pxContext, (char *)&ptQTask[1].ptNext + 1) )
+    if ( !strcmp(context->zName, (char *)&ptQTask[1].ptNext + 1) )
     {
-      *((_DWORD *)pxContext + 1) = ptQTask;
+      context->ptFound = ptQTask;
     }
     else
     {
@@ -242,7 +236,7 @@ void __cdecl SoundDefGroup_FindSoundDefHandler(struct QTask_s *ptQTask, void *px
 void __cdecl SoundDefGroup_RequestSoundDefHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   if ( BYTE1(ptQTask[1].ptNext) )
-    *(_DWORD *)pxContext = (char *)ptQTask + 41;
+    *(char **)pxContext = (char *)ptQTask + 41;
 }
 
 // source: f/1/sound/sounddefgroup.c:304  [size]

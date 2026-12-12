@@ -63,6 +63,9 @@ LABEL_4:
 // source: b/2/pc/pc_keyboard.c:150  [size]
 void __cdecl Keyboard_Update()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  return;
+#endif
   if ( Keyboard_tKeyboard.isConnected )
   {
     if ( !Keyboard_isAcquired )
@@ -153,6 +156,13 @@ char *__cdecl sub_44BFC0(int a1, char *a2, int a3, size_t Count)
 // source: b/2/pc/pc_keyboard.c:279  [size]
 void __cdecl Keyboard_Open()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  memset(Keyboard_anWindowsCurrentKey, 0, sizeof(Keyboard_anWindowsCurrentKey));
+  Keyboard_isAcquired = 0;
+  Keyboard_tKeyboard.isConnected = 1;
+  Keyboard_tKeyboard.isLocked = 0;
+  return;
+#endif
   struct HINSTANCE__ *LibraryA; // eax
   struct _GUID GUIDKeyboard; // [esp+14h] [ebp-10h] BYREF
 
@@ -173,7 +183,7 @@ void __cdecl Keyboard_Open()
       LDebug_Error("Failed to load dinput8.dll\nPlease reinstall Microsoft DirectX");
       goto LABEL_4;
     }
-    Keyboard_pfDirectInput8Create = (int (__stdcall *)(struct HINSTANCE__ *, unsigned int, struct _GUID *const, void **, struct IUnknown *))GetProcAddress(LibraryA, "DirectInput8Create");
+    Keyboard_pfDirectInput8Create = (igi2_g_Keyboard_pfDirectInput8Create)GetProcAddress(LibraryA, "DirectInput8Create");
     if ( Keyboard_pfDirectInput8Create(
            AppContext_tAppContext.hInstance,
            2048u,
@@ -212,6 +222,9 @@ LABEL_4:
 // source: b/2/pc/pc_keyboard.c:364  [size]
 void __cdecl Keyboard_Close()
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  return;
+#endif
   struct IDirectInput8A *v0; // ecx
   struct WinProcCBNode_s *ptHead; // eax
   struct WinProcCBNode_s *ptNext; // ecx

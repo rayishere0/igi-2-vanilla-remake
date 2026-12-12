@@ -13,7 +13,7 @@ char *__cdecl gcd_compute_response(char *cdkey, char *challenge, char *response)
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   char *result; // eax
-  __time32_t v5; // eax
+  time_t v5; // eax
   int v6; // esi
   unsigned int v7; // esi
 

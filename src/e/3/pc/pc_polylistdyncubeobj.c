@@ -435,18 +435,18 @@ _BYTE *__cdecl PolyListDynCubeObj_DrawSorted(int *a1)
   {
     struct { _BYTE v3[4]; };
     struct { char igi2_o1[4]; int v4; };
-    struct { char igi2_o2[12]; int v5; };
-    char igi2_extent[16];
+    struct { char igi2_o2[12]; struct QTask_s *ptTask; };
+    char igi2_extent[20];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  int v1; // ecx
+  struct QTask_s *v1; // ecx
   _BYTE *result; // eax
 
   if ( a1 )
   {
-    v1 = *a1;
+    v1 = *(struct QTask_s **)a1;
     igi2_frame.v4 = PolyListDynCubeObj_ePrimType;
-    igi2_frame.v5 = v1;
+    igi2_frame.ptTask = v1;
     RenderMode_tActiveRenderMode.apfRenderModeMethod[PolyListDynCubeObj_ePrimType](igi2_frame.v3);
     dword_834E068 = (int)igi2_frame.v3;
     return igi2_frame.v3;
@@ -473,11 +473,11 @@ void __cdecl PolyListDynCubeObj_EnterHandler(struct QTask_s *a1)
     vX = TransContext_tActiveTransContext.tMatrix.tZ.vX;
     ++SortRender_ptActiveList->nNumItems;
     v5 = &SortRender_anSortBuffer[SortRender_nBufferPos];
-    SortRender_nBufferPos += 4;
+    SortRender_nBufferPos += sizeof(a1);
     v2->pxData = v5;
     v2->pfCallback = (void (__cdecl *)(void *))PolyListDynCubeObj_DrawSorted;
     v2->vZ = v3 + vX * v1;
-    *(_DWORD *)v5 = a1;
+    *(struct QTask_s **)v5 = a1;
   }
 }
 
@@ -497,11 +497,13 @@ struct PolyListDynCubeObj_t *__cdecl PolyListDynCubeObj_New(
         void *pxDrawInitData)
 {
   struct QTask_s *v13; // ebx
+  struct PolyListDynCubeObj_t *polyList;
   struct DynCubeObj_s *ptManualRedrawList; // eax
   struct DynCubeObj_s *ptPrev; // eax
 
   v13 = QTask_NewFn(ptParent, PolyListDynCubeObj_eQTaskType, nullptr);
-  *(_DWORD *)&v13[2].eQTaskType = ptPolyList;
+  polyList = (struct PolyListDynCubeObj_t *)v13;
+  polyList->ptPolyList = ptPolyList;
   v13[4].ptPrev = (struct QTask_s *)nNumPolys;
   v13[4].tQTaskChildren.ptHead = (struct QTask_s *)bFlags;
   v13[4].tQTaskChildren.ptTail = (struct QTask_s *)isAutomatic;
@@ -513,9 +515,9 @@ struct PolyListDynCubeObj_t *__cdecl PolyListDynCubeObj_New(
   v13[4].ptNext = nullptr;
   v13[4].ptParent = (struct QTask_s *)1;
   if ( ptParent )
-    *(_DWORD *)&v13[4].eQTaskType = QTask_NewQTaskRef(ptParent);
+    polyList->ptParentQTaskRef = QTask_NewQTaskRef(ptParent);
   else
-    *(_DWORD *)&v13[4].eQTaskType = 0;
+    polyList->ptParentQTaskRef = nullptr;
   qmemcpy(&v13[1], ptPos, 0x18u);
   qmemcpy(&v13[3], ptOrientation, sizeof(struct QTask_s));
   if ( isAutomatic )
@@ -578,7 +580,7 @@ void __cdecl PolyListDynCubeObj_Open()
   v3 = 130 * Direct3D_eRenderMode;
   RenderMode_atRenderModeMethod[v1].zName = "PolyListDynCubeObjPrimitive";
   RenderMode_atRenderModeMethod[v1].isAllocated = 1;
-  *((_DWORD *)&RenderMode_atRenderMode[0].apfRenderModeMethod[v1] + v3) = PolyListDynCubeObj_Direct3DDrawHandler;
+  RenderMode_atRenderMode[Direct3D_eRenderMode].apfRenderModeMethod[v1] = PolyListDynCubeObj_Direct3DDrawHandler;
   PolyListDynCubeObj_ePrimType = v1;
   nNumStates = v2->nNumStates;
   v2->nNumStates = nNumStates + 1;

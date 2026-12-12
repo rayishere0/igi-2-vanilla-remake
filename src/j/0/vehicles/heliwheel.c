@@ -30,7 +30,7 @@ void __cdecl HeliWheel_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
   {
     struct { float ptDynCubeObj; };
     struct { char igi2_o1[20]; struct real64x3_t tNewPos; };
-    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[40]; };
+    struct { char igi2_o2[44]; _BYTE Real64x3_Rotate_tTemp[48]; };
     char igi2_extent[88];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -118,7 +118,10 @@ void __cdecl HeliWheel_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCo
   v17 = *(float *)(v14 + 32) * *(float *)&ptQTask[4].eQTaskType
       + *(float *)(v14 + 24) * *(float *)&ptQTask[4].tQTaskChildren.ptMiddle;
   v18 = *(float *)&ptQTask[4].tQTaskRefList.ptMiddle * *(float *)(v14 + 28);
-  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (char *)&ptNext->ptNext + v15 + 1;
+  {
+    char *nativeQTaskData = (char *)&ptNext->ptNext + v15 + 1;
+    memcpy(&igi2_frame.Real64x3_Rotate_tTemp[36], &nativeQTaskData, sizeof(nativeQTaskData));
+  }
   *(float *)&igi2_frame.Real64x3_Rotate_tTemp[32] = v17 + v18;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.Real64x3_Rotate_tTemp, sizeof(struct QTask_s));
 }
@@ -184,47 +187,44 @@ void __cdecl HeliWheel_GetMagicObjParameterSizeHandler(struct QTask_s *ptQTask, 
 // source: j/0/vehicles/heliwheel.c:234  [anchor-strings]
 void __cdecl HeliWheel_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = (struct MagicObjConfigUpdateTagItemsContext_s *)pxContext;
+  void *pvConfigData;
   struct QTask_s *v4; // edi
-  int v5; // ebp
+  void *v5; // ebp
   struct QTask_s *v6; // eax
   double v7; // st7
   struct QTask_s *v8; // esi
   struct QTask_s *v9; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  pvConfigData = ctx->ptMagicObjConfig->pxConfigData;
+  if ( pvConfigData )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    Mem_DeAllocFn(pvConfigData);
+    ctx->ptMagicObjConfig->pxConfigData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(8, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_691734.ptParent);
+  pvConfigData = Mem_AllocFn(8, 4);
+  ctx->ptMagicObjConfig->pxConfigData = pvConfigData;
+  v4 = ctx->ptParent;
+  v5 = pvConfigData;
+  v6 = TagItem_Find(ctx->ptParent, (char *)&stru_691734.ptParent);
   if ( v6 || (v6 = TagItem_NewReal32MinMax(v4, (char *)&stru_691734.ptParent, 0.15000000596046448, 0.0, 20.0)) != nullptr )
     v7 = *(float *)&v6[7].tQTaskRefList.ptHead;
   else
     v7 = 0.0;
-  *(float *)(v5 + 4) = v7;
-  v8 = *(struct QTask_s **)pxContext;
-  v9 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_691734);
+  *(float *)((char *)v5 + 4) = v7;
+  v8 = ctx->ptParent;
+  v9 = TagItem_Find(ctx->ptParent, (char *)&stru_691734);
   if ( v9 || (v9 = TagItem_NewReal32MinMax(v8, (char *)&stru_691734, 0.30000001192092896, 0.0, 20.0)) != nullptr )
-    *(_DWORD *)v5 = v9[7].tQTaskRefList.ptHead;
+    *(float *)v5 = *(float *)&v9[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)v5 = 0;
+    *(float *)v5 = 0.0;
 }
 
 // source: j/0/vehicles/heliwheel.c:267  [anchor-strings]
 void __cdecl HeliWheel_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("HeliWheel", 336, RigidMagicObj_eQTaskType, 0, 0);
   HeliWheel_eQTaskType = v0;
@@ -254,12 +254,12 @@ void __cdecl HeliWheel_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_HELIWHEEL";
-  Wildcard_CreateNFA("TASKTYPE_HELIWHEEL", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_HELIWHEEL";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/heliwheel.c:304  [size]

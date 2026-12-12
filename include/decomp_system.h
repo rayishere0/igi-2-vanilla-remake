@@ -1,5 +1,5 @@
 /* System headers the game was built against. Types they define are not re-emitted from the PDB;
-   igi2_types.h asserts their sizes instead. Direct3D 8 and D3DX 8 types come from the PDB, since
+   igi2_types.h asserts their sizes instead. Direct3D 8 and D3D 8 types come from the PDB, since
    the Windows SDK no longer ships those headers. */
 #pragma once
 
@@ -7,12 +7,10 @@
 #define DIRECTSOUND_VERSION 0x0700
 #define _CRT_SECURE_NO_WARNINGS
 
-#include <windows.h>
-#include <mmsystem.h>
-#include <wininet.h>
-#include <dinput.h>
-#include <dsound.h>
-#include <ddraw.h>
+/* Platform types (Windows-compatible types for cross-platform build) */
+#include "platform_types.h"
+
+/* Standard C headers */
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -368,10 +368,12 @@ void __cdecl Gear_GetMagicObjParameterSizeHandler(struct QTask_s *ptQTask, void 
 // source: j/0/vehicles/gear.c:310  [anchor-strings]
 void __cdecl Gear_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
+  struct GearUpdateTagItemsContext_s { struct QTask_s *ptQTask; void *pxTaskData; } *ctx;
+  void **ppxTagItemData;
+  void *pxTagItemData;
   int v3; // ebx
   struct QTask_s *v4; // edi
-  int v5; // ebp
+  char *pxValues; // ebp
   struct QTask_s *v6; // eax
   double v7; // st7
   struct QTask_s *v8; // edi
@@ -386,41 +388,44 @@ void __cdecl Gear_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext
   struct QTask_s *v17; // esi
   struct QTask_s *v18; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  ctx = (struct GearUpdateTagItemsContext_s *)pxContext;
+  ppxTagItemData = (void **)((char *)ctx->pxTaskData + 80);
+  pxTagItemData = *ppxTagItemData;
+  if ( pxTagItemData )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
+    v3 = *(_DWORD *)(((uintptr_t)pxTagItemData - 4) & ~(uintptr_t)3);
     --Mem_nCurrentAllocations;
     Node_Remove((_DWORD **)v3);
     memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
     free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    *ppxTagItemData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(20, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, "GEAR - Max angle");
+  pxTagItemData = Mem_AllocFn(20, 4);
+  *ppxTagItemData = pxTagItemData;
+  v4 = ctx->ptQTask;
+  pxValues = pxTagItemData;
+  v6 = TagItem_Find(ctx->ptQTask, "GEAR - Max angle");
   if ( v6 || (v6 = TagItem_NewReal32MinMax(v4, "GEAR - Max angle", 90.0, -360.0, 360.0)) != nullptr )
     v7 = *(float *)&v6[7].tQTaskRefList.ptHead;
   else
     v7 = 0.0;
-  *(float *)v5 = v7;
-  v8 = *(struct QTask_s **)pxContext;
-  v9 = TagItem_Find(*(struct QTask_s **)pxContext, "GEAR - Steering gear");
+  *(float *)pxValues = v7;
+  v8 = ctx->ptQTask;
+  v9 = TagItem_Find(ctx->ptQTask, "GEAR - Steering gear");
   if ( v9 || (v9 = TagItem_NewBool8(v8, "GEAR - Steering gear", false)) != nullptr )
     ptHead = (char)v9[7].tQTaskRefList.ptHead;
   else
     ptHead = 0;
-  *(_BYTE *)(v5 + 4) = ptHead;
-  v11 = *(struct QTask_s **)pxContext;
-  v12 = TagItem_Find(*(struct QTask_s **)pxContext, "GEAR - X friction");
+  pxValues[4] = ptHead;
+  v11 = ctx->ptQTask;
+  v12 = TagItem_Find(ctx->ptQTask, "GEAR - X friction");
   if ( v12 || (v12 = TagItem_NewReal32MinMax(v11, "GEAR - X friction", 0.9800000190734863, 0.0, 1.0)) != nullptr )
     v13 = *(float *)&v12[7].tQTaskRefList.ptHead;
   else
     v13 = 0.0;
-  *(float *)(v5 + 8) = v13;
-  v14 = *(struct QTask_s **)pxContext;
-  v15 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_69A15C.tQTaskRefList.ptMiddle);
+  *(float *)(pxValues + 8) = v13;
+  v14 = ctx->ptQTask;
+  v15 = TagItem_Find(ctx->ptQTask, (char *)&stru_69A15C.tQTaskRefList.ptMiddle);
   if ( v15
     || (v15 = TagItem_NewReal32MinMax(v14, (char *)&stru_69A15C.tQTaskRefList.ptMiddle, 0.10000000149011612, 0.0, 1.0)) != nullptr )
   {
@@ -430,20 +435,20 @@ void __cdecl Gear_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext
   {
     v16 = 0.0;
   }
-  *(float *)(v5 + 12) = v16;
-  v17 = *(struct QTask_s **)pxContext;
-  v18 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_69A15C);
+  *(float *)(pxValues + 12) = v16;
+  v17 = ctx->ptQTask;
+  v18 = TagItem_Find(ctx->ptQTask, (char *)&stru_69A15C);
   if ( v18 || (v18 = TagItem_NewReal32MinMax(v17, (char *)&stru_69A15C, 0.5, 0.0, 1.0)) != nullptr )
-    *(_DWORD *)(v5 + 16) = v18[7].tQTaskRefList.ptHead;
+    *(float *)(pxValues + 16) = *(float *)&v18[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)(v5 + 16) = 0;
+    *(float *)(pxValues + 16) = 0.0f;
 }
 
 // source: j/0/vehicles/gear.c:346  [anchor-strings]
 void __cdecl Gear_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("Gear", 336, RigidMagicObj_eQTaskType, 0, 0);
   Gear_eQTaskType = v0;
@@ -465,12 +470,12 @@ void __cdecl Gear_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_GEAR";
-  Wildcard_CreateNFA("TASKTYPE_GEAR", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_GEAR";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/gear.c:381  [size]

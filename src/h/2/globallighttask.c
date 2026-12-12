@@ -64,7 +64,7 @@ void __cdecl GlobalLightQTask_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/globallighttask.c:186  [size]
 void __cdecl GlobalLightQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GlobalLightQTask_ptParameterList;
+  *(void **)pxContext = GlobalLightQTask_ptParameterList;
 }
 
 // source: h/2/globallighttask.c:203  [anchor-mhash]
@@ -289,7 +289,7 @@ void __cdecl GlobalLightKeyframeQTask_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = GlobalLightKeyframeQTask_ptParameterList;
+  *(void **)pxContext = GlobalLightKeyframeQTask_ptParameterList;
 }
 
 // source: h/2/globallighttask.c:396  [size]
@@ -329,37 +329,37 @@ void __cdecl GlobalLightQTask_Update(struct GlobalLightQTask_t *ptGlobalLightQTa
     if ( ptGlobalLightQTask->vMaxTime == ptGlobalLightQTask->vMinTime )
     {
       FirstChildOfType = QTask_GetFirstChildOfType(&ptGlobalLightQTask->tQTask, v1);
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vX) = FirstChildOfType[2].ptPrev;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(FirstChildOfType[2].ptPrev);
       *(struct QTaskNodeList_s *)&ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vY = FirstChildOfType[2].tQTaskChildren;
       *(struct QReferenceList_s *)&ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vY = FirstChildOfType[2].tQTaskRefList;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vX) = FirstChildOfType[3].ptParent;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(FirstChildOfType[3].ptParent);
       ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vY = *(float *)&FirstChildOfType[3].eQTaskType;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vZ) = FirstChildOfType[4].ptNext;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vX) = FirstChildOfType[4].ptPrev;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(FirstChildOfType[4].ptNext);
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(FirstChildOfType[4].ptPrev);
       *(struct QTaskNodeList_s *)&ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vY = FirstChildOfType[4].tQTaskChildren;
       ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor = (*(struct real32x3_t *)&FirstChildOfType[5].tQTaskRefList);
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vX) = FirstChildOfType[5].ptParent;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(FirstChildOfType[5].ptParent);
       ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vY = *(float *)&FirstChildOfType[5].eQTaskType;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vZ) = FirstChildOfType[6].ptNext;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].vObjectFogDensity) = FirstChildOfType[6].ptPrev;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(FirstChildOfType[6].ptNext);
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].vObjectFogDensity) = (unsigned int)(uintptr_t)(FirstChildOfType[6].ptPrev);
       ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor = (*(struct real32x3_t *)&FirstChildOfType[7].tQTaskChildren);
       ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor = (*(struct real32x3_t *)&FirstChildOfType[7].tQTaskRefList);
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].vObjectFogDensity) = FirstChildOfType[7].ptParent;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].vObjectFogDensity) = (unsigned int)(uintptr_t)(FirstChildOfType[7].ptParent);
       ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vX = *(float *)&FirstChildOfType[8].eQTaskType;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vY) = FirstChildOfType[9].ptNext;
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vZ) = FirstChildOfType[9].ptPrev;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vY) = (unsigned int)(uintptr_t)(FirstChildOfType[9].ptNext);
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(FirstChildOfType[9].ptPrev);
       ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor = (*(struct real32x3_t *)&FirstChildOfType[9].tQTaskChildren);
-      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].vObjectFogDensity) = FirstChildOfType[9].tQTaskRefList.ptHead;
-      LODWORD(ptGlobalLightQTask->tSkyColor.vX) = FirstChildOfType[1].ptNext;
-      LODWORD(ptGlobalLightQTask->tSkyColor.vY) = FirstChildOfType[1].ptPrev;
+      LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].vObjectFogDensity) = (unsigned int)(uintptr_t)(FirstChildOfType[9].tQTaskRefList.ptHead);
+      LODWORD(ptGlobalLightQTask->tSkyColor.vX) = (unsigned int)(uintptr_t)(FirstChildOfType[1].ptNext);
+      LODWORD(ptGlobalLightQTask->tSkyColor.vY) = (unsigned int)(uintptr_t)(FirstChildOfType[1].ptPrev);
       *(struct QTaskNodeList_s *)&ptGlobalLightQTask->tSkyColor.vZ = FirstChildOfType[1].tQTaskChildren;
       v17 = *(float *)&FirstChildOfType[1].tQTaskRefList.ptHead;
       FirstChildOfType = (struct QTask_s *)((char *)FirstChildOfType + 64);
       ptGlobalLightQTask->tWaterAmbient.vZ = v17;
       p_tWaterColor = &ptGlobalLightQTask->tWaterColor;
-      LODWORD(p_tWaterColor->vX) = FirstChildOfType->ptNext;
-      LODWORD(p_tWaterColor->vY) = FirstChildOfType->ptPrev;
-      LODWORD(p_tWaterColor->vZ) = FirstChildOfType->tQTaskChildren.ptHead;
+      LODWORD(p_tWaterColor->vX) = (unsigned int)(uintptr_t)(FirstChildOfType->ptNext);
+      LODWORD(p_tWaterColor->vY) = (unsigned int)(uintptr_t)(FirstChildOfType->ptPrev);
+      LODWORD(p_tWaterColor->vZ) = (unsigned int)(uintptr_t)(FirstChildOfType->tQTaskChildren.ptHead);
     }
     else
     {
@@ -391,46 +391,46 @@ LABEL_16:
       {
         if ( !v4 || v3 == (struct QTask_s *)v4 || *(float *)&v3[2].ptNext == v4[20] )
         {
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vX) = v3[2].ptPrev;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vY) = v3[2].tQTaskChildren.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vZ) = v3[2].tQTaskChildren.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vX) = v3[2].tQTaskChildren.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vY) = v3[2].tQTaskRefList.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vZ) = v3[2].tQTaskRefList.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].vObjectFogDensity) = v3[2].tQTaskRefList.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vX) = v3[3].ptParent;
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(v3[2].ptPrev);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vY) = (unsigned int)(uintptr_t)(v3[2].tQTaskChildren.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(v3[2].tQTaskChildren.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(v3[2].tQTaskChildren.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vY) = (unsigned int)(uintptr_t)(v3[2].tQTaskRefList.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(v3[2].tQTaskRefList.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[0].vObjectFogDensity) = (unsigned int)(uintptr_t)(v3[2].tQTaskRefList.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(v3[3].ptParent);
           ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vY = *(float *)&v3[3].eQTaskType;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vZ) = v3[4].ptNext;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vX) = v3[4].ptPrev;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vY) = v3[4].tQTaskChildren.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vZ) = v3[4].tQTaskChildren.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].vObjectFogDensity) = v3[4].tQTaskChildren.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vX) = v3[5].tQTaskRefList.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vY) = v3[5].tQTaskRefList.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vZ) = v3[5].tQTaskRefList.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vX) = v3[5].ptParent;
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(v3[4].ptNext);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(v3[4].ptPrev);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vY) = (unsigned int)(uintptr_t)(v3[4].tQTaskChildren.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(v3[4].tQTaskChildren.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[1].vObjectFogDensity) = (unsigned int)(uintptr_t)(v3[4].tQTaskChildren.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(v3[5].tQTaskRefList.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vY) = (unsigned int)(uintptr_t)(v3[5].tQTaskRefList.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(v3[5].tQTaskRefList.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(v3[5].ptParent);
           ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vY = *(float *)&v3[5].eQTaskType;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vZ) = v3[6].ptNext;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].vObjectFogDensity) = v3[6].ptPrev;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vX) = v3[7].tQTaskChildren.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vY) = v3[7].tQTaskChildren.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vZ) = v3[7].tQTaskChildren.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vX) = v3[7].tQTaskRefList.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vY) = v3[7].tQTaskRefList.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vZ) = v3[7].tQTaskRefList.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].vObjectFogDensity) = v3[7].ptParent;
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(v3[6].ptNext);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[2].vObjectFogDensity) = (unsigned int)(uintptr_t)(v3[6].ptPrev);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vX) = (unsigned int)(uintptr_t)(v3[7].tQTaskChildren.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vY) = (unsigned int)(uintptr_t)(v3[7].tQTaskChildren.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(v3[7].tQTaskChildren.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(v3[7].tQTaskRefList.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vY) = (unsigned int)(uintptr_t)(v3[7].tQTaskRefList.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(v3[7].tQTaskRefList.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[3].vObjectFogDensity) = (unsigned int)(uintptr_t)(v3[7].ptParent);
           ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vX = *(float *)&v3[8].eQTaskType;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vY) = v3[9].ptNext;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vZ) = v3[9].ptPrev;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vX) = v3[9].tQTaskChildren.ptHead;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vY) = v3[9].tQTaskChildren.ptMiddle;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vZ) = v3[9].tQTaskChildren.ptTail;
-          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].vObjectFogDensity) = v3[9].tQTaskRefList.ptHead;
-          LODWORD(ptGlobalLightQTask->tSkyColor.vX) = v3[1].ptNext;
-          LODWORD(ptGlobalLightQTask->tSkyColor.vY) = v3[1].ptPrev;
-          LODWORD(ptGlobalLightQTask->tSkyColor.vZ) = v3[1].tQTaskChildren.ptHead;
-          LODWORD(ptGlobalLightQTask->tWaterAmbient.vX) = v3[1].tQTaskChildren.ptMiddle;
-          LODWORD(ptGlobalLightQTask->tWaterAmbient.vY) = v3[1].tQTaskChildren.ptTail;
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vY) = (unsigned int)(uintptr_t)(v3[9].ptNext);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectAmbientColor.vZ) = (unsigned int)(uintptr_t)(v3[9].ptPrev);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vX) = (unsigned int)(uintptr_t)(v3[9].tQTaskChildren.ptHead);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vY) = (unsigned int)(uintptr_t)(v3[9].tQTaskChildren.ptMiddle);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].tObjectFogColor.vZ) = (unsigned int)(uintptr_t)(v3[9].tQTaskChildren.ptTail);
+          LODWORD(ptGlobalLightQTask->atGlobalLightCategory[4].vObjectFogDensity) = (unsigned int)(uintptr_t)(v3[9].tQTaskRefList.ptHead);
+          LODWORD(ptGlobalLightQTask->tSkyColor.vX) = (unsigned int)(uintptr_t)(v3[1].ptNext);
+          LODWORD(ptGlobalLightQTask->tSkyColor.vY) = (unsigned int)(uintptr_t)(v3[1].ptPrev);
+          LODWORD(ptGlobalLightQTask->tSkyColor.vZ) = (unsigned int)(uintptr_t)(v3[1].tQTaskChildren.ptHead);
+          LODWORD(ptGlobalLightQTask->tWaterAmbient.vX) = (unsigned int)(uintptr_t)(v3[1].tQTaskChildren.ptMiddle);
+          LODWORD(ptGlobalLightQTask->tWaterAmbient.vY) = (unsigned int)(uintptr_t)(v3[1].tQTaskChildren.ptTail);
           v13 = *(float *)&v3[1].tQTaskRefList.ptHead;
           p_ptMiddle = (float *)&v3[1].tQTaskRefList.ptMiddle;
           ptGlobalLightQTask->tWaterAmbient.vZ = v13;
@@ -662,6 +662,7 @@ void __cdecl GlobalLightQTask_DrawCallback(struct QCamera_s *ptQCamera)
     char igi2_extent[40];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct LightsourceContext_t tLightsourceContext;
   struct GlobalLightQTask_t *v1; // esi
   struct GlobalLightQTask_t *v2; // eax
   float vX; // edx
@@ -714,12 +715,12 @@ void __cdecl GlobalLightQTask_DrawCallback(struct QCamera_s *ptQCamera)
     Sky_tColor.vY = vY;
     if ( AppContext_tAppContext.isMainMenu == false )
     {
-      igi2_frame.v12[1] = &igi2_frame.tAmbientlight;
+      tLightsourceContext.eLightsourceType = LIGHTSOURCE_TYPE_AMBIENT;
+      tLightsourceContext.ptLight.ptAmbientlight = &igi2_frame.tAmbientlight;
+      tLightsourceContext.iLightIndex = 0;
       v8 = RenderMode_tActiveRenderMode.apfRenderModeMethod[Lightsource_eAddLightsourceRenderModeMethod];
-      igi2_frame.v12[0] = 0x40000;
-      igi2_frame.v12[2] = 0;
       if ( v8 )
-        v8(igi2_frame.v12);
+        v8(&tLightsourceContext);
     }
     ptWorld = v1->ptWorld;
     if ( !ptWorld->isLightingTablesValid )
@@ -778,7 +779,7 @@ void __cdecl GlobalLightQTask_Open()
     v5,
     (void (__cdecl *)(struct QTask_s *, void *))GlobalLightKeyframeQTask_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v4, v6, GlobalLightKeyframeQTask_UpdateInternalDataHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v7 = ParameterList_New(10);
   v8 = Level_eParameterTypeReal32;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v7->nParameters = 0;
@@ -849,7 +850,7 @@ void __cdecl GlobalLightQTask_Open()
     "Reset texture filter",
     6u,
     nullptr);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(812, 4);
+  v9 = ParameterList_New(40);
   v10 = Level_eParameterTypePushButton;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v9->nParameters = 0;

@@ -289,7 +289,7 @@ void __cdecl RigidDynCubeObj_TraceLinesHandler(struct QTask_s *ptQTask, void *px
     struct { char igi2_o38[84]; float vDistancec; };
     struct { char igi2_o39[84]; double vDistanced; };
     struct { char igi2_o40[92]; int iFace; };
-    struct { char igi2_o41[92]; struct QTask_s *iFacea; };
+    struct { char igi2_o41[92]; struct QMaterial_t *iFacea; };
     struct { char igi2_o42[92]; float iFaceb; };
     struct { char igi2_o43[96]; float tPos; };
     struct { char igi2_o44[100]; float tPos_4; };
@@ -373,7 +373,8 @@ void __cdecl RigidDynCubeObj_TraceLinesHandler(struct QTask_s *ptQTask, void *px
   int *v2; // eax
   double *v3; // ebx
   int v4; // ecx
-  int v5; // edi
+  char *v5; // current native QIntersection_s record
+  struct TraceLinesContext_s *traceContext;
   struct QTask_s *ptHead; // edx
   int v7; // ecx
   int v8; // ecx
@@ -482,7 +483,8 @@ void __cdecl RigidDynCubeObj_TraceLinesHandler(struct QTask_s *ptQTask, void *px
   v3 = *(double **)pxContext;
   igi2_frame.ptEndPos = *((struct real64x3_t **)pxContext + 1);
   v4 = *(_DWORD *)&ptQTask[2].eQTaskType;
-  v5 = *((_DWORD *)pxContext + 9);
+  traceContext = (struct TraceLinesContext_s *)pxContext;
+  v5 = (char *)traceContext->ptIntersection;
   igi2_frame.ptStartPos = *(struct real64x3_t **)pxContext;
   if ( v4 )
   {
@@ -527,15 +529,15 @@ void __cdecl RigidDynCubeObj_TraceLinesHandler(struct QTask_s *ptQTask, void *px
                   {
                     igi2_frame.isDoubleFace = 0;
                     igi2_frame.isFirstIteration = 1;
-                    if ( *(_DWORD *)(v5 + 92) )
-                      igi2_frame.isHitFrontFace = *(_DWORD *)(v5 + 80) != 0;
+                    if ( ((struct QIntersection_s *)v5)->isHit )
+                      igi2_frame.isHitFrontFace = ((struct QIntersection_s *)v5)->ptEnterMaterial != nullptr;
                     else
                       igi2_frame.isHitFrontFace = 0;
                     v15 = *(float *)&ptQTask[6].tQTaskChildren.ptHead;
                     v16 = v15 < *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
                     v17 = v15 == *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
                     v18 = igi2_frame.ptCollMesh->ptSphere;
-                    igi2_frame.isHit = *(_BYTE *)(v5 + 92);
+                    igi2_frame.isHit = ((struct QIntersection_s *)v5)->isHit;
                     igi2_frame.isHitCurrentObject = 0;
                     igi2_frame.nLevel = 0;
                     igi2_frame.ptFirstSphere = v18;
@@ -658,9 +660,9 @@ LABEL_27:
                     igi2_frame.vLineLength = sqrt(v41);
                     if ( igi2_frame.isHit )
                     {
-                      v42 = *(double *)(v5 + 8) - *(double *)&ptQTask[1].ptNext;
-                      v43 = *(double *)(v5 + 16) - *(double *)&ptQTask[1].tQTaskChildren.ptHead;
-                      v44 = *(double *)(v5 + 24) - *(double *)&ptQTask[1].tQTaskChildren.ptTail;
+                      v42 = ((struct QIntersection_s *)v5)->tPos.vX - *(double *)&ptQTask[1].ptNext;
+                      v43 = ((struct QIntersection_s *)v5)->tPos.vY - *(double *)&ptQTask[1].tQTaskChildren.ptHead;
+                      v44 = ((struct QIntersection_s *)v5)->tPos.vZ - *(double *)&ptQTask[1].tQTaskChildren.ptTail;
                       igi2_frame.Real32x3_RotateInverse_tTemp = v44 * *(float *)&ptQTask[3].tQTaskRefList.ptTail
                                                    + v42 * *(float *)&ptQTask[3].ptPrev
                                                    + v43 * *(float *)&ptQTask[3].tQTaskChildren.ptTail;
@@ -1056,7 +1058,8 @@ LABEL_152:
                                              + v84 * v84
                                              + v83 * v83);
                                 }
-                                if ( !*(_DWORD *)(v5 + 92) || igi2_frame.vClosest < *(double *)(v5 + 96) )
+                                if ( !((struct QIntersection_s *)v5)->isHit
+                                  || igi2_frame.vClosest < ((struct QIntersection_s *)v5)->vDistance )
                                 {
                                   igi2_frame.ptVertex1 = &igi2_frame.ptVertexPos[igi2_frame.ptHitFace->aiVertex[1]].tPos;
                                   v85 = &igi2_frame.ptVertexPos[igi2_frame.ptHitFace->aiVertex[0]].tPos.vX;
@@ -1065,11 +1068,11 @@ LABEL_152:
                                   v88 = *(_WORD *)(v87 + 12);
                                   if ( v88 == 0xFFFF )
                                   {
-                                    igi2_frame.iFacea = ptQTask[2].ptParent[2].tQTaskChildren.ptMiddle;
+                                  igi2_frame.iFacea = (struct QMaterial_t *)ptQTask[2].ptParent[2].tQTaskChildren.ptMiddle;
                                   }
                                   else
                                   {
-                                    igi2_frame.iFacea = *(&ptQTask[2].ptParent[2].tQTaskChildren.ptHead + v88);
+                                    igi2_frame.iFacea = (struct QMaterial_t *)*(&ptQTask[2].ptParent[2].tQTaskChildren.ptHead + v88);
                                     v86 = &igi2_frame.ptVertexPos[igi2_frame.ptHitFace->aiVertex[2]].tPos.vX;
                                   }
                                   v89 = *v86 - *v85;
@@ -1130,21 +1133,20 @@ LABEL_152:
                                   v100 = v99 * *(float *)&ptQTask[3].eQTaskType
                                        + v97 * *(float *)&ptQTask[3].tQTaskRefList.ptTail
                                        + v98 * *(float *)&ptQTask[3].ptParent;
-                                  *(double *)(v5 + 8) = igi2_frame.v222 + *(double *)&ptQTask[1].ptNext;
-                                  *(double *)(v5 + 16) = igi2_frame.v223 + *(double *)&ptQTask[1].tQTaskChildren.ptHead;
+                                  ((struct QIntersection_s *)v5)->tPos.vX = igi2_frame.v222 + *(double *)&ptQTask[1].ptNext;
+                                  ((struct QIntersection_s *)v5)->tPos.vY = igi2_frame.v223 + *(double *)&ptQTask[1].tQTaskChildren.ptHead;
                                   v101 = v100 + *(double *)&ptQTask[1].tQTaskChildren.ptTail;
-                                  *(_DWORD *)v5 = ptQTask;
-                                  *(double *)(v5 + 24) = v101;
-                                  *(_DWORD *)(v5 + 92) = 1;
-                                  *(_DWORD *)(v5 + 80) = igi2_frame.isHitFrontFace != 0 ? igi2_frame.iFacea : nullptr;
-                                  *(_DWORD *)(v5 + 96) = LODWORD(igi2_frame.vClosest);
-                                  *(_DWORD *)(v5 + 84) = igi2_frame.isHitFrontFace != 0 ? nullptr : igi2_frame.iFacea;
-                                  *(_DWORD *)(v5 + 88) = igi2_frame.isDoubleFace;
-                                  *(_DWORD *)(v5 + 100) = HIDWORD(igi2_frame.vClosest);
-                                  *(_DWORD *)(v5 + 72) = igi2_frame.ptHitFace - igi2_frame.ptCollMesh->ptFace;
-                                  *(_WORD *)(v5 + 76) = *(_WORD *)(v87 + 4);
-                                  *(float *)(v5 + 104) = igi2_frame.tHitUV;
-                                  *(float *)(v5 + 108) = igi2_frame.tHitUV_4;
+                                  ((struct QIntersection_s *)v5)->ptHitObj = (struct QObj_s *)ptQTask;
+                                  ((struct QIntersection_s *)v5)->tPos.vZ = v101;
+                                  ((struct QIntersection_s *)v5)->isHit = 1;
+                                  ((struct QIntersection_s *)v5)->ptEnterMaterial = igi2_frame.isHitFrontFace ? igi2_frame.iFacea : nullptr;
+                                  ((struct QIntersection_s *)v5)->vDistance = igi2_frame.vClosest;
+                                  ((struct QIntersection_s *)v5)->ptLeaveMaterial = igi2_frame.isHitFrontFace ? nullptr : igi2_frame.iFacea;
+                                  ((struct QIntersection_s *)v5)->isDoubleFace = igi2_frame.isDoubleFace;
+                                  ((struct QIntersection_s *)v5)->iFace = (long)(igi2_frame.ptHitFace - igi2_frame.ptCollMesh->ptFace);
+                                  ((struct QIntersection_s *)v5)->iPortal = *(unsigned short *)(v87 + 4);
+                                  ((struct QIntersection_s *)v5)->tHitUV.vX = igi2_frame.tHitUV;
+                                  ((struct QIntersection_s *)v5)->tHitUV.vY = igi2_frame.tHitUV_4;
                                   if ( igi2_frame.ptMesh->eRenderMeshType == MESH3D_RENDERMESHTYPE_DIRECT3D_BUILDING
                                     && igi2_frame.iHitLightmap != 0xFFFF
                                     && (v102 = ptQTask[7].tQTaskRefList.ptHead) != nullptr
@@ -1189,7 +1191,7 @@ LABEL_152:
                                     }
                                     v105 = (vZ + igi2_frame.tLight_4 + igi2_frame.tLight) * 0.3333333432674408;
                                   }
-                                  *(float *)(v5 + 112) = v105;
+                                  ((struct QIntersection_s *)v5)->vLight = v105;
                                 }
                               }
                               break;
@@ -1202,7 +1204,7 @@ LABEL_152:
                     }
 LABEL_226:
                     ++igi2_frame.ptStartPos;
-                    v5 += 120;
+                    v5 += sizeof(struct QIntersection_s);
                     v108 = ++igi2_frame.iCheck < (int)(*((_DWORD *)pxContext + 2));
                     ++igi2_frame.ptEndPos;
                     if ( !v108 )
@@ -1299,7 +1301,7 @@ void __cdecl RigidDynCubeObj_LineOfSightHandler(struct QTask_s *ptQTask, void *p
   int v5; // eax
   struct MultiMesh_Mesh_t *v6; // eax
   __int16 v7; // ax
-  void (__cdecl *pfHandler)(struct QTask_s *, _DWORD); // eax
+  void (__cdecl *pfHandler)(struct QTask_s *, void *); // eax
   double v9; // st7
   bool v10; // c0
   bool v11; // c3
@@ -1360,10 +1362,11 @@ void __cdecl RigidDynCubeObj_LineOfSightHandler(struct QTask_s *ptQTask, void *p
   double v66; // st4
   double v67; // st5
   unsigned __int16 v68; // cx
-  float *v69; // ecx
+  struct QMaterial_t *v69; // ecx
+  struct LineOfSightContext_s *ptLineOfSightContext = (struct LineOfSightContext_s *)pxContext;
 
-  v2 = *(double **)pxContext;
-  igi2_frame.ptEndPos = *((struct real64x3_t **)pxContext + 1);
+  v2 = (double *)ptLineOfSightContext->ptStart;
+  igi2_frame.ptEndPos = ptLineOfSightContext->ptEnd;
   v3 = *(_DWORD *)&ptQTask[2].eQTaskType;
   if ( !v3 )
     return;
@@ -1380,19 +1383,19 @@ void __cdecl RigidDynCubeObj_LineOfSightHandler(struct QTask_s *ptQTask, void *p
   if ( !v6->nNumFaces )
     return;
   igi2_frame.ptVertexPos = v6->ptVertex;
-  if ( *((_BYTE *)pxContext + 20) )
+  if ( ptLineOfSightContext->isHit )
   {
-    if ( *((float *)pxContext + 8) == 0.0 )
+    if ( ptLineOfSightContext->vTransparency == 0.0 )
       return;
   }
-  v7 = *((_WORD *)pxContext + 4);
+  v7 = ptLineOfSightContext->eEvalQTaskEvent;
   if ( v7 != 512 )
   {
-    pfHandler = (void (__cdecl *)(struct QTask_s *, _DWORD))QTask_aatQTaskFinalEvent[v7][ptQTask->eQTaskType].pfHandler;
+    pfHandler = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[v7][ptQTask->eQTaskType].pfHandler;
     if ( pfHandler )
     {
-      pfHandler(ptQTask, *((_DWORD *)pxContext + 3));
-      if ( !**((_BYTE **)pxContext + 3) )
+      pfHandler(ptQTask, ptLineOfSightContext->ptEvalContext);
+      if ( !*(char *)ptLineOfSightContext->ptEvalContext )
         return;
     }
   }
@@ -1672,22 +1675,22 @@ LABEL_124:
             if ( v67 >= 0.0 && v67 + v64 <= 1.0 )
             {
 LABEL_142:
-              *((_BYTE *)pxContext + 20) = 1;
+              ptLineOfSightContext->isHit = 1;
               v68 = *(_WORD *)(v49 + 12);
               if ( v68 == 0xFFFF )
                 goto LABEL_149;
-              v69 = *(float **)(*((_DWORD *)pxContext + 4) + 4 * v68 + 88);
+              v69 = ptLineOfSightContext->ptWorld->aptQMaterial[v68];
               if ( igi2_frame.v115 < 0.0 )
-                *((float *)pxContext + 8) = *v69 * *((float *)pxContext + 8);
-              if ( !*((_DWORD *)pxContext + 6) || *((float *)pxContext + 7) > (double)igi2_frame.vRadiusa )
+                ptLineOfSightContext->vTransparency = v69->vTransparency * ptLineOfSightContext->vTransparency;
+              if ( !ptLineOfSightContext->ptQMaterial || ptLineOfSightContext->vT > (double)igi2_frame.vRadiusa )
               {
-                *((_DWORD *)pxContext + 6) = v69;
-                *((float *)pxContext + 7) = igi2_frame.vRadiusa;
+                ptLineOfSightContext->ptQMaterial = v69;
+                ptLineOfSightContext->vT = igi2_frame.vRadiusa;
               }
-              if ( *v69 == 0.0 )
+              if ( v69->vTransparency == 0.0 )
               {
 LABEL_149:
-                *((_DWORD *)pxContext + 8) = 0;
+                ptLineOfSightContext->vTransparency = 0.0;
                 return;
               }
             }

@@ -186,7 +186,7 @@ void __cdecl HeliDoor_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxCon
   v17 = *(float *)(v15 + 32) * *(float *)&ptQTask[4].eQTaskType
       + *(float *)(v15 + 24) * *(float *)&ptQTask[4].tQTaskChildren.ptMiddle;
   v18 = *(float *)(v15 + 28) * *(float *)&ptQTask[4].tQTaskRefList.ptMiddle;
-  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (char *)&ptQTask[5].ptNext->ptNext + v16 + 1;
+  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (uint32_t)(uintptr_t)((char *)&ptQTask[5].ptNext->ptNext + v16 + 1);
   *(float *)&igi2_frame.Real64x3_Rotate_tTemp[32] = v17 + v18;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.Real64x3_Rotate_tTemp, sizeof(struct QTask_s));
 }
@@ -217,9 +217,9 @@ void __cdecl HeliDoor_ParseMagicObjParametersHandler(struct QTask_s *ptQTask, vo
   }
   else
   {
-    v6 = (void *)Expression_EvalInt(v5->aptExpression[v4]);
+    v6 = (void *)(uintptr_t)Expression_EvalInt(v5->aptExpression[v4]);
   }
-  *(_DWORD *)v3 = v6;
+  *(_DWORD *)v3 = (uint32_t)(uintptr_t)v6;
   v7 = *((struct ArgList_s **)v2 + 1);
   v8 = v4 + 1;
   if ( v7->isQVM )
@@ -275,49 +275,41 @@ void __cdecl HeliDoor_AILineOfSightHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/vehicles/helidoor.c:364  [anchor-strings]
 void __cdecl HeliDoor_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
-  struct QTask_s *v4; // edi
-  int v5; // ebp
-  struct QTask_s *v6; // eax
-  char *v7; // ecx
-  char v8; // dl
-  struct QTask_s *v9; // edi
-  struct QTask_s *v10; // eax
-  double v11; // st7
-  struct QTask_s *v12; // esi
-  struct QTask_s *v13; // eax
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = (struct MagicObjConfigUpdateTagItemsContext_s *)pxContext;
+  struct MagicObjConfig_s *ptMagicObjConfig = ctx->ptMagicObjConfig;
+  struct QTask_s *v4;
+  struct QTask_s *v6;
+  struct QTask_s *v9;
+  struct QTask_s *v10;
+  float v11;
+  struct QTask_s *v12;
+  struct QTask_s *v13;
+  char *v7;
+  char v8;
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  if ( ptMagicObjConfig->pxConfigData )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
+    void *v2 = ptMagicObjConfig->pxConfigData;
+    int v3 = *(_DWORD *)(((uintptr_t)v2 - 4) & ~3ULL);
     --Mem_nCurrentAllocations;
     Node_Remove((_DWORD **)v3);
     memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
     free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    ptMagicObjConfig->pxConfigData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(12, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, "HELIDOOR - Movement axis");
+  ptMagicObjConfig->pxConfigData = Mem_AllocFn(12, 4);
+  v4 = ctx->ptParent;
+  _DWORD *v5 = (_DWORD *)ptMagicObjConfig->pxConfigData;
+  v6 = TagItem_Find(v4, "HELIDOOR - Movement axis");
   if ( !v6 )
   {
     v6 = QTask_NewFn(v4, TagItem_eInt32QTaskType, nullptr);
-    v7 = "HELIDOOR - Movement axis";
-    do
-    {
-      v8 = *v7;
-      v7[(char *)v6 - "HELIDOOR - Movement axis" + 40] = *v7;
-      ++v7;
-    }
-    while ( v8 );
+    strcpy((char *)v6 + 40, "HELIDOOR - Movement axis");
     v6[7].tQTaskRefList.ptHead = nullptr;
   }
-  *(_DWORD *)v5 = v6[7].tQTaskRefList.ptHead;
-  v9 = *(struct QTask_s **)pxContext;
-  v10 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_69432C.eQTaskType);
+  *v5 = (uint32_t)(uintptr_t)v6[7].tQTaskRefList.ptHead;
+  v9 = ctx->ptParent;
+  v10 = TagItem_Find(v9, (char *)&stru_69432C.eQTaskType);
   if ( v10
     || (v10 = TagItem_NewReal32MinMax(v9, (char *)&stru_69432C.eQTaskType, 0.6000000238418579, 0.0, 100.0)) != nullptr )
   {
@@ -327,13 +319,13 @@ void __cdecl HeliDoor_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxCon
   {
     v11 = 0.0;
   }
-  *(float *)(v5 + 4) = v11;
-  v12 = *(struct QTask_s **)pxContext;
-  v13 = TagItem_Find(*(struct QTask_s **)pxContext, (char *)&stru_69432C);
+  *(float *)(v5 + 1) = v11;
+  v12 = ctx->ptParent;
+  v13 = TagItem_Find(v12, (char *)&stru_69432C);
   if ( v13 || (v13 = TagItem_NewReal32MinMax(v12, (char *)&stru_69432C, 2.6500000953674316, 0.0, 100.0)) != nullptr )
-    *(_DWORD *)(v5 + 8) = v13[7].tQTaskRefList.ptHead;
+    *(v5 + 2) = (uint32_t)(uintptr_t)v13[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)(v5 + 8) = 0;
+    *(v5 + 2) = 0;
 }
 
 // source: j/0/vehicles/helidoor.c:398  [size]
@@ -352,10 +344,10 @@ void __cdecl HeliDoor_SetOpen(struct QTask_s *ptQTask, int isOpen)
 void __cdecl HeliDoor_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
-  _DWORD *v2; // esi
-  _DWORD *v3; // esi
-  _DWORD *v4; // esi
+  struct ParameterEnumItem_s *v1;
+  struct ParameterEnumItem_s *v2;
+  struct ParameterEnumItem_s *v3;
+  struct ParameterEnumItem_s *v4;
 
   v0 = QTask_NewQTaskType("HeliDoor", 344, RigidMagicObj_eQTaskType, 0, 0);
   HeliDoor_eQTaskType = v0;
@@ -380,12 +372,12 @@ void __cdecl HeliDoor_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_HELIDOOR";
-  Wildcard_CreateNFA("TASKTYPE_HELIDOOR", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_HELIDOOR";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_HELIDOOR", (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail(v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   Symbol_Register(
     "HELIDOOR_AXIS_X",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
@@ -414,24 +406,24 @@ void __cdecl HeliDoor_Open()
   HeliDoor_tAxisEnumList.ptHead = (struct ParameterEnumItem_s *)&HeliDoor_tAxisEnumList.ptMiddle;
   HeliDoor_tAxisEnumList.ptTail = (struct ParameterEnumItem_s *)&HeliDoor_tAxisEnumList;
   HeliDoor_tAxisEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "HELIDOOR_AXIS_X";
-  Wildcard_CreateNFA("HELIDOOR_AXIS_X", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&HeliDoor_tAxisEnumList);
-  v3 = Mem_AllocFn(18444, 4);
-  v3[1] = 0;
-  *v3 = 0;
-  v3[4610] = "HELIDOOR_AXIS_Y";
-  Wildcard_CreateNFA("HELIDOOR_AXIS_Y", v3 + 2, (char *)v3 + 10248);
-  List_AddTail(v3, (int)&HeliDoor_tAxisEnumList);
-  v4 = Mem_AllocFn(18444, 4);
-  v4[1] = 0;
-  *v4 = 0;
-  v4[4610] = "HELIDOOR_AXIS_Z";
-  Wildcard_CreateNFA("HELIDOOR_AXIS_Z", v4 + 2, (char *)v4 + 10248);
-  List_AddTail(v4, (int)&HeliDoor_tAxisEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "HELIDOOR_AXIS_X";
+  Wildcard_CreateNFA((_BYTE *)"HELIDOOR_AXIS_X", (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail(v2, (intptr_t)&HeliDoor_tAxisEnumList);
+  v3 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v3->ptNext = nullptr;
+  v3->ptPrev = nullptr;
+  v3->zPattern = "HELIDOOR_AXIS_Y";
+  Wildcard_CreateNFA((_BYTE *)"HELIDOOR_AXIS_Y", (int *)v3->atQMatchNFA, (char *)v3->atQMatchCharClass);
+  List_AddTail(v3, (intptr_t)&HeliDoor_tAxisEnumList);
+  v4 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v4->ptNext = nullptr;
+  v4->ptPrev = nullptr;
+  v4->zPattern = "HELIDOOR_AXIS_Z";
+  Wildcard_CreateNFA((_BYTE *)"HELIDOOR_AXIS_Z", (int *)v4->atQMatchNFA, (char *)v4->atQMatchCharClass);
+  List_AddTail(v4, (intptr_t)&HeliDoor_tAxisEnumList);
 }
 
 // source: j/0/vehicles/helidoor.c:475  [size]

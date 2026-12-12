@@ -56,7 +56,7 @@ enum bool __cdecl SlotSelector_isCategory(int nCategory)
   FirstChildOfType = QTask_GetFirstChildOfType(&SlotSelector_ptActiveSelector->tQTask, SlotCategory_eQTaskType);
   if ( FirstChildOfType )
   {
-    while ( FirstChildOfType[1].ptNext != (struct QTask_s *)nCategory )
+    while ( ((struct SlotCategory_s *)FirstChildOfType)->nCategory != nCategory )
     {
       FirstChildOfType = QTask_GetNextSiblingOfType(FirstChildOfType, v1);
       if ( !FirstChildOfType )
@@ -102,7 +102,7 @@ void __cdecl SlotSelector_CreateCategory(char *zName, int nCategory)
   FirstChildOfType = QTask_GetFirstChildOfType(&SlotSelector_ptActiveSelector->tQTask, SlotCategory_eQTaskType);
   if ( FirstChildOfType )
   {
-    while ( FirstChildOfType[1].ptNext != (struct QTask_s *)nCategory )
+    while ( ((struct SlotCategory_s *)FirstChildOfType)->nCategory != nCategory )
     {
       FirstChildOfType = QTask_GetNextSiblingOfType(FirstChildOfType, v2);
       if ( !FirstChildOfType )
@@ -140,7 +140,7 @@ void __cdecl SlotSelector_SetActiveCategory(int nCategory)
     FirstChildOfType = QTask_GetFirstChildOfType(&SlotSelector_ptActiveSelector->tQTask, SlotCategory_eQTaskType);
     if ( FirstChildOfType )
     {
-      while ( FirstChildOfType[1].ptNext != (struct QTask_s *)nCategory )
+      while ( ((struct SlotCategory_s *)FirstChildOfType)->nCategory != nCategory )
       {
         FirstChildOfType = QTask_GetNextSiblingOfType(FirstChildOfType, v3);
         if ( !FirstChildOfType )
@@ -512,16 +512,23 @@ int __cdecl SlotSelector_BasicClickHandler(
 // source: j/0/menusystem/slotselector.c:620  [anchor-mhash]
 void __cdecl SlotSelector_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *v2; // edx
-  struct QTask_s *v3; // ecx
+  struct SlotSelector_s *ptSelector = (struct SlotSelector_s *)ptQTask;
+  struct SlotCreateContext_s *ptCtx = (struct SlotCreateContext_s *)pxContext;
 
-  v2 = *((struct QTask_s **)pxContext + 2);
-  v3 = *(struct QTask_s **)pxContext;
-  ptQTask[1].tQTaskChildren.ptHead = *((struct QTask_s **)pxContext + 1);
-  ptQTask[1].ptPrev = v3;
-  ptQTask[1].tQTaskChildren.ptMiddle = v2;
-  SlotSelector_ptActiveSelector = (struct SlotSelector_s *)ptQTask;
-  ptQTask[1].ptNext = nullptr;
+  ptSelector->ptActiveCategory = nullptr;
+  if ( ptCtx )
+  {
+    ptSelector->pfItemClicked = ptCtx->pfItemClicked;
+    ptSelector->pfItemEnabled = ptCtx->pfItemEnabled;
+    ptSelector->pfItemText = ptCtx->pfItemText;
+  }
+  else
+  {
+    ptSelector->pfItemClicked = nullptr;
+    ptSelector->pfItemEnabled = nullptr;
+    ptSelector->pfItemText = nullptr;
+  }
+  SlotSelector_ptActiveSelector = ptSelector;
 }
 
 // source: j/0/menusystem/slotselector.c:654  [anchor-mhash]
@@ -608,7 +615,11 @@ void __cdecl SlotSelector_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+#if defined(__ANDROID__) || defined(ANDROID)
+  v1 = QTask_NewQTaskType("SlotSelector", sizeof(struct SlotSelector_s), BaseQTaskType, 0, 0);
+#else
   v1 = QTask_NewQTaskType("SlotSelector", 56, BaseQTaskType, 0, 0);
+#endif
   SlotSelector_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, SlotSelector_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))SlotSelector_RunHandler);

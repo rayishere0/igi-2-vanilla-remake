@@ -114,26 +114,26 @@ void __cdecl DebugConsoleCommand_RegisterCommandInList(
         void (__cdecl *pfParser)(int, char **, void *),
         void *pxCommandContext)
 {
-  char *v6; // edx
+  struct ConsoleCommand_s *v6; // edx
   char *v7; // ecx
   char *v8; // ecx
 
-  v6 = (char *)Mem_AllocFn(592, 4);
-  memset(v6, 0, 0x250u);
-  *((_DWORD *)v6 + 1) = 0;
-  *(_DWORD *)v6 = 0;
-  strcpy(v6 + 8, zName);
+  v6 = (struct ConsoleCommand_s *)Mem_AllocFn(sizeof(struct ConsoleCommand_s), 4);
+  memset(v6, 0, sizeof(struct ConsoleCommand_s));
+  v6->ptPrev = nullptr;
+  v6->ptNext = nullptr;
+  strcpy(v6->zName, zName);
   v7 = zFormat;
   if ( !zFormat )
     v7 = (char *)&g_zInitialValue;
-  strcpy(v6 + 72, v7);
+  strcpy(v6->zFormat, v7);
   v8 = zInfo;
   if ( !zInfo )
     v8 = (char *)&g_zInitialValue;
-  strcpy(v6 + 328, v8);
-  *((_DWORD *)v6 + 147) = pfParser;
-  *((_DWORD *)v6 + 146) = pxCommandContext;
-  List_AddTail(v6, (int)ptCommandList);
+  strcpy(v6->zInfo, v8);
+  v6->pfParser = pfParser;
+  v6->pxCommandContext = pxCommandContext;
+  List_AddTail(v6, (intptr_t)ptCommandList);
 }
 
 // source: b/1/debugconsolecommand.c:234  [anchor-callee]
@@ -145,11 +145,7 @@ void __cdecl DebugConsoleCommand_RemoveCommand(struct ConsoleCommand_s *ptComman
   v1 = Node_Remove(ptCommand);
   if ( v1 )
   {
-    v2 = *(_DWORD *)((unsigned int)(v1 - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    { struct MemHeader_s *_mh = (struct MemHeader_s *)*((uintptr_t *)((char *)v1 - sizeof(void *))); --Mem_nCurrentAllocations; memset(_mh->pxMem, 0xCDu, (size_t)_mh->nSize); free((void *)_mh); }
   }
 }
 
@@ -176,18 +172,18 @@ struct ConsoleCommandListNode_s *__cdecl DebugConsoleCommand_FindList(int tConso
 // source: b/1/debugconsolecommand.c:274  [anchor-callee]
 struct ConsoleCommandListNode_s *__cdecl DebugConsoleCommand_RegisterConsole(int tConsoleID)
 {
-  _DWORD *v1; // esi
+  struct ConsoleCommandListNode_s *v1; // esi
 
-  v1 = Mem_AllocFn(32, 4);
-  memset(v1, 0, 0x20u);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[3] = v1 + 4;
-  v1[4] = 0;
-  v1[5] = v1 + 3;
-  v1[2] = tConsoleID;
-  v1[7] = 1;
-  return (struct ConsoleCommandListNode_s *)List_AddTail(v1, (int)&DebugConsoleCommand_tConsoleCommandListList);
+  v1 = (struct ConsoleCommandListNode_s *)Mem_AllocFn(sizeof(struct ConsoleCommandListNode_s), 4);
+  memset(v1, 0, sizeof(struct ConsoleCommandListNode_s));
+  v1->ptPrev = nullptr;
+  v1->ptNext = nullptr;
+  v1->tCommandList.ptHead = (struct ConsoleCommand_s *)&v1->tCommandList.ptMiddle;
+  v1->tCommandList.ptMiddle = nullptr;
+  v1->tCommandList.ptTail = (struct ConsoleCommand_s *)&v1->tCommandList.ptHead;
+  v1->tConsoleID = tConsoleID;
+  v1->isEcho = true;
+  return (struct ConsoleCommandListNode_s *)List_AddTail(v1, (intptr_t)&DebugConsoleCommand_tConsoleCommandListList);
 }
 
 // source: b/1/debugconsolecommand.c:297  [size]
@@ -199,11 +195,7 @@ void __cdecl DebugConsoleCommand_RemoveConsole(struct ConsoleCommandListNode_s *
   v1 = Node_Remove(ptCommandListNode);
   if ( v1 )
   {
-    v2 = *(_DWORD *)((unsigned int)(v1 - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    { struct MemHeader_s *_mh = (struct MemHeader_s *)*((uintptr_t *)((char *)v1 - sizeof(void *))); --Mem_nCurrentAllocations; memset(_mh->pxMem, 0xCDu, (size_t)_mh->nSize); free((void *)_mh); }
   }
 }
 
@@ -261,7 +253,7 @@ LABEL_4:
      || (CommandInList = DebugConsoleCommand_FindCommandInList(&DebugConsoleCommand_tGlobalCommandList, v5)) != nullptr) )
   {
     sprintf(zString, "\nUsage:\n\n%s %s\n", CommandInList->zName, CommandInList->zFormat);
-    pfDebugConsolePrintCallback = DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
+    pfDebugConsolePrintCallback = (void (__cdecl *)(char *, void *))DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
     v8 = DebugConsole_ptActiveDebugConsole;
     if ( pfDebugConsolePrintCallback )
       pfDebugConsolePrintCallback(zString, DebugConsole_ptActiveDebugConsole->pxPrintCallbackContext);
@@ -277,7 +269,7 @@ LABEL_4:
   else
   {
     v9 = DebugConsole_ptActiveDebugConsole;
-    v10 = DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
+    v10 = (void (__cdecl *)(char *, void *))DebugConsole_ptActiveDebugConsole->pfDebugConsolePrintCallback;
     v11 = DebugConsole_ptActiveDebugConsole;
     if ( v10 )
     {
@@ -293,7 +285,7 @@ LABEL_4:
     for ( i = v12->ptNext; i; i = i->ptNext )
     {
       zName = v12->zName;
-      v15 = v9->pfDebugConsolePrintCallback;
+      v15 = (void (__cdecl *)(char *, void *))v9->pfDebugConsolePrintCallback;
       v16 = v9;
       if ( v15 )
       {
@@ -305,7 +297,7 @@ LABEL_4:
         DebugConsole_ParseCString(v16, zName);
         v9 = DebugConsole_ptActiveDebugConsole;
       }
-      v17 = v9->pfDebugConsolePrintCallback;
+      v17 = (void (__cdecl *)(char *, void *))v9->pfDebugConsolePrintCallback;
       v18 = v9;
       if ( v17 )
       {
@@ -323,7 +315,7 @@ LABEL_4:
     for ( j = DebugConsoleCommand_tGlobalCommandList.ptHead->ptNext; j; j = j->ptNext )
     {
       v21 = v19->zName;
-      v22 = v9->pfDebugConsolePrintCallback;
+      v22 = (void (__cdecl *)(char *, void *))v9->pfDebugConsolePrintCallback;
       v23 = v9;
       if ( v22 )
       {
@@ -335,7 +327,7 @@ LABEL_4:
         DebugConsole_ParseCString(v23, v21);
         v9 = DebugConsole_ptActiveDebugConsole;
       }
-      v24 = v9->pfDebugConsolePrintCallback;
+      v24 = (void (__cdecl *)(char *, void *))v9->pfDebugConsolePrintCallback;
       v25 = v9;
       if ( v24 )
       {
@@ -349,7 +341,7 @@ LABEL_4:
       }
       v19 = j;
     }
-    v26 = v9->pfDebugConsolePrintCallback;
+    v26 = (void (__cdecl *)(char *, void *))v9->pfDebugConsolePrintCallback;
     v27 = v9;
     if ( v26 )
       v26("\nEnter ? <commandname> for info on a particular command.\n", v9->pxPrintCallbackContext);
@@ -589,11 +581,7 @@ LABEL_6:
         DebugConsole_PrintCString(igi2_frame.zError);
         DebugConsole_PrintCString((char *)&stru_6A4CDC);
       }
-      v8 = *(_DWORD *)((unsigned int)(v5 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v8);
-      memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-      free((void *)v8);
+      { struct MemHeader_s *_mh = (struct MemHeader_s *)*((uintptr_t *)((char *)v5 - sizeof(void *))); --Mem_nCurrentAllocations; memset(_mh->pxMem, 0xCDu, (size_t)_mh->nSize); free((void *)_mh); }
     }
   }
 }
@@ -623,11 +611,7 @@ void __cdecl DebugConsoleCommand_Close()
     v2 = Node_Remove(ptHead);
     if ( v2 )
     {
-      v3 = *(_DWORD *)((unsigned int)(v2 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v3);
-      memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-      free((void *)v3);
+      { struct MemHeader_s *_mh = (struct MemHeader_s *)*((uintptr_t *)((char *)v2 - sizeof(void *))); --Mem_nCurrentAllocations; memset(_mh->pxMem, 0xCDu, (size_t)_mh->nSize); free((void *)_mh); }
     }
     ptHead = i;
   }

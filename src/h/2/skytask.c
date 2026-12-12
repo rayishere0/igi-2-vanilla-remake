@@ -10,7 +10,7 @@ void __cdecl SkyQTask_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *p
 // source: h/2/skytask.c:70  [size]
 void __cdecl SkyQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SkyQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SkyQTask_ptParameterList;
 }
 
 // source: h/2/skytask.c:87  [size]
@@ -85,7 +85,7 @@ void __cdecl SkyQTask_Open()
     v1,
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SkyQTask_GetParameterListHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v2 = ParameterList_New(2);
   v3 = Level_eParameterTypeReal32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

@@ -104,7 +104,7 @@ void __cdecl Origo_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/origo.c:208  [size]
 void __cdecl Origo_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Origo_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Origo_ptParameterList;
 }
 
 // source: h/2/origo.c:225  [anchor-mhash]
@@ -181,7 +181,7 @@ void __cdecl Origo_Open()
     v0,
     DynCube_eDynCubeObjInGameEvalQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Origo_DynCubeObjInGameEvalHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v1 = ParameterList_New(1);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;

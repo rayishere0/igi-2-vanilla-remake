@@ -4,8 +4,15 @@
 // source: j/0/weapons/weapontypeanim.c:71  [anchor-mhash]
 void __cdecl WeaponTypeAnim_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+#if defined(__ANDROID__) || defined(ANDROID)
+  (void)pxContext;
+  const size_t nTaskSize = (size_t)QTask_atQTaskType[ptQTask->eQTaskType].nSize;
+  if (nTaskSize > sizeof(*ptQTask))
+    memset((char *)ptQTask + sizeof(*ptQTask), 0, nTaskSize - sizeof(*ptQTask));
+#else
   memset(&ptQTask[1], 0, 0x3BCu);
   *(_DWORD *)&ptQTask[24].eQTaskType = 0;
+#endif
 }
 
 // source: j/0/weapons/weapontypeanim.c:97  [size]
@@ -29,7 +36,7 @@ void __cdecl WeaponTypeAnim_UpdateInternalDataHandler(struct QTask_s *ptQTask, v
 // source: j/0/weapons/weapontypeanim.c:145  [size]
 void __cdecl WeaponTypeAnim_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = WeaponTypeAnim_ptParameterList;
+  *(struct ParameterList_s **)pxContext = WeaponTypeAnim_ptParameterList;
 }
 
 // source: j/0/weapons/weapontypeanim.c:162  [anchor-hash]
@@ -37,14 +44,11 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
 {
   strcpy(WeaponTypeAnim_azBaseAnimName, "stand");
   strcpy(&WeaponTypeAnim_azBaseAnimName[32], "stand_turn_mp_shuffle");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[64], "stand_lowerb", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[76] = (char *)&MTP_atLODVirModel[1].atBoneVertexRefs[18].atVertexRefs[362].iVertex
-                                                + 3;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[64], "stand_lowerbody");
   strcpy(&WeaponTypeAnim_azBaseAnimName[96], "civilian_walk");
   strcpy(&WeaponTypeAnim_azBaseAnimName[128], "stand_run_fwd_full");
   strcpy(&WeaponTypeAnim_azBaseAnimName[192], "stand_run_left");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[224], "stand_run_ri", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[236] = (char *)&HumanAI_atMovementQueueItems[786].nNodeID + 3;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[224], "stand_run_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[160], "stand_run_forward");
   strcpy(&WeaponTypeAnim_azBaseAnimName[256], "stand_run_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[288], "stand_run_forward_right");
@@ -52,8 +56,7 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[352], "stand_run_backward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[384], "stand_run_backward_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[416], "stand_walk_forward");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[448], "stand_walk_l", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[460] = (char *)&HumanAI_atMovementQueueItems[776].tNode.ptPrev + 1;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[448], "stand_walk_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[480], "stand_walk_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[512], "stand_walk_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[544], "stand_walk_forward_right");
@@ -67,8 +70,7 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[800], "stand_to_flat");
   strcpy(&WeaponTypeAnim_azBaseAnimName[832], "stand_run_panick");
   strcpy(&WeaponTypeAnim_azBaseAnimName[864], "stand_kick_grenade");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[896], "stand_al", 8);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[904] = (char *)&HumanAI_atMovementQueueItems[840].tNode.ptPrev + 1;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[896], "stand_alert");
   strcpy(&WeaponTypeAnim_azBaseAnimName[928], "stand_look_about_stunned");
   strcpy(&WeaponTypeAnim_azBaseAnimName[960], "stand_flashbang_stunned");
   strcpy(&WeaponTypeAnim_azBaseAnimName[992], "stand_salute");
@@ -99,15 +101,11 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[1792], "stand");
   strcpy(&WeaponTypeAnim_azBaseAnimName[1856], "hack_computer");
   strcpy(&WeaponTypeAnim_azBaseAnimName[1824], "none");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[1896] = &QTask_aaisHandlerSetDirectly[92041];
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[1888], "press_al", 8);
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[1952], "tense_lowerb", 12);
+  strcpy(&WeaponTypeAnim_azBaseAnimName[1888], "press_alarm");
+  strcpy(&WeaponTypeAnim_azBaseAnimName[1952], "tense_lowerbody");
   strcpy(&WeaponTypeAnim_azBaseAnimName[1920], "tense");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[1964] = (char *)&MTP_atLODVirModel[1].atBoneVertexRefs[18].atVertexRefs[362].iVertex
-                                                  + 3;
   strcpy(&WeaponTypeAnim_azBaseAnimName[2016], "stand_run_left");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[2048], "stand_run_ri", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[2060] = (char *)&HumanAI_atMovementQueueItems[786].nNodeID + 3;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[2048], "stand_run_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[1984], "stand_run_forward");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2080], "stand_run_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2112], "stand_run_forward_right");
@@ -115,8 +113,7 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[2176], "stand_run_backward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2208], "stand_run_backward_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2240], "tense_walk_forward");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[2272], "tense_walk_l", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[2284] = (char *)&HumanAI_atMovementQueueItems[776].tNode.ptPrev + 1;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[2272], "tense_walk_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2304], "tense_walk_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2336], "tense_walk_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2368], "tense_walk_forward_right");
@@ -125,20 +122,17 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[2464], "tense_walk_backward_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2496], "fire");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2528], "reload");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[2560], "reload_l", 8);
+  strcpy(&WeaponTypeAnim_azBaseAnimName[2560], "reload_loop");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2592], "reload_finish");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[2568] = &unk_706F6F;
   strcpy(&WeaponTypeAnim_azBaseAnimName[2624], "tense_look_forward");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[2656], "tense_look_l", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[2668] = (char *)&HumanAI_atMovementQueueItems[776].tNode.ptPrev + 1;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[2656], "tense_look_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2688], "tense_look_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2720], "tense_look_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2752], "tense_look_forward_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2784], "tense_look_backward");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2816], "tense_look_backward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2848], "tense_look_backward_right");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[2880], "tense_turn_l", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[2892] = (char *)&HumanAI_atMovementQueueItems[776].tNode.ptPrev + 1;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[2880], "tense_turn_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2912], "tense_turn_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2944], "tense_turn_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[2976], "tense_turn_forward_right");
@@ -149,23 +143,18 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[3136], "tense_to_kneel");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3168], "tense_to_flat");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3200], "kneel");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[3232], "kneel_lowerb", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3244] = (char *)&MTP_atLODVirModel[1].atBoneVertexRefs[18].atVertexRefs[362].iVertex
-                                                  + 3;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[3232], "kneel_lowerbody");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3264], "kneel_run_forward");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3296], "kneel_run_left");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[3328], "kneel_run_ri", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3340] = (char *)&HumanAI_atMovementQueueItems[786].nNodeID + 3;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[3328], "kneel_run_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3360], "kneel_run_forward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3392], "kneel_run_forward_right");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3424], "kneel_run_backward");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3456], "kneel_run_backward_left");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3488], "kneel_run_backward_right");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[3744], "crouch_j", 8);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3752] = &unk_706D75;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[3744], "crouch_jump");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3776], "crouch_jump_land");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[3808], "crouch_t", 8);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3816] = &QTask_aaisHandlerSetDirectly[157597];
+  strcpy(&WeaponTypeAnim_azBaseAnimName[3808], "crouch_turn");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3520], "kneel_fire");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3552], "kneel_reload");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3584], "kneel_roll_right_to_kneel");
@@ -173,8 +162,7 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[3648], "kneel_to_stand");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3712], "kneel_to_tense");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3680], "kneel_to_flat");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3844] = (char *)&HumanAI_atMovementQueueItems[749].tPosition.vZ + 4;
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[3840] = 1717922156;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[3840], "lieflat");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3872], "lieflat_fire");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3904], "lieflat_reload");
   strcpy(&WeaponTypeAnim_azBaseAnimName[3936], "lieflat_reload_loop");
@@ -194,23 +182,20 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[4384], "get_off_ladder_top");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4416], "get_off_ladder_top");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4448], "slide_ladder");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[4224] = (char *)&MTP_atLODVirModel[1].atBoneVertexRefs[18].atVertexRefs[872].iVertex
-                                                  + 2;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[4224], "fly");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4480], "climb_fence");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4512], "climb_wire");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4544], "slide_wire");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[4032], "lieflat_", 8);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[4040] = &HumanAI_atMovementQueueItems[792].tPosition;
+  strcpy(&WeaponTypeAnim_azBaseAnimName[4032], "lieflat_hit");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4576], "tense_hit_stomach");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5216], "tense_hit_stomach");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4704], "tense_hit_left_leg");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4832], "tense_hit_right_leg");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4960], "tense_hit_left_arm");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5088], "tense_hit_right_arm");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[4608], "tense_hit_to", 12);
+  strcpy(&WeaponTypeAnim_azBaseAnimName[4608], "tense_hit_torso");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4640], "tense_hit_torso1");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4672], "tense_hit_torso2");
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[4620] = &QTask_aaisHandlerSetDirectly[223386];
   strcpy(&WeaponTypeAnim_azBaseAnimName[4736], "tense_hit_left_leg1");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4768], "tense_hit_left_leg2");
   strcpy(&WeaponTypeAnim_azBaseAnimName[4800], "tense_hit_left_leg2");
@@ -223,8 +208,7 @@ void __cdecl WeaponTypeAnim_InitBaseAnimNameTable()
   strcpy(&WeaponTypeAnim_azBaseAnimName[5120], "tense_hit_right_arm1");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5152], "tense_hit_right_arm2");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5184], "tense_hit_right_arm3");
-  qmemcpy(&WeaponTypeAnim_azBaseAnimName[5248], "tense_hit_to", 12);
-  *(_DWORD *)&WeaponTypeAnim_azBaseAnimName[5260] = &QTask_aaisHandlerSetDirectly[223386];
+  strcpy(&WeaponTypeAnim_azBaseAnimName[5248], "tense_hit_torso");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5280], "tense_hit_torso1");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5312], "tense_hit_torso2");
   strcpy(&WeaponTypeAnim_azBaseAnimName[5344], "tense_hit_left_leg1");
@@ -330,7 +314,7 @@ void __cdecl WeaponTypeAnim_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskDontSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v2->nParameters = 0;
   v2->nMaxParameters = 1;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
@@ -428,8 +412,8 @@ void __cdecl WeaponTypeAnim_MakeAnimTable(struct QTask_s *ptWeaponTypeAnimQTask,
   ptParent = ptWeaponTypeAnimQTask->ptParent;
   if ( QTask_IsQTaskTypeDerived(ptParent->eQTaskType, WeaponType_eQTaskType) )
   {
-    *(_DWORD *)&ptWeaponTypeAnimQTask[24].eQTaskType = ptHierarchy;
-    switch ( (unsigned int)ptParent[16].tQTaskRefList.ptTail )
+    *(void **)&ptWeaponTypeAnimQTask[24].eQTaskType = ptHierarchy;
+    switch ( (unsigned int)(uintptr_t)ptParent[16].tQTaskRefList.ptTail )
     {
       case 0u:
         strcpy(igi2_frame.v64, "rifle");
@@ -438,17 +422,14 @@ void __cdecl WeaponTypeAnim_MakeAnimTable(struct QTask_s *ptWeaponTypeAnimQTask,
         strcpy(igi2_frame.v64, "pistol");
         goto LABEL_15;
       case 2u:
-        v3 = 1953458291;
-        v4 = &QTask_aaisHandlerSetDirectly[158351];
-        goto LABEL_13;
+        strcpy(igi2_frame.v64, "shotgun");
+        goto LABEL_15;
       case 3u:
-        v3 = 1718185579;
-        strcpy(&igi2_frame.v64[4], "e");
-        goto LABEL_14;
+        strcpy(igi2_frame.v64, "knife");
+        goto LABEL_15;
       case 4u:
-        v3 = 1852142183;
-        v4 = (_BYTE *)(&loc_656460 + 1);
-        goto LABEL_13;
+        strcpy(igi2_frame.v64, "grenade");
+        goto LABEL_15;
       case 5u:
         strcpy(igi2_frame.v64, "binocular");
         goto LABEL_15;
@@ -456,20 +437,14 @@ void __cdecl WeaponTypeAnim_MakeAnimTable(struct QTask_s *ptWeaponTypeAnimQTask,
         strcpy(igi2_frame.v64, "medipack");
         goto LABEL_15;
       case 7u:
-        v3 = 1701734765;
-        igi2_frame.v64[4] = 0;
-        goto LABEL_14;
+        strcpy(igi2_frame.v64, "mine");
+        goto LABEL_15;
       case 8u:
-        v3 = 1651339106;
-        igi2_frame.v64[4] = 0;
-        goto LABEL_14;
+        strcpy(igi2_frame.v64, "bomb");
+        goto LABEL_15;
       case 9u:
-        v3 = 1667592307;
-        v4 = &QTask_aaisHandlerSetDirectly[22161];
-LABEL_13:
-        *(_DWORD *)&igi2_frame.v64[4] = v4;
-LABEL_14:
-        *(_DWORD *)igi2_frame.v64 = v3;
+        strcpy(igi2_frame.v64, "satchel");
+        goto LABEL_15;
 LABEL_15:
         igi2_frame.p_ptMiddle = (char *)&ptParent[10].tQTaskChildren.ptMiddle;
         v5 = ptWeaponTypeAnimQTask + 1;
@@ -477,14 +452,7 @@ LABEL_15:
         igi2_frame.v61 = WeaponTypeAnim_azBaseAnimName;
         for ( igi2_frame.i = &igi2_frame.Destination[-127845320]; ; v6 = igi2_frame.i )
         {
-          v7 = igi2_frame.v61;
-          do
-          {
-            v8 = *v7;
-            v7[(_DWORD)v6] = *v7;
-            ++v7;
-          }
-          while ( v8 );
+          strcpy(igi2_frame.Destination, igi2_frame.v61);
           v9 = &igi2_frame.v65;
           while ( *++v9 )
             ;
@@ -512,14 +480,7 @@ LABEL_15:
           v5->ptNext = (struct QTask_s *)v23;
           if ( !v23 )
           {
-            v24 = igi2_frame.v61;
-            do
-            {
-              v25 = *v24;
-              v24[(_DWORD)igi2_frame.i] = *v24;
-              ++v24;
-            }
-            while ( v25 );
+            strcpy(igi2_frame.Destination, igi2_frame.v61);
             v26 = &igi2_frame.v65;
             while ( *++v26 )
               ;

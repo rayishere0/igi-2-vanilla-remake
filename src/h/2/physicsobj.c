@@ -392,10 +392,10 @@ void __cdecl PhysicsObj_GetUpdateOrientationHandler(struct QTask_s *ptQTask, voi
   *((double *)pxContext + 2) = igi2_frame.Real64x3_Rotate_tTemp_8 + igi2_frame.tDeltaTrans.vY - v6;
   *((double *)pxContext + 3) = igi2_frame.Real64x3_Rotate_tTemp_16 + igi2_frame.tDeltaTrans.vZ - *(double *)&igi2_frame.tDeltaOldWorld[16];
   v10 = *(float *)&ptQTask[44].tQTaskChildren.ptHead;
-  LODWORD(igi2_frame.tDeltaTrans.vY) = ptQTask[44].ptParent;
+  LODWORD(igi2_frame.tDeltaTrans.vY) = (uint32_t)(uintptr_t)ptQTask[44].ptParent;
   v11 = *(float *)&ptQTask[44].tQTaskRefList.ptHead;
   v12 = *(float *)&ptQTask[44].tQTaskChildren.ptMiddle;
-  LODWORD(igi2_frame.tDeltaTrans.vZ) = ptQTask[44].tQTaskRefList.ptMiddle;
+  LODWORD(igi2_frame.tDeltaTrans.vZ) = (uint32_t)(uintptr_t)ptQTask[44].tQTaskRefList.ptMiddle;
   v13 = *(float *)&ptQTask[44].tQTaskChildren.ptTail;
   HIDWORD(igi2_frame.tDeltaTrans.vZ) = *(_DWORD *)&ptQTask[44].eQTaskType;
   v14 = v12 * *(float *)&ptQTask[3].tQTaskChildren.ptHead;
@@ -428,7 +428,7 @@ void __cdecl PhysicsObj_GetUpdateOrientationHandler(struct QTask_s *ptQTask, voi
   v17 = *((float *)&igi2_frame.tDeltaTrans.vZ + 1) * *(float *)&ptQTask[3].ptParent
       + *(float *)&igi2_frame.ptNext * *(float *)&ptQTask[3].eQTaskType;
   v18 = *(float *)&igi2_frame.tDeltaTrans.vY * *(float *)&ptQTask[3].tQTaskRefList.ptTail;
-  *(_DWORD *)&igi2_frame.tDeltaOldWorld[36] = (char *)&ptQTask[4].ptNext->ptNext + (unsigned int)ptPrev + 1;
+  *(_DWORD *)&igi2_frame.tDeltaOldWorld[36] = (uint32_t)(uintptr_t)((char *)&ptQTask[4].ptNext->ptNext + (uintptr_t)ptPrev + 1);
   *(float *)&igi2_frame.tDeltaOldWorld[32] = v17 + v18;
   qmemcpy((char *)pxContext + 32, igi2_frame.tDeltaOldWorld, 0x28u);
 }
@@ -578,7 +578,7 @@ struct PhysicsObjType_s *__cdecl PhysicsObj_Init(
   v4 = 0;
   if ( ptType )
   {
-    *(_DWORD *)&ptQTask[12].eQTaskType = ptType;
+    *(struct PhysicsObjType_s **)&ptQTask[12].eQTaskType = ptType;
     Size = PhysicsObjType_GetSize(ptType);
     vZ = PhysicsObjType_GetSize(ptType)->vZ * 4096.0;
     vY = PhysicsObjType_GetSize(*(struct PhysicsObjType_s **)&ptQTask[12].eQTaskType)->vY * 4096.0;
@@ -836,7 +836,7 @@ enum PhysicsObjCollision_e __cdecl PhysicsObj_AddContactForces(
     {
       v24 = *v23 == 0;
       v25 = v23 - 23;
-      LODWORD(igi2_frame.v61) = v23 - 23;
+      LODWORD(igi2_frame.v61) = (uint32_t)(uintptr_t)(v23 - 23);
       if ( !v24 )
       {
         v26 = *(v23 - 2);
@@ -846,15 +846,15 @@ enum PhysicsObjCollision_e __cdecl PhysicsObj_AddContactForces(
         v28 = *v25;
         if ( *v25 )
         {
-          LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vY) = v23 - 23;
-          vZ_low = 0;
-          LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vX) = ptPhysicsObj;
-          igi2_frame.Real32x3_Rotate_tTemp.vZ = 0.0;
+          struct PhysicsObjHitContext_s hitContext;
+          hitContext.ptPhysicsObj = ptPhysicsObj;
+          hitContext.ptIntersection = (struct QIntersection_s *)(v23 - 23);
+          hitContext.isPenetrate = 0;
           pfHandler = (void (__cdecl *)(int, struct real32x3_t *))QTask_aatQTaskFinalEvent[PhysicsObj_eHit][*(unsigned __int16 *)(v28 + 36)].pfHandler;
           if ( pfHandler )
           {
-            pfHandler(v28, &igi2_frame.Real32x3_Rotate_tTemp);
-            vZ_low = LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vZ);
+            pfHandler(v28, (struct real32x3_t *)&hitContext);
+            vZ_low = hitContext.isPenetrate;
           }
           igi2_frame.isPenetrate = vZ_low;
           if ( vZ_low )
@@ -1430,17 +1430,18 @@ void __cdecl PhysicsObj_TriggerMoveEvent(
   igi2_frame.tMin.vY = v16 - igi2_frame.tRadius.vY;
   igi2_frame.tMin.vZ = v17 - v14;
   v21 = v18 + igi2_frame.tRadius.vX;
-  LODWORD(igi2_frame.tRadius.vX) = ptPhysicsObj;
-  HIDWORD(igi2_frame.tRadius.vX) = ptWorld;
+  struct PhysicsObjMoveContext_s moveContext;
+  moveContext.ptQTask = (struct QTask_s *)ptPhysicsObj;
+  moveContext.ptWorld = ptWorld;
+  moveContext.eCollisionEvalEvent = eCollisionEvalEvent;
   igi2_frame.tMax.vX = v21;
   v22 = v19 + igi2_frame.tRadius.vY;
-  LOWORD(igi2_frame.tRadius.vY) = eCollisionEvalEvent;
   igi2_frame.tMax.vY = v22;
   igi2_frame.tMax.vZ = v20 + v14;
   World_TriggerQTaskEventMinMaxXyzSpecificTree(
     World_ptActiveWorld,
     PhysicsObj_eMove,
-    &igi2_frame.tRadius,
+    &moveContext,
     &igi2_frame.tMin,
     &igi2_frame.tMax,
     0xFFFFFFFF,

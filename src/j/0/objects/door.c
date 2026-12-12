@@ -85,7 +85,8 @@ void __cdecl Door_SetPosition(struct Door_s *ptDoor)
 void __cdecl Door_GetGameItemDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   *((_WORD *)pxContext + 1) = 2;
-  *(_WORD *)pxContext = ptQTask[23].ptPrev;
+  /* ptPrev carries the 16-bit network game-item ID in this task slot. */
+  *(_WORD *)pxContext = (uint16_t)(uintptr_t)ptQTask[23].ptPrev;
   *((_WORD *)pxContext + 2) = Door_eQTaskType;
   *((_BYTE *)pxContext + 6) = BYTE2(ptQTask[23].tQTaskChildren.ptMiddle);
   *((_BYTE *)pxContext + 7) = HIBYTE(ptQTask[23].tQTaskChildren.ptMiddle);
@@ -484,7 +485,7 @@ void __cdecl Door_AttachToPortal(struct Door_s *ptDoor)
 // source: j/0/objects/door.c:588  [size]
 void __cdecl Door_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Door_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Door_ptSerializeParameterList;
 }
 
 // source: j/0/objects/door.c:606  [anchor-mhash]
@@ -1359,7 +1360,7 @@ void __cdecl Door_RemoveHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/objects/door.c:1540  [size]
 void __cdecl Door_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Door_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Door_ptParameterList;
 }
 
 // source: j/0/objects/door.c:1556  [anchor-mhash]
@@ -1505,7 +1506,7 @@ void __cdecl Door_AIFindActivateHandler(struct QTask_s *ptQTask, void *pxContext
   v6 = v4 + v5 * v5;
   if ( *((double *)pxContext + 3) < 0.0 || v6 < *((double *)pxContext + 3) )
   {
-    *((_DWORD *)pxContext + 8) = ptQTask;
+    ((struct HumanAIEventContext_t *)pxContext)->ptReferenceQTask = ptQTask;
     *((double *)pxContext + 3) = v6;
   }
 }
@@ -1719,7 +1720,7 @@ void __cdecl Door_Open()
   QTask_LinkQTaskEventHandlerFn(v1, 5, sub_5421C0);
   QTask_LinkQTaskEventHandlerFn(v1, NetworkGameItem_eGetGameItemDataQTaskEvent, Door_GetGameItemDataHandler);
   QTask_LinkQTaskEventHandlerFn(v1, NetworkGameItem_eGameItemUpdateQTaskEvent, Door_GameItemUpdateHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(472, 4);
+  v3 = ParameterList_New(23);
   v3->nParameters = 0;
   v3->nMaxParameters = 23;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
@@ -1811,14 +1812,10 @@ void __cdecl Door_Open()
     "Delta scale factor",
     7u,
     nullptr);
-  v4 = 452;
-  v5 = Door_azSoundName;
-  do
+  for (int i = 0; i < 5; ++i)
   {
-    ParameterList_AddParameter(Door_ptParameterList, v4, Level_eParameterTypeString16, *v5++, 7u, nullptr);
-    v4 += 16;
+    ParameterList_AddParameter(Door_ptParameterList, 452 + i * 16, Level_eParameterTypeString16, Door_azSoundName[i], 7u, nullptr);
   }
-  while ( (int)v5 < 7038620 );
   ParameterList_AddParameter(Door_ptParameterList, 0x214u, Level_eParameterTypeString32, "Activate Sound", 7u, nullptr);
   v6 = Door_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(
@@ -1831,20 +1828,8 @@ void __cdecl Door_Open()
     Serialize_eSerializeQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))sub_5420C0);
   v7 = ModelObjParameters_ptSerializeParameterList;
-  v8 = ModelObjParameters_ptSerializeParameterList->nParameters + 21;
-  v9 = (struct ParameterList_s *)Mem_AllocFn(20 * v8 + 12, 4);
-  v9->nParameters = 0;
-  v9->nMaxParameters = v8;
-  v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
-  ptParameterListItem = v7->ptParameterListItem;
-  v11 = 20 * v7->nParameters;
-  qmemcpy(&v9[1], ptParameterListItem, 4 * (v11 >> 2));
-  v13 = &ptParameterListItem->nOffset + (v11 >> 2);
-  v12 = &v9[1].nParameters + (v11 >> 2);
-  v14 = v11;
+  v9 = ParameterList_Derive(v7, 21);
   v15 = Level_eParameterTypeReal32;
-  qmemcpy(v12, v13, v14 & 3);
-  v9->nParameters = v7->nParameters;
   Door_ptSerializeParameterList = v9;
   ParameterList_AddParameter(v9, 0x170u, v15, "vOriginalStopX", 7u, nullptr);
   ParameterList_AddParameter(

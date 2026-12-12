@@ -1,6 +1,32 @@
 /* b/1/hashtable.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <android/log.h>
+#endif
+
+/* The retail hash table used two 4-byte link words per chained node and a 12-byte
+   bucket ({head, middle, tail}).  On LP64 those link words are pointers: the node is
+   32 bytes and the bucket 24.  The layouts live here because only this file reaches
+   into tPrivate.papxElement. */
+struct QHashTableChainedNode_s {
+  struct QHashTableChainedNode_s *ptNext;
+  struct QHashTableChainedNode_s *ptPrev;
+  const void *pxKey;
+  void *pxValue;
+};
+
+struct QHashTableChainedBucket_s {
+  struct QHashTableChainedNode_s *ptHead;
+  struct QHashTableChainedNode_s *ptMiddle;
+  struct QHashTableChainedNode_s *ptTail;
+};
+
+struct QHashTableClosedBucket_s {
+  const void *pxKey;
+  void *pxValue;
+};
+
 // source: b/1/hashtable.c:81  [anchor-mhash]
 void __cdecl QHashTable_CreateElementChained(
         struct QHashTable_s *ptHashTable,
@@ -8,21 +34,22 @@ void __cdecl QHashTable_CreateElementChained(
         void *pxKey,
         void *pxValue)
 {
-  char *v4; // ebx
-  _DWORD *v5; // esi
-  void *(__cdecl *pfDuplicateKey)(void *); // eax
+  struct QHashTableChainedBucket_s *ptBucket;
+  struct QHashTableChainedNode_s *ptNew;
+  void *(*pfDuplicateKey)(const void *);
 
-  v4 = (char *)ptHashTable->tPrivate.papxElement + 12 * nHashValue;
-  v5 = Mem_AllocFn(16, 4);
-  v5[1] = 0;
-  *v5 = 0;
-  List_AddTail(v5, (int)v4);
+  ptBucket = (struct QHashTableChainedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+  ptNew = (struct QHashTableChainedNode_s *)Mem_AllocFn(sizeof(struct QHashTableChainedNode_s), 4);
+  ptNew->ptNext = nullptr;
+  ptNew->ptPrev = ptBucket->ptTail;
+  ptNew->pxValue = pxValue;
   pfDuplicateKey = ptHashTable->tPrivate.pfDuplicateKey;
-  if ( pfDuplicateKey )
-    v5[2] = pfDuplicateKey(pxKey);
+  ptNew->pxKey = pfDuplicateKey ? pfDuplicateKey(pxKey) : pxKey;
+  if ( ptBucket->ptTail )
+    ptBucket->ptTail->ptNext = ptNew;
   else
-    v5[2] = pxKey;
-  v5[3] = pxValue;
+    ptBucket->ptHead = ptNew;
+  ptBucket->ptTail = ptNew;
   ++ptHashTable->tPrivate.nEntries;
 }
 
@@ -32,21 +59,16 @@ void *__cdecl QHashTable_FindElementChained(
         unsigned int nHashValue,
         void *pxKey)
 {
-  _DWORD *v3; // edi
-  _DWORD *v4; // esi
+  struct QHashTableChainedBucket_s *ptBucket;
+  struct QHashTableChainedNode_s *ptNode;
 
-  v3 = *((_DWORD **)ptHashTable->tPrivate.papxElement + 3 * nHashValue);
-  v4 = (_DWORD *)*v3;
-  if ( !*v3 )
-    return nullptr;
-  while ( ptHashTable->tPrivate.pfCompareKey((void *)v3[2], pxKey) )
+  ptBucket = (struct QHashTableChainedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+  for ( ptNode = ptBucket->ptHead; ptNode; ptNode = ptNode->ptNext )
   {
-    v3 = v4;
-    v4 = (_DWORD *)*v4;
-    if ( !v4 )
-      return nullptr;
+    if ( !ptHashTable->tPrivate.pfCompareKey((void *)ptNode->pxKey, pxKey) )
+      return ptNode->pxValue;
   }
-  return (void *)v3[3];
+  return nullptr;
 }
 
 // source: b/1/hashtable.c:140  [anchor-mhash]
@@ -55,44 +77,29 @@ void __cdecl QHashTable_DeleteElementChained(
         unsigned int nHashValue,
         void *pxKey)
 {
-  _DWORD *v3; // esi
-  _DWORD *v4; // edi
-  int v5; // eax
-  int v6; // ebx
-  int v7; // esi
+  struct QHashTableChainedBucket_s *ptBucket;
+  struct QHashTableChainedNode_s *ptNode;
 
-  v3 = *((_DWORD **)ptHashTable->tPrivate.papxElement + 3 * nHashValue);
-  v4 = (_DWORD *)*v3;
-  if ( *v3 )
+  ptBucket = (struct QHashTableChainedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+  for ( ptNode = ptBucket->ptHead; ptNode; ptNode = ptNode->ptNext )
   {
-    while ( ptHashTable->tPrivate.pfCompareKey((void *)v3[2], pxKey) )
-    {
-      v3 = v4;
-      v4 = (_DWORD *)*v4;
-      if ( !v4 )
-        return;
-    }
-    Node_Remove((_DWORD **)v3);
-    if ( ptHashTable->tPrivate.pfDuplicateKey )
-    {
-      v5 = v3[2];
-      if ( v5 )
-      {
-        --Mem_nCurrentAllocations;
-        v6 = *(_DWORD *)((v5 - 4) & 0xFFFFFFFC);
-        Node_Remove((_DWORD **)v6);
-        memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-        free((void *)v6);
-      }
-      v3[2] = 0;
-    }
-    v7 = *(_DWORD *)((unsigned int)(v3 - 1) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v7);
-    memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-    free((void *)v7);
-    --ptHashTable->tPrivate.nEntries;
+    if ( !ptHashTable->tPrivate.pfCompareKey((void *)ptNode->pxKey, pxKey) )
+      break;
   }
+  if ( !ptNode )
+    return;
+  if ( ptNode->ptPrev )
+    ptNode->ptPrev->ptNext = ptNode->ptNext;
+  else
+    ptBucket->ptHead = ptNode->ptNext;
+  if ( ptNode->ptNext )
+    ptNode->ptNext->ptPrev = ptNode->ptPrev;
+  else
+    ptBucket->ptTail = ptNode->ptPrev;
+  if ( ptHashTable->tPrivate.pfDuplicateKey )
+    Mem_DeAllocFn((void *)ptNode->pxKey);
+  Mem_DeAllocFn(ptNode);
+  --ptHashTable->tPrivate.nEntries;
 }
 
 // source: b/1/hashtable.c:174  [anchor-mhash]
@@ -101,34 +108,15 @@ void __cdecl QHashTable_MapChained(
         void (__cdecl *pfElementCallback)(struct QHashTable_s *, void *, void *, void *),
         void *pxContext)
 {
-  _DWORD *v4; // eax
-  _DWORD *v5; // esi
-  bool v6; // cf
-  unsigned int i; // [esp+4h] [ebp-4h]
-  struct QHashTable_s *ptHashTablea = *(struct QHashTable_s * *)&ptHashTable; // [esp+Ch] [ebp+4h] ARGSLOT
+  struct QHashTableChainedBucket_s *ptBucket;
+  struct QHashTableChainedNode_s *ptNode;
+  unsigned int i;
 
-  i = 0;
-  if ( ptHashTable->tPrivate.nHashTableSize )
+  for ( i = 0; i < ptHashTable->tPrivate.nHashTableSize; ++i )
   {
-    ptHashTablea = nullptr;
-    do
-    {
-      v4 = *(_DWORD **)((char *)&ptHashTablea->tPrivate.nEntries + (unsigned int)ptHashTable->tPrivate.papxElement);
-      v5 = (_DWORD *)*v4;
-      if ( *v4 )
-      {
-        do
-        {
-          pfElementCallback(ptHashTable, (void *)v4[2], (void *)v4[3], pxContext);
-          v4 = v5;
-          v5 = (_DWORD *)*v5;
-        }
-        while ( v5 );
-      }
-      v6 = ++i < ptHashTable->tPrivate.nHashTableSize;
-      ptHashTablea = (struct QHashTable_s *)((char *)ptHashTablea + 12);
-    }
-    while ( v6 );
+    ptBucket = (struct QHashTableChainedBucket_s *)ptHashTable->tPrivate.papxElement + i;
+    for ( ptNode = ptBucket->ptHead; ptNode; ptNode = ptNode->ptNext )
+      pfElementCallback(ptHashTable, (void *)ptNode->pxKey, ptNode->pxValue, pxContext);
   }
 }
 
@@ -140,25 +128,22 @@ void __cdecl QHashTable_CreateElementClosed(
         void *pxValue)
 {
   unsigned int v4; // eax
-  char *i; // esi
-  void *(__cdecl *pfDuplicateKey)(void *); // eax
+  struct QHashTableClosedBucket_s *ptBucket;
+  void *(*pfDuplicateKey)(const void *);
 
   v4 = nHashValue;
-  for ( i = (char *)ptHashTable->tPrivate.papxElement + 8 * nHashValue;
-        *(_DWORD *)i;
-        i = (char *)ptHashTable->tPrivate.papxElement + 8 * v4 )
+  ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+  while ( ptBucket->pxKey )
   {
-    if ( *(_DWORD *)i == -1 )
+    if ( ptBucket->pxKey == (const void *)-1 )
       break;
     if ( ++v4 >= ptHashTable->tPrivate.nHashTableSize )
       v4 = 0;
+    ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + v4;
   }
   pfDuplicateKey = ptHashTable->tPrivate.pfDuplicateKey;
-  if ( pfDuplicateKey )
-    *(_DWORD *)i = pfDuplicateKey(pxKey);
-  else
-    *(_DWORD *)i = pxKey;
-  *((_DWORD *)i + 1) = pxValue;
+  ptBucket->pxKey = pfDuplicateKey ? pfDuplicateKey(pxKey) : pxKey;
+  ptBucket->pxValue = pxValue;
   ++ptHashTable->tPrivate.nEntries;
 }
 
@@ -169,26 +154,22 @@ void *__cdecl QHashTable_FindElementClosed(
         void *pxKey)
 {
   unsigned int v3; // edi
-  char *v4; // esi
-  void *v5; // eax
-  _DWORD *papxElement; // ecx
+  struct QHashTableClosedBucket_s *ptBucket;
 
   v3 = nHashValue;
-  v4 = (char *)ptHashTable->tPrivate.papxElement + 8 * nHashValue;
-  v5 = *(void **)v4;
-  if ( !*(_DWORD *)v4 )
+  ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+  if ( !ptBucket->pxKey )
     return nullptr;
-  while ( v5 == (void *)-1 || ptHashTable->tPrivate.pfCompareKey(v5, pxKey) )
+  while ( ptBucket->pxKey == (const void *)-1
+       || ptHashTable->tPrivate.pfCompareKey((void *)ptBucket->pxKey, pxKey) )
   {
     if ( ++v3 >= ptHashTable->tPrivate.nHashTableSize )
       v3 = 0;
-    papxElement = ptHashTable->tPrivate.papxElement;
-    v5 = (void *)papxElement[2 * v3];
-    v4 = (char *)&papxElement[2 * v3];
-    if ( !v5 )
+    ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + v3;
+    if ( !ptBucket->pxKey )
       return nullptr;
   }
-  return *((void **)v4 + 1);
+  return ptBucket->pxValue;
 }
 
 // source: b/1/hashtable.c:301  [anchor-mhash]
@@ -197,33 +178,25 @@ void __cdecl QHashTable_DeleteElementClosed(
         unsigned int nHashValue,
         void *pxKey)
 {
-  char *v4; // esi
-  _DWORD ***v5; // eax
-  int v6; // ebp
+  struct QHashTableClosedBucket_s *ptBucket;
 
   while ( 1 )
   {
-    v4 = (char *)ptHashTable->tPrivate.papxElement + 8 * nHashValue;
-    if ( *(_DWORD *)v4 != -1 && !ptHashTable->tPrivate.pfCompareKey(*(void **)v4, pxKey) )
+    ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + nHashValue;
+    if ( ptBucket->pxKey != (const void *)-1
+      && !ptHashTable->tPrivate.pfCompareKey((void *)ptBucket->pxKey, pxKey) )
       break;
     if ( ++nHashValue >= ptHashTable->tPrivate.nHashTableSize )
       nHashValue = 0;
   }
   if ( ptHashTable->tPrivate.pfDuplicateKey )
   {
-    if ( *(_DWORD *)v4 )
-    {
-      v5 = (_DWORD ***)((*(_DWORD *)v4 - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      v6 = (int)*v5;
-      Node_Remove(*v5);
-      memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-      free((void *)v6);
-    }
-    *(_DWORD *)v4 = 0;
+    if ( ptBucket->pxKey )
+      Mem_DeAllocFn((void *)ptBucket->pxKey);
+    ptBucket->pxKey = nullptr;
   }
-  *(_DWORD *)v4 = -1;
-  *((_DWORD *)v4 + 1) = 0;
+  ptBucket->pxKey = (const void *)-1;
+  ptBucket->pxValue = nullptr;
   --ptHashTable->tPrivate.nEntries;
 }
 
@@ -234,17 +207,13 @@ void __cdecl QHashTable_MapClosed(
         void *pxContext)
 {
   unsigned int i; // edi
-  _DWORD *papxElement; // eax
-  void *v5; // ecx
-  void **v6; // eax
+  struct QHashTableClosedBucket_s *ptBucket;
 
   for ( i = 0; i < ptHashTable->tPrivate.nHashTableSize; ++i )
   {
-    papxElement = ptHashTable->tPrivate.papxElement;
-    v5 = (void *)papxElement[2 * i + 1];
-    v6 = (void **)&papxElement[2 * i];
-    if ( v5 )
-      pfElementCallback(ptHashTable, *v6, v5, pxContext);
+    ptBucket = (struct QHashTableClosedBucket_s *)ptHashTable->tPrivate.papxElement + i;
+    if ( ptBucket->pxValue )
+      pfElementCallback(ptHashTable, (void *)ptBucket->pxKey, ptBucket->pxValue, pxContext);
   }
 }
 
@@ -279,70 +248,45 @@ void __cdecl QHashTable_Alloc(
   unsigned int v12; // edx
   int v13; // eax
 
-  ptHashTable->tPrivate.pfHashFunction = pfHashFunction;
-  ptHashTable->tPrivate.pfDuplicateKey = pfDuplicateKey;
+  ptHashTable->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))pfHashFunction;
+  ptHashTable->tPrivate.pfDuplicateKey = (void *(*)(const void *))pfDuplicateKey;
   ptHashTable->tPrivate.nHashTableSize = nHashTableSize;
-  ptHashTable->tPrivate.pfCompareKey = pfCompareKey;
-  v6 = QHashTable_CreateElementChained;
+  ptHashTable->tPrivate.pfCompareKey = (int (*)(const void *, const void *))pfCompareKey;
+  v6 = (void (*)(struct QHashTable_s *, unsigned int, void *, void *))QHashTable_CreateElementChained;
   if ( isChained == false )
-    v6 = QHashTable_CreateElementClosed;
-  ptHashTable->tPrivate.pfCreateElement = v6;
-  v7 = QHashTable_FindElementChained;
+    v6 = (void (*)(struct QHashTable_s *, unsigned int, void *, void *))QHashTable_CreateElementClosed;
+  ptHashTable->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))v6;
+  v7 = (void *(*)(struct QHashTable_s *, unsigned int, void *))QHashTable_FindElementChained;
   if ( isChained == false )
-    v7 = QHashTable_FindElementClosed;
-  ptHashTable->tPrivate.pfFindElement = v7;
-  v8 = QHashTable_DeleteElementChained;
+    v7 = (void *(*)(struct QHashTable_s *, unsigned int, void *))QHashTable_FindElementClosed;
+  ptHashTable->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))v7;
+  v8 = (void (*)(struct QHashTable_s *, unsigned int, void *))QHashTable_DeleteElementChained;
   if ( isChained == false )
-    v8 = QHashTable_DeleteElementClosed;
-  ptHashTable->tPrivate.pfDeleteElement = v8;
-  v9 = QHashTable_MapChained;
+    v8 = (void (*)(struct QHashTable_s *, unsigned int, void *))QHashTable_DeleteElementClosed;
+  ptHashTable->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))v8;
+  v9 = (void (*)(struct QHashTable_s *, void (__cdecl *)(struct QHashTable_s *, void *, void *, void *), void *))QHashTable_MapChained;
   if ( isChained == false )
-    v9 = QHashTable_MapClosed;
-  v10 = nHashTableSize * (4 * (isChained != false) + 8);
-  ptHashTable->tPrivate.pfMap = v9;
+    v9 = (void (*)(struct QHashTable_s *, void (__cdecl *)(struct QHashTable_s *, void *, void *, void *), void *))QHashTable_MapClosed;
+  v10 = nHashTableSize * (isChained != false
+        ? (unsigned int)sizeof(struct QHashTableChainedBucket_s)
+        : (unsigned int)sizeof(struct QHashTableClosedBucket_s));
+  ptHashTable->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))v9;
   ptHashTable->tPrivate.nEntries = 0;
   v11 = Mem_AllocFn(v10, 4);
   ptHashTable->tPrivate.papxElement = v11;
   memset(v11, 0, v10);
-  if ( isChained )
-  {
-    v12 = nHashTableSize;
-    if ( nHashTableSize )
-    {
-      v13 = 0;
-      do
-      {
-        *(_DWORD *)((char *)ptHashTable->tPrivate.papxElement + v13) = (char *)ptHashTable->tPrivate.papxElement
-                                                                     + v13
-                                                                     + 4;
-        *(_DWORD *)((char *)ptHashTable->tPrivate.papxElement + v13 + 8) = (char *)ptHashTable->tPrivate.papxElement
-                                                                         + v13;
-        *(_DWORD *)((char *)ptHashTable->tPrivate.papxElement + v13 + 4) = 0;
-        v13 += 12;
-        --v12;
-      }
-      while ( v12 );
-    }
-  }
 }
 
 // source: b/1/hashtable.c:436  [anchor-callee]
 void __cdecl QHashTable_DeAlloc(struct QHashTable_s *ptHashTable)
 {
   void *papxElement; // eax
-  int v2; // esi
 
   if ( ptHashTable->tPrivate.nEntries )
-    ptHashTable->tPrivate.pfMap(ptHashTable, QHashTable_DeleteElementCallback, nullptr);
+    ptHashTable->tPrivate.pfMap(ptHashTable, (void (*)(struct QHashTable_s *, const void *, void *, void *))QHashTable_DeleteElementCallback, nullptr);
   papxElement = ptHashTable->tPrivate.papxElement;
   if ( papxElement )
-  {
-    v2 = *(_DWORD *)(((int)papxElement - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
-  }
+    Mem_DeAllocFn(papxElement);
   ptHashTable->tPrivate.papxElement = nullptr;
 }
 
@@ -433,7 +377,7 @@ struct QHashTable_s *__cdecl QHashTable_NewEx(
 {
   struct QHashTable_s *v5; // esi
 
-  v5 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v5 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   QHashTable_Alloc(v5, pfHashFunction, pfCompareKey, pfDuplicateKey, isChained, nHashTableSize);
   return v5;
 }
@@ -446,7 +390,7 @@ struct QHashTable_s *__cdecl QHashTable_New(
 {
   struct QHashTable_s *v4; // esi
 
-  v4 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v4 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   QHashTable_Alloc(
     v4,
     QHashTable_StringHashFunction,
@@ -460,17 +404,9 @@ struct QHashTable_s *__cdecl QHashTable_New(
 // source: b/1/hashtable.c:636  [anchor-callee]
 void __cdecl QHashTable_Delete(struct QHashTable_s *ptHashTable)
 {
-  int v2; // esi
-
   QHashTable_DeAlloc(ptHashTable);
   if ( ptHashTable )
-  {
-    v2 = *(_DWORD *)((unsigned int)&ptHashTable[-1].tPrivate.pfMap & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
-  }
+    Mem_DeAllocFn(ptHashTable);
 }
 
 // source: b/1/hashtable.c:652  [anchor-hash]
@@ -536,6 +472,16 @@ int (*LDebug_Error(char *Format, ...))()
   va_list ArgList; // [esp+8h] [ebp+8h] BYREF ARGSLOT
 
   va_start(ArgList, Format);
+#if defined(__ANDROID__) || defined(ANDROID)
+  {
+    char zBuf[1024];
+    va_list args2;
+    va_start(args2, Format);
+    vsnprintf(zBuf, sizeof(zBuf), Format, args2);
+    va_end(args2);
+    __android_log_print(ANDROID_LOG_ERROR, "IGI2", "[LDebug ERROR] %s", zBuf);
+  }
+#endif
   if ( dword_73D218 )
   {
     sprintf(byte_84B7C80, "Fatal error:\n\n");
@@ -544,7 +490,7 @@ int (*LDebug_Error(char *Format, ...))()
   }
   result = (int (*)())dword_73D210;
   if ( dword_73D210 )
-    return dword_73D210();
+    return (int (*)())(intptr_t)dword_73D210();
   return result;
 }
 
@@ -554,19 +500,29 @@ int (__cdecl *LDebug_Warning(char *Format, ...))(_DWORD)
   va_list ArgList; // [esp+8h] [ebp+8h] BYREF ARGSLOT
 
   va_start(ArgList, Format);
+#if defined(__ANDROID__) || defined(ANDROID)
+  {
+    char zBuf[1024];
+    va_list args2;
+    va_start(args2, Format);
+    vsnprintf(zBuf, sizeof(zBuf), Format, args2);
+    va_end(args2);
+    __android_log_print(ANDROID_LOG_WARN, "IGI2", "[LDebug WARN] %s", zBuf);
+  }
+#endif
   result = (int (__cdecl *)(_DWORD))dword_73D220;
   if ( dword_73D220 )
   {
     sprintf(byte_84B7C80, "Warning:\n\n");
     vsprintf(&byte_84B7C80[strlen(byte_84B7C80)], Format, ArgList);
-    return dword_73D220(byte_84B7C80);
+    return (int (__cdecl *)(_DWORD))(intptr_t)dword_73D220(byte_84B7C80);
   }
   return result;
 }
 
 void __cdecl LDebug_SetPrint(void (__cdecl *pfPrint)(char *))
 {
-  dword_73D218 = (int)pfPrint;
+  dword_73D218 = (int (*)())pfPrint;
 }
 
 void __cdecl LDebug_SetLog(void (__cdecl *pfLog)(char *))
@@ -576,7 +532,7 @@ void __cdecl LDebug_SetLog(void (__cdecl *pfLog)(char *))
 
 void __cdecl LDebug_SetWarning(void (__cdecl *pfWarning)(char *))
 {
-  dword_73D220 = (int)pfWarning;
+  dword_73D220 = (int (*)(_DWORD))pfWarning;
 }
 
 void __cdecl LDebug_SetMessage(void (__cdecl *pfMessage)(char *))
@@ -586,7 +542,7 @@ void __cdecl LDebug_SetMessage(void (__cdecl *pfMessage)(char *))
 
 void __cdecl LDebug_SetAbort(void (__cdecl *pfAbort)())
 {
-  dword_73D210 = (int)pfAbort;
+  dword_73D210 = (int (*)())pfAbort;
 }
 
 int __cdecl LDebug_EnableLogging(int result)
@@ -602,7 +558,8 @@ char *LDebug_GetTextBuffer()
 
 int LDebug_GetAbort()
 {
-  return dword_73D210;
+  /* stores the abort handler address; callers use it as a truthiness test only */
+  return (int)(intptr_t)dword_73D210;
 }
 
 int LDebug_Open()

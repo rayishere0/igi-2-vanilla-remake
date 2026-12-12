@@ -66,7 +66,7 @@ void __cdecl DefineComputerObjective_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = DefineComputerObjective_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DefineComputerObjective_ptParameterList;
 }
 
 // source: j/0/computer/definecomputerobjective.c:226  [anchor-mhash]
@@ -114,7 +114,7 @@ void __cdecl DefineComputerObjective_Open()
     v1,
     ParameterList_eUpdateInternalDataQTaskEvent,
     DefineComputerObjective_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(672, 4);
+  v2 = ParameterList_New(33);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeVarString;
   v2->nParameters = 0;

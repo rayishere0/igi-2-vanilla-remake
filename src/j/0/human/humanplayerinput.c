@@ -415,7 +415,7 @@ void __cdecl HumanPlayerInput_SendClientInformation(struct QTask_s *ptQTask)
       tSpeedDiff = *(float *)&ptParent[39].ptNext - *(float *)&ptQTask[22].eQTaskType;
       tSpeedDiff_4 = *(float *)&ptParent[39].ptPrev - *(float *)&ptQTask[23].ptNext;
       v7 = *(float *)&ptParent[39].tQTaskChildren.ptHead - *(float *)&ptQTask[23].ptPrev;
-      *(_DWORD *)&ptQTask[22].eQTaskType = ptParent[39].ptNext;
+      *(float *)&ptQTask[22].eQTaskType = *(float *)&ptParent[39].ptNext;
       ptQTask[23].ptNext = ptParent[39].ptPrev;
       ptQTask[23].ptPrev = ptParent[39].tQTaskChildren.ptHead;
       if ( (double)(int)ptQTaska > sqrt(tSpeedDiff * tSpeedDiff + tSpeedDiff_4 * tSpeedDiff_4 + v7 * v7)
@@ -437,7 +437,7 @@ LABEL_14:
     HumanPlayer_FillGameMessageUpdate(
       (struct HumanPlayer_t *)ptParent,
       (struct ClientGameMessageUpdateBody_s *)(v8 + 12));
-    *(_DWORD *)&ptQTask[22].eQTaskType = ptParent[39].ptNext;
+      *(float *)&ptQTask[22].eQTaskType = *(float *)&ptParent[39].ptNext;
     ptQTask[23].ptNext = ptParent[39].ptPrev;
     v11 = Flow_ptFlow;
     ptQTask[23].ptPrev = ptParent[39].tQTaskChildren.ptHead;
@@ -652,7 +652,7 @@ void __cdecl HumanPlayerInput_RunHandler(struct QTask_s *ptQTask)
   {
     Computer_isEnabled = 1;
   }
-  LODWORD(igi2_frame.tHumanUpdateContext) = igi2_frame.avChannel;
+  igi2_frame.tHumanUpdateContext = (__int64)(uintptr_t)igi2_frame.avChannel;
   v7 = Human_eHumanUpdateQTaskEvent;
   if ( Human_eHumanUpdateQTaskEvent == 512 )
   {
@@ -704,7 +704,7 @@ void __cdecl HumanPlayerInput_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/human/humanplayerinput.c:693  [size]
 void __cdecl HumanPlayerInput_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanPlayerInput_ptParameterList;
+  *(struct ParameterList_s **)pxContext = HumanPlayerInput_ptParameterList;
 }
 
 // source: j/0/human/humanplayerinput.c:709  [size]
@@ -724,13 +724,7 @@ void __cdecl HumanPlayerInput_ParseRecordCmdLineArgs(char *zArg)
   if ( strlen(zArg) )
   {
     HumanPlayerInput_isRecord = true;
-    do
-    {
-      v2 = *v1;
-      v1[HumanPlayerInput_zRecordFilename - zArg] = *v1;
-      ++v1;
-    }
-    while ( v2 );
+    strcpy(HumanPlayerInput_zRecordFilename, zArg);
   }
 }
 
@@ -744,13 +738,7 @@ void __cdecl HumanPlayerInput_ParsePlaybackCmdLineArgs(char *zArg)
   if ( strlen(zArg) )
   {
     HumanPlayerInput_isPlayback = true;
-    do
-    {
-      v2 = *v1;
-      v1[HumanPlayerInput_zPlaybackFilename - zArg] = *v1;
-      ++v1;
-    }
-    while ( v2 );
+    strcpy(HumanPlayerInput_zPlaybackFilename, zArg);
   }
 }
 
@@ -786,7 +774,7 @@ void __cdecl HumanPlayerInput_Open()
     v1,
     ParameterList_eUpdateInternalDataQTaskEvent,
     HumanPlayerInput_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v2 = ParameterList_New(2);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeVarString;
   v2->nParameters = 0;

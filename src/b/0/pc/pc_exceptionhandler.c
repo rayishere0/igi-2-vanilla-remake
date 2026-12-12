@@ -316,7 +316,7 @@ void __cdecl ExceptionHandler_RegisterExceptionCallback(void (__cdecl *pfExcepti
   v4 = (_DWORD *)(20 * v2 + 137680376);
   v4[1] = 0;
   *v4 = 0;
-  v5 = List_AddTail(v4, (int)&ExceptionHandler_tExceptionCallbackList);
+  v5 = List_AddTail(v4, (intptr_t)&ExceptionHandler_tExceptionCallbackList);
   v5[2] = pfExceptionCallback;
   v5[3] = pxContext;
   v5[4] = 1;

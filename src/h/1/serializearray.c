@@ -4,32 +4,22 @@
 // source: h/1/serializearray.c:37  [anchor-strings]
 void __cdecl SerializeArray_ParameterPrintHandler(void *pxData, void *pxContext)
 {
-  char *v3; // edi
-  int v4; // ebx
-  int v5; // ebp
-  char *v6; // edi
-  int v7; // edx
-  int v8; // eax
-  char *v9; // esi
-  int v10; // ecx
-  int v11; // eax
-  int v12; // edx
-  int v13; // ebx
-
-  v3 = *((char **)pxContext + 2);
-  v4 = *(_DWORD *)(*(_DWORD *)pxContext + 8) >> 2;
-  v5 = *(_DWORD *)(*(_DWORD *)pxContext + 8) - 4 * v4;
-  v6 = &v3[sprintf(v3, "%d, %d", v4, v5)];
+  struct ParameterPrintContext_s *ptPrintContext = (struct ParameterPrintContext_s *)pxContext;
+  char *v3 = ptPrintContext->zBuffer;
+  uintptr_t nTotalBytes = (uintptr_t)ptPrintContext->ptParameterListItem->pxContext;
+  int v4 = (int)(nTotalBytes >> 2);
+  int v5 = (int)(nTotalBytes - 4 * v4);
+  char *v6 = &v3[sprintf(v3, "%d, %d", v4, v5)];
   if ( v4 > 0 )
   {
     do
     {
-      v7 = *((unsigned __int8 *)pxData + 1);
-      v8 = *(unsigned __int8 *)pxData << 8;
-      v9 = (char *)pxData + 1;
-      v10 = (unsigned __int8)v9[1];
-      v11 = v7 | v8;
-      v12 = (unsigned __int8)(++v9)[1];
+      int v7 = *((unsigned __int8 *)pxData + 1);
+      int v8 = *(unsigned __int8 *)pxData << 8;
+      char *v9 = (char *)pxData + 1;
+      int v10 = (unsigned __int8)v9[1];
+      int v11 = v7 | v8;
+      int v12 = (unsigned __int8)(++v9)[1];
       pxData = v9 + 2;
       v6 += sprintf(v6, ", 0x%08x", v12 | ((v10 | (v11 << 8)) << 8));
       --v4;
@@ -38,7 +28,7 @@ void __cdecl SerializeArray_ParameterPrintHandler(void *pxData, void *pxContext)
   }
   if ( v5 > 0 )
   {
-    v13 = v5;
+    int v13 = v5;
     do
     {
       v6 += sprintf(v6, ", 0x%02X", *(unsigned __int8 *)pxData);
@@ -52,69 +42,49 @@ void __cdecl SerializeArray_ParameterPrintHandler(void *pxData, void *pxContext)
 // source: h/1/serializearray.c:89  [anchor-mhash]
 void __cdecl SerializeArray_ParameterParseHandler(void *pxData, void *pxContext)
 {
-  int *v2; // esi
-  int v3; // eax
-  struct ArgList_s *v4; // edi
-  char *v5; // ebx
-  int v6; // eax
-  struct ArgList_s *v7; // edi
-  void *v8; // eax
-  int v10; // eax
-  struct ArgList_s *v11; // edi
-  unsigned int v12; // eax
-  int i; // ecx
-  int v14; // ebx
-  int v15; // eax
-  struct ArgList_s *v16; // edi
-  char v17; // al
-  int nBytes; // [esp+10h] [ebp-4h]
-
-  v2 = (int *)pxContext;
-  v3 = *(_DWORD *)pxContext;
-  v4 = *((struct ArgList_s **)pxContext + 1);
-  ++*(_DWORD *)pxContext;
+  struct ParameterParseContext_s *ptParseContext = (struct ParameterParseContext_s *)pxContext;
+  int v3 = ptParseContext->iArg++;
+  struct ArgList_s *v4 = ptParseContext->ptArgumentList;
+  int v5;
   if ( v4->isQVM )
   {
-    pxContext = nullptr;
-    QVM_EvalArg(&pxContext, 4, v4, v3, 1);
-    v5 = (char *)pxContext;
+    void *val = nullptr;
+    QVM_EvalArg(&val, 4, v4, v3, 1);
+    v5 = (int)(intptr_t)val;
   }
   else
   {
-    v5 = (char *)Expression_EvalInt(v4->aptExpression[v3]);
+    v5 = Expression_EvalInt(v4->aptExpression[v3]);
   }
-  v6 = *v2;
-  v7 = (struct ArgList_s *)v2[1];
-  ++*v2;
-  if ( v7->isQVM )
+  int v6 = ptParseContext->iArg++;
+  int nBytes;
+  if ( v4->isQVM )
   {
-    pxContext = nullptr;
-    QVM_EvalArg(&pxContext, 4, v7, v6, 1);
-    v8 = pxContext;
+    void *val = nullptr;
+    QVM_EvalArg(&val, 4, v4, v6, 1);
+    nBytes = (int)(intptr_t)val;
   }
   else
   {
-    v8 = (void *)Expression_EvalInt(v7->aptExpression[v6]);
+    nBytes = Expression_EvalInt(v4->aptExpression[v6]);
   }
-  nBytes = (int)v8;
-  if ( (int)v5 > 0 )
+  if ( v5 > 0 )
   {
     do
     {
-      v10 = *v2;
-      v11 = (struct ArgList_s *)v2[1];
-      ++*v2;
-      if ( v11->isQVM )
+      int v10 = ptParseContext->iArg++;
+      unsigned int v12;
+      if ( v4->isQVM )
       {
-        pxContext = nullptr;
-        QVM_EvalArg(&pxContext, 4, v11, v10, 1);
-        v12 = (unsigned int)pxContext;
+        void *val = nullptr;
+        QVM_EvalArg(&val, 4, v4, v10, 1);
+        v12 = (unsigned int)(uintptr_t)val;
       }
       else
       {
-        v12 = Expression_EvalInt(v11->aptExpression[v10]);
+        v12 = Expression_EvalInt(v4->aptExpression[v10]);
       }
-      for ( i = 3; i >= 0; --i )
+      for ( int i = 3; i >= 0; --i )
       {
         *((_BYTE *)pxData + i) = v12;
         v12 >>= 8;
@@ -124,23 +94,22 @@ void __cdecl SerializeArray_ParameterParseHandler(void *pxData, void *pxContext)
     }
     while ( v5 );
   }
-  v14 = nBytes;
   if ( nBytes > 0 )
   {
+    int v14 = nBytes;
     do
     {
-      v15 = *v2;
-      v16 = (struct ArgList_s *)v2[1];
-      ++*v2;
-      if ( v16->isQVM )
+      int v15 = ptParseContext->iArg++;
+      char v17;
+      if ( v4->isQVM )
       {
-        pxContext = nullptr;
-        QVM_EvalArg(&pxContext, 4, v16, v15, 1);
-        v17 = (char)pxContext;
+        void *val = nullptr;
+        QVM_EvalArg(&val, 4, v4, v15, 1);
+        v17 = (char)(intptr_t)val;
       }
       else
       {
-        v17 = Expression_EvalInt(v16->aptExpression[v15]);
+        v17 = Expression_EvalInt(v4->aptExpression[v15]);
       }
       *(_BYTE *)pxData = v17;
       pxData = (char *)pxData + 1;

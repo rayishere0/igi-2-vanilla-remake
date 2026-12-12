@@ -27,7 +27,7 @@ int __cdecl Knife_Stab(
   struct QObj_s *ptHitObj; // edx
   struct QTask_s *v9; // eax
   char *v10; // eax
-  void (__cdecl *pfHandler)(struct QObj_s *, _BYTE *); // eax
+  void (__cdecl *pfHandler)(struct QObj_s *, struct WeaponHitContext_t *); // eax
 
   memset(&igi2_frame.tWeaponCollisionEvaluateContext, 0, sizeof(igi2_frame.tWeaponCollisionEvaluateContext));
   Real32x9_RotateGamma(&igi2_frame.tPos1, &ptWeaponFireContext->tIn.tOrientation, vGamma);
@@ -55,18 +55,17 @@ int __cdecl Knife_Stab(
     0xFFFFFFFF);
   if ( !igi2_frame.tIntersection.isHit )
     return 0;
-  memset(igi2_frame.tTrace, 0, sizeof(igi2_frame.tTrace));
+  struct WeaponHitContext_t tWeaponHitContext;
+  memset(&tWeaponHitContext, 0, sizeof(tWeaponHitContext));
   ptWeaponQTask = ptWeaponFireContext->tIn.ptWeaponQTask;
-  v6 = ptWeaponFireContext->tIn.ptWeaponQTask == nullptr;
-  *(_DWORD *)igi2_frame.tTrace = &igi2_frame.tIntersection;
-  *(_DWORD *)&igi2_frame.tTrace[20] = v6 ? nullptr : ptWeaponQTask->ptParent;
   ptWeaponType = ptWeaponFireContext->tIn.ptWeaponType;
-  *(_QWORD *)&igi2_frame.tTrace[8] = *(_QWORD *)&igi2_frame.tDirection.vX;
-  *(float *)&igi2_frame.tTrace[4] = ptKnife->vDamageFactor;
+  tWeaponHitContext.ptIntersection = &igi2_frame.tIntersection;
+  tWeaponHitContext.vDamage = ptKnife->vDamageFactor;
+  tWeaponHitContext.tDirection = igi2_frame.tDirection;
+  tWeaponHitContext.ptWeaponOwnerQTask = ptWeaponQTask ? ptWeaponQTask->ptParent : nullptr;
+  tWeaponHitContext.ptWeaponType = ptWeaponType;
+  tWeaponHitContext.ptAmmoType = nullptr;
   ptHitObj = igi2_frame.tIntersection.ptHitObj;
-  *(float *)&igi2_frame.tTrace[16] = igi2_frame.tDirection.vZ;
-  *(_DWORD *)&igi2_frame.tTrace[24] = ptWeaponType;
-  *(_DWORD *)&igi2_frame.tTrace[28] = 0;
   if ( !igi2_frame.tIntersection.ptHitObj )
     return 0;
   if ( QTask_IsQTaskTypeDerived(igi2_frame.tIntersection.ptHitObj->tQTask.eQTaskType, Human_eQTaskType) )
@@ -102,9 +101,9 @@ LABEL_12:
         &igi2_frame.tIntersection.tPos);
     ptHitObj = igi2_frame.tIntersection.ptHitObj;
   }
-  pfHandler = (void (__cdecl *)(struct QObj_s *, _BYTE *))QTask_aatQTaskFinalEvent[GameFunctions_eWeaponHitQTaskEvent][ptHitObj->tQTask.eQTaskType].pfHandler;
+  pfHandler = (void (__cdecl *)(struct QObj_s *, struct WeaponHitContext_t *))QTask_aatQTaskFinalEvent[GameFunctions_eWeaponHitQTaskEvent][ptHitObj->tQTask.eQTaskType].pfHandler;
   if ( pfHandler )
-    pfHandler(ptHitObj, igi2_frame.tTrace);
+    pfHandler(ptHitObj, &tWeaponHitContext);
   return 1;
 }
 
@@ -152,13 +151,13 @@ void __cdecl Knife_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxCo
 // source: j/0/weapons/knife.c:253  [size]
 void __cdecl Knife_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Knife_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Knife_ptParameterList;
 }
 
 // source: j/0/weapons/knife.c:271  [size]
 void __cdecl Knife_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Knife_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Knife_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/knife.c:290  [anchor-mhash]
@@ -197,7 +196,7 @@ void __cdecl Knife_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
   }
   else if ( v2 == 17 )
   {
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 156));
+    *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 156));
   }
 }
 
@@ -281,7 +280,7 @@ void __cdecl Knife_Open()
     WeaponType_eGetAmmoInfoQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Knife_GetAmmoInfoHandler);
   QTask_LinkQTaskEventHandlerFn(v0, Weapon_eFireQTaskEvent, Knife_WeaponFireHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v1 = ParameterList_New(9);
   v2 = Level_eParameterTypeInt32;
   v1->nParameters = 0;
   v1->nMaxParameters = 9;

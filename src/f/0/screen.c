@@ -14,7 +14,7 @@ void __cdecl Screen_SortManualRedrawList()
     Screen_aptScreenManualRedrawQTaskSortVector,
     Screen_nScreenManualRedrawQTask,
     4,
-    Screen_SortManualRedrawListCallback);
+    (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
 }
 
 // source: f/0/screen.c:114  [size]
@@ -265,7 +265,8 @@ void __cdecl Screen_RegisterRedrawQTask(struct QTask_s *ptQTask, int nPriority)
   Screen_atScreenManualRedrawQTask[v2].nPriority = nPriority;
   Screen_aptScreenManualRedrawQTaskSortVector[v2] = v3;
   Screen_nScreenManualRedrawQTask = v2 + 1;
-  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 + 1, 4, Screen_SortManualRedrawListCallback);
+  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 + 1, 4,
+        (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
 }
 
 // source: f/0/screen.c:420  [anchor-strings]
@@ -290,7 +291,8 @@ LABEL_4:
   Screen_atScreenManualRedrawQTask[v3].ptQTask = (struct QTask_s *)Screen_aptScreenManualRedrawQTaskSortVector[2 * Screen_nScreenManualRedrawQTask + 62];
   Screen_atScreenManualRedrawQTask[v3].nPriority = (int)Screen_aptScreenManualRedrawQTaskSortVector[2 * v2 + 63];
   Screen_nScreenManualRedrawQTask = v2 - 1;
-  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 - 1, 4, Screen_SortManualRedrawListCallback);
+  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 - 1, 4,
+        (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
   return 0;
 }
 

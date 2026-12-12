@@ -209,7 +209,7 @@ LABEL_9:
           qmemcpy(&igi2_frame.ptVertex[igi2_frame.iStartVertex * v3->nVertexSize], v9->pxSource, nNumVertices * v9->nVertexSize);
           v9->ptPrev = nullptr;
           v9->ptNext = nullptr;
-          v9 = (struct Direct3DRender_VertexData_s *)List_AddTail(v9, (int)&v3->tVertexDataList);
+          v9 = (struct Direct3DRender_VertexData_s *)List_AddTail(v9, (intptr_t)&v3->tVertexDataList);
           v6 = igi2_frame.iRequest;
           igi2_frame.iStartVertex += v9->nNumVertices;
         }
@@ -556,17 +556,18 @@ struct Mesh3D_Mesh_t *__cdecl Direct3DRender_SetBoneTranslations(struct Mesh3D_M
   struct BoneDirect3D_Vertex_t *ptOldVertexData; // [esp+18h] [ebp-4h]
 
   v2 = ptMesh->pcHierarchy;
-  pxRenderMesh = ptMesh->pxRenderMesh;
-  ptOldVertexData = *((struct BoneDirect3D_Vertex_t **)pxRenderMesh + 6);
+  struct Direct3DRender_BoneMesh_t *boneMesh = (struct Direct3DRender_BoneMesh_t *)ptMesh->pxRenderMesh;
+  ptOldVertexData = boneMesh->ptVertexData;
   ptBoneTranslations = ptMesh->ptBoneTranslations;
   p_vX = &ptBoneTranslations[1].vX;
   v6 = ptBoneTranslations;
   pcHierarchy = v2;
   iBone = 1;
-  *((_DWORD *)pxRenderMesh + 6) = Mem_AllocFn(16, 4);
-  result = (struct Mesh3D_Mesh_t *)Mem_AllocFn(12 * ptMesh->nBones, 4);
-  *(_DWORD *)(*((_DWORD *)pxRenderMesh + 6) + 8) = result;
-  *(_DWORD *)(*((_DWORD *)pxRenderMesh + 6) + 4) = ptOldVertexData;
+  result = (struct Mesh3D_Mesh_t *)Mem_AllocFn(sizeof(struct real32x3_t) * ptMesh->nBones, 4);
+  struct Direct3DRender_BoneVertexData_t *newVertexData = (struct Direct3DRender_BoneVertexData_t *)Mem_AllocFn(sizeof(struct Direct3DRender_BoneVertexData_t), 4);
+  newVertexData->ptUnprocessedVertex = ptOldVertexData;
+  newVertexData->ptBones = (struct real32x3_t *)result;
+  boneMesh->ptVertexData = (struct BoneDirect3D_Vertex_t *)newVertexData;
   *(struct real32x3_t *)&result->vVersion = *v6;
   if ( p_vX != (float *)v6 )
   {
@@ -846,9 +847,9 @@ void __cdecl Direct3D_LoadModel(void *pxContext)
 LABEL_10:
         FirstChunk = nullptr;
       }
-      *(_DWORD *)(v1 + 36) = ILF_GetChunkData(FirstChunk, v4);
+      ((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh = ILF_GetChunkData(FirstChunk, v4);
       v7 = *((void **)pxContext + 1);
-      v8 = *(struct Mesh3D_RenderMesh_LightmapDirect3D_t **)(*(_DWORD *)pxContext + 36);
+      v8 = (struct Mesh3D_RenderMesh_LightmapDirect3D_t *)((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh;
       v9 = ILF_GetFirstChunk(v7);
       if ( v9 )
       {
@@ -1000,9 +1001,9 @@ LABEL_30:
 LABEL_39:
         v28 = nullptr;
       }
-      *(_DWORD *)(v1 + 36) = ILF_GetChunkData(v28, v27);
+      ((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh = ILF_GetChunkData(v28, v27);
       v30 = *((void **)pxContext + 1);
-      v31 = *(struct Direct3DRender_BoneMesh_t **)(*(_DWORD *)pxContext + 36);
+      v31 = (struct Direct3DRender_BoneMesh_t *)((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh;
       v32 = ILF_GetFirstChunk(v30);
       if ( v32 )
       {
@@ -1140,9 +1141,9 @@ LABEL_54:
 LABEL_66:
       v50 = nullptr;
     }
-    *(_DWORD *)(v1 + 36) = ILF_GetChunkData(v50, v49);
+    ((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh = ILF_GetChunkData(v50, v49);
     v52 = *((void **)pxContext + 1);
-    v53 = *(_DWORD *)(*(_DWORD *)pxContext + 36);
+    struct Mesh3D_RenderMesh_RigidDirect3D_t *ptRigidMesh = (struct Mesh3D_RenderMesh_RigidDirect3D_t *)((struct Mesh3D_Mesh_t *)(uintptr_t)v1)->pxRenderMesh;
     v54 = ILF_GetFirstChunk(v52);
     if ( v54 )
     {
@@ -1163,7 +1164,7 @@ LABEL_66:
 LABEL_71:
       v54 = nullptr;
     }
-    *(_DWORD *)(v53 + 16) = ILF_GetChunkData(v54, v52);
+    ptRigidMesh->ptVertex = (struct RigidDirect3D_Vertex_t *)ILF_GetChunkData(v54, v52);
     v56 = *((void **)pxContext + 1);
     v57 = ILF_GetFirstChunk(v56);
     if ( v57 )
@@ -1185,7 +1186,7 @@ LABEL_71:
 LABEL_76:
       v57 = nullptr;
     }
-    *(_DWORD *)(v53 + 24) = ILF_GetChunkData(v57, v56);
+    ptRigidMesh->ptFaceGroup = (struct RigidDirect3D_FaceGroup_t *)ILF_GetChunkData(v57, v56);
     v59 = *((void **)pxContext + 1);
     v60 = ILF_GetFirstChunk(v59);
     if ( v60 )
@@ -1207,36 +1208,33 @@ LABEL_76:
 LABEL_81:
       v60 = nullptr;
     }
-    *(_DWORD *)(v53 + 20) = ILF_GetChunkData(v60, v59);
+    ptRigidMesh->piIndex = (short *)ILF_GetChunkData(v60, v59);
     v62 = 0;
-    if ( *(int *)(v53 + 12) > 0 )
+    if ( ptRigidMesh->nNumVertices > 0 )
     {
-      v63 = 0;
       do
       {
+        ptRigidMesh->ptVertex[v62].tPos.vX *= Direct3D_vScale;
+        ptRigidMesh->ptVertex[v62].tPos.vY *= Direct3D_vScale;
+        ptRigidMesh->ptVertex[v62].tPos.vZ *= Direct3D_vScale;
         ++v62;
-        *(float *)(v63 + *(_DWORD *)(v53 + 16) + 12) = Direct3D_vScale * *(float *)(v63 + *(_DWORD *)(v53 + 16) + 12);
-        *(float *)(v63 + *(_DWORD *)(v53 + 16) + 16) = Direct3D_vScale * *(float *)(v63 + *(_DWORD *)(v53 + 16) + 16);
-        v64 = (float *)(v63 + *(_DWORD *)(v53 + 16) + 20);
-        v63 += 32;
-        *v64 = Direct3D_vScale * *v64;
       }
-      while ( v62 < (int)(*(_DWORD *)(v53 + 12)) );
+      while ( v62 < ptRigidMesh->nNumVertices );
     }
-    v65 = Mem_AllocFn(28, 4);
-    *(_DWORD *)(v53 + 28) = v65;
+    v65 = (_DWORD *)Mem_AllocFn(sizeof(struct Direct3DRender_VertexData_s), 4);
+    ptRigidMesh->ptVertexData = (struct Direct3DRender_VertexData_s *)v65;
     v65[2] = 0;
     v65[5] = 0;
-    *((_WORD *)v65 + 7) = *(_WORD *)(v53 + 12);
-    v65[5] = *(_DWORD *)(v53 + 16);
+    *((_WORD *)v65 + 7) = ptRigidMesh->nNumVertices;
+    v65[5] = (uintptr_t)ptRigidMesh->ptVertex;
     v65[6] = 32;
-    v66 = Mem_AllocFn(8, 4);
-    *(_DWORD *)(v53 + 32) = v66;
+    v66 = (_DWORD *)Mem_AllocFn(sizeof(struct Direct3DRender_IndexData_s), 4);
+    ptRigidMesh->ptIndexData = (struct Direct3DRender_IndexData_s *)v66;
     v66[1] = 0;
     *v66 = 0;
     if ( AppContext_tAppContext.isMainMenu == false )
     {
-      v67 = *(_DWORD *)(v53 + 12);
+      v67 = ptRigidMesh->nNumVertices;
       v68 = *(void **)pxContext;
       if ( v67 + Direct3dRender_atVBQueue[0].nNumVertices > 0xFFFF )
         Direct3DRender_FlushQueue(DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1);
@@ -1246,18 +1244,18 @@ LABEL_81:
       Direct3dRender_atVBQueue[0].nNumVertices += v67;
       if ( v69 )
         Direct3DRender_FlushQueue(DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1);
-      v70 = *(void **)(v53 + 20);
-      v71 = *(_DWORD **)(v53 + 32);
-      if ( (int)(3 * *(_DWORD *)(v53 + 4)) > 0 )
+      v70 = ptRigidMesh->piIndex;
+      v71 = (_DWORD *)ptRigidMesh->ptIndexData;
+      if ( (int)(3 * ptRigidMesh->nNumFaces) > 0 )
       {
-        v72 = 6 * *(_DWORD *)(v53 + 4);
+        v72 = 6 * ptRigidMesh->nNumFaces;
         if ( !Direct3D_ptDevice->lpVtbl->CreateIndexBuffer(
                 Direct3D_ptDevice,
                 v72,
                 8u,
                 D3DFMT_INDEX16,
                 D3DPOOL_MANAGED,
-                *(struct IDirect3DIndexBuffer8 ***)(v53 + 32)) )
+                (struct IDirect3DIndexBuffer8 **)&ptRigidMesh->ptIndexData->ptIndexBuffer) )
         {
           (*(void (__stdcall **)(_DWORD, _DWORD, _DWORD, int *, _DWORD))(*(_DWORD *)*v71 + 44))(*v71, 0, 0, &igi2_frame.iMesh, 0);
           qmemcpy((void *)igi2_frame.iMesh, v70, v72);
@@ -1265,9 +1263,9 @@ LABEL_81:
         }
       }
     }
-    v73 = Mem_AllocFn(32 * *(_DWORD *)(v53 + 12), 16);
-    qmemcpy(v73, *(void **)(v53 + 16), 32 * *(_DWORD *)(v53 + 12));
-    *(_DWORD *)(v53 + 16) = v73;
+    v73 = (struct Direct3DRender_XYZNormalTex1Vertex_t *)Mem_AllocFn(sizeof(struct Direct3DRender_XYZNormalTex1Vertex_t) * ptRigidMesh->nNumVertices, 16);
+    qmemcpy(v73, ptRigidMesh->ptVertex, sizeof(struct Direct3DRender_XYZNormalTex1Vertex_t) * ptRigidMesh->nNumVertices);
+    ptRigidMesh->ptVertex = v73;
   }
   v74 = *(_DWORD **)pxContext;
   if ( *(_DWORD *)(*(_DWORD *)pxContext + 40) )
@@ -2257,9 +2255,8 @@ void __cdecl SplineObjSegment_GetClosestVertex(struct QTask_s *ptQTask, void *px
         if ( *(float *)&igi2_frame.iFace < (double)igi2_frame.vClipZ )
         {
           v64 = v12->ptFaceGroup;
-          v65 = (unsigned int)&v64[v12->nNumFaceGroups];
-          igi2_frame.iVertex = v65;
-          LODWORD(igi2_frame.ptFaceGroup) = v64;
+          struct RigidDirect3D_FaceGroup_t *ptEndFaceGroup = &v64[v12->nNumFaceGroups];
+          igi2_frame.ptFaceGroup = (uintptr_t)v64;
           if ( v64 )
           {
             do
@@ -2280,8 +2277,8 @@ void __cdecl SplineObjSegment_GetClosestVertex(struct QTask_s *ptQTask, void *px
                   v72 = dword_7A2B620[7 * iStartVertex + 7 * *(unsigned __int16 *)&v66->bMaterialProperties];
                   v73 = v68 + 128103944;
                   igi2_frame.ptRenderMesh = v70;
-                  if ( (unsigned int)v70 | *(_DWORD *)(v73 + 24) | v72
-                    && (*(_DWORD *)(v73 + 24) & v72 & (unsigned int)v70) == 0
+                  if ( (unsigned int)(uintptr_t)v70 | *(_DWORD *)(v73 + 24) | v72
+                    && (*(_DWORD *)(v73 + 24) & v72 & (unsigned int)(uintptr_t)v70) == 0
                     && (v71[2] < (double)igi2_frame.vRadius || *(float *)(v73 + 8) < (double)igi2_frame.vRadius || v69[2] < (double)igi2_frame.vRadius) )
                   {
                     qmemcpy(&igi2_frame.v77, v69, sizeof(igi2_frame.v77));
@@ -2289,17 +2286,16 @@ void __cdecl SplineObjSegment_GetClosestVertex(struct QTask_s *ptQTask, void *px
                     qmemcpy(&igi2_frame.v75, v71, sizeof(igi2_frame.v75));
                     RigidDynCubeObj_CheckTriangle(igi2_frame.v75, igi2_frame.v76, igi2_frame.v77, &igi2_frame.vRadius, igi2_frame.vClipZ);
                   }
-                  v64 = (struct RigidDirect3D_FaceGroup_t *)igi2_frame.ptFaceGroup;
-                  v74 = *(unsigned __int16 *)(igi2_frame.ptFaceGroup + 18);
+                  v64 = (struct RigidDirect3D_FaceGroup_t *)(uintptr_t)igi2_frame.ptFaceGroup;
+                  v74 = v64->nNumFaces;
                   v66 = (struct RigidDirect3D_FaceGroup_t *)((char *)v66 + 6);
                   ++igi2_frame.iFace;
                 }
                 while ( igi2_frame.iFace < v74 );
-                v65 = igi2_frame.iVertex;
               }
-              LODWORD(igi2_frame.ptFaceGroup) = ++v64;
+              igi2_frame.ptFaceGroup = (uintptr_t)(++v64);
             }
-            while ( (unsigned int)v64 < v65 );
+            while ( v64 < ptEndFaceGroup );
           }
         }
         *((float *)pxContext + 2) = igi2_frame.vRadius;
@@ -2403,19 +2399,11 @@ struct RigidDynCubeObj_t *__cdecl Direct3DRender_SetFogParametersRigid(
 // source: e/3/pc/pc_direct3drender.c:2495  [size]
 void __cdecl Direct3D_InitModels(void *pxContext)
 {
-  enum Direct3DRender_VBType_e v1; // edi
-  int *p_nNumRequests; // esi
-
-  v1 = DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1;
-  p_nNumRequests = &Direct3dRender_atVBQueue[0].nNumRequests;
-  do
+  for (int v1 = DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1; v1 < DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1 + 3; ++v1)
   {
-    if ( *p_nNumRequests )
-      Direct3DRender_FlushQueue(v1);
-    p_nNumRequests += 2002;
-    ++v1;
+    if ( Direct3dRender_atVBQueue[v1 - DIRECT3DRENDER_VBTYPE_RIGID_XYZNORMALTEX1].nNumRequests )
+      Direct3DRender_FlushQueue((enum Direct3DRender_VBType_e)v1);
   }
-  while ( (int)p_nNumRequests < 128101972 );
 }
 
 // source: e/3/pc/pc_direct3drender.c:2518  [size]
@@ -3069,10 +3057,12 @@ struct Direct3DRender_BoneMesh_t *__cdecl Direct3DRender_MorphVerticesBone(
       }
       if ( ptSource->nNumVertices <= 4096 )
       {
-        qmemcpy(&unk_7AB418C, ptSource, 0x28u);
-        dword_7AB41A4 = (int)&xmmword_7A28F10;
-        memcpy(&xmmword_7A28F10, ptSource->ptVertexData, 16);
-        LODWORD(xmmword_7A28F10) = flt_79FB0F0;
+        struct Direct3DRender_BoneMesh_t *pDstMesh = (struct Direct3DRender_BoneMesh_t *)&unk_7AB418C;
+        struct Direct3DRender_BoneVertexData_t *pDstVertexData = (struct Direct3DRender_BoneVertexData_t *)&xmmword_7A28F10;
+        *pDstMesh = *ptSource;
+        *pDstVertexData = *ptSource->ptVertexData;
+        pDstVertexData->ptVertex = (struct BoneDirect3D_Vertex_t *)flt_79FB0F0;
+        pDstMesh->ptVertexData = pDstVertexData;
         v9 = 0;
         if ( ptSource->nNumVertices > 0 )
         {
@@ -4000,12 +3990,12 @@ void __cdecl Direct3DRender_DrawSplineMesh(struct DrawSplineMeshContext_t *ptCon
           {
             SplineObjSegment_TransformVertex(v1, &igi2_frame.tPos, &ptMesh->ptGlows[v12].tPos);
             v13 = igi2_frame.tPos.vZ + igi2_frame.Real32x3_Rotate_tTemp.vZ;
-            v14 = (int)&v11->atItem[v11->nNumItems++];
-            *(float *)(v14 + 8) = v13;
+            struct SortRenderItem_t *pItem = &v11->atItem[v11->nNumItems++];
+            pItem->vZ = v13;
             v15 = SortRender_nBufferPos;
             v16 = igi2_frame.tPos.vX * Direct3D_vScale;
-            *(_DWORD *)v14 = Glow_DrawSorted;
-            *(_DWORD *)(v14 + 4) = &SortRender_anSortBuffer[v15];
+            pItem->pfCallback = (void (*)(void *))Glow_DrawSorted;
+            pItem->pxData = &SortRender_anSortBuffer[v15];
             igi2_frame.tPos.vX = v16;
             v17 = &SortRender_anSortBuffer[v15];
             SortRender_nBufferPos = v15 + 28;
@@ -4096,17 +4086,16 @@ void __cdecl Direct3DRender_DrawSplineMesh(struct DrawSplineMeshContext_t *ptCon
                                        + (v1->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos.vX
                                         - TransContext_tActiveTransContext.tPos.vX)
                                        * TransContext_tActiveTransContext.tMatrix.tZ.vX;
-              v32 = (struct real64x3_t *)SortRender_AllocItem(
+              struct SplineDirect3D_SortedFaceGroup_t *pGrp = (struct SplineDirect3D_SortedFaceGroup_t *)SortRender_AllocItem(
                                            (void (__cdecl *)(void *))Direct3DRender_DrawSortedFaceGroup_Spline,
-                                           48,
+                                           sizeof(struct SplineDirect3D_SortedFaceGroup_t),
                                            igi2_frame.Real32x3_Rotate_tTemp.vZ);
-              qmemcpy(v32, &v1->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos, sizeof(struct real64x3_t));
-              v33 = igi2_frame.ptVirModel;
-              LODWORD(v32[1].vX) = v1->tRigidDynCubeObj.tModelObj.iLightCategory;
-              HIDWORD(v32[1].vX) = v33;
-              LODWORD(v32[1].vY) = v21;
-              HIDWORD(v32[1].vY) = igi2_frame.iLODa;
-              LODWORD(v32[1].vZ) = v1;
+              pGrp->tPos = v1->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos;
+              pGrp->iLightCategory = v1->tRigidDynCubeObj.tModelObj.iLightCategory;
+              pGrp->ptVirModel = igi2_frame.ptVirModel;
+              pGrp->ptRenderMesh = v21;
+              pGrp->ptFaceGroup = (struct RigidDirect3D_FaceGroup_t *)igi2_frame.iLODa;
+              pGrp->ptSplineObjSegment = v1;
             }
             ++igi2_frame.iLODa;
           }
@@ -4254,28 +4243,26 @@ LABEL_72:
 // source: e/3/pc/pc_direct3drender.c:4210  [size]
 void __cdecl Direct3DRender_AddLightsource(void *pxContext)
 {
-  float *v1; // edx
-  unsigned int v2; // esi
+  const struct LightsourceContext_t *ptContext = (const struct LightsourceContext_t *)pxContext;
   struct _D3DLIGHT8 tLight; // [esp+10h] [ebp-68h] BYREF
 
-  if ( *(_DWORD *)pxContext == 196608 )
+  if ( ptContext->eLightsourceType == LIGHTSOURCE_TYPE_DIRECTIONAL )
   {
-    v1 = *((float **)pxContext + 1);
-    v2 = *((_DWORD *)pxContext + 2);
+    const struct Dirlight_s *ptDirlight = ptContext->ptLight.ptDirlight;
     memset(&tLight, 0, sizeof(tLight));
     tLight.Type = D3DLIGHT_DIRECTIONAL;
-    tLight.Diffuse.r = v1[3];
-    tLight.Diffuse.g = v1[4];
-    tLight.Diffuse.b = v1[5];
-    tLight.Direction.x = -*v1;
-    tLight.Direction.y = -v1[1];
-    tLight.Direction.z = -v1[2];
-    Direct3D_ptDevice->lpVtbl->SetLight(Direct3D_ptDevice, v2, &tLight);
-    Direct3D_ptDevice->lpVtbl->LightEnable(Direct3D_ptDevice, v2, 1);
+    tLight.Diffuse.r = ptDirlight->tFrontColor.vX;
+    tLight.Diffuse.g = ptDirlight->tFrontColor.vY;
+    tLight.Diffuse.b = ptDirlight->tFrontColor.vZ;
+    tLight.Direction.x = -ptDirlight->tDir.vX;
+    tLight.Direction.y = -ptDirlight->tDir.vY;
+    tLight.Direction.z = -ptDirlight->tDir.vZ;
+    Direct3D_ptDevice->lpVtbl->SetLight(Direct3D_ptDevice, ptContext->iLightIndex, &tLight);
+    Direct3D_ptDevice->lpVtbl->LightEnable(Direct3D_ptDevice, ptContext->iLightIndex, 1);
   }
   else
   {
-    if ( *(_DWORD *)pxContext != 0x40000 )
+    if ( ptContext->eLightsourceType != LIGHTSOURCE_TYPE_AMBIENT )
     {
       LDebug_Error("Lightsource type not supported");
       abort();
@@ -4283,16 +4270,17 @@ void __cdecl Direct3DRender_AddLightsource(void *pxContext)
     Direct3D_ptDevice->lpVtbl->SetRenderState(
       Direct3D_ptDevice,
       D3DRS_AMBIENT,
-      (__int64)(*(float *)(*((_DWORD *)pxContext + 1) + 8) * 255.0)
-    | (((unsigned int)(__int64)(*(float *)(*((_DWORD *)pxContext + 1) + 4) * 255.0)
-      | ((unsigned int)(__int64)(**((float **)pxContext + 1) * 255.0) << 8)) << 8));
+      (__int64)(ptContext->ptLight.ptAmbientlight->tColor.vZ * 255.0)
+    | (((unsigned int)(__int64)(ptContext->ptLight.ptAmbientlight->tColor.vY * 255.0)
+      | ((unsigned int)(__int64)(ptContext->ptLight.ptAmbientlight->tColor.vX * 255.0) << 8)) << 8));
   }
 }
 
 // source: e/3/pc/pc_direct3drender.c:4266  [size]
 void __cdecl Direct3DRender_RemoveLightsource(void *pxContext)
 {
-  Direct3D_ptDevice->lpVtbl->LightEnable(Direct3D_ptDevice, *((_DWORD *)pxContext + 2), 0);
+  const struct LightsourceContext_t *ptContext = (const struct LightsourceContext_t *)pxContext;
+  Direct3D_ptDevice->lpVtbl->LightEnable(Direct3D_ptDevice, ptContext->iLightIndex, 0);
 }
 
 // source: e/3/pc/pc_direct3drender.c:4293  [size]
@@ -4857,7 +4845,7 @@ void __cdecl Direct3DRender_DrawSortedFaceGroup_Rigid(struct RigidDirect3D_Sorte
     *(_DWORD *)v3 = 0;
     goto LABEL_7;
   }
-  *(_DWORD *)v3 = v1->ptVirModel->pptTexInfo[iTexture]->ptDirect3DBaseTexture;
+  *(_DWORD *)v3 = (unsigned int)(uintptr_t)(v1->ptVirModel->pptTexInfo[iTexture]->ptDirect3DBaseTexture);
   iEnvMap = ptFaceGroup->iEnvMap;
   if ( iEnvMap == 0xFFFF )
   {
@@ -4865,7 +4853,7 @@ LABEL_7:
     *((_DWORD *)v3 + 1) = 0;
     goto LABEL_8;
   }
-  *((_DWORD *)v3 + 1) = v1->ptVirModel->pptTexInfo[iEnvMap]->ptDirect3DBaseTexture;
+  *((_DWORD *)v3 + 1) = (unsigned int)(uintptr_t)(v1->ptVirModel->pptTexInfo[iEnvMap]->ptDirect3DBaseTexture);
 LABEL_8:
   if ( memcmp(v3, g_pxContext, 0x10u) )
   {
@@ -5103,7 +5091,7 @@ void __cdecl Direct3DRender_DrawSortedFaceGroup_Bone(struct BoneDirect3D_SortedF
     *(_DWORD *)v1 = 0;
     goto LABEL_7;
   }
-  *(_DWORD *)v1 = ptSortedFaceGroup->ptVirModel->pptTexInfo[iTexture]->ptDirect3DBaseTexture;
+  *(_DWORD *)v1 = (unsigned int)(uintptr_t)(ptSortedFaceGroup->ptVirModel->pptTexInfo[iTexture]->ptDirect3DBaseTexture);
   iEnvMap = ptFaceGroup->iEnvMap;
   if ( iEnvMap == 0xFFFF )
   {
@@ -5111,7 +5099,7 @@ LABEL_7:
     *((_DWORD *)v1 + 1) = 0;
     goto LABEL_8;
   }
-  *((_DWORD *)v1 + 1) = ptSortedFaceGroup->ptVirModel->pptTexInfo[iEnvMap]->ptDirect3DBaseTexture;
+  *((_DWORD *)v1 + 1) = (unsigned int)(uintptr_t)(ptSortedFaceGroup->ptVirModel->pptTexInfo[iEnvMap]->ptDirect3DBaseTexture);
 LABEL_8:
   if ( memcmp(v1, g_pxContext_0, 0x10u) )
   {
@@ -6181,13 +6169,13 @@ LABEL_23:
             v69 = 4 * *(_DWORD *)(*(_DWORD *)(igi2_frame.isExclude + 12) + 16);
             v61->nNumItems = v65 + 1;
             v70 = SortRender_nBufferPos;
-            v71 = (int)&v61->atItem[v67];
+            struct SortRenderItem_t *pSortItem_Rigid = &v61->atItem[v67];
             v72 = v66 + v68 + igi2_frame.tScale.vZ;
             v73 = (struct RigidDirect3D_SortedFaceGroup_t *)&SortRender_anSortBuffer[SortRender_nBufferPos];
-            *(_DWORD *)(v71 + 4) = &SortRender_anSortBuffer[SortRender_nBufferPos];
-            *(_DWORD *)v71 = Direct3DRender_DrawSortedFaceGroup_Rigid;
-            *(float *)(v71 + 8) = v72;
-            SortRender_nBufferPos = v70 + v69 + 104;
+            pSortItem_Rigid->pxData = &SortRender_anSortBuffer[SortRender_nBufferPos];
+            pSortItem_Rigid->pfCallback = (void (__cdecl *)(void *))Direct3DRender_DrawSortedFaceGroup_Rigid;
+            pSortItem_Rigid->vZ = v72;
+            SortRender_nBufferPos = v70 + v69 + sizeof(struct RigidDirect3D_SortedFaceGroup_t);
             igi2_frame.ptSortedFaceGroup = v73;
             if ( v69 )
               v74 = (unsigned int *)&v73[1];
@@ -6288,23 +6276,21 @@ LABEL_23:
             igi2_frame.tPos.vY = v120;
             igi2_frame.tPos.vX = v119;
             igi2_frame.vZa = igi2_frame.tPos.vZ * igi2_frame.tTempMatrix.tZ.vZ + v120 * igi2_frame.tTempMatrix.tZ.vY + v119 * igi2_frame.tTempMatrix.tZ.vX + igi2_frame.tScale.vZ;
-            v121 = (struct real64x3_t *)SortRender_AllocItem(
+            struct LightmapDirect3D_SortedFaceGroup_t *pLightmapGrp = (struct LightmapDirect3D_SortedFaceGroup_t *)SortRender_AllocItem(
                                           (void (__cdecl *)(void *))Direct3DRender_DrawSortedFaceGroup_Lightmap,
-                                          104,
+                                          sizeof(struct LightmapDirect3D_SortedFaceGroup_t),
                                           igi2_frame.vZa);
-            qmemcpy(v121, &ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.tPos, sizeof(struct real64x3_t));
-            qmemcpy(&v121[1], &ptRigidDynCubeObj->tModelObj.tOrientation, 0x28u);
-            *(float *)&v121[2].vZ = ptRigidDynCubeObj->tModelObj.tScale.vX;
-            HIDWORD(v121[2].vZ) = LODWORD(ptRigidDynCubeObj->tModelObj.tScale.vY);
-            *(float *)&v121[3].vX = ptRigidDynCubeObj->tModelObj.tScale.vZ;
+            qmemcpy(&pLightmapGrp->tPos, &ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.tPos, sizeof(struct real64x3_t));
+            qmemcpy(&pLightmapGrp->tOrientation, &ptRigidDynCubeObj->tModelObj.tOrientation, sizeof(pLightmapGrp->tOrientation));
+            pLightmapGrp->tScale = ptRigidDynCubeObj->tModelObj.tScale;
             v122 = igi2_frame.isExclude;
-            HIDWORD(v121[3].vX) = ptRigidDynCubeObj->tModelObj.iLightCategory;
-            LODWORD(v121[3].vY) = v122;
+            pLightmapGrp->iLightCategory = ptRigidDynCubeObj->tModelObj.iLightCategory;
+            pLightmapGrp->ptVirModel = (struct VirModel_s *)v122;
             v123 = igi2_frame.i;
-            HIDWORD(v121[3].vY) = igi2_frame.ptLODVirModele;
-            LODWORD(v121[3].vZ) = v123;
-            HIDWORD(v121[3].vZ) = ptRigidDynCubeObj->tModelObj.eLayer;
-            LODWORD(v121[4].vX) = 0;
+            pLightmapGrp->ptRenderMesh = (struct Mesh3D_RenderMesh_RigidDirect3D_t *)igi2_frame.ptLODVirModele;
+            pLightmapGrp->ptFaceGroup = (struct RigidDirect3D_FaceGroup_t *)v123;
+            pLightmapGrp->eLayer = ptRigidDynCubeObj->tModelObj.eLayer;
+            pLightmapGrp->ptLightmapList = nullptr;
             v108 = v123;
           }
           else
@@ -6373,7 +6359,7 @@ LABEL_23:
     igi2_frame.i = (int)v81;
     LODWORD(v84) = *(unsigned __int16 *)(v81[9] + 12);
     v85 = Direct3DRender_eTextureStateLightmap;
-    LODWORD(igi2_frame.tOldClipMax.vX) = &v82[v83];
+    LODWORD(igi2_frame.tOldClipMax.vX) = (unsigned int)(uintptr_t)(&v82[v83]);
     v86 = Direct3D_ptTextureStateBlock;
     igi2_frame.tOldClipMin.vX = v84;
     igi2_frame.ptLODVirModeld = v82;
@@ -6485,25 +6471,22 @@ LABEL_93:
         igi2_frame.tPos.vY = v95;
         igi2_frame.tPos.vX = v94;
         igi2_frame.vZ = igi2_frame.tPos.vZ * igi2_frame.tTempMatrix.tZ.vZ + v95 * igi2_frame.tTempMatrix.tZ.vY + v94 * igi2_frame.tTempMatrix.tZ.vX + igi2_frame.tScale.vZ;
-        v96 = (struct real64x3_t *)SortRender_AllocItem(
+        struct LightmapDirect3D_SortedFaceGroup_t *pLightmapGrp2 = (struct LightmapDirect3D_SortedFaceGroup_t *)SortRender_AllocItem(
                                      (void (__cdecl *)(void *))Direct3DRender_DrawSortedFaceGroup_Lightmap,
-                                     104,
+                                     sizeof(struct LightmapDirect3D_SortedFaceGroup_t),
                                      igi2_frame.vZ);
-        qmemcpy(v96, &ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.tPos, sizeof(struct real64x3_t));
-        qmemcpy(&v96[1], &ptRigidDynCubeObj->tModelObj.tOrientation, 0x28u);
+        qmemcpy(&pLightmapGrp2->tPos, &ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.tPos, sizeof(struct real64x3_t));
+        qmemcpy(&pLightmapGrp2->tOrientation, &ptRigidDynCubeObj->tModelObj.tOrientation, sizeof(pLightmapGrp2->tOrientation));
         v82 = igi2_frame.ptLODVirModeld;
-        *(float *)&v96[2].vZ = ptRigidDynCubeObj->tModelObj.tScale.vX;
-        HIDWORD(v96[2].vZ) = LODWORD(ptRigidDynCubeObj->tModelObj.tScale.vY);
-        *(float *)&v96[3].vX = ptRigidDynCubeObj->tModelObj.tScale.vZ;
-        iLightCategory = ptRigidDynCubeObj->tModelObj.iLightCategory;
-        LODWORD(v96[3].vY) = igi2_frame.isExclude;
-        HIDWORD(v96[3].vX) = iLightCategory;
+        pLightmapGrp2->tScale = ptRigidDynCubeObj->tModelObj.tScale;
+        pLightmapGrp2->iLightCategory = ptRigidDynCubeObj->tModelObj.iLightCategory;
+        pLightmapGrp2->ptVirModel = (struct VirModel_s *)igi2_frame.isExclude;
         v98 = igi2_frame.i;
-        LODWORD(v96[3].vZ) = igi2_frame.ptLODVirModeld;
+        pLightmapGrp2->ptRenderMesh = (struct Mesh3D_RenderMesh_RigidDirect3D_t *)igi2_frame.ptLODVirModeld;
         v99 = igi2_frame.ptSortedFaceGroup;
-        HIDWORD(v96[3].vY) = v98;
-        HIDWORD(v96[3].vZ) = ptRigidDynCubeObj->tModelObj.eLayer;
-        LODWORD(v96[4].vX) = v99;
+        pLightmapGrp2->ptFaceGroup = (struct RigidDirect3D_FaceGroup_t *)v98;
+        pLightmapGrp2->eLayer = ptRigidDynCubeObj->tModelObj.eLayer;
+        pLightmapGrp2->ptLightmapList = (struct LightmapDirect3D_LightmapList_t *)v99;
       }
 LABEL_94:
       v82 += 7;
@@ -6738,7 +6721,7 @@ LABEL_21:
     v17 = pxRenderMesh->ptFaceGroup;
     igi2_frame.v64 = *(float *)&pxRenderMesh;
     igi2_frame.ptFaceGroup = v17;
-    HIDWORD(igi2_frame.ptBoneDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos.vX) = &v17[nNumFaceGroups];
+    struct BoneDirect3D_FaceGroup_t *ptEndFaceGroup = &v17[nNumFaceGroups];
     if ( !nNumFaceGroups )
       return;
     if ( igi2_frame.ptBoneObj > 0 && CPU_tCaps.isSSE )
@@ -6917,22 +6900,24 @@ LABEL_21:
           v48 = (int)&v43->atItem[nNumItems];
           v49 = v44 + v46 + *(float *)&igi2_frame.ptBoneDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos.vZ;
           v50 = &SortRender_anSortBuffer[SortRender_nBufferPos];
-          v51 = SortRender_nBufferPos + v47 + 104;
-          *(_DWORD *)(v48 + 4) = &SortRender_anSortBuffer[SortRender_nBufferPos];
-          *(float *)(v48 + 8) = v49;
+          v51 = SortRender_nBufferPos + v47 + sizeof(struct BoneDirect3D_SortedFaceGroup_t);
+          struct SortRenderItem_t *pSortItem_Bone = &v43->atItem[nNumItems];
+          pSortItem_Bone->pxData = &SortRender_anSortBuffer[SortRender_nBufferPos];
+          pSortItem_Bone->vZ = v49;
           SortRender_nBufferPos = v51;
-          *(_DWORD *)v48 = Direct3DRender_DrawSortedFaceGroup_Bone;
-          v52 = v47 ? (unsigned int *)(v50 + 32) : nullptr;
-          *((_DWORD *)v50 + 7) = v52;
+          pSortItem_Bone->pfCallback = (void (__cdecl *)(void *))Direct3DRender_DrawSortedFaceGroup_Bone;
+          struct BoneDirect3D_SortedFaceGroup_t *pBoneGrp = (struct BoneDirect3D_SortedFaceGroup_t *)v50;
+          v52 = v47 ? (unsigned int *)(pBoneGrp + 1) : nullptr;
+          pBoneGrp->ptAnimTexBuffer = v52;
           Mesh3D_InitAnimTexBuffer(igi2_frame.ptVirModel, v52);
-          *((_DWORD *)v50 + 1) = v1->tModelObj.iLightCategory;
+          pBoneGrp->iLightCategory = v1->tModelObj.iLightCategory;
           v53 = igi2_frame.v64;
-          *(_DWORD *)v50 = igi2_frame.ptBoneObj;
-          *((_DWORD *)v50 + 2) = igi2_frame.ptVirModel;
-          *((float *)v50 + 3) = v53;
-          *((_DWORD *)v50 + 4) = igi2_frame.ptFaceGroup;
-          *((_DWORD *)v50 + 6) = v1->tModelObj.eLayer;
-          *((_DWORD *)v50 + 5) = v1;
+          pBoneGrp->iLOD = igi2_frame.ptBoneObj;
+          pBoneGrp->ptVirModel = igi2_frame.ptVirModel;
+          pBoneGrp->ptRenderMesh = (struct Mesh3D_RenderMesh_BoneDirect3D_t *)(uintptr_t)v53;
+          pBoneGrp->ptFaceGroup = igi2_frame.ptFaceGroup;
+          pBoneGrp->eLayer = v1->tModelObj.eLayer;
+          pBoneGrp->ptBoneDynCubeObj = v1;
         }
         else
         {
@@ -6945,7 +6930,7 @@ LABEL_21:
           }
           Direct3DRender_DrawRigidFacegroup(v38, igi2_frame.ptVirModel, true, 0);
         }
-        v54 = (unsigned int)&igi2_frame.ptFaceGroup[1] < HIDWORD(igi2_frame.ptBoneDynCubeObj.tModelObj.tDynCubeObj.tQObj.tPos.vX);
+        v54 = &igi2_frame.ptFaceGroup[1] < ptEndFaceGroup;
         ++igi2_frame.ptFaceGroup;
         igi2_frame.ptSourceb += 8;
         if ( !v54 )
@@ -7461,14 +7446,11 @@ void __cdecl Direct3DRender_Open()
   v27 = BoneDynCubeObj_eCreateBruiseRenderModeMethode + v0;
   RenderMode_atRenderMode[0].apfRenderModeMethod[v26] = (void (__cdecl *)(void *))Direct3DRender_IsTransparent;
   RenderMode_atRenderMode[0].apfRenderModeMethod[v27] = Direct3DRender_CreateBruise;
-  p_nNumVertices = &Direct3dRender_atVBQueue[0].nNumVertices;
-  do
+  for (int i = 0; i < 3; ++i)
   {
-    p_nNumVertices[1] = 0;
-    *p_nNumVertices = 0;
-    p_nNumVertices += 2002;
+    Direct3dRender_atVBQueue[i].nNumVertices = 0;
+    Direct3dRender_atVBQueue[i].nNumRequests = 0;
   }
-  while ( (int)p_nNumVertices < 128101968 );
   v29 = Direct3D_ptBlendStateBlock;
   nNumStates = Direct3D_ptBlendStateBlock->nNumStates;
   Direct3D_ptBlendStateBlock->nNumStates = nNumStates + 1;

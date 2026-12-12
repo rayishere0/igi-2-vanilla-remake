@@ -4,7 +4,7 @@
 // source: j/0/human/humanview.c:56  [size]
 void __cdecl HumanView_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanView_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = HumanView_ptSerializeParameterList;
 }
 
 // source: j/0/human/humanview.c:74  [anchor-mhash]
@@ -16,7 +16,7 @@ void __cdecl HumanView_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   struct Model_s *ptModel; // ecx
   struct Mesh3D_Mesh_t *ptMesh; // ecx
   struct QReference_s *v7; // eax
-  _DWORD v8[2]; // [esp+8h] [ebp-8h] BYREF
+  void *v8[2]; // [esp+8h] [ebp-8h] BYREF
 
   BoneDynCubeObj_Init((struct BoneDynCubeObj_s *)ptQTask, Game_ptGame->ptWorld);
   LODVirModelExistsFn = MTP_GetLODVirModelExistsFn(*(char **)pxContext);
@@ -299,9 +299,10 @@ void __cdecl sub_4E0C70(struct QTask_s *a1, _DWORD *a2)
 
 void __cdecl sub_4E0CA0(struct QTask_s *a1, _DWORD *a2)
 {
-  *a2 = (char *)a1 + 408;
-  a2[1] = (char *)a1 + 432;
-  a2[2] = 0;
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)a2;
+  ctx->ptParentPos = (struct real64x3_t *)((char *)a1 + 408);
+  ctx->ptParentOrientation = (struct real32x9_t *)((char *)a1 + 432);
+  ctx->ptChannelList = nullptr;
 }
 
 // source: j/0/human/humanview.c:571  [size]
@@ -851,7 +852,7 @@ LABEL_38:
         v65 = *(float *)&ptHumanViewQTask[15].eQTaskType - *(float *)&ptHumanViewQTask[16].ptPrev;
         *(float *)&ptHumanViewQTask[15].eQTaskType = v65;
         if ( v65 < *(float *)&ptHumanViewQTask[16].ptNext )
-          *(_DWORD *)&ptHumanViewQTask[15].eQTaskType = ptHumanViewQTask[16].ptNext;
+          *(float *)&ptHumanViewQTask[15].eQTaskType = *(float *)&ptHumanViewQTask[16].ptNext;
       }
     }
     else
@@ -859,7 +860,7 @@ LABEL_38:
       v64 = *(float *)&ptHumanViewQTask[16].ptPrev + *(float *)&ptHumanViewQTask[15].eQTaskType;
       *(float *)&ptHumanViewQTask[15].eQTaskType = v64;
       if ( v64 > *(float *)&ptHumanViewQTask[16].ptNext )
-        *(_DWORD *)&ptHumanViewQTask[15].eQTaskType = ptHumanViewQTask[16].ptNext;
+        *(float *)&ptHumanViewQTask[15].eQTaskType = *(float *)&ptHumanViewQTask[16].ptNext;
     }
   }
   if ( BYTE1(ptHumanViewQTask[10].ptNext) )
@@ -892,9 +893,9 @@ LABEL_38:
                                      + igi2_frame.ptIntersection.tY.vX * *(float *)&ptHumanViewQTask[11].tQTaskRefList.ptHead;
     v66 = igi2_frame.ptIntersection.tZ.vY * *(float *)&ptHumanViewQTask[11].tQTaskRefList.ptMiddle
         + igi2_frame.ptIntersection.tX.vY * *(float *)&ptHumanViewQTask[11].tQTaskChildren.ptTail;
-    *(_DWORD *)&igi2_frame.ptIntersection_88[36] = (char *)&ptHumanViewQTask[11].tQTaskRefList.ptTail->ptNext
+    *(_DWORD *)&igi2_frame.ptIntersection_88[36] = (uint32_t)(uintptr_t)((char *)&ptHumanViewQTask[11].tQTaskRefList.ptTail->ptNext
                                       + igi2_frame.ptIntersection.nOps
-                                      + 1;
+                                      + 1);
     *(float *)&igi2_frame.ptIntersection_88[28] = v66 + igi2_frame.ptIntersection.tY.vY * *(float *)&ptHumanViewQTask[11].tQTaskRefList.ptHead;
     *(float *)&igi2_frame.ptIntersection_88[32] = igi2_frame.ptIntersection.tZ.vZ * *(float *)&ptHumanViewQTask[11].tQTaskRefList.ptMiddle
                                      + igi2_frame.ptIntersection.tX.vZ * *(float *)&ptHumanViewQTask[11].tQTaskChildren.ptTail
@@ -1019,9 +1020,9 @@ struct QTask_s *__cdecl HumanView_GetViewDirection(
   struct QTask_s *result; // eax
 
   ptDirection->vX = *(float *)&ptHumanViewQTask[10].eQTaskType;
-  LODWORD(ptDirection->vY) = ptHumanViewQTask[11].tQTaskChildren.ptHead;
+  ptDirection->vY = *(float *)&ptHumanViewQTask[11].tQTaskChildren.ptHead;
   result = (struct QTask_s *)ptHumanViewQTask[11].tQTaskRefList.ptHead;
-  LODWORD(ptDirection->vZ) = result;
+  ptDirection->vZ = *(float *)&result;
   return result;
 }
 
@@ -1135,7 +1136,7 @@ void __cdecl HumanView_Open()
     v0,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))HumanView_GetSerializeParameterListHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(732, 4);
+  v2 = ParameterList_New(36);
   v3 = Level_eParameterTypebool8;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

@@ -327,7 +327,7 @@ void __cdecl AmbientArea_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/objects/ambientarea.c:392  [size]
 void __cdecl AmbientArea_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AmbientArea_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AmbientArea_ptParameterList;
 }
 
 // source: j/0/objects/ambientarea.c:408  [anchor-mhash]
@@ -457,7 +457,7 @@ void __cdecl AmbientArea_Open()
     DynCubeObj_eDynCubeObjRegisterQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))AmbientArea_RegisterHandler);
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRemoveQTaskEvent, AmbientArea_RemoveHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(272, 4);
+  v1 = ParameterList_New(13);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -561,15 +561,7 @@ void __cdecl AmbientArea_SetParameters(
   qmemcpy(&ptQTask[1].tQTaskRefList.ptMiddle, ptSize, 0x18u);
   qmemcpy(&ptQTask[2].tQTaskChildren, ptOrientation, sizeof(struct QTask_s));
   *(double *)&ptQTask[4].ptNext = vFalloff;
-  v6 = zSoundDefString;
-  v7 = (char *)&ptQTask[4].tQTaskRefList.ptMiddle + 3 - zSoundDefString;
-  do
-  {
-    v8 = *v6;
-    v6[v7] = *v6;
-    ++v6;
-  }
-  while ( v8 );
+  strcpy((char *)&ptQTask[4].tQTaskRefList.ptMiddle + 3, zSoundDefString);
 }
 
 // source: j/0/objects/ambientarea.c:656  [anchor-callee]

@@ -107,7 +107,7 @@ void __cdecl Bomb_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/bomb.c:248  [size]
 void __cdecl Bomb_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Bomb_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Bomb_ptParameterList;
 }
 
 // source: j/0/weapons/bomb.c:264  [anchor-callee]
@@ -159,8 +159,8 @@ void __cdecl Bomb_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxCon
   int v5; // eax
   double v6; // st6
 
-  *((_DWORD *)pxContext + 3) = ptQTask + 1;
-  *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+  *((_DWORD *)pxContext + 3) = (unsigned int)(uintptr_t)(ptQTask + 1);
+  *((_DWORD *)pxContext + 4) = (unsigned int)(uintptr_t)((char *)ptQTask + 124);
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
   else
@@ -187,7 +187,7 @@ void __cdecl Bomb_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxCon
   {
     if ( BYTE2(ptQTask[16].tQTaskChildren.ptMiddle) )
     {
-      *((_DWORD *)pxContext + 6) = &ComputerMenu_tComputerMenuResource.atQSpriteHilight[5];
+      *((_DWORD *)pxContext + 6) = (unsigned int)(uintptr_t)&ComputerMenu_tComputerMenuResource.atQSpriteHilight[5];
       ComputerObject_DrawSprite((struct DrawComputerObjectContext_s *)pxContext);
       *((_DWORD *)pxContext + 6) = 0;
     }
@@ -354,14 +354,7 @@ struct QTask_s *__cdecl sub_476CC0(unsigned __int16 a1, int a2, void *a3)
   qmemcpy(igi2_frame.v17, &igi2_frame.ptOrientation, sizeof(igi2_frame.v17));
   v7 = Script_ParseLineInt32("WEAPON_ID_C4BOMB");
   zFixedModel = WeaponType_GetWeaponTypeFromID(v7)->zFixedModel;
-  v9 = (char *)&igi2_frame.ptQTask.tQTaskRefList - zFixedModel;
-  do
-  {
-    v10 = *zFixedModel;
-    zFixedModel[v9] = *zFixedModel;
-    ++zFixedModel;
-  }
-  while ( v10 );
+  strcpy((char *)&igi2_frame.ptQTask.tQTaskRefList, zFixedModel);
   ptPrev = v5[3].ptPrev;
   v12 = *(_DWORD *)(a2 + 40);
   igi2_frame.v18 = *(_DWORD *)(a2 + 36);

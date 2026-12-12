@@ -243,7 +243,7 @@ void __cdecl DebugConsoleTask_SetActiveWindow(struct QTask_s *ptWindow)
   }
   if ( ptWindow )
   {
-    pxObject[118] = QTask_NewQTaskRef(ptWindow);
+    pxObject[118] = (unsigned int)(uintptr_t)QTask_NewQTaskRef(ptWindow);
     pxObject[102] = 1;
     pxObject[76] = 0;
   }
@@ -500,12 +500,12 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
   char *pxObject; // ebp
-  int v2; // edx
+  char **v2; // edx
   int v3; // ecx
   int v4; // eax
   int v5; // ecx
   bool v6; // zf
-  int v7; // eax
+  char *v7; // eax
   int i; // edi
   struct QSprite_s *v9; // esi
   int StringWidth; // eax
@@ -523,6 +523,8 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
   double v22; // st6
   double v23; // st5
   DWORD PerformanceCounter; // eax
+  struct DrawConsoleContext_s drawContext;
+  struct DrawConsoleContextReturn_s drawReturn;
 
   if ( DebugConsoleTask_ptQTaskRef )
   {
@@ -537,34 +539,30 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
         {
           if ( *((_DWORD *)pxObject + 81) )
             *((_DWORD *)pxObject + 120) = Timer_Read();
-          v2 = *((_DWORD *)pxObject + 106);
-          memset(igi2_frame.v41, 0, sizeof(igi2_frame.v41));
-          memset(igi2_frame.v40, 0, sizeof(igi2_frame.v40));
+          v2 = *(char ***)(pxObject + 424);
+          memset(&drawContext, 0, sizeof(drawContext));
+          memset(&drawReturn, 0, sizeof(drawReturn));
           v3 = *((_DWORD *)pxObject + 104);
-          igi2_frame.v41[3] = *((_DWORD *)pxObject + 103);
+          drawContext.tDrawWindow.nWidth = *((_DWORD *)pxObject + 103);
+          drawContext.tDrawWindow.nHeight = v3;
           v4 = *((_DWORD *)pxObject + 81);
-          igi2_frame.v41[4] = v3;
           v5 = *((_DWORD *)pxObject + 76);
-          igi2_frame.v41[1] = 0;
-          igi2_frame.v41[2] = 0;
-          igi2_frame.v41[0] = v2;
-          igi2_frame.v41[6] = v4;
-          igi2_frame.v41[7] = v5;
+          drawContext.azWindowText = v2;
+          drawContext.isActive = v4;
+          drawContext.isZoom = v5;
           igi2_frame.v39 = COERCE_FLOAT(Timer_Read());
           if ( *((float *)pxObject + 121) * 1000.0 + (double)*((int *)pxObject + 120) <= (double)SLODWORD(igi2_frame.v39)
-            || (v6 = *((_DWORD *)pxObject + 74) == 0, igi2_frame.v41[5] = 1, !v6) )
+            || (v6 = *((_DWORD *)pxObject + 74) == 0, drawContext.isShowTitle = true, !v6) )
           {
-            igi2_frame.v41[5] = 0;
+            drawContext.isShowTitle = false;
           }
-          v7 = *((_DWORD *)pxObject + 118);
+          v7 = *(char **)(pxObject + 472);
           if ( v7 )
-            igi2_frame.v41[8] = *(_DWORD *)(v7 + 8);
-          else
-            igi2_frame.v41[8] = 0;
-          igi2_frame.v41[9] = igi2_frame.v40;
-          ((void (__cdecl *)(struct QTask_s *, _DWORD *))QTask_aatQTaskFinalEvent[DebugConsoleTask_eDrawConsoleQTaskEvent][igi2_frame.pptLeftChild->eQTaskType].pfHandler)(
+            drawContext.ptActiveWindow = *(struct QTask_s **)(v7 + 8);
+          drawContext.ptReturn = &drawReturn;
+          ((void (__cdecl *)(struct QTask_s *, struct DrawConsoleContext_s *))QTask_aatQTaskFinalEvent[DebugConsoleTask_eDrawConsoleQTaskEvent][igi2_frame.pptLeftChild->eQTaskType].pfHandler)(
             igi2_frame.pptLeftChild,
-            igi2_frame.v41);
+            &drawContext);
           for ( i = 0; i < (int)(*((_DWORD *)pxObject + 104)); ++i )
             Text_SetString(
               *(struct StaticTilemap_s **)(*((_DWORD *)pxObject + 105) + 4 * i),
@@ -583,8 +581,8 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
             *(float *)&igi2_frame.pptLeftChild = (float)nHeight;
             *((_DWORD *)pxObject + 83) = 0;
             *((_DWORD *)pxObject + 82) = 0;
-            List_AddTail((_DWORD *)pxObject + 82, (int)&RenderContext_tDrawList);
-            if ( igi2_frame.v40[2] && igi2_frame.v40[3] && *((_DWORD *)pxObject + 102) && *((_DWORD *)pxObject + 81) )
+            List_AddTail((_DWORD *)pxObject + 82, (intptr_t)&RenderContext_tDrawList);
+            if ( drawReturn.tActiveWindowRect.nWidth && drawReturn.tActiveWindowRect.nHeight && *((_DWORD *)pxObject + 102) && *((_DWORD *)pxObject + 81) )
             {
               if ( *((float *)pxObject + 110) <= 1.0 )
                 v14 = *((float *)pxObject + 110);
@@ -601,10 +599,10 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
               igi2_frame.vB = v14 * 128.0;
               igi2_frame.vG = v15 * 128.0;
               igi2_frame.vR = v16 * 128.0;
-              igi2_frame.vHeight = (double)(int)igi2_frame.v40[3] * *(float *)&igi2_frame.pptLeftChild;
-              igi2_frame.vWidth = (double)(int)igi2_frame.v40[2] * igi2_frame.v39;
-              igi2_frame.vY = (double)(int)igi2_frame.v40[1] * *(float *)&igi2_frame.pptLeftChild;
-              igi2_frame.vX = (double)(int)igi2_frame.v40[0] * igi2_frame.v39;
+              igi2_frame.vHeight = (double)drawReturn.tActiveWindowRect.nHeight * *(float *)&igi2_frame.pptLeftChild;
+              igi2_frame.vWidth = (double)drawReturn.tActiveWindowRect.nWidth * igi2_frame.v39;
+              igi2_frame.vY = (double)drawReturn.tActiveWindowRect.nY * *(float *)&igi2_frame.pptLeftChild;
+              igi2_frame.vX = (double)drawReturn.tActiveWindowRect.nX * igi2_frame.v39;
               QSprite_RegisterBlankA(igi2_frame.vX, igi2_frame.vY, igi2_frame.vWidth, igi2_frame.vHeight, igi2_frame.vR, igi2_frame.vG, igi2_frame.vB, *((float *)pxObject + 117), 0x80000u, -1);
             }
             if ( *((int *)pxObject + 104) > 0 )
@@ -643,7 +641,7 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
               }
               while ( v13 < (int)(*((_DWORD *)pxObject + 104)) );
             }
-            if ( igi2_frame.v40[4] )
+            if ( drawReturn.isCursor )
             {
               if ( *((float *)pxObject + 113) <= 1.0 )
                 v21 = *((float *)pxObject + 113);
@@ -661,8 +659,8 @@ void __cdecl DebugConsoleTask_DrawHandler(struct QTask_s *ptQTask)
               igi2_frame.vBa = v22 * 128.0;
               igi2_frame.vGa = v23 * 128.0;
               igi2_frame.vRa = *(float *)&igi2_frame.pptLeftChild + 1.0;
-              igi2_frame.vWidtha = (double)(int)igi2_frame.v40[6] * *(float *)&igi2_frame.pptLeftChild;
-              igi2_frame.vYa = (double)(int)igi2_frame.v40[5] * igi2_frame.v39;
+              igi2_frame.vWidtha = (double)drawReturn.nCursorY * *(float *)&igi2_frame.pptLeftChild;
+              igi2_frame.vYa = (double)drawReturn.nCursorX * igi2_frame.v39;
               QSprite_RegisterBlank(igi2_frame.vYa, igi2_frame.vWidtha, 2.0, igi2_frame.vRa, igi2_frame.vGa, igi2_frame.vBa, igi2_frame.v37, 0, -1);
             }
             RenderContext_RenderAll();
@@ -692,7 +690,7 @@ void __cdecl sub_557460(struct DebugConsoleTask_s *ptDebugConsoleTask)
 // source: h/2/debugconsoletask.c:793  [size]
 void __cdecl DebugConsoleTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DebugConsoleTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DebugConsoleTask_ptParameterList;
 }
 
 // source: h/2/debugconsoletask.c:809  [anchor-mhash]
@@ -1022,7 +1020,7 @@ LABEL_15:
           {
             pxObject[154] = v8 + 1;
           }
-          pxObject[pxObject[154] + 121] = Mem_AllocFn(strlen(zCommand) + 1, 4);
+          pxObject[pxObject[154] + 121] = (unsigned int)(uintptr_t)Mem_AllocFn(strlen(zCommand) + 1, 4);
           strcpy((char *)pxObject[pxObject[154] + 121], zCommand);
         }
         else
@@ -1092,7 +1090,7 @@ void __cdecl DebugConsoleTask_Open()
     v2,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(872, 4);
+  v3 = ParameterList_New(43);
   v3->nParameters = 0;
   v3->nMaxParameters = 43;
   v4 = Level_eParameterTypebool8;

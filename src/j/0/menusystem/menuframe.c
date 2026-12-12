@@ -173,14 +173,14 @@ void __cdecl MenuFrame_DeleteHandler(struct QTask_s *ptQTask)
 void __cdecl MenuFrame_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   int v2; // eax
-  _DWORD *p_eQTaskType; // edi
+  struct QSprite_s **p_eQTaskType; // edi
   int v4; // esi
   char zResourceName[64]; // [esp+4h] [ebp-40h] BYREF
 
   if ( *(_DWORD *)&ptQTask[1].eQTaskType )
   {
     v2 = 0;
-    p_eQTaskType = &ptQTask[3].eQTaskType;
+    p_eQTaskType = (struct QSprite_s **)&ptQTask[3].eQTaskType;
     do
     {
       v4 = v2 + 1;
@@ -282,7 +282,7 @@ LABEL_13:
 // source: j/0/menusystem/menuframe.c:423  [size]
 void __cdecl MenuFrame_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MenuFrame_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MenuFrame_ptParameterList;
 }
 
 // source: j/0/menusystem/menuframe.c:441  [anchor-hash]
@@ -311,7 +311,7 @@ void __cdecl MenuFrame_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MenuFrame_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ParameterList_eUpdateInternalDataQTaskEvent, MenuFrame_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v1 = ParameterList_New(10);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeString32;
   v1->nParameters = 0;

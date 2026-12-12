@@ -35,7 +35,7 @@ void __cdecl AlarmLight_ReflectorRegisterLight(
     iMagicVertex);
   v3 = *(float *)&ptCreator[8].tQTaskRefList.ptTail;
   v4 = *(float *)&ptCreator[9].tQTaskChildren.ptMiddle;
-  LODWORD(igi2_frame.tCorner0.vY) = ptCreator[9].ptNext;
+  igi2_frame.tCorner0.vY = *(float *)&ptCreator[9].ptNext;
   igi2_frame.v15 = v4;
   if ( (TransContext_tActiveTransContext.tPos.vZ - *(double *)&ptCreator[1].tQTaskChildren.ptTail) * v4
      + (TransContext_tActiveTransContext.tPos.vY - *(double *)&ptCreator[1].tQTaskChildren.ptHead) * igi2_frame.tCorner0.vY
@@ -532,7 +532,7 @@ LABEL_9:
 // source: j/0/objects/alarmlight.c:590  [size]
 void __cdecl AlarmLight_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AlarmLight_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AlarmLight_ptParameterList;
 }
 
 // source: j/0/objects/alarmlight.c:606  [anchor-mhash]
@@ -726,7 +726,7 @@ void __cdecl AlarmLight_Open()
   unsigned int v5; // edi
   char **v6; // esi
   unsigned __int16 v7; // si
-  _DWORD *v8; // esi
+  struct ParameterEnumItem_s *v8; // esi
 
   v0 = QTask_NewQTaskType("AlarmLight", 584, SectorInteriorObject_eQTaskType, 0, 0);
   AlarmLight_eQTaskType = v0;
@@ -764,7 +764,7 @@ void __cdecl AlarmLight_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v1 = ParameterList_New(8);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -785,23 +785,14 @@ void __cdecl AlarmLight_Open()
     "On expression",
     7u,
     nullptr);
-  v3 = 384;
-  v4 = AlarmLight_azModelParameterName;
-  do
+  for (int i = 0; i < 3; ++i)
   {
-    ParameterList_AddParameter(AlarmLight_ptParameterList, v3, Level_eParameterTypeString16, *v4, 7u, nullptr);
-    v3 += 16;
-    ++v4;
+    ParameterList_AddParameter(AlarmLight_ptParameterList, 384 + i * 16, Level_eParameterTypeString16, AlarmLight_azModelParameterName[i], 7u, nullptr);
   }
-  while ( v3 < 432 );
-  v5 = 432;
-  v6 = AlarmLight_azSoundParameterName;
-  do
+  for (int i = 0; i < 2; ++i)
   {
-    ParameterList_AddParameter(AlarmLight_ptParameterList, v5, Level_eParameterTypeString16, *v6++, 7u, nullptr);
-    v5 += 32;
+    ParameterList_AddParameter(AlarmLight_ptParameterList, 432 + i * 32, Level_eParameterTypeString16, AlarmLight_azSoundParameterName[i], 7u, nullptr);
   }
-  while ( (int)v6 < 7050912 );
   v7 = QTask_NewQTaskType("AlarmLightReflector", 336, RigidMagicObj_eQTaskType, 0, 0);
   AlarmLightReflector_eQTaskType = v7;
   QTask_LinkQTaskEventHandlerFn(v7, 0, AlarmLight_ReflectorCreateHandler);
@@ -816,12 +807,12 @@ void __cdecl AlarmLight_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v8 = Mem_AllocFn(18444, 4);
-  v8[1] = 0;
-  *v8 = 0;
-  v8[4610] = "TASKTYPE_ALARMLIGHTREFLECTOR";
-  Wildcard_CreateNFA("TASKTYPE_ALARMLIGHTREFLECTOR", v8 + 2, (char *)v8 + 10248);
-  List_AddTail(v8, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v8 = Mem_AllocFn(sizeof(*v8), 4);
+  v8->ptNext = nullptr;
+  v8->ptPrev = nullptr;
+  v8->zPattern = "TASKTYPE_ALARMLIGHTREFLECTOR";
+  Wildcard_CreateNFA(v8->zPattern, (int *)v8->atQMatchNFA, (char *)v8->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v8, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
   AlarmLight_ptLightGameSprite = GameFunctions_RegisterGameSprite("alarmlight.spr");
 }
 

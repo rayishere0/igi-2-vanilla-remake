@@ -4,7 +4,7 @@
 // source: j/0/objects/conveyorbelt.c:64  [size]
 void __cdecl ConveyorBelt_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ConveyorBelt_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = ConveyorBelt_ptSerializeParameterList;
 }
 
 // source: j/0/objects/conveyorbelt.c:88  [anchor-mhash]
@@ -105,7 +105,7 @@ void __cdecl ConveyorBelt_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: j/0/objects/conveyorbelt.c:170  [size]
 void __cdecl ConveyorBelt_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ConveyorBelt_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ConveyorBelt_ptParameterList;
 }
 
 // source: j/0/objects/conveyorbelt.c:186  [anchor-strings]
@@ -169,7 +169,7 @@ void __cdecl ConveyorBelt_Open()
   __int16 v3; // bx
   struct ParameterList_s *v4; // eax
   int v5; // edx
-  int nMaxParameters; // [esp+10h] [ebp-4h] BYREF
+  struct ParameterList_s *ptBaseParameterList;
 
   ConveyorBelt_eQTaskType = QTask_NewQTaskType("ConveyorBelt", 520, EditRigidObj_eQTaskType, 0, 0);
   v0 = QTask_NewQTaskEventFn(0, "PushObject");
@@ -192,9 +192,9 @@ void __cdecl ConveyorBelt_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  nMaxParameters = 0;
-  ((void (__cdecl *)(_DWORD, int *))QTask_aatQTaskFinalEvent[v3][EditRigidObj_eQTaskType].pfHandler)(0, &nMaxParameters);
-  ConveyorBelt_ptParameterList = ParameterList_Derive((struct ParameterList_s *)nMaxParameters, 2);
+  ptBaseParameterList = nullptr;
+  ((void (__cdecl *)(_DWORD, struct ParameterList_s **))QTask_aatQTaskFinalEvent[v3][EditRigidObj_eQTaskType].pfHandler)(0, &ptBaseParameterList);
+  ConveyorBelt_ptParameterList = ParameterList_Derive(ptBaseParameterList, 2);
   ParameterList_AddParameterMinMax(
     ConveyorBelt_ptParameterList,
     0x200u,
@@ -223,7 +223,7 @@ void __cdecl ConveyorBelt_Open()
     ConveyorBelt_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))ConveyorBelt_GetSerializeParameterListHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v4 = ParameterList_New(2);
   v5 = Level_eParameterTypeReal32;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;

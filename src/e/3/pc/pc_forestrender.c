@@ -321,7 +321,7 @@ LABEL_34:
               v50[1] = igi2_frame.tAveragePos.vY;
               igi2_frame.tAveragePos.vZ = v49 * 0.5;
               v50[2] = igi2_frame.tAveragePos.vZ;
-              *((_DWORD *)&igi2_frame.v52[2]->ptFaces + igi2_frame.iFaceb++) = (char *)igi2_frame.v52[1] + v39 * 4;
+              *((void **)&igi2_frame.v52[2]->ptFaces + igi2_frame.iFaceb++) = (char *)igi2_frame.v52[1] + v39 * 4;
               v39 += 7;
               if ( igi2_frame.iFaceb >= *(unsigned __int16 *)(v38 + 18) )
                 break;
@@ -1306,9 +1306,9 @@ struct ForestRender_Morph_t *__cdecl ForestRender_DrawFoliageFaceGroup(
 // source: e/3/pc/pc_forestrender.c:1190  [size]
 int __cdecl ForestRender_SortedFacesCompare(void *pxElem1, void *pxElem2)
 {
-  float pxElem2a = *(float *)&pxElem2; // [esp+8h] [ebp+8h] ARGSLOT
-
-  pxElem2a = *(float *)(*(_DWORD *)pxElem2 + 24) - *(float *)(*(_DWORD *)pxElem1 + 24);
+  struct ForestRender_SortedFace_s *f1 = *(struct ForestRender_SortedFace_s **)pxElem1;
+  struct ForestRender_SortedFace_s *f2 = *(struct ForestRender_SortedFace_s **)pxElem2;
+  float pxElem2a = f2->vZ - f1->vZ;
   return LODWORD(pxElem2a) & 0x80000000 | 1;
 }
 
@@ -1594,7 +1594,7 @@ int __cdecl ForestRender_DrawSortedFaces(
       while ( v55 < ptFaceGroup->nNumFaces );
     }
   }
-  qsort(ptBSPTree->ptSortVector, ptFaceGroup->nNumFaces, 4, ForestRender_SortedFacesCompare);
+  qsort(ptBSPTree->ptSortVector, ptFaceGroup->nNumFaces, sizeof(struct ForestRender_SortedFace_s *), (int (*)(const void *, const void *))ForestRender_SortedFacesCompare);
   result = 0;
   if ( ptFaceGroup->nNumFaces )
   {
@@ -1628,8 +1628,7 @@ void __cdecl ForestRender_DrawSortedFaceGroup(struct ForestRender_SortedFaceGrou
 
   v2 = (struct VirModel_s **)(12 * dword_834DC0C + 129448764);
   v3 = (struct VirModel_s **)(12 * (dword_834DC0C ^ 1) + 129448764);
-  LODWORD(g_ptRotationMatrix.tY.vY) = v2;
-  LODWORD(g_ptRotationMatrix.tY.vZ) = v3;
+  struct ForestRender_States_t *ptForestRenderStates = (struct ForestRender_States_t *)v2;
   if ( ptSortedFaceGroup )
   {
     dword_7B73B40[3 * dword_834DC0C] = 1;
@@ -1646,7 +1645,7 @@ void __cdecl ForestRender_DrawSortedFaceGroup(struct ForestRender_SortedFaceGrou
       &ptSortedFaceGroup->atBSPTree[iLOD].atMorphFaceGroups[ptSortedFaceGroup->iFaceGroup],
       &pxRenderMesh->ptFaceGroup[ptSortedFaceGroup->iFaceGroup],
       &ptSortedFaceGroup->atBSPTree[iLOD],
-      (struct ForestRender_States_t *)LODWORD(g_ptRotationMatrix.tY.vY),
+      ptForestRenderStates,
       (unsigned int *)&g_ptStates,
       &ptSortedFaceGroup->tOrientation,
       &ptSortedFaceGroup->tTranslation,
@@ -1668,7 +1667,7 @@ void __cdecl ForestRender_DrawSortedFaceGroup(struct ForestRender_SortedFaceGrou
           &ptSortedFaceGroup->atBSPTree[iAlphaMorphLOD].atMorphFaceGroups[iAlphaMorphFaceGroup],
           &v10->ptFaceGroup[iAlphaMorphFaceGroup],
           &ptSortedFaceGroup->atBSPTree[iAlphaMorphLOD],
-          (struct ForestRender_States_t *)LODWORD(g_ptRotationMatrix.tY.vY),
+          ptForestRenderStates,
           (unsigned int *)&g_ptStates,
           &ptSortedFaceGroup->tOrientation,
           &ptSortedFaceGroup->tTranslation,
@@ -1715,6 +1714,7 @@ void __cdecl ForestRender_Draw(struct DrawForestContext_t *ptContext)
   struct RigidDynCubeObj_t *ptRigidDynCubeObj; // ebp
   struct TransContext_s *ptTransContext; // ebx
   struct LODVirModel_s *ptLODVirModel; // edi
+  struct ForestRender_BSPTree_t *ptBSPTree = *(struct ForestRender_BSPTree_t **)&g_ptRotationMatrix.tZ;
   int nLOD; // ecx
   enum ForestAction_e eAction; // eax
   __int32 v6; // eax
@@ -1752,15 +1752,16 @@ void __cdecl ForestRender_Draw(struct DrawForestContext_t *ptContext)
   igi2_frame.vMorphRatio = -1;
   igi2_frame.ptRotationMatrix.nOps = -1;
   ForestRender_ptTransContext = ptTransContext;
-  LODWORD(igi2_frame.ptRotationMatrix.tY.vY) = ptLODVirModel;
+  LODWORD(igi2_frame.ptRotationMatrix.tY.vY) = (uint32_t)(uintptr_t)ptLODVirModel;
   if ( ptLODVirModel )
   {
-    ForestRender_CreateBSPModel(ptContext, ptLODVirModel, (struct ForestRender_BSPTree_t **)&g_ptRotationMatrix.tZ);
+    ForestRender_CreateBSPModel(ptContext, ptLODVirModel, &ptBSPTree);
+    *(struct ForestRender_BSPTree_t **)&g_ptRotationMatrix.tZ = ptBSPTree;
     ptTransContext = ForestRender_ptTransContext;
   }
   else
   {
-    LODWORD(igi2_frame.ptRotationMatrix.tY.vY) = MTP_ptMissingModel;
+    LODWORD(igi2_frame.ptRotationMatrix.tY.vY) = (uint32_t)(uintptr_t)MTP_ptMissingModel;
     ptLODVirModel = MTP_ptMissingModel;
   }
   nLOD = ptLODVirModel->nLOD;
@@ -1888,31 +1889,28 @@ void __cdecl ForestRender_Draw(struct DrawForestContext_t *ptContext)
                  + igi2_frame.v47[7] * *(float *)((char *)&v19->ptFaceGroup->tAveragePos.vY + LODWORD(igi2_frame.ptRotationMatrix.tZ.vZ))
                  + igi2_frame.v47[6] * *(float *)((char *)&v19->ptFaceGroup->tAveragePos.vX + LODWORD(igi2_frame.ptRotationMatrix.tZ.vZ))
                  + igi2_frame.v45;
-              v26 = (char *)SortRender_AllocItem((void (__cdecl *)(void *))ForestRender_DrawSortedFaceGroup, 152, igi2_frame.vZ);
-              vY = igi2_frame.ptRotationMatrix.tY.vY;
-              *((_DWORD *)v26 + 37) = igi2_frame.piMorphLOD;
-              qmemcpy(v26 + 44, &igi2_frame.ptStates, 0x28u);
-              *((_DWORD *)v26 + 5) = LODWORD(igi2_frame.ptRotationMatrix.tY.vZ);
-              *((_DWORD *)v26 + 6) = LODWORD(igi2_frame.ptRotationMatrix.tZ.vX);
-              *((_DWORD *)v26 + 7) = LODWORD(igi2_frame.ptRotationMatrix.tZ.vY);
-              *(struct real32x3_t *)(v26 + 8) = igi2_frame.ptRotationMatrix.tX;
-              *(float *)v26 = vY;
+              struct ForestRender_SortedFaceGroup_t *pFaceGroupItem = (struct ForestRender_SortedFaceGroup_t *)SortRender_AllocItem((void (__cdecl *)(void *))ForestRender_DrawSortedFaceGroup, sizeof(struct ForestRender_SortedFaceGroup_t), igi2_frame.vZ);
               nOps = igi2_frame.ptRotationMatrix.nOps;
-              *((_DWORD *)v26 + 33) = v18;
-              *((_DWORD *)v26 + 31) = v22;
-              *((_DWORD *)v26 + 34) = nOps;
-              *((float *)v26 + 36) = ptContext->ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.vRealRadius
-                                   * igi2_frame.ptRotationMatrix.tX.vX;
-              *((_DWORD *)v26 + 1) = LODWORD(g_ptRotationMatrix.tZ.vX);
-              qmemcpy(v26 + 84, igi2_frame.v47, 0x28u);
+              pFaceGroupItem->ptLODVirModel = ptLODVirModel;
+              pFaceGroupItem->atBSPTree = ptBSPTree;
+              pFaceGroupItem->tScale = *(struct real32x3_t *)&igi2_frame.ptRotationMatrix.tX;
+              pFaceGroupItem->tTranslation.vX = igi2_frame.ptRotationMatrix.tY.vZ;
+              pFaceGroupItem->tTranslation.vY = igi2_frame.ptRotationMatrix.tZ.vX;
+              pFaceGroupItem->tTranslation.vZ = igi2_frame.ptRotationMatrix.tZ.vY;
+              pFaceGroupItem->tDisplacement.vX = igi2_frame.v43;
+              pFaceGroupItem->tDisplacement.vY = igi2_frame.v44;
+              pFaceGroupItem->tDisplacement.vZ = igi2_frame.v45;
+              memcpy(&pFaceGroupItem->tOrientation, &igi2_frame.ptStates, sizeof(struct real32x9_t));
+              memcpy(&pFaceGroupItem->tMatrix, igi2_frame.v47, sizeof(struct real32x9_t));
+              pFaceGroupItem->iFaceGroup = v22;
+              pFaceGroupItem->iAlphaMorphFaceGroup = (nOps >= 0 && ptBSPTree) ? *(_DWORD *)(156 * nOps + (uintptr_t)ptBSPTree + 4) : 0;
+              pFaceGroupItem->iLOD = v18;
+              pFaceGroupItem->iAlphaMorphLOD = nOps;
+              pFaceGroupItem->bLight = ptContext->bLight;
+              pFaceGroupItem->vRadius = ptContext->ptRigidDynCubeObj->tModelObj.tDynCubeObj.tQObj.vRealRadius * igi2_frame.ptRotationMatrix.tX.vX;
+              pFaceGroupItem->vAlphaMorphFactor = *(float *)&igi2_frame.piMorphLOD;
               vX = igi2_frame.ptRotationMatrix.tY.vX;
-              *((float *)v26 + 8) = igi2_frame.v43;
-              *((float *)v26 + 9) = igi2_frame.v44;
-              *((float *)v26 + 10) = igi2_frame.v45;
               v18 = igi2_frame.vMorphRatio;
-              *((_DWORD *)v26 + 35) = ptContext->bLight;
-              if ( nOps >= 0 )
-                *((_DWORD *)v26 + 32) = *(_DWORD *)(156 * nOps + LODWORD(g_ptRotationMatrix.tZ.vX) + 4);
             }
             else
             {
@@ -2009,7 +2007,7 @@ void __cdecl ForestRender_Draw(struct DrawForestContext_t *ptContext)
   {
     g_ptRotationMatrix.tX.vY = 0.0;
     LODWORD(g_ptRotationMatrix.tX.vZ) = ptContext->eDrawMode;
-    LODWORD(g_ptRotationMatrix.tX.vX) = ptLODVirModel->aptVirModel[0];
+    LODWORD(g_ptRotationMatrix.tX.vX) = (uint32_t)(uintptr_t)ptLODVirModel->aptVirModel[0];
     v32 = 0;
     g_ptRotationMatrix.tY.vX = (ModelObj_vLODBias * 16.0 + 1.0) * (ModelObj_vLODBias * 16.0 + 1.0);
     if ( nLOD > 0 )

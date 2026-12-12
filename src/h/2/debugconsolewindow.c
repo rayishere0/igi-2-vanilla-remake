@@ -20,7 +20,7 @@ void __cdecl DebugConsoleWindow_ListCommandParser(int argc, char **argv, void *p
   #pragma pack(pop)
   struct DebugConsole_s *ptHead; // edx
   int tConsoleID; // edi
-  void (__cdecl *pfDebugConsolePrintCallback)(char *, void *); // ecx
+  void (__cdecl *pfDebugConsolePrintCallback)(const char *, void *); // ecx
   struct DebugConsole_s *v6; // ebx
   struct DebugConsole_s *ptNext; // eax
   struct DebugConsole_s *v8; // ecx
@@ -30,7 +30,7 @@ void __cdecl DebugConsoleWindow_ListCommandParser(int argc, char **argv, void *p
   char *zName; // esi
   struct DebugConsole_s *v13; // eax
   int v14; // ecx
-  void (__cdecl *v15)(char *, void *); // ecx
+  void (__cdecl *v15)(const char *, void *); // ecx
   struct DebugConsole_s *v16; // ebx
   struct DebugConsole_s *v17; // eax
   struct DebugConsole_s *v18; // ecx
@@ -171,7 +171,7 @@ void __cdecl DebugConsoleWindow_SetConsoleParser(int argc, char **argv, void *px
   struct QTask_s *v3; // ebx
   _DWORD *p_ptPrev; // esi
   int v5; // edi
-  void (__cdecl *pfDebugConsolePrintCallback)(char *, void *); // ecx
+  void (__cdecl *pfDebugConsolePrintCallback)(const char *, void *); // ecx
   struct DebugConsole_s *v7; // ebx
 
   v3 = DebugConsoleWindow_ptActiveQTask;
@@ -248,7 +248,7 @@ void __cdecl DebugConsoleWindow_KillParser(int argc, char **argv, void *pxComman
   struct QTask_s **p_ptParent; // edi
   struct QTask_s *v6; // esi
   unsigned __int16 v7; // cx
-  void (__cdecl *pfDebugConsolePrintCallback)(char *, void *); // ecx
+  void (__cdecl *pfDebugConsolePrintCallback)(const char *, void *); // ecx
   struct DebugConsole_s *v9; // ebx
 
   v3 = DebugConsoleWindow_ptActiveQTask;
@@ -295,7 +295,7 @@ void __cdecl DebugConsoleWindow_ChangeSizeParser(int argc, char **argv, void *px
   struct QTask_s *v3; // ebp
   int v4; // ebx
   struct QTask_s *ptParent; // edx
-  void (__cdecl *pfDebugConsolePrintCallback)(char *, void *); // ecx
+  void (__cdecl *pfDebugConsolePrintCallback)(const char *, void *); // ecx
   struct DebugConsole_s *v7; // ebx
   struct DebugConsoleWindow_s *ptDebugConsoleWindow; // [esp+8h] [ebp-4h]
 
@@ -718,14 +718,11 @@ LABEL_20:
           igi2_frame.zTemp[0] = *(_BYTE *)pxContext;
           QString_ReAlloc((struct QString_s *)&ptQTask[1].eQTaskType, 1u);
           v17 = nullptr;
-          do
+          if ( (uintptr_t)ptQTask[2].ptNext > 0 && ptQTask[2].ptPrev )
           {
-            if ( v17 >= ptQTask[2].ptNext )
-              break;
-            *((_BYTE *)&v17->ptNext + (unsigned int)ptQTask[2].ptPrev) = igi2_frame.zTemp[(_DWORD)v17];
-            v17 = (struct QTask_s *)((char *)v17 + 1);
+            ((char *)ptQTask[2].ptPrev)[0] = igi2_frame.zTemp[0];
+            v17 = (struct QTask_s *)1;
           }
-          while ( !v17 );
           ptQTask[2].tQTaskChildren.ptMiddle = v17;
           QString_InsertSubString(
             (struct QString_s *)&ptQTask[2].tQTaskChildren.ptTail,
@@ -974,7 +971,7 @@ void __cdecl DebugConsoleWindow_UpdateInternalDataHandler(struct QTask_s *ptQTas
 // source: h/2/debugconsolewindow.c:807  [size]
 void __cdecl DebugConsoleWindow_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DebugConsoleWindow_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DebugConsoleWindow_ptParameterList;
 }
 
 // source: h/2/debugconsolewindow.c:828  [anchor-callee]
@@ -1225,7 +1222,7 @@ void __cdecl DebugConsoleWindow_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v3 = Level_eParameterTypeInt32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

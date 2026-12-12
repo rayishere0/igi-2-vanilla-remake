@@ -1,5 +1,8 @@
 /* g/0/animtrigger.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <android/log.h>
+#endif
 
 // source: g/0/animtrigger.c:49  [anchor-mhash]
 struct Result_s *__cdecl AnimTrigger_DefineAnimTriggerCB(
@@ -85,7 +88,12 @@ void __cdecl AnimTrigger_ProcessFileCB(
     if ( !v3 )
     {
       LDebug_Error("AnimTrigger_ParseConfigFile(): Couldn't load script: %s", zFilename);
+#if defined(__ANDROID__) || defined(ANDROID)
+      __android_log_print(ANDROID_LOG_WARN, "IGI2", "Skipping unloadable optional anim trigger script: %s", zFilename);
+      return;
+#else
       abort();
+#endif
     }
     Script_Execute(v3);
     Script_Delete(v4);
@@ -181,14 +189,14 @@ void __cdecl AnimTrigger_ParseConfigFile(char *zFile)
 // source: g/0/animtrigger.c:262  [size]
 void __cdecl AnimTrigger_ParseConfigDirectory(char *zDirectory)
 {
-  int pxContext[2]; // [esp+0h] [ebp-8h] BYREF
+  struct ScriptDirListContext_s ctx;
 
-  pxContext[0] = (int)AnimTrigger_ProcessFileCB;
-  pxContext[1] = 0;
+  ctx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))AnimTrigger_ProcessFileCB;
+  ctx.pxContext = nullptr;
   File_DirList(
     zDirectory,
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-    pxContext);
+    &ctx);
 }
 
 // source: g/0/animtrigger.c:276  [anchor-callee]

@@ -254,7 +254,6 @@ void __cdecl RotateAttachment_UpdateInternalDataHandler(struct QTask_s *ptQTask,
   struct QTask_s *ptNext; // eax
   struct QTask_s *ptPrev; // eax
   struct QTask_s *ptTail; // edx
-  struct QReference_s *ptMiddle; // ecx
   struct QTask_s *v7; // edx
   unsigned __int16 v8; // cx
   struct QTask_s *v9; // eax
@@ -278,9 +277,7 @@ void __cdecl RotateAttachment_UpdateInternalDataHandler(struct QTask_s *ptQTask,
     ptQTask[1].ptPrev = nullptr;
   }
   ptTail = (struct QTask_s *)ptQTask[1].tQTaskRefList.ptTail;
-  ptMiddle = ptQTask[1].tQTaskRefList.ptMiddle;
   ptQTask[1].ptParent = (struct QTask_s *)ptQTask[1].tQTaskRefList.ptHead;
-  *(_DWORD *)&ptQTask[1].eQTaskType = ptMiddle;
   ptQTask[2].ptNext = ptTail;
   v7 = ptQTask->ptParent;
   ptParent = v7;
@@ -344,7 +341,7 @@ void __cdecl RotateAttachment_UpdateInternalDataHandler(struct QTask_s *ptQTask,
 // source: h/2/rotateattachment.c:267  [size]
 void __cdecl RotateAttachment_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = RotateAttachment_ptParameterList;
+  *(struct ParameterList_s **)pxContext = RotateAttachment_ptParameterList;
 }
 
 // source: h/2/rotateattachment.c:285  [size]
@@ -379,7 +376,7 @@ void __cdecl RotateAttachment_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v3 = Level_eParameterTypeReal32;
   v2->nParameters = 0;
   v2->nMaxParameters = 5;

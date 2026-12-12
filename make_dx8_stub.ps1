@@ -1,0 +1,5 @@
+$MSVC = "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x86"
+Set-Location "C:\Users\R\Documents\IGI 2 DECOMPILATION STATIC SCRATCH PROJECT\igi2-decomp"
+& "$MSVC\cl.exe" /c /nologo dx8_stub.c /Fo"dx8_stub.obj"
+& "$MSVC\lib.exe" /nologo /OUT:"dx8_stub.lib" "dx8_stub.obj"
+Write-Host "Done"

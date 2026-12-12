@@ -132,7 +132,7 @@ void __cdecl ScreenGrab_UpdateInternalDataHandler(struct QTask_s *ptQTask, void 
 // source: h/2/screengrab.c:297  [size]
 void __cdecl ScreenGrab_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ScreenGrab_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ScreenGrab_ptParameterList;
 }
 
 // source: h/2/screengrab.c:317  [anchor-hash]
@@ -159,7 +159,7 @@ void __cdecl ScreenGrab_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v3 = Level_eParameterTypeVarString;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

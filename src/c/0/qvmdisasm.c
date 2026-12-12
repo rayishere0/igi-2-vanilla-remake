@@ -43,40 +43,20 @@ int __cdecl QVMDisAsm_Disassemble(
   igi2_frame.ptFile = v5;
   if ( v5 )
   {
-    v6 = &QVM_atOpCode[0].apfOpCodeEvent[1];
-    igi2_frame.iOpCode = 0;
-    igi2_frame.v21 = igi2_frame.azOpCodeName;
-    igi2_frame.v22 = &QVM_atOpCode[0].apfOpCodeEvent[1];
-    v7 = -(int)&igi2_frame.tGetNameContext;
-    do
+    for (int i = 0; i < 49; ++i)
     {
-      if ( (int)v6 >= 139287148 && (int)v6 < 139288324 && *v6 )
-        (*v6)(&igi2_frame.tGetNameContext, nullptr, igi2_frame.iOpCode, 1);
-      p_tGetNameContext = &igi2_frame.tGetNameContext;
-      do
-      {
-        v9 = p_tGetNameContext->zName[0];
-        igi2_frame.azOpCodeName[v7 + (_DWORD)p_tGetNameContext] = p_tGetNameContext->zName[0];
-        p_tGetNameContext = (struct QVMGetNameContext_s *)((char *)p_tGetNameContext + 1);
-      }
-      while ( v9 );
-      v10 = strlen(igi2_frame.v21);
+      if ( QVM_atOpCode[i].apfOpCodeEvent[1] )
+        QVM_atOpCode[i].apfOpCodeEvent[1](&igi2_frame.tGetNameContext, nullptr, i, 1);
+      char *dst = (char *)&igi2_frame.azOpCodeName[10 * i];
+      strncpy(dst, igi2_frame.tGetNameContext.zName, 10);
+      size_t v10 = strlen(dst);
       if ( v10 <= 8 )
       {
-        memset(&igi2_frame.tGetNameContext.zName[(_DWORD)&igi2_frame.azOpCodeName[v10 + v7]], 0x20u, 9 - v10);
-        v5 = igi2_frame.ptFile;
-        nProgamSize = nStartPC;
+        memset(&dst[v10], ' ', 9 - v10);
         v10 = 9;
-        v6 = igi2_frame.v22;
       }
-      igi2_frame.tGetNameContext.zName[(_DWORD)&igi2_frame.azOpCodeName[v10 + v7]] = 0;
-      v6 += 6;
-      v7 += 10;
-      ++igi2_frame.iOpCode;
-      igi2_frame.v22 = v6;
-      igi2_frame.v21 += 10;
+      dst[v10] = '\0';
     }
-    while ( (int)v6 < 139288324 );
     v11 = ptQVM;
     if ( nProgamSize >= 0 )
     {

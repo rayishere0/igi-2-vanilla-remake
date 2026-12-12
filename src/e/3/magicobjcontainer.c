@@ -1,12 +1,21 @@
 /* e/3/magicobjcontainer.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct ShadowVolumeProtectRequest_s
+{
+  void *pxVertexData;
+  void *pTaskSlot;
+  struct real64x3_t *ptPos;
+  struct real32x9_t *ptOrientation;
+  unsigned int nIndex;
+};
+
 // source: e/3/magicobjcontainer.c:52  [size~]
 void __cdecl MagicObjContainer_RunHandler(struct QTask_s *ptQTask, int ltcg_eax, int ltcg_arg1)
 {
   unsigned int *p_nAllocated; // esi
   struct QObjectVector_s *v5; // ebx
-  _DWORD *v6; // eax
+  struct ShadowVolumeProtectRequest_s *request; // eax
 
   if ( ShadowVolume_isEnabled && ptQTask->ptNext )
   {
@@ -14,12 +23,12 @@ void __cdecl MagicObjContainer_RunHandler(struct QTask_s *ptQTask, int ltcg_eax,
     v5 = ShadowVolume_ptProtectRequestVector;
     if ( ShadowVolume_ptProtectRequestVector->nAllocated == ShadowVolume_ptProtectRequestVector->nSize )
       QObjectVector_Realloc(ShadowVolume_ptProtectRequestVector, ShadowVolume_ptProtectRequestVector->nReallocSize);
-    v6 = v5->papxElement[(*p_nAllocated)++];
-    *v6 = *(_DWORD *)(ltcg_eax + 116);
-    v6[1] = ptQTask;
-    v6[2] = ltcg_eax + 40;
-    v6[3] = ltcg_eax + 124;
-    v6[4] = ltcg_arg1;
+    request = v5->papxElement[(*p_nAllocated)++];
+    request->pxVertexData = *(void **)(ltcg_eax + 116);
+    request->pTaskSlot = ptQTask;
+    request->ptPos = (struct real64x3_t *)(ltcg_eax + 40);
+    request->ptOrientation = (struct real32x9_t *)(ltcg_eax + 124);
+    request->nIndex = ltcg_arg1;
   }
 }
 
@@ -118,11 +127,11 @@ void sub_5C5990()
   v4->nAllocated = 0;
   v4->nReallocSize = 100;
   v4->papxElement = nullptr;
-  v4->nElementSize = 24;
+  v4->nElementSize = sizeof(struct ShadowVolumeProtectRequest_s);
   v4->tMemPool.nBlocks = 0;
   v4->tMemPool.nAllocatedBlocks = 0;
   v4->tMemPool.nAlignment = 4;
-  v4->tMemPool.nBlockSize = 24;
+  v4->tMemPool.nBlockSize = sizeof(struct ShadowVolumeProtectRequest_s);
   v4->tMemPool.nReAllocBlocks = 100;
   v4->tMemPool.tMemPoolFreeList.ptHead = nullptr;
   v4->tMemPool.tMemPoolSegmentList.ptHead = nullptr;

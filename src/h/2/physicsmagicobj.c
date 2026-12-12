@@ -58,7 +58,7 @@ void __cdecl PhysicsMagicObj_UpdateMagicObjHandler(struct QTask_s *ptQTask, void
   {
     struct { float ptDynCubeObj; };
     struct { char igi2_o1[16]; struct real32x3_t Real32x3_Rotate_tTemp; };
-    struct { char igi2_o2[28]; _BYTE tNewPos[40]; };
+    struct { char igi2_o2[28]; _BYTE tNewPos[48]; };
     char igi2_extent[68];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
@@ -83,6 +83,7 @@ void __cdecl PhysicsMagicObj_UpdateMagicObjHandler(struct QTask_s *ptQTask, void
   struct QTask_s *v20; // eax
   int v21; // esi
   void (__cdecl *pfHandler)(struct QTask_s *, struct real32x3_t *); // eax
+  struct UpdateMagicObjContext_t updateContext;
   int v23; // edx
 
   v2 = *((float **)pxContext + 1);
@@ -154,7 +155,10 @@ void __cdecl PhysicsMagicObj_UpdateMagicObjHandler(struct QTask_s *ptQTask, void
   v15 = *(float *)(v13 + 28) * *(float *)&ptQTask[4].tQTaskRefList.ptMiddle
       + *(float *)(v13 + 32) * *(float *)&ptQTask[4].eQTaskType;
   v16 = *(float *)(v13 + 24) * *(float *)&ptQTask[4].tQTaskChildren.ptMiddle;
-  *(_DWORD *)&igi2_frame.tNewPos[36] = (char *)&ptNext->ptNext + *(_DWORD *)(v13 + 36) + 1;
+  {
+    char *nativeQTaskData = (char *)&ptNext->ptNext + *(_DWORD *)(v13 + 36) + 1;
+    memcpy(&igi2_frame.tNewPos[36], &nativeQTaskData, sizeof(nativeQTaskData));
+  }
   *(float *)&igi2_frame.tNewPos[32] = v15 + v16;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.tNewPos, sizeof(struct QTask_s));
   ptHead = ptQTask->tQTaskChildren.ptHead;
@@ -163,8 +167,9 @@ void __cdecl PhysicsMagicObj_UpdateMagicObjHandler(struct QTask_s *ptQTask, void
   {
     if ( ptHead )
     {
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vY) = &ptQTask[3].ptPrev;
-      LODWORD(igi2_frame.Real32x3_Rotate_tTemp.vX) = &ptQTask[1];
+      updateContext.ptParentPos = (struct real64x3_t *)&ptQTask[1];
+      updateContext.ptParentOrientation = (struct real32x9_t *)&ptQTask[3].ptPrev;
+      updateContext.ptTriggeredBy = ptQTask;
       if ( v18 )
       {
         v19 = QTask_nProtectedQTaskStackOffset;
@@ -181,7 +186,7 @@ void __cdecl PhysicsMagicObj_UpdateMagicObjHandler(struct QTask_s *ptQTask, void
           QTask_nProtectedQTaskStackOffset = v23;
           if ( pfHandler )
           {
-            pfHandler(ptHead, &igi2_frame.Real32x3_Rotate_tTemp);
+            pfHandler(ptHead, (struct real32x3_t *)&updateContext);
             v23 = QTask_nProtectedQTaskStackOffset;
           }
           ptHead = (struct QTask_s *)dword_849C7DC[v23];
@@ -207,7 +212,7 @@ void __cdecl PhysicsMagicObj_CollisionEvaluateHandler(struct QTask_s *ptQTask, v
 void __cdecl PhysicsMagicObj_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("PhysicsMagicObj", 1912, PhysicsObj_eQTaskType, 0, 0);
   PhysicsMagicObj_eQTaskType = v0;
@@ -223,12 +228,12 @@ void __cdecl PhysicsMagicObj_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_PHYSICSMAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_PHYSICSMAGICOBJ", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_PHYSICSMAGICOBJ";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: h/2/physicsmagicobj.c:202  [size]

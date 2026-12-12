@@ -50,13 +50,13 @@ int __cdecl gcd_init_qr(struct qr_implementation_s *qrec, int productid)
   querysock = v2->querysock;
   v2->cdkeyprocess = cdkey_process_buf;
   *(_DWORD *)&valaddr.sin_family = 2;
-  valaddr.sin_addr.S_un.S_addr = 0;
+  valaddr.sin_addr.s_addr = 0;
   *(_DWORD *)valaddr.sin_zero = 0;
   localport = -1;
   g_sock = querysock;
   *(_DWORD *)&valaddr.sin_zero[4] = 0;
   valaddr.sin_port = htons(0x74D6u);
-  valaddr.sin_addr.S_un.S_addr = v2->hbaddr.sin_addr.S_un.S_addr;
+  valaddr.sin_addr.s_addr = v2->hbaddr.sin_addr.s_addr;
   gcd_init_common(productid);
   return 0;
 }
@@ -261,11 +261,11 @@ void __cdecl gcd_think()
     {
       if ( !i )
         break;
-      v1 = recvfrom(g_sock, buf_7bd1218, 1023, 0, (struct sockaddr *)&igi2_frame.saddr, &igi2_frame.saddrlen);
+      v1 = recvfrom(g_sock, &buf_7bd1218, 1023, 0, (struct sockaddr *)&igi2_frame.saddr, &igi2_frame.saddrlen);
       if ( v1 != -1 )
       {
         (&buf_7bd1218)[v1] = 0;
-        cdkey_process_buf(buf_7bd1218, v1, (struct sockaddr *)&igi2_frame.saddr);
+        cdkey_process_buf(&buf_7bd1218, v1, (struct sockaddr *)&igi2_frame.saddr);
       }
     }
   }
@@ -506,7 +506,7 @@ char *__cdecl process_oks(char *buf, int isok)
       *((_DWORD *)result + 14) = 2;
       v8 = value_for_key__gcdkeys(buf, igi2_frame.errmsg_t);
       result = goastrdup(v8);
-      *((_DWORD *)v7 + 17) = result;
+      ((struct gsclient_s *)v7)->errmsg = result;
     }
   }
   return result;
@@ -804,7 +804,7 @@ int __cdecl get_sockaddrin__gcdkeys(
   qmemcpy(&broadcast_t[8], "255", 3);
   qmemcpy(&broadcast_t[12], "255", 3);
   *(_DWORD *)&saddr->sin_family = 0;
-  saddr->sin_addr.S_un.S_addr = 0;
+  saddr->sin_addr.s_addr = 0;
   broadcast_t[3] = 46;
   broadcast_t[7] = 46;
   broadcast_t[11] = 46;
@@ -814,10 +814,10 @@ int __cdecl get_sockaddrin__gcdkeys(
   saddr->sin_family = 2;
   saddr->sin_port = htons(port);
   if ( host )
-    saddr->sin_addr.S_un.S_addr = inet_addr(host);
+    saddr->sin_addr.s_addr = inet_addr(host);
   else
-    saddr->sin_addr.S_un.S_addr = 0;
-  if ( saddr->sin_addr.S_un.S_addr != -1 || !strcmp(host, broadcast_t) )
+    saddr->sin_addr.s_addr = 0;
+  if ( saddr->sin_addr.s_addr != -1 || !strcmp(host, broadcast_t) )
   {
     result = (int)host;
   }
@@ -826,7 +826,7 @@ int __cdecl get_sockaddrin__gcdkeys(
     result = (int)gethostbyname(host);
     if ( !result )
       return result;
-    saddr->sin_addr.S_un.S_addr = ***(_DWORD ***)(result + 12);
+    saddr->sin_addr.s_addr = ***(_DWORD ***)(result + 12);
   }
   if ( savehent )
     *savehent = (struct hostent *)result;

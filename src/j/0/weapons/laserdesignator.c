@@ -57,13 +57,13 @@ void __cdecl LaserDesignator_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/laserdesignator.c:143  [size]
 void __cdecl LaserDesignator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LaserDesignator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LaserDesignator_ptParameterList;
 }
 
 // source: j/0/weapons/laserdesignator.c:161  [size]
 void __cdecl LaserDesignator_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), LaserDesignator_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), LaserDesignator_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/laserdesignator.c:180  [anchor-mhash]
@@ -75,7 +75,7 @@ void __cdecl LaserDesignator_GetAnimHandler(struct QTask_s *ptQTask, void *pxCon
 
   v2 = *((_DWORD *)pxContext + 3) - 4;
   v3 = *((char **)pxContext + 5);
-  *((_DWORD *)pxContext + 6) = 0;
+  *((struct AnimHeader_s **)pxContext + 6) = 0;
   *((_DWORD *)pxContext + 7) = 1065353216;
   if ( v2 )
   {
@@ -83,16 +83,16 @@ void __cdecl LaserDesignator_GetAnimHandler(struct QTask_s *ptQTask, void *pxCon
     if ( v4 )
     {
       if ( v4 == 1 )
-        *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 108);
+        *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 108);
     }
     else
     {
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 76);
+      *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 76);
     }
   }
   else
   {
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 44);
+    *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, v3 + 44);
   }
 }
 
@@ -257,7 +257,7 @@ void __cdecl LaserDesignator_Open()
     v0,
     StatusScreen_eStatusDisplayQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))LaserDesignator_StatusDisplayHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v1 = ParameterList_New(8);
   v2 = Level_eParameterTypeReal32;
   v1->nParameters = 0;
   v1->nMaxParameters = 8;

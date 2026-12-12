@@ -1,6 +1,50 @@
 /* h/2/editrigidobjattachedtobone.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct EditRigidObjAttachedToBoneModelCache_s
+{
+  struct QTask_s *ptQTask;
+  struct LODVirModel_s *ptModel;
+  struct EditRigidObjAttachedToBoneModelCache_s *ptNext;
+};
+
+static struct EditRigidObjAttachedToBoneModelCache_s *s_ptModelCache;
+
+static struct LODVirModel_s *EditRigidObjAttachedToBone_GetModel(struct QTask_s *ptQTask)
+{
+  struct EditRigidObjAttachedToBoneModelCache_s *entry;
+
+  for ( entry = s_ptModelCache; entry; entry = entry->ptNext )
+    if ( entry->ptQTask == ptQTask )
+      return entry->ptModel;
+  return nullptr;
+}
+
+static void EditRigidObjAttachedToBone_SetModel(struct QTask_s *ptQTask, struct LODVirModel_s *ptModel)
+{
+  struct EditRigidObjAttachedToBoneModelCache_s **link = &s_ptModelCache;
+
+  while ( *link && (*link)->ptQTask != ptQTask )
+    link = &(*link)->ptNext;
+  if ( !ptModel )
+  {
+    if ( *link )
+    {
+      struct EditRigidObjAttachedToBoneModelCache_s *entry = *link;
+      *link = entry->ptNext;
+      Mem_DeAllocFn(entry);
+    }
+    return;
+  }
+  if ( !*link )
+  {
+    *link = Mem_AllocFn(sizeof(**link), _Alignof(struct EditRigidObjAttachedToBoneModelCache_s));
+    (*link)->ptQTask = ptQTask;
+    (*link)->ptNext = nullptr;
+  }
+  (*link)->ptModel = ptModel;
+}
+
 // source: h/2/editrigidobjattachedtobone.c:36  [anchor-mhash]
 void __cdecl EditRigidObjAttachedToBone_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
@@ -41,7 +85,7 @@ void __cdecl EditRigidObjAttachedToBone_CreateHandler(struct QTask_s *ptQTask, v
   ptQTask[7].tQTaskRefList.ptTail = nullptr;
   ptQTask[7].ptParent = nullptr;
   *(_DWORD *)&ptQTask[7].eQTaskType = 0;
-  v3 = *(int **)&ptQTask[2].eQTaskType;
+  v3 = (int *)EditRigidObjAttachedToBone_GetModel(ptQTask);
   if ( v3 && (v4 = *v3) != 0 )
     ptQTaska = *(float *)(*(_DWORD *)(*(_DWORD *)(v4 + 12) + 12) + 120);
   else
@@ -57,6 +101,7 @@ void __cdecl EditRigidObjAttachedToBone_CreateHandler(struct QTask_s *ptQTask, v
 // source: h/2/editrigidobjattachedtobone.c:67  [size]
 void __cdecl EditRigidObjAttachedToBone_DeleteHandler(struct QTask_s *ptQTask)
 {
+  EditRigidObjAttachedToBone_SetModel(ptQTask, nullptr);
   World_RemoveDynCubeObj((struct World_s *)ptQTask[2].ptParent, (struct DynCubeObj_s *)ptQTask);
 }
 
@@ -83,18 +128,11 @@ void __cdecl EditRigidObjAttachedToBone_UpdateInternalDataHandler(struct QTask_s
     LODVirModelExistsFn = MTP_GetLODVirModelExistsFn((char *)&ptQTask[9].tQTaskChildren.ptTail);
     if ( LODVirModelExistsFn )
     {
-      *(_DWORD *)&ptQTask[2].eQTaskType = LODVirModelExistsFn;
+      EditRigidObjAttachedToBone_SetModel(ptQTask, LODVirModelExistsFn);
     }
     else
     {
-      v5 = (char *)&ptQTask[9].tQTaskChildren.ptTail;
-      do
-      {
-        v6 = *v5;
-        v5[zTemp - p_ptTail] = *v5;
-        ++v5;
-      }
-      while ( v6 );
+      strcpy(zTemp, p_ptTail);
       sprintf(p_ptTail, "*%s", zTemp);
     }
   }
@@ -105,7 +143,7 @@ void __cdecl EditRigidObjAttachedToBone_GetParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = EditRigidObjAttachedToBone_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditRigidObjAttachedToBone_ptParameterList;
 }
 
 // source: h/2/editrigidobjattachedtobone.c:212  [anchor-strings]
@@ -131,7 +169,7 @@ void __cdecl EditRigidObjAttachedToBone_Open()
     v0,
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))EditRigidObjAttachedToBone_GetParameterListHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v1 = ParameterList_New(4);
   v2 = Level_eParameterTypeReal32x3;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

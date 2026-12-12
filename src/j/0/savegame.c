@@ -90,7 +90,7 @@ enum bool __cdecl SaveGame_LoadFile(
   v6 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v4, v5, (const void *)("SaveGameInfo"));
   if ( !v6 || !*(_DWORD *)(v6 + 20) )
     goto LABEL_10;
-  *(_DWORD *)(v6 + 24) = ptSaveGame;
+  *(struct SaveGame_s **)(v6 + 24) = ptSaveGame;
   v7 = Script_New(zFilename);
   v8 = v7;
   if ( v7 )

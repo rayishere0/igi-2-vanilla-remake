@@ -237,29 +237,27 @@ LABEL_51:
       }
       v24 = ptQTask[1].tQTaskRefList.ptMiddle;
       v25 = 0;
+      struct AnimControllerBase_t *ptSource1 = *(struct AnimControllerBase_t **)&ptQTask[1].eQTaskType;
       if ( (int)v24 > 0 )
       {
-        v26 = *(_DWORD *)&ptQTask[1].eQTaskType;
         do
         {
-          v27 = *(_BYTE *)(v25 + *(_DWORD *)(v26 + 48)) && *((_BYTE *)&ptQTask[1].tQTaskChildren.ptHead->ptNext + v25);
+          v27 = ptSource1->pisAnimated[v25] && *((_BYTE *)&ptQTask[1].tQTaskChildren.ptHead->ptNext + v25);
           igi2_frame.aisAnimated[v25++] = v27;
         }
         while ( v25 < (int)v24 );
       }
-      v28 = *(_DWORD *)&ptQTask[1].eQTaskType;
-      v29 = *(_DWORD *)(v28 + 48);
-      *(_DWORD *)(v28 + 48) = igi2_frame.aisAnimated;
-      *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 56) = ptQTask[1].tQTaskChildren.ptTail;
-      *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 60) = &igi2_frame.tSource1Translation;
-      v30 = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[v22][*(unsigned __int16 *)(*(_DWORD *)&ptQTask[1].eQTaskType
-                                                                                        + 36)].pfHandler;
+      char *v29_saved = ptSource1->pisAnimated;
+      ptSource1->pisAnimated = igi2_frame.aisAnimated;
+      ptSource1->patBone = (struct Bone_s *)ptQTask[1].tQTaskChildren.ptTail;
+      ptSource1->ptRootTranslation = &igi2_frame.tSource1Translation;
+      v30 = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[v22][ptSource1->tQTask.eQTaskType].pfHandler;
       if ( v30 )
-        v30(*(_DWORD *)&ptQTask[1].eQTaskType);
-      *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 48) = v29;
+        ((void (__cdecl *)(struct QTask_s *))v30)(&ptSource1->tQTask);
+      ptSource1->pisAnimated = v29_saved;
       if ( ptQTask[1].tQTaskChildren.ptHead->ptNext )
       {
-        if ( **(_BYTE **)(*(_DWORD *)&ptQTask[1].eQTaskType + 48) )
+        if ( *ptSource1->pisAnimated )
           *(struct real32x3_t *)ptQTask[1].tQTaskRefList.ptHead = igi2_frame.tSource1Translation;
         else
           *(struct real32x3_t *)ptQTask[1].tQTaskRefList.ptHead = igi2_frame.tSource0Translation;
@@ -280,9 +278,10 @@ LABEL_51:
         igi2_frame.vParam = 0.0;
       }
       v6[1].tQTaskChildren.ptTail = (struct QTask_s *)igi2_frame.AnimBlender_atSource0Buffer;
-      *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 56) = igi2_frame.AnimBlender_atSource1Buffer;
+      struct AnimControllerBase_t *ptSource1 = *(struct AnimControllerBase_t **)&ptQTask[1].eQTaskType;
+      ptSource1->patBone = igi2_frame.AnimBlender_atSource1Buffer;
       ptQTask[1].ptParent[1].tQTaskRefList.ptHead = (struct QReference_s *)&igi2_frame.tSource0Translation;
-      *(_DWORD *)(*(_DWORD *)&ptQTask[1].eQTaskType + 60) = &igi2_frame.tSource1Translation;
+      ptSource1->ptRootTranslation = &igi2_frame.tSource1Translation;
       v8 = BoneDynCubeObj_eInterpolateQTaskEvent;
       v9 = (void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[BoneDynCubeObj_eInterpolateQTaskEvent][ptQTask[1].ptParent->eQTaskType].pfHandler;
       if ( v9 )
@@ -290,10 +289,9 @@ LABEL_51:
         v9(ptQTask[1].ptParent);
         v8 = BoneDynCubeObj_eInterpolateQTaskEvent;
       }
-      v10 = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[v8][*(unsigned __int16 *)(*(_DWORD *)&ptQTask[1].eQTaskType
-                                                                                       + 36)].pfHandler;
+      v10 = (void (__cdecl *)(_DWORD))QTask_aatQTaskFinalEvent[v8][ptSource1->tQTask.eQTaskType].pfHandler;
       if ( v10 )
-        v10(*(_DWORD *)&ptQTask[1].eQTaskType);
+        ((void (__cdecl *)(struct QTask_s *))v10)(&ptSource1->tQTask);
       if ( ptQTask[1].tQTaskChildren.ptHead->ptNext )
       {
         if ( ptQTask[1].ptParent[1].tQTaskChildren.ptHead->ptNext )

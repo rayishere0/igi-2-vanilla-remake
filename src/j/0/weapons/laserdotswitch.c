@@ -28,7 +28,7 @@ void __cdecl LaserDotSwitch_WeaponReleaseHandler(struct QTask_s *ptQTask, void *
 // source: j/0/weapons/laserdotswitch.c:128  [size]
 void __cdecl LaserDotSwitch_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), LaserDotSwitch_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), LaserDotSwitch_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/laserdotswitch.c:151  [size]

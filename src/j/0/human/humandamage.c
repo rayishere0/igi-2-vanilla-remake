@@ -237,8 +237,11 @@ void __cdecl HumanDamage_CreateFleshEnterEffect(
   struct RandomState_s *p_tRunRandomState; // esi
   double v10; // st7
   unsigned int RandomNumberBelowLimit; // eax
-  float vX; // eax
-  void (__cdecl *pfHandler)(_DWORD, struct QTilemap_s **); // eax
+  struct TexInfo_s *ptTexInfo; // eax
+  void (__cdecl *pfHandler)(struct QObj_s *, struct CreateBulletHoleContext_t *); // eax
+  struct CollisionEvaluateContext_s collisionContext = { false, nullptr };
+  struct CreateBulletHoleContext_t bulletHoleContext;
+  struct QIntersection_s *traceIntersection;
   struct QReference_s *ptBlood1QTaskRef; // eax
   struct QTask_s *pxObject; // ebx
   double v16; // st7
@@ -297,7 +300,8 @@ void __cdecl HumanDamage_CreateFleshEnterEffect(
     v7 = ptIgnoreQTask;
     igi2_frame.ptEnd.vX = *(double *)&igi2_frame.ptIntersection.ptHitObj + igi2_frame.ptEnd.vX;
     igi2_frame.ptEnd.vY = igi2_frame.ptIntersection.tPos.vX + igi2_frame.ptDir.vY * 12288.0;
-    HIDWORD(igi2_frame.ptIntersection.tPos.vZ) = ptIgnoreQTask;
+    collisionContext.isEvaluate = false;
+    collisionContext.ptQTask = ptIgnoreQTask;
     igi2_frame.ptEnd.vZ = igi2_frame.ptIntersection.tPos.vY + igi2_frame.ptDir.vZ * 12288.0;
     World_TraceLines(
       Game_ptGame->ptWorld,
@@ -306,15 +310,16 @@ void __cdecl HumanDamage_CreateFleshEnterEffect(
       &igi2_frame.ptEnd,
       1,
       GameFunctions_eObjectCollisionEvaluateQTaskEvent,
-      (struct CollisionEvaluateContext_s *)&igi2_frame.ptIntersection.tPos.vZ,
+      &collisionContext,
       0x20000000u);
     if ( igi2_frame.v63 )
     {
-      if ( LODWORD(igi2_frame.ptIntersection.vLight) )
+      traceIntersection = (struct QIntersection_s *)&igi2_frame.ptIntersection.tLocalPos;
+      if ( traceIntersection->ptHitObj )
       {
-        if ( !*((_DWORD *)&igi2_frame.ptIntersection.vLight + 1) )
+        if ( !traceIntersection->ptLeaveMaterial )
         {
-          v8 = *(_DWORD *)(LODWORD(igi2_frame.ptIntersection.vLight) + 1016);
+          v8 = *(int *)((char *)traceIntersection->ptHitObj + 1016);
           if ( v8 )
           {
             if ( *(_DWORD *)(v8 + 88) )
@@ -325,21 +330,21 @@ void __cdecl HumanDamage_CreateFleshEnterEffect(
               if ( RandomNumberBelowLimit )
               {
                 if ( RandomNumberBelowLimit == 1 )
-                  LODWORD(vX) = &HumanDamage_ptBloodStain2->tTexInfo;
+                  ptTexInfo = &HumanDamage_ptBloodStain2->tTexInfo;
                 else
-                  vX = igi2_frame.ptvRGB.vX;
+                  ptTexInfo = &HumanDamage_ptBloodStain2->tTexInfo;
               }
               else
               {
-                LODWORD(vX) = &HumanDamage_ptBloodStain1->tTexInfo;
+                ptTexInfo = &HumanDamage_ptBloodStain1->tTexInfo;
               }
-              *(float *)&igi2_frame.ptQSprite.nQAnimframes = vX;
-              igi2_frame.v60 = v10;
-              igi2_frame.ptQSprite.ptQTilemap = (struct QTilemap_s *)&igi2_frame.ptIntersection.tLocalPos;
-              igi2_frame.ptQSprite.nTextures = 0;
-              pfHandler = (void (__cdecl *)(_DWORD, struct QTilemap_s **))QTask_aatQTaskFinalEvent[BulletHole_eCreateBulletHoleTaskEvent][*(unsigned __int16 *)(LODWORD(igi2_frame.ptIntersection.tLocalPos.vX) + 36)].pfHandler;
+              bulletHoleContext.ptIntersection = traceIntersection;
+              bulletHoleContext.nBulletHoleType = 0;
+              bulletHoleContext.ptTexInfo = ptTexInfo;
+              bulletHoleContext.vRadius = v10;
+              pfHandler = (void (__cdecl *)(struct QObj_s *, struct CreateBulletHoleContext_t *))QTask_aatQTaskFinalEvent[BulletHole_eCreateBulletHoleTaskEvent][traceIntersection->ptHitObj->tQTask.eQTaskType].pfHandler;
               if ( pfHandler )
-                pfHandler(LODWORD(igi2_frame.ptIntersection.tLocalPos.vX), &igi2_frame.ptQSprite.ptQTilemap);
+                pfHandler(traceIntersection->ptHitObj, &bulletHoleContext);
               v7 = ptIgnoreQTask;
             }
           }

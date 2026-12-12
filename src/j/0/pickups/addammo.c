@@ -26,7 +26,7 @@ void __cdecl AddAmmo_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/pickups/addammo.c:138  [size]
 void __cdecl AddAmmo_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AddAmmo_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AddAmmo_ptParameterList;
 }
 
 // source: j/0/pickups/addammo.c:154  [size]
@@ -58,7 +58,7 @@ void __cdecl AddAmmo_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))AddAmmo_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v1, ParameterList_eUpdateInternalDataQTaskEvent, AddAmmo_UpdateInternalDataHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v2 = ParameterList_New(2);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = ParameterEnumList_eParameterTypeString32;
   v2->nParameters = 0;

@@ -1489,7 +1489,7 @@ struct Result_s *__cdecl ServerConfig_SetIntWarmupCB(
   union
   {
     struct { int v5; };
-    struct { char igi2_o1[16]; _DWORD v6[6]; };
+    struct { char igi2_o1[16]; struct Result_s Result; };
     struct { char igi2_o2[40]; int ltcg_ebx[6]; };
     char igi2_extent[64];
   } igi2_frame; // the original stack frame: every local at its own offset
@@ -1511,22 +1511,18 @@ struct Result_s *__cdecl ServerConfig_SetIntWarmupCB(
   if ( !isSuperUser )
   {
     NetworkCommand_SetEvalResponse(&g_zFileName.atSpriteResources[18].zResourceFilename[28]);
-    igi2_frame.v6[0] = 0;
-    igi2_frame.v6[2] = 0;
-    igi2_frame.v6[3] = 0;
-    igi2_frame.v6[4] = &g_zInitialValue;
+    igi2_frame.Result.nResult = 0;
+    igi2_frame.Result.vResult = 0.0;
+    igi2_frame.Result.zResult = (char *)&g_zInitialValue;
     goto LABEL_12;
   }
 LABEL_8:
   if ( ptArgList && ptArgList->nArguments == 1 )
     ServerConfig_tServerConfig.nPloss = Script_EvalArgInt(ptArgList, 0);
-  qmemcpy(
-    igi2_frame.v6,
-    NetworkCommand_AnnounceInt((struct Result_s *)ServerConfig_tServerConfig.nPloss, igi2_frame.v5, (int)igi2_frame.ltcg_ebx),
-    sizeof(igi2_frame.v6));
+  NetworkCommand_AnnounceInt(&igi2_frame.Result, igi2_frame.v5, (int)igi2_frame.ltcg_ebx);
   NetMission_WarmupChangedFromCommand();
 LABEL_12:
-  qmemcpy(retstr, igi2_frame.v6, sizeof(struct Result_s));
+  qmemcpy(retstr, &igi2_frame.Result, sizeof(struct Result_s));
   return retstr;
 }
 
@@ -3980,7 +3976,7 @@ struct Result_s *__cdecl ClientConfig_SetBandwidthFromListCB(
   struct ArgList_s *v3; // edi
   struct ArgList_s *v4; // eax
   int nBandwidth; // eax
-  _DWORD v7[6]; // [esp+8h] [ebp-18h] BYREF
+  struct Result_s Result; // [esp+8h] [ebp-18h] BYREF
 
   v3 = ptArgList;
   if ( ptArgList->isQVM )
@@ -4013,11 +4009,10 @@ struct Result_s *__cdecl ClientConfig_SetBandwidthFromListCB(
         break;
     }
   }
-  v7[0] = 0;
-  v7[2] = 0;
-  v7[3] = 0;
-  v7[4] = &g_zInitialValue;
-  qmemcpy(retstr, v7, sizeof(struct Result_s));
+  Result.nResult = 0;
+  Result.vResult = 0.0;
+  Result.zResult = (char *)&g_zInitialValue;
+  qmemcpy(retstr, &Result, sizeof(struct Result_s));
   return retstr;
 }
 

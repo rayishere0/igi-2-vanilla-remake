@@ -699,17 +699,13 @@ void __cdecl Mesh3D_Open()
   int v11; // eax
   int iShine; // [esp+0h] [ebp-4h]
 
-  iShine = 0;
-  v0 = Mesh3D_atShininessFac;
-  do
+  for (int iShine = 0; iShine < 16; ++iShine)
   {
-    ++v0;
-    v1 = (double)iShine++ * 0.06666667014360428;
-    v0[-1].vSub = 0.699999988079071 * v1;
-    v0[-1].vCutoff = 0.699999988079071 * v1;
-    v0[-1].vMultiply = v1 * v1 * v1 * 40.0 + 1.0;
+    double v1 = (double)iShine * 0.06666667014360428;
+    Mesh3D_atShininessFac[iShine].vSub = 0.699999988079071 * v1;
+    Mesh3D_atShininessFac[iShine].vCutoff = 0.699999988079071 * v1;
+    Mesh3D_atShininessFac[iShine].vMultiply = v1 * v1 * v1 * 40.0 + 1.0;
   }
-  while ( (int)v0 < 140420256 );
   Mesh3D_eGetLightsourcingDataQTaskEvent = QTask_NewQTaskEventFn(0, "GetLightsourcingData");
   Mesh3D_eChangeModelQTaskEventNoContext = QTask_NewQTaskEventNoContextFn(0, "ChangeModel");
   v2 = 0;

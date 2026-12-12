@@ -317,7 +317,7 @@ void __cdecl GameSpy_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v2 = *(_DWORD *)pxContext;
   qmemcpy(&gamedata, "openplay", 8);
   strcpy(gamedata.gametype, "Team match");
-  *(_DWORD *)&gamedata.gamemode[8] = &unk_676E69;
+  gamedata.gamemode[8] = '\0';
   v3 = *((struct QTask_s **)pxContext + 3);
   strcpy(igi2_frame.secret_key, "j4F9cY");
   ptQTask[1].ptNext = v3;
@@ -339,7 +339,7 @@ void __cdecl GameSpy_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   gamedata.hostport = *((_DWORD *)pxContext + 1);
   v4 = *((_DWORD *)pxContext + 2);
   *(_DWORD *)&valaddr.sin_family = 2;
-  valaddr.sin_addr.S_un.S_addr = 0;
+  valaddr.sin_addr.s_addr = 0;
   *(_DWORD *)valaddr.sin_zero = 0;
   Network_pfExternalReceiveHandler = (void (__cdecl *)(char *, int, struct sockaddr *))sub_5D7310;
   Network_ExternalReceiveMarkerI = 92;
@@ -349,7 +349,7 @@ void __cdecl GameSpy_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   stru_6B0500.cdkeyprocess = cdkey_process_buf;
   *(_DWORD *)&valaddr.sin_zero[4] = 0;
   valaddr.sin_port = htons(0x74D6u);
-  valaddr.sin_addr.S_un.S_addr = stru_6B0500.hbaddr.sin_addr.S_un.S_addr;
+  valaddr.sin_addr.s_addr = stru_6B0500.hbaddr.sin_addr.s_addr;
   gcd_init_common(v4);
   if ( ptQTask[1].ptNext )
     NetManager_LogMessage("Gamespy (public mode) link created\n");
@@ -406,7 +406,7 @@ void __cdecl GameSpy_DeleteHandler(struct QTask_s *ptQTask)
   Network_ExternalReceiveMarkerI = 92;
   Network_ExternalReceiveMarkerII = 59;
   *(_DWORD *)gamedata.gamemode = 1953069157;
-  *(_DWORD *)&gamedata.gamemode[4] = &unk_676E69;
+  gamedata.gamemode[4] = '\0';
   gcd_disconnect_all();
   closesocket(g_sock);
   g_sock = -1;

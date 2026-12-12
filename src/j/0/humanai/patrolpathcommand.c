@@ -54,7 +54,7 @@ void __cdecl PatrolPathCommand_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/humanai/patrolpathcommand.c:148  [size]
 void __cdecl PatrolPathCommand_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = PatrolPathCommand_ptParameterList;
+  *(struct ParameterList_s **)pxContext = PatrolPathCommand_ptParameterList;
 }
 
 // source: j/0/humanai/patrolpathcommand.c:164  [anchor-mhash]
@@ -94,7 +94,7 @@ void __cdecl PatrolPathCommand_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v2 = ParameterList_New(5);
   v3 = Level_eParameterTypeInt32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

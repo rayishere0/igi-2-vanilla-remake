@@ -5,128 +5,78 @@
 void __cdecl SplineObjWaypoint_SetRelativeOrientation(struct SplineObjWaypoint_s *ptSplineObjWaypoint)
 {
   struct QTask_s *FirstParentDerivedOfType; // eax
-  double v2; // st7
-  struct QTask_s *ptTail; // edx
-  struct QReference_s *v4; // ecx
-  struct QTask_s *ptHead; // edx
-  struct QReference_s *v6; // ecx
-  struct QTask_s *ptParent; // edx
-  struct QTask_s *ptMiddle; // ecx
-  struct QReference_s *v9; // edx
-  int v10; // ecx
-  struct QTask_s *ptNext; // edx
-  double v12; // st7
-  double v13; // st6
-  _BYTE Real64x3_RotateInverse_tTemp[40]; // [esp+8h] [ebp-2Ch] BYREF
 
   FirstParentDerivedOfType = QTask_GetFirstParentDerivedOfType(
                                ptSplineObjWaypoint->tRigidDynCubeObj.tModelObj.tDynCubeObj.tQObj.tQTask.ptParent,
                                RigidDynCubeObj_eQTaskType);
   if ( FirstParentDerivedOfType )
   {
-    ptSplineObjWaypoint->tRelativePos.vX = ptSplineObjWaypoint->tPos.vX - *(double *)&FirstParentDerivedOfType[1].ptNext;
-    ptSplineObjWaypoint->tRelativePos.vY = ptSplineObjWaypoint->tPos.vY
-                                         - *(double *)&FirstParentDerivedOfType[1].tQTaskChildren.ptHead;
-    v2 = ptSplineObjWaypoint->tPos.vZ - *(double *)&FirstParentDerivedOfType[1].tQTaskChildren.ptTail;
-    ptSplineObjWaypoint->tRelativePos.vZ = v2;
-    *(double *)Real64x3_RotateInverse_tTemp = *(float *)&FirstParentDerivedOfType[3].ptPrev
-                                            * ptSplineObjWaypoint->tRelativePos.vX
-                                            + *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptTail * v2
-                                            + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptTail
-                                            * ptSplineObjWaypoint->tRelativePos.vY;
-    *(double *)&Real64x3_RotateInverse_tTemp[8] = *(float *)&FirstParentDerivedOfType[3].ptParent * v2
-                                                + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptHead
-                                                * ptSplineObjWaypoint->tRelativePos.vX
-                                                + *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptHead
-                                                * ptSplineObjWaypoint->tRelativePos.vY;
-    *(double *)&Real64x3_RotateInverse_tTemp[16] = *(float *)&FirstParentDerivedOfType[3].eQTaskType * v2
-                                                 + *(float *)&FirstParentDerivedOfType[3].tQTaskChildren.ptMiddle
-                                                 * ptSplineObjWaypoint->tRelativePos.vX
-                                                 + *(float *)&FirstParentDerivedOfType[3].tQTaskRefList.ptMiddle
-                                                 * ptSplineObjWaypoint->tRelativePos.vY;
-    qmemcpy(&ptSplineObjWaypoint->tRelativePos, Real64x3_RotateInverse_tTemp, sizeof(ptSplineObjWaypoint->tRelativePos));
-    ptTail = FirstParentDerivedOfType[3].tQTaskChildren.ptTail;
-    *(_DWORD *)Real64x3_RotateInverse_tTemp = FirstParentDerivedOfType[3].ptPrev;
-    v4 = FirstParentDerivedOfType[3].tQTaskRefList.ptTail;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[4] = ptTail;
-    ptHead = FirstParentDerivedOfType[3].tQTaskChildren.ptHead;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[8] = v4;
-    v6 = FirstParentDerivedOfType[3].tQTaskRefList.ptHead;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[12] = ptHead;
-    ptParent = FirstParentDerivedOfType[3].ptParent;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[16] = v6;
-    ptMiddle = FirstParentDerivedOfType[3].tQTaskChildren.ptMiddle;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[20] = ptParent;
-    v9 = FirstParentDerivedOfType[3].tQTaskRefList.ptMiddle;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[24] = ptMiddle;
-    v10 = *(_DWORD *)&FirstParentDerivedOfType[3].eQTaskType;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[28] = v9;
-    ptNext = FirstParentDerivedOfType[4].ptNext;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[32] = v10;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[36] = ptNext;
-    qmemcpy(
-      &ptSplineObjWaypoint->tRelativeOrientation,
-      Real64x3_RotateInverse_tTemp,
-      sizeof(ptSplineObjWaypoint->tRelativeOrientation));
-    *(float *)Real64x3_RotateInverse_tTemp = ptSplineObjWaypoint->tRelativeOrientation.tZ.vX
-                                           * ptSplineObjWaypoint->tOrientation.tX.vZ
-                                           + ptSplineObjWaypoint->tOrientation.tX.vY
-                                           * ptSplineObjWaypoint->tRelativeOrientation.tY.vX
-                                           + ptSplineObjWaypoint->tOrientation.tX.vX
-                                           * ptSplineObjWaypoint->tRelativeOrientation.tX.vX;
-    v12 = ptSplineObjWaypoint->tRelativeOrientation.tX.vY * ptSplineObjWaypoint->tOrientation.tX.vX
-        + ptSplineObjWaypoint->tOrientation.tX.vY * ptSplineObjWaypoint->tRelativeOrientation.tY.vY;
-    v13 = ptSplineObjWaypoint->tRelativeOrientation.tZ.vY * ptSplineObjWaypoint->tOrientation.tX.vZ;
-    *(_DWORD *)&Real64x3_RotateInverse_tTemp[36] = ptSplineObjWaypoint->tRelativeOrientation.nOps
-                                                 + ptSplineObjWaypoint->tOrientation.nOps
-                                                 + 1;
-    *(float *)&Real64x3_RotateInverse_tTemp[4] = v12 + v13;
-    *(float *)&Real64x3_RotateInverse_tTemp[8] = ptSplineObjWaypoint->tRelativeOrientation.tX.vZ
-                                               * ptSplineObjWaypoint->tOrientation.tX.vX
-                                               + ptSplineObjWaypoint->tOrientation.tX.vY
-                                               * ptSplineObjWaypoint->tRelativeOrientation.tY.vZ
-                                               + ptSplineObjWaypoint->tRelativeOrientation.tZ.vZ
-                                               * ptSplineObjWaypoint->tOrientation.tX.vZ;
-    *(float *)&Real64x3_RotateInverse_tTemp[12] = ptSplineObjWaypoint->tRelativeOrientation.tZ.vX
-                                                * ptSplineObjWaypoint->tOrientation.tY.vZ
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tX.vX
-                                                * ptSplineObjWaypoint->tOrientation.tY.vX
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tY.vX
-                                                * ptSplineObjWaypoint->tOrientation.tY.vY;
-    *(float *)&Real64x3_RotateInverse_tTemp[16] = ptSplineObjWaypoint->tRelativeOrientation.tZ.vY
-                                                * ptSplineObjWaypoint->tOrientation.tY.vZ
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tY.vY
-                                                * ptSplineObjWaypoint->tOrientation.tY.vY
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tX.vY
-                                                * ptSplineObjWaypoint->tOrientation.tY.vX;
-    *(float *)&Real64x3_RotateInverse_tTemp[20] = ptSplineObjWaypoint->tRelativeOrientation.tZ.vZ
-                                                * ptSplineObjWaypoint->tOrientation.tY.vZ
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tY.vZ
-                                                * ptSplineObjWaypoint->tOrientation.tY.vY
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tX.vZ
-                                                * ptSplineObjWaypoint->tOrientation.tY.vX;
-    *(float *)&Real64x3_RotateInverse_tTemp[24] = ptSplineObjWaypoint->tOrientation.tZ.vY
-                                                * ptSplineObjWaypoint->tRelativeOrientation.tY.vX
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tZ.vX
-                                                * ptSplineObjWaypoint->tOrientation.tZ.vZ
-                                                + ptSplineObjWaypoint->tRelativeOrientation.tX.vX
-                                                * ptSplineObjWaypoint->tOrientation.tZ.vX;
-    *(float *)&Real64x3_RotateInverse_tTemp[28] = ptSplineObjWaypoint->tRelativeOrientation.tX.vY
-                                                * ptSplineObjWaypoint->tOrientation.tZ.vX
-                                                + ptSplineObjWaypoint->tOrientation.tZ.vZ
-                                                * ptSplineObjWaypoint->tRelativeOrientation.tZ.vY
-                                                + ptSplineObjWaypoint->tOrientation.tZ.vY
-                                                * ptSplineObjWaypoint->tRelativeOrientation.tY.vY;
-    *(float *)&Real64x3_RotateInverse_tTemp[32] = ptSplineObjWaypoint->tRelativeOrientation.tX.vZ
-                                                * ptSplineObjWaypoint->tOrientation.tZ.vX
-                                                + ptSplineObjWaypoint->tOrientation.tZ.vZ
-                                                * ptSplineObjWaypoint->tRelativeOrientation.tZ.vZ
-                                                + ptSplineObjWaypoint->tOrientation.tZ.vY
-                                                * ptSplineObjWaypoint->tRelativeOrientation.tY.vZ;
-    qmemcpy(
-      &ptSplineObjWaypoint->tRelativeOrientation,
-      Real64x3_RotateInverse_tTemp,
-      sizeof(ptSplineObjWaypoint->tRelativeOrientation));
+    struct RigidDynCubeObj_t *ptParentRigid = (struct RigidDynCubeObj_t *)FirstParentDerivedOfType;
+    struct real32x9_t *ptParentOrientation = &ptParentRigid->tModelObj.tOrientation;
+    struct real64x3_t *ptParentPos = &ptParentRigid->tModelObj.tDynCubeObj.tQObj.tPos;
+
+    ptSplineObjWaypoint->tRelativePos.vX = ptSplineObjWaypoint->tPos.vX - ptParentPos->vX;
+    ptSplineObjWaypoint->tRelativePos.vY = ptSplineObjWaypoint->tPos.vY - ptParentPos->vY;
+    ptSplineObjWaypoint->tRelativePos.vZ = ptSplineObjWaypoint->tPos.vZ - ptParentPos->vZ;
+
+    double rx = ptParentOrientation->tX.vX * ptSplineObjWaypoint->tRelativePos.vX
+              + ptParentOrientation->tX.vY * ptSplineObjWaypoint->tRelativePos.vY
+              + ptParentOrientation->tX.vZ * ptSplineObjWaypoint->tRelativePos.vZ;
+    double ry = ptParentOrientation->tY.vX * ptSplineObjWaypoint->tRelativePos.vX
+              + ptParentOrientation->tY.vY * ptSplineObjWaypoint->tRelativePos.vY
+              + ptParentOrientation->tY.vZ * ptSplineObjWaypoint->tRelativePos.vZ;
+    double rz = ptParentOrientation->tZ.vX * ptSplineObjWaypoint->tRelativePos.vX
+              + ptParentOrientation->tZ.vY * ptSplineObjWaypoint->tRelativePos.vY
+              + ptParentOrientation->tZ.vZ * ptSplineObjWaypoint->tRelativePos.vZ;
+    ptSplineObjWaypoint->tRelativePos.vX = rx;
+    ptSplineObjWaypoint->tRelativePos.vY = ry;
+    ptSplineObjWaypoint->tRelativePos.vZ = rz;
+
+    struct real32x9_t invParent;
+    invParent.tX.vX = ptParentOrientation->tX.vX;
+    invParent.tX.vY = ptParentOrientation->tY.vX;
+    invParent.tX.vZ = ptParentOrientation->tZ.vX;
+    invParent.tY.vX = ptParentOrientation->tX.vY;
+    invParent.tY.vY = ptParentOrientation->tY.vY;
+    invParent.tY.vZ = ptParentOrientation->tZ.vY;
+    invParent.tZ.vX = ptParentOrientation->tX.vZ;
+    invParent.tZ.vY = ptParentOrientation->tY.vZ;
+    invParent.tZ.vZ = ptParentOrientation->tZ.vZ;
+    invParent.nOps = ptParentOrientation->nOps;
+
+    struct real32x9_t res;
+    res.tX.vX = invParent.tX.vX * ptSplineObjWaypoint->tOrientation.tX.vX
+              + invParent.tY.vX * ptSplineObjWaypoint->tOrientation.tX.vY
+              + invParent.tZ.vX * ptSplineObjWaypoint->tOrientation.tX.vZ;
+    res.tX.vY = invParent.tX.vY * ptSplineObjWaypoint->tOrientation.tX.vX
+              + invParent.tY.vY * ptSplineObjWaypoint->tOrientation.tX.vY
+              + invParent.tZ.vY * ptSplineObjWaypoint->tOrientation.tX.vZ;
+    res.tX.vZ = invParent.tX.vZ * ptSplineObjWaypoint->tOrientation.tX.vX
+              + invParent.tY.vZ * ptSplineObjWaypoint->tOrientation.tX.vY
+              + invParent.tZ.vZ * ptSplineObjWaypoint->tOrientation.tX.vZ;
+
+    res.tY.vX = invParent.tX.vX * ptSplineObjWaypoint->tOrientation.tY.vX
+              + invParent.tY.vX * ptSplineObjWaypoint->tOrientation.tY.vY
+              + invParent.tZ.vX * ptSplineObjWaypoint->tOrientation.tY.vZ;
+    res.tY.vY = invParent.tX.vY * ptSplineObjWaypoint->tOrientation.tY.vX
+              + invParent.tY.vY * ptSplineObjWaypoint->tOrientation.tY.vY
+              + invParent.tZ.vY * ptSplineObjWaypoint->tOrientation.tY.vZ;
+    res.tY.vZ = invParent.tX.vZ * ptSplineObjWaypoint->tOrientation.tY.vX
+              + invParent.tY.vZ * ptSplineObjWaypoint->tOrientation.tY.vY
+              + invParent.tZ.vZ * ptSplineObjWaypoint->tOrientation.tY.vZ;
+
+    res.tZ.vX = invParent.tX.vX * ptSplineObjWaypoint->tOrientation.tZ.vX
+              + invParent.tY.vX * ptSplineObjWaypoint->tOrientation.tZ.vY
+              + invParent.tZ.vX * ptSplineObjWaypoint->tOrientation.tZ.vZ;
+    res.tZ.vY = invParent.tX.vY * ptSplineObjWaypoint->tOrientation.tZ.vX
+              + invParent.tY.vY * ptSplineObjWaypoint->tOrientation.tZ.vY
+              + invParent.tZ.vY * ptSplineObjWaypoint->tOrientation.tZ.vZ;
+    res.tZ.vZ = invParent.tX.vZ * ptSplineObjWaypoint->tOrientation.tZ.vX
+              + invParent.tY.vZ * ptSplineObjWaypoint->tOrientation.tZ.vY
+              + invParent.tZ.vZ * ptSplineObjWaypoint->tOrientation.tZ.vZ;
+    res.nOps = invParent.nOps + ptSplineObjWaypoint->tOrientation.nOps + 1;
+
+    ptSplineObjWaypoint->tRelativeOrientation = res;
   }
   else
   {
@@ -461,7 +411,7 @@ void __cdecl SplineObj_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTas
 // source: h/2/splineobj.c:361  [size]
 void __cdecl SplineObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SplineObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SplineObj_ptParameterList;
 }
 
 // source: h/2/splineobj.c:378  [anchor-mhash]
@@ -1978,14 +1928,14 @@ void __cdecl SplineObjWaypoint_UpdateInternalDataHandler(struct QTask_s *ptQTask
     }
     qmemcpy(p_ptParent, &igi2_frame.Real32x9_Normalize_tTemp, 0x28u);
     igi2_frame.Real32x9_Normalize_tTemp.tX.vX = *p_ptParent;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tX.vY) = ptQTask[9].ptPrev;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tX.vZ) = ptQTask[9].tQTaskChildren.ptTail;
+    igi2_frame.Real32x9_Normalize_tTemp.tX.vY = *(float *)&ptQTask[9].ptPrev;
+    igi2_frame.Real32x9_Normalize_tTemp.tX.vZ = *(float *)&ptQTask[9].tQTaskChildren.ptTail;
     igi2_frame.Real32x9_Normalize_tTemp.tY.vX = *(float *)&ptQTask[8].eQTaskType;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tY.vY) = ptQTask[9].tQTaskChildren.ptHead;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tY.vZ) = ptQTask[9].tQTaskRefList.ptHead;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tZ.vX) = ptQTask[9].ptNext;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tZ.vY) = ptQTask[9].tQTaskChildren.ptMiddle;
-    LODWORD(igi2_frame.Real32x9_Normalize_tTemp.tZ.vZ) = ptQTask[9].tQTaskRefList.ptMiddle;
+    igi2_frame.Real32x9_Normalize_tTemp.tY.vY = *(float *)&ptQTask[9].tQTaskChildren.ptHead;
+    igi2_frame.Real32x9_Normalize_tTemp.tY.vZ = *(float *)&ptQTask[9].tQTaskRefList.ptHead;
+    igi2_frame.Real32x9_Normalize_tTemp.tZ.vX = *(float *)&ptQTask[9].ptNext;
+    igi2_frame.Real32x9_Normalize_tTemp.tZ.vY = *(float *)&ptQTask[9].tQTaskChildren.ptMiddle;
+    igi2_frame.Real32x9_Normalize_tTemp.tZ.vZ = *(float *)&ptQTask[9].tQTaskRefList.ptMiddle;
     ptQTask[9].tQTaskRefList.ptTail = nullptr;
     igi2_frame.Real32x9_Normalize_tTemp.nOps = 0;
     qmemcpy(p_ptParent, &igi2_frame.Real32x9_Normalize_tTemp, 0x28u);
@@ -2087,7 +2037,7 @@ LABEL_38:
     LODVirModelExistsFn = MTP_GetLODVirModelExistsFn((char *)&ptQTask[11].tQTaskChildren.ptTail);
     if ( LODVirModelExistsFn )
     {
-      *(_DWORD *)&ptQTask[2].eQTaskType = LODVirModelExistsFn;
+      *(struct LODVirModel_s **)&ptQTask[2].eQTaskType = LODVirModelExistsFn;
     }
     else
     {
@@ -2406,7 +2356,7 @@ LABEL_147:
 // source: h/2/splineobj.c:1618  [size]
 void __cdecl SplineObjWaypoint_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SplineObjWaypoint_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SplineObjWaypoint_ptParameterList;
 }
 
 // source: h/2/splineobj.c:1635  [size]
@@ -2479,7 +2429,7 @@ void __cdecl SplineObjWaypoint_PrintQTaskInfoHandler(struct QTask_s *ptQTask, vo
       SplineObj_zQTaskInfo,
       (*(float *)&ptQTask[8].ptNext[8].tQTaskChildren.ptTail - *(float *)&ptQTask[8].ptNext[8].tQTaskChildren.ptMiddle)
     * 0.000244140625);
-    *(_DWORD *)pxContext = SplineObj_zQTaskInfo;
+    *(char **)pxContext = SplineObj_zQTaskInfo;
   }
 }
 
@@ -2848,7 +2798,7 @@ void __cdecl SplineObj_Open()
   dword_7BDB9E4 = 0x40000000;
   dword_7BDB9E8 = 0;
   dword_7BDB9EC = 1077149696;
-  v6 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v6 = ParameterList_New(8);
   v7 = Level_eParameterTypebool8;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v6->nParameters = 0;
@@ -2886,7 +2836,7 @@ void __cdecl SplineObj_Open()
     "Gamma Orientation",
     7u,
     nullptr);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v8 = ParameterList_New(8);
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v9 = Level_eParameterTypeReal32x9;
   v8->nParameters = 0;

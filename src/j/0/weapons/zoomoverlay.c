@@ -17,7 +17,7 @@ void __cdecl ZoomOverlay_CreateParameterHandler(struct QTask_s *ptQTask, void *p
 
   v2 = QTask_NewFn(nullptr, ZoomOverlay_eQTaskType, nullptr);
   v3 = *((struct QTask_s **)pxContext + 1);
-  *((_DWORD *)pxContext + 2) = v2;
+  ((struct QTask_s **)pxContext)[2] = v2;
   v4 = TagItem_Find(v3, (char *)&stru_68FBBC);
   if ( v4 || (v4 = TagItem_NewString256(v3, (char *)&stru_68FBBC, (char *)&g_zInitialValue)) != nullptr )
     p_tQTaskRefList = (char *)&v4[7].tQTaskRefList;

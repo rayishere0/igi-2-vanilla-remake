@@ -1924,7 +1924,7 @@ void __cdecl Terrain_UpdateDiscardMeshHandler(struct QTask_s *ptQTask)
   v7 = (struct DiscardMeshContext_s *)&ptQTask[7];
   if ( !ptQTask[918].tQTaskChildren.ptTail )
   {
-    qsort(&ptQTask[107], ptQTask[917].tQTaskRefList.ptHead, 12, Discard2D_Vertex2DQSortCompare);
+    qsort(&ptQTask[107], (size_t)(uintptr_t)ptQTask[917].tQTaskRefList.ptHead, 12, (int (*)(const void *, const void *))Discard2D_Vertex2DQSortCompare);
     v8 = Discard2D_AddEdgeVertexID(v1, 0, 1);
     v9 = Discard2D_AddEdgeVertexID(v8, 0, 2);
     v10 = Discard2D_AddEdgeVertexID(v9, 1, 3);
@@ -1964,7 +1964,7 @@ void __cdecl Terrain_UpdateDiscardMeshHandler(struct QTask_s *ptQTask)
 // source: h/2/terrain.c:2087  [size]
 void __cdecl Terrain_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Terrain_ptParameterList;
+  *(void **)pxContext = Terrain_ptParameterList;
 }
 
 // source: h/2/terrain.c:2106  [anchor-mhash]
@@ -2689,7 +2689,7 @@ void __cdecl Terrain_UpdateSubmaps(struct Terrain_t *ptTerrain)
           vTexelHeight = *(float *)&FirstChildOfType[4].tQTaskChildren.ptTail
                        * 4096.0
                        / (double)(int)FirstChildOfType[2].tQTaskRefList.ptMiddle;
-          *vTexelWidth = Mem_AllocFn(ptTail * ptMiddle, 4);
+          *vTexelWidth = (unsigned int)(uintptr_t)(Mem_AllocFn(ptTail * ptMiddle, 4));
           nY = 0;
           v33 = 0;
           do
@@ -2957,17 +2957,13 @@ void __cdecl Terrain_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
   }
   if ( ptQTask[5].tQTaskRefList.ptTail && !ptQTask[918].tQTaskRefList.ptMiddle )
   {
-    LODWORD(igi2_frame.v40[1].vY) = 1;
-    HIDWORD(igi2_frame.v40[1].vX) = ptQTask;
     ptQTask[5].tQTaskRefList.ptTail = nullptr;
-    Terrain_CalculateLightmaps((struct Terrain_t *)HIDWORD(igi2_frame.v40[1].vX), SLODWORD(igi2_frame.v40[1].vY));
+    Terrain_CalculateLightmaps((struct Terrain_t *)ptQTask, 1);
   }
   if ( ptQTask[5].tQTaskRefList.ptMiddle && !ptQTask[918].tQTaskRefList.ptMiddle )
   {
-    LODWORD(igi2_frame.v40[1].vY) = 0;
-    HIDWORD(igi2_frame.v40[1].vX) = ptQTask;
     ptQTask[5].tQTaskRefList.ptMiddle = nullptr;
-    Terrain_CalculateLightmaps((struct Terrain_t *)HIDWORD(igi2_frame.v40[1].vX), SLODWORD(igi2_frame.v40[1].vY));
+    Terrain_CalculateLightmaps((struct Terrain_t *)ptQTask, 0);
   }
   if ( ptQTask[5].tQTaskChildren.ptTail || ptQTask[5].tQTaskRefList.ptHead )
   {
@@ -3027,9 +3023,7 @@ void __cdecl Terrain_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
         igi2_frame.tRandomState.anRandom[2] = v30;
         igi2_frame.tRandomState.anRandom[1] = v31;
         igi2_frame.tPos.vX = v29 * 0.0000152587890625 * (igi2_frame.v44 - v28) + v32 + *(float *)&ptQTaskc;
-        ptHead = ptQTask[3].tQTaskRefList.ptHead;
-        LODWORD(igi2_frame.tPos.vZ) = ptQTask[3].tQTaskChildren.ptTail;
-        HIDWORD(igi2_frame.tPos.vZ) = ptHead;
+        igi2_frame.tPos.vZ = ((struct Terrain_t *)ptQTask)->tPos.vZ;
         igi2_frame.tPos.vY = (double)(unsigned __int16)v16 * 0.0000152587890625 * (igi2_frame.v45 - v28)
                 + *(double *)&ptQTask[3].tQTaskChildren.ptHead
                 - igi2_frame.vHalfY
@@ -3070,11 +3064,12 @@ void __cdecl Terrain_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *px
       v35 = TerrainMap_eQTaskType;
     }
   }
+  struct TerrainMap_t *aptTerrainMap[16];
   v37 = 0;
-  for ( ii = QTask_GetFirstChildOfType(ptQTask, v35); ii; ii = QTask_GetNextSiblingOfType(ii, v35) )
-    *((_DWORD *)&igi2_frame.tPos.vX + v37++) = ii;
+  for ( ii = QTask_GetFirstChildOfType(ptQTask, v35); ii && v37 < 16; ii = QTask_GetNextSiblingOfType(ii, v35) )
+    aptTerrainMap[v37++] = (struct TerrainMap_t *)ii;
   for ( jj = v37 - 1; jj >= 0; --jj )
-    TerrainMap_MakeMinMaxHeightMipMaps((struct TerrainMap_t **)&igi2_frame.tPos, jj);
+    TerrainMap_MakeMinMaxHeightMipMaps(aptTerrainMap, jj);
 }
 
 // source: h/2/terrain.c:3048  [anchor-caller]
@@ -3247,11 +3242,11 @@ void __cdecl Terrain_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
     igi2_frame.v34 = v5;
     v7 = *(float *)&ptQTask[4].eQTaskType;
     igi2_frame.v32[5] = igi2_frame.v31[5];
-    igi2_frame.v38[25] = ptQTask + 7;
-    igi2_frame.v32[7] = v6;
+    igi2_frame.v38[25] = (unsigned int)(uintptr_t)(ptQTask + 7);
+    igi2_frame.v32[7] = (unsigned int)(uintptr_t)(v6);
     igi2_frame.v35 = v7 * 4096.0;
     v8 = *(double *)&ptQTask[3].ptNext;
-    igi2_frame.v32[0] = Terrain_VertexFunction;
+    igi2_frame.v32[0] = (unsigned int)(uintptr_t)(Terrain_VertexFunction);
     igi2_frame.v32[8] = 923306121;
     *(float *)&igi2_frame.v32[1] = v8 - igi2_frame.v30[0];
     igi2_frame.v32[4] = igi2_frame.v31[2];
@@ -3283,7 +3278,7 @@ void __cdecl Terrain_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
           p_tLightmapTexInfo = &FirstChildOfType->tLightmapTexInfo;
         else
           p_tLightmapTexInfo = nullptr;
-        igi2_frame.v38[v11 + 4] = p_tLightmapTexInfo;
+        igi2_frame.v38[v11 + 4] = (unsigned int)(uintptr_t)(p_tLightmapTexInfo);
         *(float *)&igi2_frame.v38[2 * v11 + 8] = FirstChildOfType->tPos.vX
                                     - FirstChildOfType->vWorldWidth * 2048.0
                                     - *(double *)&ptQTask[3].ptNext;
@@ -3292,10 +3287,10 @@ void __cdecl Terrain_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
                                     - *(double *)&ptQTask[3].tQTaskChildren.ptHead;
         *(float *)&igi2_frame.v38[2 * v11 + 16] = 1.0 / (FirstChildOfType->vWorldWidth * 4096.0);
         *(float *)&igi2_frame.v38[2 * v11 + 17] = 1.0 / (FirstChildOfType->vWorldHeight * 4096.0);
-        igi2_frame.v38[v11 + 46] = FirstChildOfType->pvHeightmap;
-        igi2_frame.v38[v11 + 66] = FirstChildOfType->avDeltaZ;
-        igi2_frame.v38[v11 + 56] = &FirstChildOfType->tMinMaxHeightData;
-        *(_DWORD *)&igi2_frame.v39[4 * v11 + 960] = FirstChildOfType->piMaterialmap;
+        igi2_frame.v38[v11 + 46] = (unsigned int)(uintptr_t)(FirstChildOfType->pvHeightmap);
+        igi2_frame.v38[v11 + 66] = (unsigned int)(uintptr_t)(FirstChildOfType->avDeltaZ);
+        igi2_frame.v38[v11 + 56] = (unsigned int)(uintptr_t)(&FirstChildOfType->tMinMaxHeightData);
+        *(_DWORD *)&igi2_frame.v39[4 * v11 + 960] = (unsigned int)(uintptr_t)(FirstChildOfType->piMaterialmap);
         *(float *)&igi2_frame.v38[v11 + 26] = FirstChildOfType->vWorldWidth * 4096.0;
         *(float *)&igi2_frame.v38[v11 + 36] = FirstChildOfType->vWorldHeight * 4096.0;
         *(_DWORD *)&igi2_frame.v39[8 * v11 + 1000] = FirstChildOfType->nWidth;
@@ -3307,7 +3302,7 @@ void __cdecl Terrain_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
           igi2_frame.apiSubmap = FirstChildOfType->apiSubmap;
           do
           {
-            *v12 = *igi2_frame.apiSubmap++;
+            *v12 = (unsigned int)(uintptr_t)(*igi2_frame.apiSubmap++);
             ++v15;
             ++v12;
           }
@@ -3339,8 +3334,8 @@ void __cdecl Terrain_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
       NextSiblingOfType = QTask_GetFirstChildOfType(ptQTask, TerrainMaterial_eQTaskType);
       for ( i = 0; NextSiblingOfType; ++i )
       {
-        igi2_frame.v36[(int)NextSiblingOfType[1].ptPrev] = NextSiblingOfType;
-        *((_BYTE *)igi2_frame.v37 + i) = NextSiblingOfType[1].ptPrev;
+        igi2_frame.v36[(int)NextSiblingOfType[1].ptPrev] = (unsigned int)(uintptr_t)(NextSiblingOfType);
+        *((_BYTE *)igi2_frame.v37 + i) = (unsigned int)(uintptr_t)(NextSiblingOfType[1].ptPrev);
         *((_BYTE *)igi2_frame.v38 + (unsigned int)NextSiblingOfType[1].ptPrev) = i;
         NextSiblingOfType = QTask_GetNextSiblingOfType(NextSiblingOfType, v17);
       }
@@ -3496,7 +3491,7 @@ void __cdecl Terrain_GetNextZHandler(struct QTask_s *ptQTask, void *pxContext)
         {
           v12 = LODWORD(igi2_frame.vActualZ);
           *(_DWORD *)(v3 + 92) = 1;
-          *(_DWORD *)v3 = v6;
+          *(_DWORD *)v3 = (unsigned int)(uintptr_t)(v6);
           qmemcpy((void *)(v3 + 8), v4, 0x18u);
           v13 = *(double *)(v3 + 8);
           v14 = HIDWORD(igi2_frame.vActualZ);
@@ -3529,7 +3524,7 @@ void __cdecl Terrain_GetNextZHandler(struct QTask_s *ptQTask, void *pxContext)
           }
           ptNext = (unsigned int)FirstChildOfType[1].ptNext;
           if ( ptNext < 0x40 )
-            *(_DWORD *)(v3 + 80) = World_ptActiveWorld->aptQMaterial[ptNext];
+            *(_DWORD *)(v3 + 80) = (unsigned int)(uintptr_t)(World_ptActiveWorld->aptQMaterial[ptNext]);
           else
 LABEL_17:
             *(_DWORD *)(v3 + 80) = 0;
@@ -3871,7 +3866,7 @@ void __cdecl Terrain_TraceLinesHandler1(struct QTask_s *ptQTask, void *pxContext
         igi2_frame.ptStart.vY = (igi2_frame.ptEnd.vY - igi2_frame.ptStart.vY) * v13 + igi2_frame.ptStart.vY;
         igi2_frame.ptStart.vZ = (igi2_frame.ptEnd.vZ - igi2_frame.ptStart.vZ) * v13 + igi2_frame.ptStart.vZ;
       }
-      LODWORD(igi2_frame.v173) = (char *)FirstChildOfType[2].tQTaskChildren.ptTail - 1;
+      LODWORD(igi2_frame.v173) = (unsigned int)(uintptr_t)((char *)FirstChildOfType[2].tQTaskChildren.ptTail - 1);
       igi2_frame.v153 = (float)(int)igi2_frame.v173;
       if ( igi2_frame.ptStart.vX > (double)igi2_frame.v153 )
       {
@@ -3895,7 +3890,7 @@ void __cdecl Terrain_TraceLinesHandler1(struct QTask_s *ptQTask, void *pxContext
         igi2_frame.ptStart.vX = (igi2_frame.ptEnd.vX - igi2_frame.ptStart.vX) * v19 + igi2_frame.ptStart.vX;
         igi2_frame.ptStart.vZ = (igi2_frame.ptEnd.vZ - igi2_frame.ptStart.vZ) * v19 + igi2_frame.ptStart.vZ;
       }
-      LODWORD(igi2_frame.v173) = (char *)FirstChildOfType[2].tQTaskRefList.ptMiddle - 1;
+      LODWORD(igi2_frame.v173) = (unsigned int)(uintptr_t)((char *)FirstChildOfType[2].tQTaskRefList.ptMiddle - 1);
       igi2_frame.v159 = (float)(int)igi2_frame.v173;
       if ( igi2_frame.ptStart.vY > (double)igi2_frame.v159 )
       {
@@ -4527,7 +4522,7 @@ LABEL_209:
             v129 = igi2_frame.v179;
             v130 = (double *)(igi2_frame.v179 + 8);
             v131 = (double *)(igi2_frame.v179 + 8);
-            *(_DWORD *)igi2_frame.v179 = ptQTask;
+            *(_DWORD *)igi2_frame.v179 = (unsigned int)(uintptr_t)(ptQTask);
             qmemcpy(v131, igi2_frame.v253, 0x18u);
             v132 = *v130;
             v133 = TerrainMap_eQTaskType;
@@ -4580,7 +4575,7 @@ LABEL_209:
             }
             v149 = (unsigned int)v142[1].ptNext;
             if ( v149 < 0x40 )
-              *(_DWORD *)(v129 + 80) = World_ptActiveWorld->aptQMaterial[v149];
+              *(_DWORD *)(v129 + 80) = (unsigned int)(uintptr_t)(World_ptActiveWorld->aptQMaterial[v149]);
             else
 LABEL_216:
               *(_DWORD *)(v129 + 80) = 0;
@@ -5233,7 +5228,7 @@ void __cdecl TerrainMap_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/terrain.c:5179  [size]
 void __cdecl TerrainMap_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TerrainMap_ptParameterList;
+  *(void **)pxContext = TerrainMap_ptParameterList;
 }
 
 // source: h/2/terrain.c:5207  [size]
@@ -5434,7 +5429,7 @@ void __cdecl TerrainMaterial_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/terrain.c:5686  [size]
 void __cdecl TerrainMaterial_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TerrainMaterial_ptParameterList;
+  *(void **)pxContext = TerrainMaterial_ptParameterList;
 }
 
 // source: h/2/terrain.c:5705  [anchor-callee]
@@ -5713,7 +5708,7 @@ void __cdecl Terrain_Open()
     ParameterList_eUpdateInternalDataQTaskEvent,
     TerrainMaterial_UpdateInternalDataHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v4, 2, TerrainMaterial_DeleteHandler);
-  v5 = (struct ParameterList_s *)Mem_AllocFn(432, 4);
+  v5 = ParameterList_New(21);
   v5->ptParameterListItem = (struct ParameterListItem_s *)&v5[1];
   v6 = Level_eParameterTypeObjectPos;
   v5->nParameters = 0;
@@ -5800,7 +5795,7 @@ void __cdecl Terrain_Open()
     "Number of brushes",
     7u,
     nullptr);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v7 = ParameterList_New(12);
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v8 = Level_eParameterTypeInt32;
   v7->nParameters = 0;
@@ -5842,7 +5837,7 @@ void __cdecl Terrain_Open()
     "Import DEM",
     6u,
     nullptr);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v9 = ParameterList_New(7);
   v10 = Level_eParameterTypeInt32;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v9->nParameters = 0;

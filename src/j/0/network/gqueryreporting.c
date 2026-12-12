@@ -255,16 +255,16 @@ int __cdecl do_connect(unsigned int sock, char *addr, int port, struct sockaddr_
   hbaddr->sin_family = 2;
   hbaddr->sin_port = htons(port);
   if ( addr )
-    hbaddr->sin_addr.S_un.S_addr = inet_addr(addr);
+    hbaddr->sin_addr.s_addr = inet_addr(addr);
   else
-    hbaddr->sin_addr.S_un.S_addr = 0;
-  if ( hbaddr->sin_addr.S_un.S_addr == -1 )
+    hbaddr->sin_addr.s_addr = 0;
+  if ( hbaddr->sin_addr.s_addr == -1 )
   {
     if ( strcmp(addr, "255.255.255.255") )
     {
       v4 = gethostbyname(addr);
       if ( v4 )
-        hbaddr->sin_addr.S_un.S_addr = **(_DWORD **)v4->h_addr_list;
+        hbaddr->sin_addr.s_addr = **(_DWORD **)v4->h_addr_list;
     }
   }
   return 0;
@@ -282,10 +282,10 @@ int __cdecl get_sockaddrin(
   saddr->sin_family = 2;
   saddr->sin_port = htons(port);
   if ( host )
-    saddr->sin_addr.S_un.S_addr = inet_addr(host);
+    saddr->sin_addr.s_addr = inet_addr(host);
   else
-    saddr->sin_addr.S_un.S_addr = 0;
-  if ( saddr->sin_addr.S_un.S_addr != -1 || !strcmp(host, "255.255.255.255") )
+    saddr->sin_addr.s_addr = 0;
+  if ( saddr->sin_addr.s_addr != -1 || !strcmp(host, "255.255.255.255") )
   {
     result = (int)host;
   }
@@ -294,7 +294,7 @@ int __cdecl get_sockaddrin(
     result = (int)gethostbyname(host);
     if ( !result )
       return result;
-    saddr->sin_addr.S_un.S_addr = ***(_DWORD ***)(result + 12);
+    saddr->sin_addr.s_addr = ***(_DWORD ***)(result + 12);
   }
   if ( savehent )
     *savehent = (struct hostent *)result;
@@ -332,7 +332,7 @@ char *__cdecl value_for_key(char *s, char *key)
   v5 = &igi2_frame.v12;
   while ( *++v5 )
     ;
-  *(_WORD *)v5 = unk_6855FC;
+  memcpy(v5, &unk_6855FC[0], sizeof(uint16_t));
   result = strstr(s, igi2_frame.keyspec);
   if ( result )
   {
@@ -791,14 +791,7 @@ void __cdecl qr_parse_query(
                 send_players(v5, sender, igi2_frame.v23);
                 break;
               case 6:
-                v15 = (char *)(igi2_frame.validation - v14);
-                do
-                {
-                  v16 = *v14;
-                  v14[(_DWORD)v15] = *v14;
-                  ++v14;
-                }
-                while ( v16 );
+                strcpy(igi2_frame.validation, v14);
                 break;
               default:
                 break;

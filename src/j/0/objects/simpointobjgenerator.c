@@ -114,8 +114,8 @@ void __cdecl SimpointObjGenerator_RunHandler(struct QTask_s *ptQTask)
     ptNext = ptQTask[10].ptNext;
     ptPrev = ptQTask[10].ptPrev;
     tVelocity.vX = *(float *)&ptQTask[9].eQTaskType;
-    LODWORD(tVelocity.vY) = ptNext;
-    LODWORD(tVelocity.vZ) = ptPrev;
+    memcpy(&tVelocity.vY, &ptNext, sizeof(tVelocity.vY));
+    memcpy(&tVelocity.vZ, &ptPrev, sizeof(tVelocity.vZ));
     tVelocity.vX = tVelocity.vX * 4096.0;
     ptParent = (struct SimpointObjContainer_s *)ptQTask[9].ptParent;
     tVelocity.vY = *(float *)&ptNext * 4096.0;
@@ -160,14 +160,7 @@ void __cdecl SimpointObjGenerator_UpdateInternalDataHandler(struct QTask_s *ptQT
     if ( ptQTask != (struct QTask_s *)-324 && BYTE1(ptQTask[8].ptPrev) != 42 )
     {
       sprintf(igi2_frame.zString, "Model \"%s\" not available", p_ptPrev);
-      v5 = (char *)&ptQTask[8].ptPrev;
-      do
-      {
-        v6 = *v5;
-        v5[igi2_frame.zTempModel - p_ptPrev] = *v5;
-        ++v5;
-      }
-      while ( v6 );
+      strcpy(igi2_frame.zTempModel, p_ptPrev);
       sprintf(p_ptPrev, "** %s **", igi2_frame.zTempModel);
     }
   }
@@ -186,7 +179,7 @@ void __cdecl SimpointObjGenerator_UpdateInternalDataHandler(struct QTask_s *ptQT
 // source: j/0/objects/simpointobjgenerator.c:259  [size]
 void __cdecl SimpointObjGenerator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SimpointObjGenerator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SimpointObjGenerator_ptParameterList;
 }
 
 // source: j/0/objects/simpointobjgenerator.c:319  [anchor-strings]
@@ -212,7 +205,7 @@ void __cdecl SimpointObjGenerator_Open()
     v0,
     ParameterList_eUpdateInternalDataQTaskEvent,
     SimpointObjGenerator_UpdateInternalDataHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(272, 4);
+  v1 = ParameterList_New(13);
   v1->nParameters = 0;
   v1->nMaxParameters = 13;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];

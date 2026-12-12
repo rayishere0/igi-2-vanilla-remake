@@ -11,7 +11,7 @@ void __cdecl GunPickup_GetSerializeInfoHandler(struct QTask_s *ptQTask, void *px
 // source: j/0/pickups/gunpickup.c:169  [size]
 void __cdecl GunPickup_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GunPickup_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = GunPickup_ptSerializeParameterList;
 }
 
 // source: j/0/pickups/gunpickup.c:187  [anchor-mhash]
@@ -44,13 +44,13 @@ void __cdecl GunPickup_DeSerializeHandler(struct QTask_s *ptQTask, void *pxConte
 void __cdecl GunPickup_GetGameItemDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   *((_WORD *)pxContext + 1) = 40;
-  *(_WORD *)pxContext = ptQTask[11].tQTaskChildren.ptMiddle;
+  *(_WORD *)pxContext = (uint16_t)(uintptr_t)ptQTask[11].tQTaskChildren.ptMiddle;
   *((_WORD *)pxContext + 2) = GunPickup_eQTaskType;
-  *(_DWORD *)((char *)pxContext + 6) = ptQTask[10].tQTaskChildren.ptTail;
+  *(_DWORD *)((char *)pxContext + 6) = (uint32_t)(uintptr_t)ptQTask[10].tQTaskChildren.ptTail;
   qmemcpy((char *)pxContext + 22, &ptQTask[8].tQTaskChildren.ptTail, 0x18u);
-  *(_DWORD *)((char *)pxContext + 10) = ptQTask[8].ptNext;
-  *(_DWORD *)((char *)pxContext + 14) = ptQTask[8].ptPrev;
-  *(_DWORD *)((char *)pxContext + 18) = ptQTask[8].tQTaskChildren.ptHead;
+  *(_DWORD *)((char *)pxContext + 10) = (uint32_t)(uintptr_t)ptQTask[8].ptNext;
+  *(_DWORD *)((char *)pxContext + 14) = (uint32_t)(uintptr_t)ptQTask[8].ptPrev;
+  *(_DWORD *)((char *)pxContext + 18) = (uint32_t)(uintptr_t)ptQTask[8].tQTaskChildren.ptHead;
 }
 
 // source: j/0/pickups/gunpickup.c:257  [anchor-mhash]
@@ -816,7 +816,7 @@ void __cdecl GunPickup_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/pickups/gunpickup.c:775  [size]
 void __cdecl GunPickup_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GunPickup_ptParameterList;
+  *(struct ParameterList_s **)pxContext = GunPickup_ptParameterList;
 }
 
 // source: j/0/pickups/gunpickup.c:791  [anchor-mhash]
@@ -1498,7 +1498,7 @@ void __cdecl GunPickup_Open()
     v1,
     Serialize_eGetSerializeInfoQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))GunPickup_GetSerializeInfoHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v2 = ParameterList_New(4);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;
@@ -1650,12 +1650,12 @@ void __cdecl GunPickup_Close()
 void __cdecl sub_4764C0(struct QTask_s *a1, char *a2)
 {
   *((_WORD *)a2 + 1) = 48;
-  *(_WORD *)a2 = a1[16].tQTaskRefList.ptHead;
+  *(_WORD *)a2 = (uint16_t)(uintptr_t)a1[16].tQTaskRefList.ptHead;
   *((_WORD *)a2 + 2) = Bomb_eQTaskType;
   qmemcpy(a2 + 6, &a1[8], 0x18u);
-  *(_DWORD *)(a2 + 30) = a1[8].tQTaskRefList.ptTail;
-  *(_DWORD *)(a2 + 34) = a1[9].ptNext;
-  *(_DWORD *)(a2 + 38) = a1[9].tQTaskChildren.ptMiddle;
+  *(_DWORD *)(a2 + 30) = (uint32_t)(uintptr_t)a1[8].tQTaskRefList.ptTail;
+  *(_DWORD *)(a2 + 34) = (uint32_t)(uintptr_t)a1[9].ptNext;
+  *(_DWORD *)(a2 + 38) = (uint32_t)(uintptr_t)a1[9].tQTaskChildren.ptMiddle;
   *(float *)(a2 + 42) = (double)(int)a1[15].ptParent * 0.03333333507180214;
   *(float *)(a2 + 46) = (double)*(int *)&a1[15].eQTaskType * 0.03333333507180214;
 }

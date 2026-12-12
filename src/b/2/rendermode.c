@@ -10,55 +10,43 @@ void __cdecl RenderMode_Close()
 // source: b/2/rendermode.c:77  [anchor-strings]
 enum RenderMode_enum __cdecl RenderMode_New(char *zName)
 {
-  enum RenderMode_enum result; // eax
-  char *p_isAllocated; // ecx
-  enum RenderMode_enum v3; // ecx
-
-  result = APPCONTEXT_RENDER_MODE_SOFTWARE;
-  p_isAllocated = &RenderMode_atRenderMode[0].isAllocated;
-  while ( *p_isAllocated )
+  for ( int i = 0; i < 8; i++ )
   {
-    p_isAllocated += 520;
-    ++result;
-    if ( (int)p_isAllocated >= 139172388 )
+    if ( !RenderMode_atRenderMode[i].isAllocated )
     {
-      LDebug_Error("RenderMode: Failed to create new rendermode '%s'", zName);
-      abort();
+      RenderMode_atRenderMode[i].zName = zName;
+      RenderMode_atRenderMode[i].isAllocated = 1;
+      return (enum RenderMode_enum)i;
     }
   }
-  v3 = result;
-  RenderMode_atRenderMode[v3].zName = zName;
-  RenderMode_atRenderMode[v3].isAllocated = 1;
-  return result;
+  LDebug_Error("RenderMode: Failed to create new rendermode '%s'", zName);
+  return (enum RenderMode_enum)0;
 }
 
 // source: b/2/rendermode.c:104  [anchor-hash]
 enum RenderMode_enum __cdecl RenderMode_Delete(enum RenderMode_enum eRenderMode)
 {
-  enum RenderMode_enum result; // eax
-
-  result = eRenderMode;
-  RenderMode_atRenderMode[result].isAllocated = 0;
-  return result * 520;
+  if ( (int)eRenderMode >= 0 && (int)eRenderMode < 8 )
+  {
+    RenderMode_atRenderMode[eRenderMode].isAllocated = 0;
+  }
+  return eRenderMode;
 }
 
 // source: b/2/rendermode.c:120  [anchor-callee]
 int __cdecl RenderMode_NewMethod(char *zName)
 {
-  int result; // eax
-
-  result = 0;
-  while ( RenderMode_atRenderModeMethod[result].isAllocated )
+  for ( int i = 0; i < 128; i++ )
   {
-    if ( ++result >= 128 )
+    if ( !RenderMode_atRenderModeMethod[i].isAllocated )
     {
-      LDebug_Error("RenderMode: Failed to create new method '%s'", zName);
-      abort();
+      RenderMode_atRenderModeMethod[i].zName = zName;
+      RenderMode_atRenderModeMethod[i].isAllocated = 1;
+      return i;
     }
   }
-  RenderMode_atRenderModeMethod[result].zName = zName;
-  RenderMode_atRenderModeMethod[result].isAllocated = 1;
-  return result;
+  LDebug_Error("RenderMode: Failed to create new method '%s'", zName);
+  return 0;
 }
 
 // source: b/2/rendermode.c:148  [size]
@@ -86,37 +74,28 @@ void __cdecl RenderMode_EnumerateRenderModes(
         void (__cdecl *pfRenderModeEnumerateCallback)(struct RenderModeEnumerateContext_s *, void *),
         void *pxContext)
 {
-  enum RenderMode_enum v2; // edi
-  struct RenderMode_s *v3; // esi
-  char *zName; // eax
-  struct RenderModeEnumerateContext_s tRenderModeEnumerateContext; // [esp+Ch] [ebp-8h] BYREF
+  struct RenderModeEnumerateContext_s tRenderModeEnumerateContext;
 
-  v2 = APPCONTEXT_RENDER_MODE_SOFTWARE;
-  v3 = RenderMode_atRenderMode;
-  do
+  for ( int i = 0; i < 8; i++ )
   {
-    if ( v3->isAllocated )
+    if ( RenderMode_atRenderMode[i].isAllocated )
     {
-      zName = v3->zName;
-      tRenderModeEnumerateContext.eRenderMode = v2;
-      tRenderModeEnumerateContext.zRenderMode = zName;
+      tRenderModeEnumerateContext.eRenderMode = (enum RenderMode_enum)i;
+      tRenderModeEnumerateContext.zRenderMode = (char *)RenderMode_atRenderMode[i].zName;
       pfRenderModeEnumerateCallback(&tRenderModeEnumerateContext, pxContext);
     }
-    ++v3;
-    ++v2;
   }
-  while ( (int)v3 < 139171872 );
 }
 
 // source: b/2/rendermode.c:219  [anchor-hash]
 enum RenderMode_enum __cdecl RenderMode_SetActiveRenderMode(
         enum RenderMode_enum eRenderMode)
 {
-  if ( eRenderMode != RenderMode_eActiveRenderMode )
+  if ( eRenderMode != RenderMode_eActiveRenderMode && (int)eRenderMode >= 0 && (int)eRenderMode < 8 )
   {
-    qmemcpy(
+    memcpy(
       &RenderMode_tActiveRenderMode,
-      (void *)(520 * eRenderMode + 139167712),
+      &RenderMode_atRenderMode[eRenderMode],
       sizeof(RenderMode_tActiveRenderMode));
     RenderMode_eActiveRenderMode = eRenderMode;
   }
@@ -149,11 +128,11 @@ enum RenderMode_enum __cdecl RenderMode_PopRenderMode()
   else
   {
     ++RenderMode_nSP;
-    if ( result != RenderMode_eActiveRenderMode )
+    if ( result != RenderMode_eActiveRenderMode && (int)result >= 0 && (int)result < 8 )
     {
-      qmemcpy(
+      memcpy(
         &RenderMode_tActiveRenderMode,
-        (void *)(520 * result + 139167712),
+        &RenderMode_atRenderMode[result],
         sizeof(RenderMode_tActiveRenderMode));
       RenderMode_eActiveRenderMode = result;
     }
@@ -168,11 +147,11 @@ void __cdecl RenderMode_PushRenderMode(enum RenderMode_enum eRenderMode)
 
   v1 = eRenderMode == RenderMode_eActiveRenderMode;
   RenderMode_aeRenderModeStack[--RenderMode_nSP] = RenderMode_eActiveRenderMode;
-  if ( !v1 )
+  if ( !v1 && (int)eRenderMode >= 0 && (int)eRenderMode < 8 )
   {
-    qmemcpy(
+    memcpy(
       &RenderMode_tActiveRenderMode,
-      (void *)(520 * eRenderMode + 139167712),
+      &RenderMode_atRenderMode[eRenderMode],
       sizeof(RenderMode_tActiveRenderMode));
     RenderMode_eActiveRenderMode = eRenderMode;
   }

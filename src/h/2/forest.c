@@ -53,7 +53,7 @@ void __cdecl Forest_BuildBSPTree(
     v12 = ptVector;
     if ( ptVector->tPrivate.nElements )
     {
-      qsort(&ptVector->tPrivate.papxElement[iStart], v7, 4, g_pfQSortCallback[v10]);
+      qsort(&ptVector->tPrivate.papxElement[iStart], v7, sizeof(void *), (int (*)(const void *, const void *))g_pfQSortCallback[v10]);
       v12 = ptVector;
     }
     papxElement = v12->tPrivate.papxElement;
@@ -243,7 +243,7 @@ void __cdecl Forest_CreateBSPTree(struct Forest_s *ptForest)
       free((void *)v19);
       ptForest->aptNodeStack = nullptr;
     }
-    ptForest->aptNodeStack = (struct Forest_StackElement_s *)Mem_AllocFn(24 * ptForest->nBSPTreeDepth, 4);
+    ptForest->aptNodeStack = (struct Forest_StackElement_s *)Mem_AllocFn(sizeof(struct Forest_StackElement_s) * ptForest->nBSPTreeDepth, 4);
     QVector_Delete(v2);
   }
 }
@@ -1160,13 +1160,13 @@ void __cdecl Forest_TraceLineTrees_Optimized(
             break;
           if ( ptContext->tBoundingRectangle.tX.vY >= igi2_frame.avCoords[2] + v22 )
             break;
-          *(p_vY1 - 1) = igi2_frame.avCoords[0];
-          *p_vY1 = igi2_frame.avCoords[1];
-          p_vY1[1] = igi2_frame.avCoords[2];
-          p_vY1[2] = igi2_frame.avCoords[3];
-          *((_DWORD *)p_vY1 - 2) = v9;
-          *(&igi2_frame.aptStack->vX1 + v20 + igi2_frame.iCoordIndex) = v18;
-          *((_DWORD *)p_vY1 + 3) = nLevel;
+          igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[0] = igi2_frame.avCoords[0];
+          igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[1] = igi2_frame.avCoords[1];
+          igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[2] = igi2_frame.avCoords[2];
+          igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[3] = igi2_frame.avCoords[3];
+          igi2_frame.aptStack[igi2_frame.iStackTop].ptNode = v9;
+          igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[igi2_frame.iCoordIndex] = v18;
+          igi2_frame.aptStack[igi2_frame.iStackTop].nLevel = nLevel;
           p_vY1 += 6;
           ++nLevel;
           v23 = &v19->ptTree->tPosition.vX;
@@ -1264,14 +1264,14 @@ void __cdecl Forest_TraceLineTrees_Optimized(
             break;
           }
         }
-        v9 = *((struct ForestNode_s **)igi2_frame.v44 - 8);
-        igi2_frame.avCoords[0] = *(igi2_frame.v44 - 7);
-        igi2_frame.avCoords[1] = *(igi2_frame.v44 - 6);
+        v9 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].ptNode;
+        igi2_frame.avCoords[0] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[0];
+        igi2_frame.avCoords[1] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[1];
         v35 = igi2_frame.iStackTop == 0;
-        igi2_frame.avCoords[2] = *(igi2_frame.v44 - 5);
-        v36 = *(igi2_frame.v44 - 4);
+        igi2_frame.avCoords[2] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[2];
+        v36 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[3];
         igi2_frame.v44 -= 6;
-        v37 = *((_DWORD *)igi2_frame.v44 + 3);
+        v37 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].nLevel;
         --igi2_frame.iStackTop;
         igi2_frame.avCoords[3] = v36;
         nLevel = v37;
@@ -1377,17 +1377,14 @@ LABEL_2:
       {
         if ( Forest_IsLineOutOfNode(ptForest, igi2_frame.avCoords, ptContext) )
           break;
-        v17 = igi2_frame.avCoords[1];
-        v18 = igi2_frame.avCoords[2];
-        *(p_vY1 - 1) = igi2_frame.avCoords[0];
-        v19 = igi2_frame.avCoords[3];
-        *p_vY1 = v17;
-        p_vY1[1] = v18;
-        p_vY1[2] = v19;
-        *((_DWORD *)p_vY1 - 2) = v8;
-        *(&igi2_frame.aptStack[igi2_frame.v41].vX1 + igi2_frame.iCoordIndex) = igi2_frame.vOldCoord;
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[0] = igi2_frame.avCoords[0];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[1] = igi2_frame.avCoords[1];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[2] = igi2_frame.avCoords[2];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[3] = igi2_frame.avCoords[3];
+        igi2_frame.aptStack[igi2_frame.iStackTop].ptNode = v8;
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[igi2_frame.iCoordIndex] = igi2_frame.vOldCoord;
         v8 = igi2_frame.ptNearNode;
-        *((_DWORD *)p_vY1 + 3) = nLevel;
+        igi2_frame.aptStack[igi2_frame.iStackTop].nLevel = nLevel;
         ++igi2_frame.iStackTop;
         v20 = &igi2_frame.ptNearNode->ptTree->tPosition.vX;
         p_vY1 += 6;
@@ -1456,14 +1453,14 @@ LABEL_2:
         ++nLevel;
         goto LABEL_2;
       }
-      v8 = *(struct ForestNode_s **)(igi2_frame.v42 - 32);
-      igi2_frame.avCoords[0] = *(float *)(igi2_frame.v42 - 28);
-      igi2_frame.avCoords[1] = *(float *)(igi2_frame.v42 - 24);
+      v8 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].ptNode;
+      igi2_frame.avCoords[0] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[0];
+      igi2_frame.avCoords[1] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[1];
       v32 = igi2_frame.iStackTop == 0;
-      igi2_frame.avCoords[2] = *(float *)(igi2_frame.v42 - 24 + 4);
-      v33 = *(float *)(igi2_frame.v42 - 24 + 8);
+      igi2_frame.avCoords[2] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[2];
+      v33 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[3];
       igi2_frame.v42 -= 24;
-      v34 = *(_DWORD *)(igi2_frame.v42 + 12);
+      v34 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].nLevel;
       --igi2_frame.iStackTop;
       igi2_frame.avCoords[3] = v33;
       nLevel = v34;
@@ -1575,13 +1572,13 @@ LABEL_2:
           break;
         if ( igi2_frame.avCoords[2] + igi2_frame.tMargin_4 < igi2_frame.tViewPoint_4 )
           break;
-        *(float *)(p_vY1 - 4) = igi2_frame.avCoords[0];
-        *(float *)p_vY1 = igi2_frame.avCoords[1];
-        *(float *)(p_vY1 + 4) = igi2_frame.avCoords[2];
-        *(float *)(p_vY1 + 8) = igi2_frame.avCoords[3];
-        *(_DWORD *)(p_vY1 - 8) = v9;
-        *(&igi2_frame.aptStack[v20].vX1 + igi2_frame.iCoordIndex) = v19;
-        *(_DWORD *)(p_vY1 + 12) = nLevel;
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[0] = igi2_frame.avCoords[0];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[1] = igi2_frame.avCoords[1];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[2] = igi2_frame.avCoords[2];
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[3] = igi2_frame.avCoords[3];
+        igi2_frame.aptStack[igi2_frame.iStackTop].ptNode = v9;
+        igi2_frame.aptStack[igi2_frame.iStackTop].avCoords[igi2_frame.iCoordIndex] = v19;
+        igi2_frame.aptStack[igi2_frame.iStackTop].nLevel = nLevel;
         p_vY1 += 24;
         ++nLevel;
         v22 = &v18->ptTree->tPosition.vX;
@@ -1653,17 +1650,17 @@ LABEL_2:
         ++nLevel;
         goto LABEL_2;
       }
-      v9 = *(struct ForestNode_s **)(igi2_frame.iCoordIndexa - 32);
-      igi2_frame.avCoords[0] = *(float *)(igi2_frame.iCoordIndexa - 28);
-      igi2_frame.avCoords[1] = *(float *)(igi2_frame.iCoordIndexa - 24);
+      v9 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].ptNode;
+      igi2_frame.avCoords[0] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[0];
+      igi2_frame.avCoords[1] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[1];
       v10 = igi2_frame.iStackTop == 0;
-      igi2_frame.avCoords[2] = *(float *)(igi2_frame.iCoordIndexa - 24 + 4);
-      v32 = *(float *)(igi2_frame.iCoordIndexa - 24 + 8);
+      igi2_frame.avCoords[2] = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[2];
+      v32 = igi2_frame.aptStack[igi2_frame.iStackTop - 1].avCoords[3];
       igi2_frame.iCoordIndexa -= 24;
-      result = *(struct ForestNode_s **)(igi2_frame.iCoordIndexa + 12);
+      result = (struct ForestNode_s *)(intptr_t)igi2_frame.aptStack[igi2_frame.iStackTop - 1].nLevel;
       --igi2_frame.iStackTop;
       igi2_frame.avCoords[3] = v32;
-      nLevel = (int)result;
+      nLevel = (int)(intptr_t)result;
       if ( v10 )
         return result;
       v33 = v9->ptTree;
@@ -2250,16 +2247,13 @@ struct ForestNode_s *__cdecl Forest_DrawTrees1_Optimized(
         v19 = (struct Forest_StackElement_s *)&igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[1];
         while ( !Forest_IsAABBOutOfSight(v8, v18, (float *)&igi2_frame.v47, &v18->tMinMaxZ, igi2_frame.avForestRect, 1) )
         {
-          v20 = igi2_frame.v48;
-          v21 = igi2_frame.v49;
-          v19[-1].nLevel = igi2_frame.v47;
-          v22 = igi2_frame.v50;
-          *(float *)&v19->ptNode = v20;
-          v19->vY1 = v22;
-          v19->vX1 = v21;
-          LODWORD(v19[-1].vY2) = ptNode;
-          *(&igi2_frame.aptNodeStack[igi2_frame.v42].vX1 + igi2_frame.v39) = igi2_frame.v40;
-          LODWORD(v19->vX2) = nLevel;
+          igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[0] = *(float *)&igi2_frame.v47;
+          igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[1] = igi2_frame.v48;
+          igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[2] = igi2_frame.v49;
+          igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[3] = igi2_frame.v50;
+          igi2_frame.aptNodeStack[igi2_frame.v38].ptNode = ptNode;
+          igi2_frame.aptNodeStack[igi2_frame.v38].avCoords[igi2_frame.v39] = igi2_frame.v40;
+          igi2_frame.aptNodeStack[igi2_frame.v38].nLevel = nLevel;
           ++igi2_frame.v42;
           p_vX = &v18->ptTree->tPosition.vX;
           ++v19;
@@ -2302,16 +2296,18 @@ struct ForestNode_s *__cdecl Forest_DrawTrees1_Optimized(
         if ( !Forest_IsAABBOutOfSight(ptForest, ptNode, igi2_frame.v51, (struct real32x2_t *)&igi2_frame.v45, 0.0, 0) )
         {
           nWindLODs = ptForest->nWindLODs;
-          igi2_frame.v52[3] = ptForest->nID;
           vTreeRadius = ptForest->vTreeRadius;
-          igi2_frame.v52[4] = nWindLODs;
-          igi2_frame.v52[0] = &ptForest->tRigidTree;
-          igi2_frame.v52[5] = 1;
           ptForest->tRigidTree.tModelObj.tDynCubeObj.tQObj.vRealRadius = vTreeRadius;
-          igi2_frame.v52[7] = ptNode->ptTree->bLight;
-          igi2_frame.v52[1] = &TransContext_tActiveTransContext;
-          igi2_frame.v52[6] = eDrawMode;
-          RenderMode_tActiveRenderMode.apfRenderModeMethod[Mesh3D_eDrawForestRenderModeMethod](igi2_frame.v52);
+          struct DrawForestContext_t tDrawContext;
+          tDrawContext.ptRigidDynCubeObj = (struct RigidDynCubeObj_t *)&ptForest->tRigidTree;
+          tDrawContext.ptTransContext = &TransContext_tActiveTransContext;
+          tDrawContext.nTreesNum = 0;
+          tDrawContext.nForestID = ptForest->nID;
+          tDrawContext.nWindLODs = nWindLODs;
+          tDrawContext.eAction = (enum ForestAction_e)1;
+          tDrawContext.eDrawMode = eDrawMode;
+          tDrawContext.bLight = ptNode->ptTree->bLight;
+          RenderMode_tActiveRenderMode.apfRenderModeMethod[Mesh3D_eDrawForestRenderModeMethod](&tDrawContext);
         }
         v32 = ptNode->ptTree;
         v33 = nLevel & 1;
@@ -2323,17 +2319,16 @@ struct ForestNode_s *__cdecl Forest_DrawTrees1_Optimized(
           if ( !Forest_IsAABBOutOfSight(ptForest, ptNode, (float *)&igi2_frame.v47, &ptNode->tMinMaxZ, igi2_frame.avForestRect, 1) )
             break;
         }
-        ptNode = *(struct ForestNode_s **)(igi2_frame.p_vY1 - 32);
-        igi2_frame.v47 = *(_DWORD *)(igi2_frame.p_vY1 - 28);
-        igi2_frame.v48 = *(float *)(igi2_frame.p_vY1 - 24);
+        ptNode = igi2_frame.aptNodeStack[igi2_frame.v38 - 1].ptNode;
+        *(float *)&igi2_frame.v47 = igi2_frame.aptNodeStack[igi2_frame.v38 - 1].avCoords[0];
+        igi2_frame.v48 = igi2_frame.aptNodeStack[igi2_frame.v38 - 1].avCoords[1];
         v35 = igi2_frame.v38 == 0;
-        igi2_frame.v49 = *(float *)(igi2_frame.p_vY1 - 24 + 4);
-        v36 = *(float *)(igi2_frame.p_vY1 - 24 + 8);
+        igi2_frame.v49 = igi2_frame.aptNodeStack[igi2_frame.v38 - 1].avCoords[2];
+        igi2_frame.v50 = igi2_frame.aptNodeStack[igi2_frame.v38 - 1].avCoords[3];
         igi2_frame.p_vY1 -= 24;
-        result = *(struct ForestNode_s **)(igi2_frame.p_vY1 + 12);
+        result = (struct ForestNode_s *)(intptr_t)igi2_frame.aptNodeStack[igi2_frame.v38 - 1].nLevel;
         --igi2_frame.v38;
-        igi2_frame.v50 = v36;
-        nLevel = (int)result;
+        nLevel = (int)(intptr_t)result;
         if ( v35 )
           return result;
         v37 = ptNode->ptTree;
@@ -3036,7 +3031,7 @@ LABEL_35:
           ptParent = ptQTask[36].ptParent;
           ptQTask[39].tQTaskChildren.ptHead = nullptr;
           ptQTask[38].tQTaskRefList.ptTail = nullptr;
-          *(_DWORD *)&ptQTask[36].eQTaskType = ptParent;
+          *(_DWORD *)&ptQTask[36].eQTaskType = (uint32_t)(uintptr_t)ptParent;
         }
         if ( ptQTask[38].tQTaskRefList.ptTail )
         {
@@ -3049,7 +3044,7 @@ LABEL_35:
         if ( ptQTask[16].tQTaskChildren.ptHead && *(float *)&ptQTask[36].ptParent != *(float *)&ptQTask[36].eQTaskType )
         {
           Forest_CreateBSPTree((struct Forest_s *)ptQTask);
-          *(_DWORD *)&ptQTask[36].eQTaskType = ptQTask[36].ptParent;
+          *(_DWORD *)&ptQTask[36].eQTaskType = (uint32_t)(uintptr_t)ptQTask[36].ptParent;
         }
         *(float *)&ptQTask[37].tQTaskChildren.ptHead = *(float *)&ptQTask[37].tQTaskChildren.ptMiddle * 4096.0;
         v30 = v6->nLOD - 1;
@@ -3086,7 +3081,7 @@ LABEL_35:
       ptQTask[39].tQTaskChildren.ptHead = nullptr;
       ptQTask[38].tQTaskRefList.ptTail = nullptr;
     }
-    *(_DWORD *)&ptQTask[36].eQTaskType = ptQTask[36].ptParent;
+    *(_DWORD *)&ptQTask[36].eQTaskType = (uint32_t)(uintptr_t)ptQTask[36].ptParent;
     goto LABEL_34;
   }
 }
@@ -3094,7 +3089,7 @@ LABEL_35:
 // source: h/2/forest.c:3317  [size]
 void __cdecl Forest_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Forest_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Forest_ptParameterList;
 }
 
 // source: h/2/forest.c:3335  [size]
@@ -3144,7 +3139,7 @@ void __cdecl Forest_Open()
     v0,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(372, 4);
+  v2 = ParameterList_New(18);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeObjectPos;
   v2->nParameters = 0;

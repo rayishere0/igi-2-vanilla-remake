@@ -119,7 +119,7 @@ LABEL_11:
 // source: j/0/effects/raineffect.c:296  [size]
 void __cdecl RainEffect_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = RainEffect_ptParameterList;
+  *(struct ParameterList_s **)pxContext = RainEffect_ptParameterList;
 }
 
 // source: j/0/effects/raineffect.c:312  [anchor-mhash]
@@ -210,7 +210,7 @@ void __cdecl RainEffect_Open()
   QTask_LinkQTaskEventHandlerFn(v1, DynCubeObj_eDynCubeObjRegisterQTaskEvent, RainEffect_RegisterHandler);
   QTask_LinkQTaskEventHandlerFn(v1, DynCubeObj_eDynCubeObjRemoveQTaskEvent, RainEffect_RemoveHandler);
   QTask_LinkQTaskEventHandlerFn(v1, Serialize_eDeSerializeDoneQTaskEvent, RainEffect_DeSerializeDoneHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v2 = ParameterList_New(7);
   v3 = Level_eParameterTypebool8;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

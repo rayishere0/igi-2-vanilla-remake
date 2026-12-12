@@ -51,7 +51,7 @@ void __cdecl SoundGenerator_PlaySound(struct QTask_s *ptQTask)
     v4 = SoundSys_NewSoundFn(ptQTask, (char *)&ptQTask[1]);
     if ( v4 )
     {
-      *(_DWORD *)&ptQTask[1].eQTaskType = QTask_NewQTaskRef(v4);
+      *(struct QReference_s **)&ptQTask[1].eQTaskType = QTask_NewQTaskRef(v4);
       LOBYTE(ptQTask[1].ptParent) = 1;
     }
   }
@@ -62,7 +62,7 @@ void __cdecl SoundGenerator_GetSerializeParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundGenerator_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SoundGenerator_ptSerializeParameterList;
 }
 
 // source: j/0/objects/soundgenerator.c:136  [anchor-mhash]
@@ -252,25 +252,8 @@ void __cdecl SoundGenerator_RunHandler(struct QTask_s *ptQTask)
   int v17; // eax
 
   v1 = Symbol_ptSymbolHashTable;
-  v2 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-         Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-         "SoundGenerator_PlaySound");
-  v3 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)("SoundGenerator_PlaySound"));
-  if ( !v3 || !*(_DWORD *)(v3 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "SoundGenerator_PlaySound");
-LABEL_20:
-    abort();
-  }
-  *(_DWORD *)(v3 + 24) = ptQTask;
-  v4 = Symbol_ptSymbolHashTable;
-  v5 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-         Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-         "SoundGenerator_StopSound");
-  v6 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v4, v5, (const void *)("SoundGenerator_StopSound"));
-  if ( !v6 || !*(_DWORD *)(v6 + 20) )
-    goto LABEL_19;
-  *(_DWORD *)(v6 + 24) = ptQTask;
+  Script_SetSymbolContext("SoundGenerator_PlaySound", ptQTask);
+  Script_SetSymbolContext("SoundGenerator_StopSound", ptQTask);
   ptHead = ptQTask->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
   {
@@ -296,29 +279,8 @@ LABEL_20:
     }
     while ( ptHead );
   }
-  v12 = Symbol_ptSymbolHashTable;
-  v13 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-          Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-          "SoundGenerator_PlaySound");
-  v14 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v12, v13, (const void *)("SoundGenerator_PlaySound"));
-  if ( !v14 || !*(_DWORD *)(v14 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "SoundGenerator_PlaySound");
-    goto LABEL_20;
-  }
-  *(_DWORD *)(v14 + 24) = 0;
-  v15 = Symbol_ptSymbolHashTable;
-  v16 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-          Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-          "SoundGenerator_StopSound");
-  v17 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v15, v16, (const void *)("SoundGenerator_StopSound"));
-  if ( !v17 || !*(_DWORD *)(v17 + 20) )
-  {
-LABEL_19:
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", "SoundGenerator_StopSound");
-    goto LABEL_20;
-  }
-  *(_DWORD *)(v17 + 24) = 0;
+  Script_SetSymbolContext("SoundGenerator_PlaySound", nullptr);
+  Script_SetSymbolContext("SoundGenerator_StopSound", nullptr);
 }
 
 // source: j/0/objects/soundgenerator.c:350  [anchor-mhash]
@@ -347,7 +309,7 @@ void __cdecl SoundGenerator_UpdateInternalDataHandler(struct QTask_s *ptQTask, v
 // source: j/0/objects/soundgenerator.c:366  [size]
 void __cdecl SoundGenerator_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundGenerator_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundGenerator_ptParameterList;
 }
 
 // source: j/0/objects/soundgenerator.c:382  [size]
@@ -398,7 +360,7 @@ void __cdecl SoundGenerator_RegisterHandler(struct QTask_s *ptQTask, void *pxCon
     v2 = SoundSys_NewSoundFn(ptQTask, (char *)&ptQTask[1]);
     if ( v2 )
     {
-      *(_DWORD *)&ptQTask[1].eQTaskType = QTask_NewQTaskRef(v2);
+      *(struct QReference_s **)&ptQTask[1].eQTaskType = QTask_NewQTaskRef(v2);
       LOBYTE(ptQTask[1].ptParent) = 1;
     }
   }
@@ -455,7 +417,7 @@ void __cdecl SoundGenerator_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v2->nParameters = 0;
   v2->nMaxParameters = 1;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
@@ -483,7 +445,7 @@ void __cdecl SoundGenerator_Open()
     (void (__cdecl *)(struct QTask_s *, void *))SoundGenerator_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eSerializeQTaskEvent, SoundGenerator_SerializeHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eDeSerializeQTaskEvent, SoundGenerator_DeSerializeHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v4 = ParameterList_New(2);
   v5 = Level_eParameterTypeString32;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;

@@ -10,9 +10,11 @@ struct RadioCom_s *__cdecl RadioCom_GetRadio()
 // source: j/0/network/radiocom.c:88  [anchor-hash]
 void __cdecl RadioCom_SetActiveSlotSelector()
 {
-  SlotSelector_ptActiveSelector = (struct SlotSelector_s *)QTask_GetFirstChildOfType(
+  struct RadioCom_s *ptRadio = (struct RadioCom_s *)QTask_GetFirstChildOfType(
                                                              Flow_ptFlow->ptNetManagerQTask,
-                                                             RadioCom_eQTaskType)[1].ptNext;
+                                                             RadioCom_eQTaskType);
+  if ( ptRadio )
+    SlotSelector_ptActiveSelector = ptRadio->ptSlotSelector;
 }
 
 // source: j/0/network/radiocom.c:107  [anchor-strings]
@@ -25,7 +27,8 @@ struct Result_s *__cdecl RadioCom_ActivateCB(
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
   DebugConsole_printf("RadioCom_ActivateCB\n");
-  ptNext = (struct SlotSelector_s *)QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, RadioCom_eQTaskType)[1].ptNext;
+  struct RadioCom_s *ptRadio = (struct RadioCom_s *)QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, RadioCom_eQTaskType);
+  ptNext = ptRadio ? ptRadio->ptSlotSelector : nullptr;
   SlotSelector_ptActiveSelector = ptNext;
   Rs.nResult = 0;
   Rs.vResult = 0.0;
@@ -98,7 +101,8 @@ struct Result_s *__cdecl RadioCom_Say(
     struct { char igi2_o1[4]; char *zLoc; };
     struct { char igi2_o2[8]; int nCat; };
     struct { char igi2_o3[12]; int hostID; };
-    struct { char igi2_o4[16]; char zTemp[24]; };
+    struct { char igi2_o4[16]; struct Result_s Rs; };
+    struct { char igi2_o4a[16]; char zTemp[24]; };
     struct { char igi2_o5[40]; char Buffer[256]; };
     struct { char igi2_o6[296]; char zRef[256]; };
     char igi2_extent[552];
@@ -190,11 +194,10 @@ LABEL_32:
   if ( igi2_frame.hostID != -1 )
     RadioCom_PlayerLocate(igi2_frame.hostID);
 LABEL_35:
-  *(_DWORD *)igi2_frame.zTemp = 0;
-  *(_DWORD *)&igi2_frame.zTemp[8] = 0;
-  *(_DWORD *)&igi2_frame.zTemp[12] = 0;
-  *(_DWORD *)&igi2_frame.zTemp[16] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.zTemp, sizeof(struct Result_s));
+  igi2_frame.Rs.nResult = 0;
+  igi2_frame.Rs.vResult = 0.0;
+  igi2_frame.Rs.zResult = (char *)&g_zInitialValue;
+  *retstr = igi2_frame.Rs;
   return retstr;
 }
 
@@ -207,6 +210,7 @@ struct Result_s *__cdecl RadioCom_Broadcast(
   int v3; // eax
   struct QTask_s *ptMiddle; // esi
   char Buffer[40]; // [esp+8h] [ebp-28h] BYREF
+  struct Result_s output;
 
   if ( Flow_ptFlow->ptNetManagerQTask[6].tQTaskChildren.ptMiddle )
   {
@@ -225,11 +229,10 @@ struct Result_s *__cdecl RadioCom_Broadcast(
   {
     DebugConsole_printf("RadioCom_Broadcast: Invalid parameters\n");
   }
-  *(_DWORD *)Buffer = 0;
-  *(_DWORD *)&Buffer[8] = 0;
-  *(_DWORD *)&Buffer[12] = 0;
-  *(_DWORD *)&Buffer[16] = &g_zInitialValue;
-  qmemcpy(retstr, Buffer, sizeof(struct Result_s));
+  output.nResult = 0;
+  output.vResult = 0.0;
+  output.zResult = (char *)&g_zInitialValue;
+  *retstr = output;
   return retstr;
 }
 
@@ -387,21 +390,22 @@ LABEL_10:
 // source: j/0/network/radiocom.c:563  [anchor-strings]
 void __cdecl RadioCom_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct SlotSelector_s *v2; // eax
-  struct SlotCreateContext_s tSlotCreateContext; // [esp+8h] [ebp-Ch] BYREF
+  struct RadioCom_s *ptRadio = (struct RadioCom_s *)ptQTask;
+  struct SlotSelector_s *v2;
+  struct SlotCreateContext_s tSlotCreateContext;
 
   tSlotCreateContext.pfItemClicked = RadioCom_ItemPicked;
   tSlotCreateContext.pfItemEnabled = (enum bool (__cdecl *)(int))RadioCom_isItemEnabled;
   tSlotCreateContext.pfItemText = RadioCom_ItemText;
   v2 = (struct SlotSelector_s *)QTask_NewFn(ptQTask, SlotSelector_eQTaskType, &tSlotCreateContext);
-  ptQTask[1].ptNext = &v2->tQTask;
+  ptRadio->ptSlotSelector = v2;
   SlotSelector_ptActiveSelector = v2;
   SlotSelector_CreateCategory("radio/PLAYER_RADIO", 1);
   SlotSelector_CreateCategory("radio/GROUP_RADIO", 2);
   SlotSelector_CreateCategory("RADIO-CAT 3", 3);
   SlotSelector_CreateCategory("RADIO-CAT 4", 4);
   SlotSelector_ptActiveSelector->ptActiveCategory = nullptr;
-  RadioCom_Fill((struct RadioCom_s *)ptQTask);
+  RadioCom_Fill(ptRadio);
 }
 
 // source: j/0/network/radiocom.c:614  [anchor-callee]
@@ -502,7 +506,11 @@ void __cdecl RadioCom_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
+#if defined(__ANDROID__) || defined(ANDROID)
+  v1 = QTask_NewQTaskType("RadioCom", sizeof(struct RadioCom_s), BaseQTaskType, 0, 0);
+#else
   v1 = QTask_NewQTaskType("RadioCom", 44, BaseQTaskType, 0, 0);
+#endif
   RadioCom_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, RadioCom_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, (void (__cdecl *)(struct QTask_s *))RadioCom_RunHandler);

@@ -77,7 +77,7 @@ void __cdecl SoundSysEdit_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: h/2/sound/soundsysedit.c:160  [size]
 void __cdecl SoundSysEdit_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SoundSysEdit_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SoundSysEdit_ptParameterList;
 }
 
 // source: h/2/sound/soundsysedit.c:216  [anchor-hash]
@@ -159,7 +159,7 @@ void __cdecl SoundSysEdit_Open()
     v1,
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SoundSysEdit_GetParameterListHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v3 = Level_eParameterTypePushButton;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

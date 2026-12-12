@@ -54,7 +54,7 @@ enum bool __cdecl Switch_SetModel(
 // source: j/0/objects/switch.c:195  [size]
 void __cdecl Switch_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Switch_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Switch_ptSerializeParameterList;
 }
 
 // source: j/0/objects/switch.c:211  [anchor-mhash]
@@ -268,7 +268,7 @@ void __cdecl Switch_RunHandler(struct QTask_s *ptQTask)
     (enum bool)SBYTE1(ptQTask[14].tQTaskRefList.ptMiddle),
     (enum bool)SBYTE2(ptQTask[14].tQTaskRefList.ptHead),
     (enum bool)SHIBYTE(ptQTask[14].tQTaskRefList.ptHead));
-  BYTE1(ptQTask[14].tQTaskRefList.ptMiddle) = ptQTask[14].tQTaskRefList.ptMiddle;
+  BYTE1(ptQTask[14].tQTaskRefList.ptMiddle) = LOBYTE(ptQTask[14].tQTaskRefList.ptMiddle);
 }
 
 // source: j/0/objects/switch.c:367  [anchor-mhash]
@@ -318,7 +318,7 @@ LABEL_9:
 // source: j/0/objects/switch.c:407  [size]
 void __cdecl Switch_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Switch_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Switch_ptParameterList;
 }
 
 // source: j/0/objects/switch.c:423  [anchor-strings]
@@ -338,7 +338,7 @@ void __cdecl Switch_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxC
   __int16 v13; // cx
   float ptDynCubeObj; // [esp+0h] [ebp-18h]
 
-  BYTE1(ptQTask[14].tQTaskRefList.ptHead) = ptQTask[14].tQTaskRefList.ptHead;
+  BYTE1(ptQTask[14].tQTaskRefList.ptHead) = LOBYTE(ptQTask[14].tQTaskRefList.ptHead);
   if ( !strcmp((char *)&ptQTask[11].tQTaskRefList.ptMiddle, (char *)&dword_6907A4) )
   {
     if ( !strcmp((char *)&ptQTask[9].tQTaskRefList.ptMiddle, "360_14_1")
@@ -810,8 +810,14 @@ void __cdecl Switch_Open()
   struct ParameterList_s *v4; // eax
   int v5; // edx
 
+  static struct {
+    int nItems;
+    char **azItems;
+  } tSwitchDropDownCombo;
+  tSwitchDropDownCombo.nItems = 21;
+  tSwitchDropDownCombo.azItems = StatusScreen_azQSpriteActivateIconPointer;
   dword_752ED4 = 21;
-  unk_752ED8 = StatusScreen_azQSpriteActivateIconPointer;
+  *(void **)&unk_752ED8 = StatusScreen_azQSpriteActivateIconPointer;
   v0 = QTask_NewQTaskType("Switch", 696, SectorInteriorObject_eQTaskType, 0, 0);
   Switch_eQTaskType = v0;
   QTask_LinkQTaskEventHandlerFn(
@@ -851,7 +857,7 @@ void __cdecl Switch_Open()
     Switch_EnumerateLightmapVirModelsHandler);
   QTask_LinkQTaskEventHandlerFn(v0, ActionMenuScreen_eDrawActionItemQTaskEvent, Switch_DrawActionItemHandler);
   QTask_LinkQTaskEventHandlerFn(v0, BulletHole_eCreateBulletHoleTaskEvent, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(252, 4);
+  v1 = ParameterList_New(12);
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v2 = Level_eParameterTypeObjectPos;
   v1->nParameters = 0;
@@ -892,14 +898,14 @@ void __cdecl Switch_Open()
     Level_eParameterTypeDropDownCombo,
     "Click to select sprite",
     7u,
-    &dword_752ED4);
+    &tSwitchDropDownCombo);
   v3 = Switch_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(
     Switch_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Switch_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eDeSerializeQTaskEvent, Switch_DeSerializeHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v4 = ParameterList_New(8);
   v5 = Level_eParameterTypebool8;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;

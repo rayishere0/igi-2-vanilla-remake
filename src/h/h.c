@@ -107,14 +107,7 @@ void __cdecl H_Open()
   FlatWater_Open();
   Forest_Open();
   RunDelayed_eQTaskEvent = QTask_NewQTaskEventNoContextFn(0, "RunDelayed");
-  v5 = (struct QVector_s *)Mem_AllocFn(24, 4);
-  v5->tPrivate.nArraySize = 0;
-  v5->tPrivate.nReallocSize = 32;
-  v5->tPrivate.nElements = 0;
-  v5->tPrivate.isPrivateMem = false;
-  v5->tPrivate.papxElement = nullptr;
-  v5->tPrivate.isStrictOrder = false;
-  RunDelayed_ptRunDelayedQTaskRefVector = v5;
+  RunDelayed_ptRunDelayedQTaskRefVector = QVector_New(0, 32, false);
   Wind_Open();
   SoundSysEdit_Open();
   SoundDefGroupEdit_Open();

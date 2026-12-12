@@ -585,7 +585,7 @@ struct Hitbox_s *__cdecl MenuItemQTask_RegisterHitbox(
 {
   ptHitbox->ptPrev = nullptr;
   ptHitbox->ptNext = nullptr;
-  return (struct Hitbox_s *)List_AddTail(ptHitbox, (int)ptRegisterHitboxContext->ptHitboxList);
+  return (struct Hitbox_s *)List_AddTail(ptHitbox, (intptr_t)ptRegisterHitboxContext->ptHitboxList);
 }
 
 // source: h/0/menuitemtask.c:292  [size]

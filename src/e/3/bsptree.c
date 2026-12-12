@@ -3135,10 +3135,10 @@ void __cdecl BspTreeDynCubeObj_Save(struct BspTreeDynCubeObj_s *ptTree, char *zF
   struct ILFContainerNode_s *v2; // ebp
   unsigned int unNumNodes; // eax
   unsigned int unNumVertices; // ecx
-  _DWORD *v5; // edx
-  _DWORD *v6; // edx
+  struct ILFChunkNode_s *v5; // edx
+  struct ILFChunkNode_s *v6; // edx
   unsigned int v7; // eax
-  _DWORD *v8; // edx
+  struct ILFChunkNode_s *v8; // edx
   unsigned int v9; // eax
   struct Bsp_ILF_Header_s tHeader; // [esp+10h] [ebp-20h] BYREF
 
@@ -3148,38 +3148,26 @@ void __cdecl BspTreeDynCubeObj_Save(struct BspTreeDynCubeObj_s *ptTree, char *zF
   unNumVertices = ptTree->unNumVertices;
   tHeader.unNumNodes = unNumNodes;
   tHeader.unNumVertices = unNumVertices;
-  v5 = Mem_AllocFn(40, 4);
-  memset(v5, 0, 0x28u);
-  v5[9] = &tHeader;
-  v5[2] = 1213223746;
-  v5[8] = 0;
-  v5[1] = 0;
-  *v5 = 0;
-  v5[7] = 32;
-  v5[5] = 0;
-  List_AddTail(v5, (int)&v2->tChunkNodeList);
-  v6 = Mem_AllocFn(40, 4);
-  memset(v6, 0, 0x28u);
-  v6[2] = 1313887042;
-  v6[8] = 0;
-  v6[1] = 0;
-  *v6 = 0;
+  v5 = Mem_AllocFn(sizeof(*v5), _Alignof(struct ILFChunkNode_s));
+  memset(v5, 0, sizeof(*v5));
+  v5->pxData = &tHeader;
+  v5->nId = 1213223746;
+  v5->nSize = sizeof(tHeader);
+  List_AddTail(v5, (intptr_t)&v2->tChunkNodeList);
+  v6 = Mem_AllocFn(sizeof(*v6), _Alignof(struct ILFChunkNode_s));
+  memset(v6, 0, sizeof(*v6));
+  v6->nId = 1313887042;
   v7 = 28 * ptTree->unNumNodes;
-  v6[9] = ptTree->ptNode;
-  v6[7] = v7;
-  v6[5] = 0;
-  List_AddTail(v6, (int)&v2->tChunkNodeList);
-  v8 = Mem_AllocFn(40, 4);
-  memset(v8, 0, 0x28u);
-  v8[2] = 1448104770;
-  v8[8] = 0;
-  v8[1] = 0;
-  *v8 = 0;
+  v6->pxData = ptTree->ptNode;
+  v6->nSize = v7;
+  List_AddTail(v6, (intptr_t)&v2->tChunkNodeList);
+  v8 = Mem_AllocFn(sizeof(*v8), _Alignof(struct ILFChunkNode_s));
+  memset(v8, 0, sizeof(*v8));
+  v8->nId = 1448104770;
   v9 = 12 * ptTree->unNumVertices;
-  v8[9] = ptTree->ptRelativeVertex;
-  v8[7] = v9;
-  v8[5] = 0;
-  List_AddTail(v8, (int)&v2->tChunkNodeList);
+  v8->pxData = ptTree->ptRelativeVertex;
+  v8->nSize = v9;
+  List_AddTail(v8, (intptr_t)&v2->tChunkNodeList);
   ILF_Write(v2, zFileName);
   ILF_DeleteContainerNode(v2);
 }

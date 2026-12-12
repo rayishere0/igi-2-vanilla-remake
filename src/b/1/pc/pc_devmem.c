@@ -12,7 +12,7 @@ void __cdecl DevMem_InitFile(
   strcpy(ptMemFile->zName, zName);
   ptMemFile->ptPrev = nullptr;
   ptMemFile->ptNext = nullptr;
-  List_AddTail(ptMemFile, (int)&ptDirNode->tFileList);
+  List_AddTail(ptMemFile, (intptr_t)&ptDirNode->tFileList);
 }
 
 // source: b/1/pc/pc_devmem.c:127  [anchor-callee]
@@ -20,17 +20,7 @@ struct DirNode_s *__cdecl DevMem_InitDir(
         struct DirNode_s *ptDirNode,
         char *zName)
 {
-  int v2; // esi
-  char v3; // dl
-
-  v2 = ptDirNode->zName - zName;
-  do
-  {
-    v3 = *zName;
-    zName[v2] = *zName;
-    ++zName;
-  }
-  while ( v3 );
+  strcpy(ptDirNode->zName, zName);
   ptDirNode->tChildList.ptHead = (struct DirNode_s *)&ptDirNode->tChildList.ptMiddle;
   ptDirNode->tChildList.ptTail = (struct DirNode_s *)&ptDirNode->tChildList;
   ptDirNode->tChildList.ptMiddle = nullptr;
@@ -73,11 +63,11 @@ LABEL_6:
     {
       v6 = (char *)Mem_AllocFn(300, 4);
       memset(v6, 0, 0x12Cu);
-      *((_DWORD *)v6 + 73) = ptDirNode;
+      *((_DWORD *)v6 + 73) = (unsigned int)(uintptr_t)ptDirNode;
       strcpy(v6 + 32, zName);
       *((_DWORD *)v6 + 1) = 0;
       *(_DWORD *)v6 = 0;
-      return (struct MemFile_s *)List_AddTail(v6, (int)&ptDirNode->tFileList);
+      return (struct MemFile_s *)List_AddTail(v6, (intptr_t)&ptDirNode->tFileList);
     }
   }
   return v5;
@@ -140,7 +130,7 @@ LABEL_15:
   {
     igi2_frame.ptFound = (struct DirNode_s *)Mem_AllocFn(292, 4);
     inited = DevMem_InitDir(igi2_frame.ptFound, igi2_frame.zWorkPath);
-    if ( List_AddTail(inited, (int)&ptDirNode->tChildList) )
+    if ( List_AddTail(inited, (intptr_t)&ptDirNode->tChildList) )
       return DevMem_TraversePath(igi2_frame.ptFound, zPath, isCreateNode);
   }
   return igi2_frame.ptFound;
@@ -320,21 +310,21 @@ void __cdecl DevMem_Delete(int eDeviceID, struct File_s *ptFile)
 // source: b/1/pc/pc_devmem.c:456  [anchor-mhash]
 unsigned int __cdecl DevMem_Read(int eDeviceID, struct File_s *ptFile, void *pxBuffer, unsigned int nBytes)
 {
-  enum bool isAsyncReadComplete; // ecx
-  int v5; // esi
+  unsigned int isAsyncReadComplete; // ecx
+  struct MemFile_s *v5; // esi
   unsigned int result; // eax
   unsigned int v7; // ecx
 
-  isAsyncReadComplete = ptFile[1].isAsyncReadComplete;
-  v5 = ptFile[1].eDeviceID;
-  result = *(_DWORD *)(v5 + 28) - isAsyncReadComplete;
+  isAsyncReadComplete = (unsigned int)ptFile[1].isAsyncReadComplete;
+  v5 = (struct MemFile_s *)(uintptr_t)ptFile[1].eDeviceID;
+  result = v5->nSize - isAsyncReadComplete;
   v7 = nBytes + isAsyncReadComplete;
   if ( v7 < result )
     result = v7;
   if ( result )
   {
-    qmemcpy(pxBuffer, *(void **)(v5 + 8), result);
-    ptFile[1].isAsyncReadComplete += result;
+    qmemcpy(pxBuffer, v5->panMemory + isAsyncReadComplete, result);
+    ptFile[1].isAsyncReadComplete = (enum bool)(isAsyncReadComplete + result);
   }
   return result;
 }
@@ -343,13 +333,13 @@ unsigned int __cdecl DevMem_Read(int eDeviceID, struct File_s *ptFile, void *pxB
 unsigned int __cdecl DevMem_Write(int eDeviceID, struct File_s *ptFile, void *pxBuffer, unsigned int nBytes)
 {
   unsigned int result; // eax
-  int v6; // ebx
-  unsigned __int32 v7; // ecx
-  unsigned __int8 *v8; // eax
-  int v9; // ecx
-  enum bool v10; // esi
-  enum bool v11; // ecx
-  unsigned __int8 *pnNewData; // [esp+4h] [ebp-4h]
+  struct MemFile_s *v6; // ebx
+  uint32_t v7; // ecx
+  uint8_t *v8; // eax
+  unsigned int v9; // ecx
+  unsigned int v10; // esi
+  unsigned int v11; // ecx
+  uint8_t *pnNewData; // [esp+4h] [ebp-4h]
   unsigned int ptFilea = *(unsigned int *)&ptFile; // [esp+10h] [ebp+8h] ARGSLOT
 
   if ( ptFile[1].isAsync == false )
@@ -357,35 +347,35 @@ unsigned int __cdecl DevMem_Write(int eDeviceID, struct File_s *ptFile, void *px
   result = nBytes;
   if ( !nBytes )
     return 0;
-  v6 = ptFile[1].eDeviceID;
-  v7 = *(_DWORD *)(v6 + 20);
-  if ( nBytes + ptFile[1].isAsyncReadComplete >= v7 )
+  v6 = (struct MemFile_s *)(uintptr_t)ptFile[1].eDeviceID;
+  v7 = v6->nAllocatedSize;
+  if ( nBytes + (unsigned int)ptFile[1].isAsyncReadComplete >= v7 )
   {
     if ( nBytes > 0x400 )
       ptFilea = (nBytes + 2046) & 0xFFFFFC00;
     else
       ptFilea = 1024;
-    v8 = (unsigned __int8 *)Mem_AllocFn(ptFilea + v7, 4);
+    v8 = (uint8_t *)Mem_AllocFn(ptFilea + v7, 4);
     pnNewData = v8;
-    if ( *(_DWORD *)(v6 + 20) )
+    if ( v6->nAllocatedSize )
     {
-      qmemcpy(v8, *(void **)(v6 + 8), *(_DWORD *)(v6 + 28));
-      Mem_DeAllocFn(*(void **)(v6 + 8));
+      qmemcpy(v8, v6->panMemory, v6->nSize);
+      Mem_DeAllocFn(v6->panMemory);
       v8 = pnNewData;
-      *(_DWORD *)(v6 + 8) = 0;
+      v6->panMemory = nullptr;
     }
-    v9 = *(_DWORD *)(v6 + 20);
-    *(_DWORD *)(v6 + 8) = v8;
+    v9 = v6->nAllocatedSize;
+    v6->panMemory = v8;
     result = nBytes;
-    *(_DWORD *)(v6 + 20) = ptFilea + v9;
+    v6->nAllocatedSize = ptFilea + v9;
   }
-  qmemcpy((void *)(ptFile[1].isAsyncReadComplete + *(_DWORD *)(v6 + 8)), pxBuffer, result);
-  v10 = result + ptFile[1].isAsyncReadComplete;
-  ptFile[1].isAsyncReadComplete = v10;
-  v11 = *(_DWORD *)(v6 + 28);
-  if ( v11 <= (unsigned int)v10 )
+  qmemcpy(v6->panMemory + (unsigned int)ptFile[1].isAsyncReadComplete, pxBuffer, result);
+  v10 = result + (unsigned int)ptFile[1].isAsyncReadComplete;
+  ptFile[1].isAsyncReadComplete = (enum bool)v10;
+  v11 = v6->nSize;
+  if ( v11 <= v10 )
     v11 = v10;
-  *(_DWORD *)(v6 + 28) = v11;
+  v6->nSize = v11;
   return result;
 }
 
@@ -478,7 +468,7 @@ int __cdecl DevMem_printf(int eDeviceID, struct File_s *ptFile, char *zFormat, c
   char zTemp[1024]; // [esp+Ch] [ebp-400h] BYREF
 
   v4 = arg;
-  v5 = vsnprintf(zTemp, 0x400u, zFormat, arg);
+  v5 = vsnprintf(zTemp, 0x400u, zFormat, *(va_list *)arg);
   v6 = v5;
   if ( v5 >= 0 )
   {
@@ -489,7 +479,7 @@ int __cdecl DevMem_printf(int eDeviceID, struct File_s *ptFile, char *zFormat, c
   {
     v7 = 2048;
     v8 = (char *)Mem_AllocFn(2048, 4);
-    for ( i = vsnprintf(v8, 0x800u, zFormat, arg); i <= 0; i = vsnprintf(v8, v7, zFormat, v4) )
+    for ( i = vsnprintf(v8, 0x800u, zFormat, *(va_list *)arg); i <= 0; i = vsnprintf(v8, v7, zFormat, *(va_list *)v4) )
     {
       if ( v8 )
       {
@@ -552,23 +542,23 @@ int __cdecl DevMem_NewDevice(char *zDevicename)
   File_atDevice[File_eFreeDeviceID].eDeviceID = File_eFreeDeviceID;
   File_eFreeDeviceID = result + 1;
   v4 = result;
-  File_atDevice[v4].pfNewDevice = DevMem_NewDevice;
+  File_atDevice[v4].pfNewDevice = (int (*)(const char *))DevMem_NewDevice;
   File_atDevice[v4].pfDeleteDevice = DevMem_DeleteDevice;
-  File_atDevice[v4].pfNew = DevMem_New;
+  File_atDevice[v4].pfNew = (struct File_s *(*)(int, const char *, int))DevMem_New;
   File_atDevice[v4].pfDelete = DevMem_Delete;
-  File_atDevice[v4].pfRead = DevMem_Read;
-  File_atDevice[v4].pfWrite = DevMem_Write;
+  File_atDevice[v4].pfRead = (unsigned int (*)(int, struct File_s *, void *, unsigned int))DevMem_Read;
+  File_atDevice[v4].pfWrite = (unsigned int (*)(int, struct File_s *, const void *, unsigned int))DevMem_Write;
   File_atDevice[v4].pfSeek = DevMem_Seek;
-  File_atDevice[v4].pfGetPos = (int (__cdecl *)(int, struct File_s *))DevMem_GetPos;
-  File_atDevice[v4].pfGetSize = (unsigned int (__cdecl *)(int, struct File_s *))DevMem_GetSize;
+  File_atDevice[v4].pfGetPos = (int32_t (*)(int, struct File_s *))DevMem_GetPos;
+  File_atDevice[v4].pfGetSize = (unsigned int (*)(int, struct File_s *))DevMem_GetSize;
   File_atDevice[v4].pfisEOF = DevMem_isEOF;
-  File_atDevice[v4].pfGetStatus = (enum FileStatus_e (__cdecl *)(int, struct File_s *))DevMem_GetStatus;
-  File_atDevice[v4].pfGetError = (enum FileError_e (__cdecl *)(int, struct File_s *))DevMem_GetError;
-  File_atDevice[v4].pfSync = (int (__cdecl *)(int, struct File_s *, enum FileSyncMode_e))DevMem_Sync;
-  File_atDevice[v4].pfDirList = (int (__cdecl *)(int, char *, void (__cdecl *)(struct FileDirListCallbackContext_s *, void *), void *))DevMem_DirList;
-  File_atDevice[v4].pfGetFileTime = DevMem_GetFileTime;
-  File_atDevice[v4].pfRemove = DevMem_Remove;
-  File_atDevice[v4].pfPrintf = DevMem_printf;
+  File_atDevice[v4].pfGetStatus = (enum FileStatus_e (*)(int, struct File_s *))DevMem_GetStatus;
+  File_atDevice[v4].pfGetError = (enum FileError_e (*)(int, struct File_s *))DevMem_GetError;
+  File_atDevice[v4].pfSync = (int (*)(int, struct File_s *, enum FileSyncMode_e))DevMem_Sync;
+  File_atDevice[v4].pfDirList = (int (*)(int, const char *, void (*)(struct FileDirListCallbackContext_s *, void *), void *))DevMem_DirList;
+  File_atDevice[v4].pfGetFileTime = (int (*)(int, struct FileTime_s *, const char *))DevMem_GetFileTime;
+  File_atDevice[v4].pfRemove = (void (*)(int, const char *))DevMem_Remove;
+  File_atDevice[v4].pfPrintf = (int (*)(int, struct File_s *, const char *, char *))DevMem_printf;
   strcpy(File_atDevice[result].zDevicename, zDevicename);
   return result;
 }

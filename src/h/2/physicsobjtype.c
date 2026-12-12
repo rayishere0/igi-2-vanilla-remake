@@ -1,5 +1,8 @@
 /* h/2/physicsobjtype.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <android/log.h>
+#endif
 
 // source: h/2/physicsobjtype.c:46  [anchor-callee]
 void __cdecl PhysicsObjType_GetSizeFromModel(struct PhysicsObjType_s *ptType)
@@ -225,7 +228,6 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
     Expression_EvalString(ptArgList->aptExpression[7], v3->zDesc, 256);
   }
   isQVM = ptArgList->isQVM;
-  *(_DWORD *)igi2_frame.ArgList = v3->zModel;
   if ( isQVM )
   {
     v3->zModel[0] = 0;
@@ -242,9 +244,9 @@ struct Result_s *__cdecl PhysicsObjType_DefinePhysicsObjTypeCB(
     igi2_frame.pxDataa = PhysicsObjType_atPhysicsObjType[0].zModel;
     do
     {
-      if ( !strcmp(*(char **)igi2_frame.ArgList, zModel) )
+      if ( !strcmp(v3->zModel, zModel) )
       {
-        LDebug_Error("Physics obj model %s is defined multiple times.", *(char **)igi2_frame.ArgList);
+        LDebug_Error("Physics obj model %s is defined multiple times.", v3->zModel);
         abort();
       }
       zModel = igi2_frame.pxDataa + 728;
@@ -420,7 +422,12 @@ void __cdecl PhysicsObjType_ProcessFileCB(
     if ( !v3 )
     {
       LDebug_Error("PhysicsObjType_ParseConfigFile(): Couldn't load script: %s", zFilename);
+#if defined(__ANDROID__) || defined(ANDROID)
+      __android_log_print(ANDROID_LOG_WARN, "IGI2", "Skipping unloadable optional physics object script: %s", zFilename);
+      return;
+#else
       abort();
+#endif
     }
     Script_Execute(v3);
     Script_Delete(v4);
@@ -471,14 +478,14 @@ void __cdecl PhysicsObjType_ParseConfigFile(char *zFile)
 // source: h/2/physicsobjtype.c:277  [size]
 void __cdecl PhysicsObjType_ParseConfigDirectory(char *zDirectory)
 {
-  int pxContext[2]; // [esp+0h] [ebp-8h] BYREF
+  struct ScriptDirListContext_s ctx;
 
-  pxContext[0] = (int)PhysicsObjType_ProcessFileCB;
-  pxContext[1] = 0;
+  ctx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))PhysicsObjType_ProcessFileCB;
+  ctx.pxContext = nullptr;
   File_DirList(
     zDirectory,
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-    pxContext);
+    &ctx);
 }
 
 // source: h/2/physicsobjtype.c:291  [size]

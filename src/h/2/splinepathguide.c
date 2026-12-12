@@ -101,7 +101,7 @@ void __cdecl SplinePathGuideQTask_UpdateInternalDataHandler(struct QTask_s *ptQT
 // source: h/2/splinepathguide.c:194  [size]
 void __cdecl SplinePathGuideQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SplinePathGuideQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SplinePathGuideQTask_ptParameterList;
 }
 
 // source: h/2/splinepathguide.c:211  [size]
@@ -109,7 +109,7 @@ void __cdecl SplinePathGuideQTask_GetSerializeParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = SplinePathGuideQTask_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = SplinePathGuideQTask_ptSerializeParameterList;
 }
 
 // source: h/2/splinepathguide.c:230  [size]
@@ -601,7 +601,7 @@ void __cdecl SplinePathGuideQTask_Open()
     v2,
     Level_eRemoveLevelScriptSymbolsEvent,
     SplinePathGuideQTask_RemoveScriptSymbolsHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v3 = ParameterList_New(5);
   v3->nParameters = 0;
   v3->nMaxParameters = 5;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
@@ -643,7 +643,7 @@ void __cdecl SplinePathGuideQTask_Open()
     (void (__cdecl *)(struct QTask_s *, void *))SplinePathGuideQTask_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v4, Serialize_eDeSerializeQTaskEvent, SplinePathGuideQTask_DeSerializeHandler);
   QTask_LinkQTaskEventHandlerFn(v4, Serialize_eSerializeQTaskEvent, SplinePathGuideQTask_SerializeHandler);
-  v5 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v5 = ParameterList_New(5);
   v5->nParameters = 0;
   v5->nMaxParameters = 5;
   v5->ptParameterListItem = (struct ParameterListItem_s *)&v5[1];

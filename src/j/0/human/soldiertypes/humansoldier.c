@@ -340,11 +340,11 @@ void __cdecl HumanSoldier_InitDamagePartTable()
   int iDamagePart; // [esp+20h] [ebp-4h]
   _DWORD *iDamageParta; // [esp+20h] [ebp-4h]
 
-  p_ptPrev = &HumanAIConfig_ptHumanAIConfigQTask[1].ptPrev;
-  v8 = 0;
-  p_eLongHitState = &HumanSoldier_aatDamagePartData[0][0].eLongHitState;
-  do
+  for (int cfg = 0; cfg < 6; ++cfg)
   {
+    p_ptPrev = &((struct QTask_s **)&HumanAIConfig_ptHumanAIConfigQTask[1].ptPrev)[cfg];
+    p_eLongHitState = &HumanSoldier_aatDamagePartData[cfg][0].eLongHitState;
+    v8 = cfg * 17;
     if ( *p_ptPrev )
     {
       iDamagePart = 0;
@@ -353,13 +353,13 @@ void __cdecl HumanSoldier_InitDamagePartTable()
       do
       {
         *(v6 - 15) = *(_DWORD *)((char *)*p_ptPrev + v5 - 4);
-        *v6 = *(struct QTask_s **)((char *)&(*p_ptPrev)->ptNext + v5);
-        v6[15] = *(struct QTask_s **)((char *)&(*p_ptPrev)->ptPrev + v5);
-        v6[30] = *(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptHead + v5);
-        v6[45] = *(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptMiddle + v5);
-        v6[60] = *(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptTail + v5);
-        v6[75] = *(struct QReference_s **)((char *)&(*p_ptPrev)->tQTaskRefList.ptHead + v5);
-        v6[90] = *(struct QReference_s **)((char *)&(*p_ptPrev)->tQTaskRefList.ptMiddle + v5);
+        *v6 = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->ptNext + v5));
+        v6[15] = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->ptPrev + v5));
+        v6[30] = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptHead + v5));
+        v6[45] = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptMiddle + v5));
+        v6[60] = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->tQTaskChildren.ptTail + v5));
+        v6[75] = (unsigned int)(uintptr_t)(*(struct QReference_s **)((char *)&(*p_ptPrev)->tQTaskRefList.ptHead + v5));
+        v6[90] = (unsigned int)(uintptr_t)(*(struct QReference_s **)((char *)&(*p_ptPrev)->tQTaskRefList.ptMiddle + v5));
         v5 += 32;
         v1 = iDamagePart + 8;
         v2 = iDamagePart + 8 < 10;
@@ -374,7 +374,7 @@ void __cdecl HumanSoldier_InitDamagePartTable()
         v3 = v7;
         do
         {
-          *iDamageParta = *(struct QTask_s **)((char *)&(*p_ptPrev)->ptNext + v3);
+          *iDamageParta = (unsigned int)(uintptr_t)(*(struct QTask_s **)((char *)&(*p_ptPrev)->ptNext + v3));
           v3 = v7 + 4;
           v2 = v7 + 4 < 776;
           v7 += 4;
@@ -620,11 +620,7 @@ void __cdecl HumanSoldier_InitDamagePartTable()
       p_eLongHitState[252] = -1;
       p_eLongHitState[253] = -1;
     }
-    p_eLongHitState += 255;
-    ++p_ptPrev;
-    v8 += 17;
   }
-  while ( (int)p_eLongHitState < 139179948 );
 }
 
 // source: j/0/human/soldiertypes/humansoldier.c:989  [anchor-mhash]
@@ -3541,14 +3537,15 @@ void __cdecl HumanSoldier_RunStateStandThrowGrenade(struct State_s *ptState, str
       if ( !v9[1] )
       {
         v10 = ptQTask[10].tQTaskRefList.ptTail;
-        LODWORD(igi2_frame.ptGrenadeOrientation.tZ.vY) = &v6[2493].vY;
-        LODWORD(igi2_frame.ptGrenadeOrientation.tY.vX) = 37;
-        LODWORD(igi2_frame.ptGrenadeOrientation.tY.vY) = v10;
-        LODWORD(igi2_frame.ptGrenadeOrientation.tY.vZ) = 1314;
-        igi2_frame.v19 = 0;
-        igi2_frame.v20 = ptQTask;
-        igi2_frame.ptGrenadeOrientation.tZ.vX = 40960.0;
-        HumanAI_SendEvent((struct HumanAIEventContext_t *)&igi2_frame.ptGrenadeOrientation.tY);
+        struct HumanAIEventContext_t tGrenadeEvent;
+        memset(&tGrenadeEvent, 0, sizeof(tGrenadeEvent));
+        tGrenadeEvent.eEvent = 37;
+        tGrenadeEvent.eTeam = (int)(uintptr_t)v10;
+        tGrenadeEvent.bFlags = 1314;
+        tGrenadeEvent.vRadius = 40960.0f;
+        tGrenadeEvent.ptPosition = (struct real64x3_t *)&v6[2493].vY;
+        tGrenadeEvent.ptHumanOriginatorQTask = ptQTask;
+        HumanAI_SendEvent(&tGrenadeEvent);
       }
     }
     LOBYTE(bSignal) = igi2_frame.v16;
@@ -5767,14 +5764,7 @@ void __cdecl HumanSoldier_InitStateStandAction(struct State_s *ptState, struct Q
         igi2_frame.ptWeaponType = nullptr;
       v14 = ptParent + 1;
       igi2_frame.zName = (char *)&ptParent[1];
-      v15 = (char *)(igi2_frame.zFullAnimName - (char *)&ptParent[1]);
-      do
-      {
-        v16 = (char)v14->ptNext;
-        v15[(_DWORD)v14] = (char)v14->ptNext;
-        v14 = (struct QTask_s *)((char *)v14 + 1);
-      }
-      while ( v16 );
+      strcpy(igi2_frame.zFullAnimName, (char *)&ptParent[1]);
       v17 = (_WORD *)((char *)&igi2_frame.ptHierarchy + 3);
       do
       {
@@ -5792,14 +5782,7 @@ void __cdecl HumanSoldier_InitStateStandAction(struct State_s *ptState, struct Q
       Anim = Hierarchy_GetAnim(igi2_frame.ptHierarchy, igi2_frame.zFullAnimName);
       if ( Anim )
         goto LABEL_46;
-      v24 = igi2_frame.zName;
-      do
-      {
-        v25 = *v24;
-        v15[(_DWORD)v24] = *v24;
-        ++v24;
-      }
-      while ( v25 );
+      strcpy(igi2_frame.zFullAnimName, igi2_frame.zName);
       v26 = (_WORD *)((char *)&igi2_frame.ptHierarchy + 3);
       do
       {
@@ -5823,8 +5806,7 @@ void __cdecl HumanSoldier_InitStateStandAction(struct State_s *ptState, struct Q
               v30 = (_DWORD *)((char *)v30 + 1);
             }
             while ( v31 );
-            *v30 = 1953458291;
-            v30[1] = &QTask_aaisHandlerSetDirectly[158351];
+            strcpy((char *)v30, "shotgun");
           }
         }
         else
@@ -5952,17 +5934,11 @@ void __cdecl HumanSoldier_RunStateStandAction(struct State_s *ptState, struct QT
     }
     else if ( (bSignal & 0x10003E1) != 0 )
     {
-      v12 = *(float *)&ptQTask[7].tQTaskRefList.ptMiddle + *(double *)&ptQTask[1].tQTaskChildren.ptTail;
-      ptNext = ptQTask[1].ptNext;
-      LODWORD(tReal64x3.vY) = ptQTask[1].tQTaskChildren.ptHead;
-      tReal64x3.vZ = v12;
+      struct real64x3_t tReal64x3;
+      tReal64x3 = ((struct QObj_s *)ptQTask)->tPos;
+      tReal64x3.vZ += *(float *)&ptQTask[7].tQTaskRefList.ptMiddle;
       ptParent = ptQTask[74].ptParent;
-      ptPrev = ptQTask[1].ptPrev;
-      LODWORD(tReal64x3.vX) = ptNext;
-      ptMiddle = ptQTask[1].tQTaskChildren.ptMiddle;
       LOBYTE(ptQTask[36].tQTaskRefList.ptMiddle) = 1;
-      HIDWORD(tReal64x3.vX) = ptPrev;
-      HIDWORD(tReal64x3.vY) = ptMiddle;
       if ( ((unsigned __int8)ptParent & 1) != 0 )
       {
         ptQTask[74].ptParent = (struct QTask_s *)((unsigned int)ptParent & 0xFFFFFFFE);
@@ -6300,7 +6276,7 @@ void __cdecl HumanSoldier_RunStateSilentKill(struct State_s *ptState, struct QTa
 // source: j/0/human/soldiertypes/humansoldier.c:5200  [size]
 void __cdecl HumanSoldier_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanSoldier_ptSerializeParameterList;
+  *(void **)pxContext = HumanSoldier_ptSerializeParameterList;
 }
 
 // source: j/0/human/soldiertypes/humansoldier.c:5222  [anchor-mhash]
@@ -7423,7 +7399,7 @@ void __cdecl HumanSoldier_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/human/soldiertypes/humansoldier.c:6000  [size]
 void __cdecl HumanSoldier_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = HumanSoldier_ptParameterList;
+  *(void **)pxContext = HumanSoldier_ptParameterList;
 }
 
 // source: j/0/human/soldiertypes/humansoldier.c:6016  [anchor-mhash]
@@ -7434,10 +7410,11 @@ void __cdecl HumanSoldier_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
     pxContext);
   if ( *(_DWORD *)&ptQTask[2].eQTaskType )
   {
-    *(_DWORD *)(80 * (int)ptQTask[36].ptNext + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanSoldier_ShouldersCallback;
-    *(_DWORD *)(80 * (int)ptQTask[35].ptParent + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanSoldier_LowerBackCallback;
-    *(_DWORD *)(80 * *(_DWORD *)&ptQTask[35].eQTaskType + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanSoldier_UpperBackCallback;
-    *(_DWORD *)(80 * (int)ptQTask[35].tQTaskRefList.ptMiddle + *(_DWORD *)&ptQTask[7].eQTaskType + 76) = HumanSoldier_HeadCallback;
+    struct Bone_s *patBone = *(struct Bone_s **)&ptQTask[7].eQTaskType;
+    patBone[(uintptr_t)ptQTask[36].ptNext].pfCallback = HumanSoldier_ShouldersCallback;
+    patBone[(uintptr_t)ptQTask[35].ptParent].pfCallback = HumanSoldier_LowerBackCallback;
+    patBone[*(uint32_t *)&ptQTask[35].eQTaskType].pfCallback = HumanSoldier_UpperBackCallback;
+    patBone[(uintptr_t)ptQTask[35].tQTaskRefList.ptMiddle].pfCallback = HumanSoldier_HeadCallback;
   }
 }
 
@@ -7710,13 +7687,10 @@ void __cdecl HumanSoldier_WeaponHitHandler(struct QTask_s *ptQTask, void *pxCont
         igi2_frame.v38 = 0;
         igi2_frame.v39 = 0;
         igi2_frame.v41 = 0;
-        *(_DWORD *)&igi2_frame.v31[4] = igi2_frame.v34;
         igi2_frame.v42 = 0;
-        *(_DWORD *)igi2_frame.v31 = &igi2_frame.v31[16];
-        *(_DWORD *)&igi2_frame.v31[8] = igi2_frame.v37;
-        *(_DWORD *)&igi2_frame.v31[12] = igi2_frame.v40;
+        const char *azHitSounds[4] = { (char *)&igi2_frame.v31[16], igi2_frame.v34, igi2_frame.v37, igi2_frame.v40 };
         igi2_frame.v25 = igi2_frame.v24 | 0x10000;
-        Human_HitSound(ptQTask, (char **)igi2_frame.v31, 4);
+        Human_HitSound(ptQTask, (char **)azHitSounds, 4);
         ptTail = ptQTask[10].tQTaskRefList.ptTail;
         v11 = (struct real64x3_t *)(*(_DWORD *)pxContext + 8);
         igi2_frame.ptEventContext.eEvent = 14;
@@ -7755,11 +7729,8 @@ void __cdecl HumanSoldier_WeaponHitHandler(struct QTask_s *ptQTask, void *pxCont
       if ( !v20 )
       {
         igi2_frame.v21 = ptQTask[48].ptParent;
-        *(_DWORD *)igi2_frame.v31 = "ai_death_1";
-        *(_DWORD *)&igi2_frame.v31[4] = "ai_death_2";
-        *(_DWORD *)&igi2_frame.v31[8] = "ai_death_3";
-        *(_DWORD *)&igi2_frame.v31[12] = "ai_death_4";
-        HumanAI_PlayRandomSoundAtPosition(igi2_frame.v21, 4, (char **)igi2_frame.v31);
+        const char *azDeathSounds[4] = { "ai_death_1", "ai_death_2", "ai_death_3", "ai_death_4" };
+        HumanAI_PlayRandomSoundAtPosition(igi2_frame.v21, 4, (char **)azDeathSounds);
       }
     }
   }
@@ -7866,7 +7837,7 @@ LABEL_11:
       v14 = *((_DWORD *)pxContext + 1);
       if ( v14 )
       {
-        *(_DWORD *)igi2_frame.v18 = ptQTask;
+        *(struct QTask_s **)igi2_frame.v18 = ptQTask;
         pfHandler = (void (__cdecl *)(int, _BYTE *))QTask_aatQTaskFinalEvent[Human_eKilledByYouQTaskEvent][*(unsigned __int16 *)(v14 + 36)].pfHandler;
         if ( pfHandler )
           pfHandler(v14, igi2_frame.v18);
@@ -7900,12 +7871,9 @@ LABEL_11:
       igi2_frame.v26 = 0;
       igi2_frame.v27 = 0;
       igi2_frame.v29 = 0;
-      *(_DWORD *)&igi2_frame.v18[4] = igi2_frame.v22;
       igi2_frame.v30 = 0;
-      *(_DWORD *)igi2_frame.v18 = &igi2_frame.v18[16];
-      *(_DWORD *)&igi2_frame.v18[8] = igi2_frame.v25;
-      *(_DWORD *)&igi2_frame.v18[12] = igi2_frame.v28;
-      Human_HitSound(ptQTask, (char **)igi2_frame.v18, 4);
+      const char *azHitSounds2[4] = { (char *)&igi2_frame.v18[16], igi2_frame.v22, igi2_frame.v25, igi2_frame.v28 };
+      Human_HitSound(ptQTask, (char **)azHitSounds2, 4);
       *(_DWORD *)&ptQTask[30].eQTaskType = v13 | 0x10000;
     }
   }
@@ -7997,13 +7965,10 @@ void __cdecl HumanSoldier_CloseCombatDamageHandler(struct QTask_s *ptQTask, void
       igi2_frame.v20 = 0;
       igi2_frame.v21 = 0;
       igi2_frame.v23 = 0;
-      HIDWORD(igi2_frame.v16) = &igi2_frame.v18.ptReferenceQTask;
       igi2_frame.v24 = 0;
-      LODWORD(igi2_frame.v16) = &igi2_frame.v18;
-      LODWORD(igi2_frame.v17) = igi2_frame.v19;
-      HIDWORD(igi2_frame.v17) = igi2_frame.v22;
+      const char *azHitSounds3[4] = { (char *)&igi2_frame.v18, (char *)&igi2_frame.v18.ptReferenceQTask, igi2_frame.v19, igi2_frame.v22 };
       v11 = v10 | 0x10000;
-      Human_HitSound(ptQTask, (char **)&igi2_frame.v16, 4);
+      Human_HitSound(ptQTask, (char **)azHitSounds3, 4);
     }
     *(_DWORD *)&ptQTask[30].eQTaskType = v11;
   }
@@ -8106,30 +8071,28 @@ LABEL_7:
 LABEL_8:
   igi2_frame.v9 = 1;
 LABEL_9:
-  v5 = pxData;
-  *((_DWORD *)pxData + 4) = ptQTask;
+  struct GetShadowInfoContext_t *pShadowInfo = (struct GetShadowInfoContext_t *)pxData;
+  pShadowInfo->ptBoneDynCubeObj = (struct BoneDynCubeObj_s *)ptQTask;
   if ( igi2_frame.v9 )
   {
-    *((_DWORD *)pxData + 3) = 0;
+    pShadowInfo->isDisplay = 0;
     *(_DWORD *)&ptQTask[47].eQTaskType = !ptQTask[48].ptNext || HIBYTE(ptQTask[50].ptNext) && !ptQTask[48].ptPrev;
   }
   else
   {
     v6 = HIBYTE(ptQTask[50].ptNext) && !ptQTask[48].ptPrev;
     *(_DWORD *)&ptQTask[47].eQTaskType = v6;
-    v7 = *((_DWORD *)pxData + 2);
-    *((_DWORD *)pxData + 3) = 1;
-    if ( v7 )
+    pShadowInfo->isDisplay = 1;
+    if ( pShadowInfo->isRecalcExtrudeLength )
     {
       if ( !ptQTask[47].ptParent )
       {
         qmemcpy(&igi2_frame.a1, &ptQTask[1], sizeof(igi2_frame.a1));
         igi2_frame.a1.vZ = igi2_frame.a1.vZ + 7372.8;
         v8 = sub_5C5840(&igi2_frame.a1, Game_ptGame->ptWorld, 204800.0);
-        v5 = pxData;
         *(float *)&ptQTask[48].tQTaskChildren.ptMiddle = v8 + 6144.0;
       }
-      v5[1] = ptQTask[48].tQTaskChildren.ptMiddle;
+      pShadowInfo->vExtrudeLength = *(float *)&ptQTask[48].tQTaskChildren.ptMiddle;
     }
   }
 }
@@ -8199,7 +8162,7 @@ void __cdecl HumanSoldier_EvaluateActivateHandler(struct QTask_s *ptQTask, void 
 // source: j/0/human/soldiertypes/humansoldier.c:6950  [size]
 void __cdecl HumanSoldier_GetActivateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = 13;
+  *(void **)pxContext = (void *)(intptr_t)13;
 }
 
 // source: j/0/human/soldiertypes/humansoldier.c:6967  [size]

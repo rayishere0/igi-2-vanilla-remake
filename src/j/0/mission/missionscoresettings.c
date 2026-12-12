@@ -22,7 +22,7 @@ void __cdecl MissionScoreSettings_UpdateInternalDataHandler(struct QTask_s *ptQT
 // source: j/0/mission/missionscoresettings.c:145  [size]
 void __cdecl MissionScoreSettings_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MissionScoreSettings_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MissionScoreSettings_ptParameterList;
 }
 
 // source: j/0/mission/missionscoresettings.c:163  [anchor-mhash]
@@ -72,9 +72,9 @@ char *__cdecl MissionScoreSettings_GetRankDesc(
         int eGameDifficulty)
 {
   if ( iRank >= 0 )
-    return (&(&MissionScoreSettings_azRank[2 * eGameDifficulty + 1])[eGameDifficulty])[iRank];
+    return (char *)MissionScoreSettings_azRank[3 * eGameDifficulty + 1 + iRank];
   else
-    return MissionScoreSettings_azRank[0];
+    return (char *)MissionScoreSettings_azRank[0];
 }
 
 // source: j/0/mission/missionscoresettings.c:254  [anchor-callee]
@@ -219,22 +219,22 @@ void __cdecl MissionScoreSettings_UpdateMissionStats(struct HumanMissionScoreDat
 // source: j/0/mission/missionscoresettings.c:384  [anchor-strings]
 void __cdecl MissionScoreSettings_Open()
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct ParameterList_s *ptParameterList; };
-    struct { char igi2_o1[4]; int v7; };
-    struct { char igi2_o2[8]; char *ArgList; };
-    struct { char igi2_o3[12]; char *azRankParameterName[3]; };
-    char igi2_extent[24];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  static const char *azRankParameterName[3] = {
+    "Bodyguard",
+    "Secret Agent",
+    "IGI Operative"
+  };
+  static const char *defaultReqs[5] = {
+    "Time Required (secs)",
+    "Times Spotted Limit",
+    "Number of Loads Allowed",
+    "Health Required (%)",
+    "Accuracy Required (%)"
+  };
+
   unsigned __int16 BaseQTaskType; // ax
   unsigned __int16 v1; // si
   struct ParameterList_s *v2; // eax
-  char *v3; // ebx
-  int v4; // ebp
-  bool v5; // cc
 
   BaseQTaskType = QTask_GetBaseQTaskType();
   v1 = QTask_NewQTaskType("MissionScoreSettings", 100, BaseQTaskType, 0, 0);
@@ -253,46 +253,31 @@ void __cdecl MissionScoreSettings_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(312, 4);
+
+  v2 = ParameterList_New(15);
   v2->nParameters = 0;
   v2->nMaxParameters = 15;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   MissionScoreSettings_ptParameterList = v2;
-  igi2_frame.azRankParameterName[0] = "Bodyguard";
-  igi2_frame.azRankParameterName[1] = (char *)&g_zSpriteName_0.eQTaskType;
-  igi2_frame.azRankParameterName[2] = (char *)&g_zSpriteName_0.tQTaskRefList;
-  igi2_frame.ArgList = MissionScoreSettings_azItemRequirementDesc;
-  igi2_frame.v7 = 40;
-  do
+
+  for ( int item = 0; item < 5; ++item )
   {
-    v3 = igi2_frame.ArgList;
-    v4 = 0;
-    igi2_frame.ptParameterList = (struct ParameterList_s *)igi2_frame.v7;
-    do
+    for ( int rank = 0; rank < 3; ++rank )
     {
-      strcat(v3, " (");
-      qmemcpy(
-        &v3[strlen(v3)],
-        igi2_frame.azRankParameterName[v4],
-        &igi2_frame.azRankParameterName[v4][strlen(igi2_frame.azRankParameterName[v4]) + 1] - igi2_frame.azRankParameterName[v4]);
-      *(_WORD *)&v3[strlen(v3)] = g_zSpriteName_0.tQTaskChildren.ptMiddle;
+      int desc_idx = item + rank * 5;
+      char *desc = &MissionScoreSettings_azItemRequirementDesc[desc_idx * 100];
+      snprintf(desc, 100, "%s (%s)", defaultReqs[item], azRankParameterName[rank]);
+
+      unsigned int paramOffset = (40 + item * 4) + rank * 20;
       ParameterList_AddParameter(
         MissionScoreSettings_ptParameterList,
-        (unsigned int)igi2_frame.ptParameterList,
+        paramOffset,
         Level_eParameterTypeReal32,
-        v3,
+        desc,
         7u,
         nullptr);
-      ++v4;
-      v3 += 500;
-      igi2_frame.ptParameterList = (struct ParameterList_s *)((char *)igi2_frame.ptParameterList + 20);
     }
-    while ( v4 < 3 );
-    v5 = igi2_frame.v7 + 4 < 60;
-    igi2_frame.v7 += 4;
-    igi2_frame.ArgList += 100;
   }
-  while ( v5 );
 }
 
 // source: j/0/mission/missionscoresettings.c:433  [size]

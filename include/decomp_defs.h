@@ -4,8 +4,12 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <intrin.h>
 #include <float.h>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <stdlib.h>
+#endif
 
 #define nullptr ((void *)0)
 
@@ -71,12 +75,28 @@ typedef struct { uint32_t d[4]; } IGI2_INT128;   /* a 16-byte local the decompil
 #define __PAIR64__(hi, lo)  (((uint64_t)(uint32_t)(hi) << 32) | (uint32_t)(lo))
 #define __SPAIR64__(hi, lo) ((int64_t)__PAIR64__(hi, lo))
 
+#if defined(_MSC_VER)
 static __inline uint8_t  __ROL1__(uint8_t v, int n)  { return _rotl8(v, (unsigned char)n); }
 static __inline uint16_t __ROL2__(uint16_t v, int n) { return _rotl16(v, (unsigned char)n); }
 static __inline uint32_t __ROL4__(uint32_t v, int n) { return _rotl(v, n); }
 static __inline uint8_t  __ROR1__(uint8_t v, int n)  { return _rotr8(v, (unsigned char)n); }
 static __inline uint16_t __ROR2__(uint16_t v, int n) { return _rotr16(v, (unsigned char)n); }
 static __inline uint32_t __ROR4__(uint32_t v, int n) { return _rotr(v, n); }
+#else
+/* Portable equivalents: MSVC's _rotl* intrinsics do not exist on ARM64. */
+static __inline uint8_t __ROL1__(uint8_t v, int n)
+{ n &= 7;  return (uint8_t)((uint8_t)(v << n) | (uint8_t)(v >> ((8 - n) & 7))); }
+static __inline uint16_t __ROL2__(uint16_t v, int n)
+{ n &= 15; return (uint16_t)((uint16_t)(v << n) | (uint16_t)(v >> ((16 - n) & 15))); }
+static __inline uint32_t __ROL4__(uint32_t v, int n)
+{ n &= 31; return (v << n) | (v >> ((32 - n) & 31)); }
+static __inline uint8_t __ROR1__(uint8_t v, int n)
+{ n &= 7;  return (uint8_t)((uint8_t)(v >> n) | (uint8_t)(v << ((8 - n) & 7))); }
+static __inline uint16_t __ROR2__(uint16_t v, int n)
+{ n &= 15; return (uint16_t)((uint16_t)(v >> n) | (uint16_t)(v << ((16 - n) & 15))); }
+static __inline uint32_t __ROR4__(uint32_t v, int n)
+{ n &= 31; return (v >> n) | (v << ((32 - n) & 31)); }
+#endif
 
 /* reinterpret bits */
 static __inline float    __coerce_float(uint32_t v)  { float f; memcpy(&f, &v, 4); return f; }
@@ -95,7 +115,11 @@ static __inline uint64_t __coerce_u64(double d) { uint64_t v; memcpy(&v, &d, 8);
 #define __OFSUB__(a, b)  (((((int32_t)(a) - (int32_t)(b)) ^ (int32_t)(a)) & ((int32_t)(a) ^ (int32_t)(b)) & 0x80000000u) ? 1 : 0)
 
 #define abs32(x) abs(x)
+#if defined(_MSC_VER)
 #define abs64(x) _abs64(x)
+#else
+#define abs64(x) llabs(x)
+#endif
 static __inline int8_t abs8(int8_t x) { return (int8_t)(x < 0 ? -x : x); }
 
 /* x87 compare results are tested through the parity flag: PF is set when the low byte of
@@ -120,6 +144,7 @@ static __inline int8_t __SETP__(int x, int y)
    The decompiler keeps only the "or" on the saved word, so the FPU was never switched and every
    operation rounded to nearest where the original truncates (the terrain line trace never ended).
    Returns the new word, which the game keeps in Real_nTempCW. */
+#if defined(_MSC_VER)
 static __inline int16_t igi2_fpu_or(uint16_t bits)
 {
     uint16_t cw;
@@ -148,6 +173,12 @@ static __inline double igi2_fatan2(double y, double x) { __asm fld y __asm fld x
 #define cos(x) igi2_fcos(x)
 #define tan(x) igi2_ftan(x)
 #define atan2(y, x) igi2_fatan2(y, x)
+#else
+/* ARM64 has no x87 unit or MSVC inline asm. The rounding-mode work is done once in
+   runtime/fpu.c; calls here go straight to the C library. */
+#include <math.h>
+static __inline int16_t igi2_fpu_or(uint16_t bits) { return (int16_t)bits; }
+#endif
 
 static __inline void *memset32(void *dst, uint32_t value, size_t count)
 {

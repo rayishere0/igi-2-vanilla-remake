@@ -1,34 +1,35 @@
 /* b/1/file.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 // source: b/1/file.c:99  [anchor-callee]
 struct FileLoaded_s *__cdecl File_NewLoadInfo(char *zFilename)
 {
-  _DWORD *v1; // esi
-
-  v1 = Mem_AllocFn(strlen(zFilename) + 29, 4);
-  memset(v1, 0, 0x1Cu);
-  v1[1] = 0;
-  *v1 = 0;
-  List_AddTail(v1, (int)&File_tLoadInfoList);
-  v1[2] = v1 + 7;
-  strcpy((char *)v1 + 28, zFilename);
-  return (struct FileLoaded_s *)v1;
+  size_t n = strlen(zFilename) + 1;
+  struct FileLoaded_s *v1 = (struct FileLoaded_s *)Mem_AllocFn(sizeof(struct FileLoaded_s) + n, 4);
+  memset(v1, 0, sizeof(struct FileLoaded_s));
+  v1->ptPrev = nullptr;
+  v1->ptNext = nullptr;
+  List_AddTail(v1, (intptr_t)&File_tLoadInfoList);
+  v1->zFilename = (char *)v1 + sizeof(struct FileLoaded_s);
+  strcpy((char *)v1 + sizeof(struct FileLoaded_s), zFilename);
+  return v1;
 }
 
 // source: b/1/file.c:121  [anchor-callee]
 void __cdecl File_DeleteLoadInfo(struct FileLoaded_s *ptLoadInfo)
 {
-  _DWORD **v1; // eax
-  int v2; // esi
+  void **v1; // eax
+  struct MemHeader_s *v2; // esi
 
   v1 = Node_Remove(ptLoadInfo);
   if ( v1 )
   {
-    v2 = *(_DWORD *)((unsigned int)(v1 - 1) & 0xFFFFFFFC);
+    v2 = (struct MemHeader_s *)*((uintptr_t *)((char *)v1 - sizeof(void *)));
     --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
+    memset(v2->pxMem, 0xCDu, (size_t)v2->nSize);
     free((void *)v2);
   }
 }
@@ -60,20 +61,29 @@ LABEL_4:
 // source: b/1/file.c:163  [anchor-callee]
 int __cdecl File_GetCreationMode(char *zMode)
 {
-  char *v1; // esi
-  int v2; // edi
-
-  v1 = File_azAccessMode[0];
-  v2 = 0;
-  if ( !File_azAccessMode[0] )
+  if ( !zMode )
     return 0;
-  while ( strcmp(zMode, v1) )
+
+  if ( File_azAccessMode[0] )
   {
-    v1 = File_azAccessMode[++v2];
-    if ( !v1 )
-      return 0;
+    int v2 = 0;
+    const char *v1 = File_azAccessMode[0];
+    while ( strcmp(zMode, v1) )
+    {
+      v1 = File_azAccessMode[++v2];
+      if ( !v1 )
+        break;
+    }
+    if ( v1 )
+      return File_abAccessMode[v2];
   }
-  return File_abAccessMode[v2];
+
+  /* Fallback standard modes */
+  if ( !strcmp(zMode, "r") || !strcmp(zMode, "rb") ) return 1;
+  if ( !strcmp(zMode, "w") || !strcmp(zMode, "wb") ) return 2;
+  if ( !strcmp(zMode, "a") || !strcmp(zMode, "ab") || !strcmp(zMode, "r+") || !strcmp(zMode, "w+") || !strcmp(zMode, "a+") ) return 3;
+
+  return 0;
 }
 
 // source: b/1/file.c:193  [anchor-strings]
@@ -131,7 +141,7 @@ LABEL_5:
       break;
     ++v7;
     ++v6;
-    if ( (int)v7 >= 7356944 )
+    if ( v6 >= 32 )
       goto LABEL_5;
   }
   zAliasPath = File_atAlias[v6].zAliasPath;
@@ -220,15 +230,13 @@ int __cdecl File_IsValidDevicename(int *peDeviceID, char *zFilename)
   int v2; // edi
   char *zDevicename; // esi
 
-  v2 = 1;
-  zDevicename = File_atDevice[1].zDevicename;
-  while ( !*((_DWORD *)zDevicename - 9) || strncmp(zDevicename, zFilename, strlen(zDevicename)) )
+  for (v2 = 1; v2 < 5; ++v2)
   {
-    zDevicename += 144;
-    ++v2;
-    if ( (int)zDevicename >= 7359144 )
-      return 0;
+    if ( File_atDevice[v2].isInitialised && !strncmp(File_atDevice[v2].zDevicename, zFilename, strlen(File_atDevice[v2].zDevicename)) )
+      break;
   }
+  if ( v2 >= 5 )
+    return 0;
   if ( peDeviceID )
     *peDeviceID = v2;
   return 1;
@@ -253,15 +261,8 @@ int __cdecl File_GetDeviceID(char *zFilename)
 // source: b/1/file.c:373  [anchor-hash]
 void __cdecl File_Open()
 {
-  int *p_eDeviceID; // eax
-
-  p_eDeviceID = &File_atAlias[0].eDeviceID;
-  do
-  {
-    *p_eDeviceID = 0;
-    p_eDeviceID += 70;
-  }
-  while ( (int)p_eDeviceID < 7357220 );
+  for (int i = 0; i < 32; ++i)
+    File_atAlias[i].eDeviceID = 0;
   memset(File_atDevice, 0, sizeof(File_atDevice));
   File_eFreeDeviceID = 1;
   File_zLastSubstitutedPath[0] = 0;
@@ -278,8 +279,7 @@ void __cdecl File_Close()
   int v0; // ecx
   struct FileLoaded_s *ptHead; // eax
   struct FileLoaded_s *i; // ebx
-  _DWORD **v3; // eax
-  int v4; // esi
+  void **v3; // eax
   bool v5; // zf
   int v6; // eax
   int v7; // eax
@@ -292,11 +292,10 @@ void __cdecl File_Close()
     v3 = Node_Remove(ptHead);
     if ( v3 )
     {
-      v4 = *(_DWORD *)((unsigned int)(v3 - 1) & 0xFFFFFFFC);
+      struct MemHeader_s *v4h = (struct MemHeader_s *)*((uintptr_t *)((char *)v3 - sizeof(void *)));
       --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v4);
-      memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-      free((void *)v4);
+      memset(v4h->pxMem, 0xCDu, (size_t)v4h->nSize);
+      free((void *)v4h);
     }
     ptHead = i;
   }
@@ -321,35 +320,15 @@ void __cdecl File_Close()
 // source: b/1/file.c:430  [size]
 char *__cdecl File_SetDevicePath(int eDevice, char *zPath)
 {
-  int v2; // edx
-  char v3; // cl
-
-  v2 = File_atDevice[eDevice].zDevicepath - zPath;
-  do
-  {
-    v3 = *zPath;
-    zPath[v2] = *zPath;
-    ++zPath;
-  }
-  while ( v3 );
-  return zPath;
+  strcpy(File_atDevice[eDevice].zDevicepath, zPath);
+  return zPath + strlen(zPath) + 1;
 }
 
 // source: b/1/file.c:445  [size]
 char *__cdecl File_SetDeviceName(int eDevice, char *zName)
 {
-  int v2; // edx
-  char v3; // cl
-
-  v2 = File_atDevice[eDevice].zDevicename - zName;
-  do
-  {
-    v3 = *zName;
-    zName[v2] = *zName;
-    ++zName;
-  }
-  while ( v3 );
-  return zName;
+  strcpy(File_atDevice[eDevice].zDevicename, zName);
+  return zName + strlen(zName) + 1;
 }
 
 // source: b/1/file.c:460  [anchor-hash]
@@ -357,13 +336,8 @@ void __cdecl File_CleanAlias()
 {
   int *p_eDeviceID; // eax
 
-  p_eDeviceID = &File_atAlias[0].eDeviceID;
-  do
-  {
-    *p_eDeviceID = 0;
-    p_eDeviceID += 70;
-  }
-  while ( (int)p_eDeviceID < 7357220 );
+  for (int i = 0; i < 32; ++i)
+    File_atAlias[i].eDeviceID = 0;
 }
 
 // source: b/1/file.c:481  [anchor-strings]
@@ -395,7 +369,7 @@ LABEL_7:
   {
     p_eDeviceID += 70;
     ++v5;
-    if ( (int)p_eDeviceID >= 7357220 )
+    if ( v5 >= 32 )
       goto LABEL_7;
   }
   v7 = v5;
@@ -430,37 +404,15 @@ void __cdecl File_RemoveAlias(char *zAlias)
   {
     ++v2;
     ++v1;
-    if ( (int)v2 >= 7356944 )
+    if ( v1 >= 32 )
       return;
   }
-  v3 = File_nAliases;
-  v4 = File_nAliases - 1;
   if ( v1 < File_nAliases - 1 )
   {
-    v5 = 280 * File_nAliases;
-    v6 = v1;
-    File_atAlias[v1].eDeviceID = (int)(&File_tLoadInfoList.ptTail)[70 * File_nAliases];
-    v7 = (char *)&QTask_atQTaskEventType[490] + 280 * v3;
-    v8 = (char *)&File_atAlias[v1] - v7;
-    do
-    {
-      v9 = *v7;
-      v7[v8] = *v7;
-      ++v7;
-    }
-    while ( v9 );
-    v10 = &QTask_atQTaskEventType[491].isFixmeContextUsed + v5;
-    v11 = File_atAlias[v6].zAliasPath - (&QTask_atQTaskEventType[491].isFixmeContextUsed + v5);
-    do
-    {
-      v12 = *v10;
-      v10[v11] = *v10;
-      ++v10;
-    }
-    while ( v12 );
+    File_atAlias[v1] = File_atAlias[File_nAliases - 1];
   }
-  File_nAliases = v4;
-  (&File_tLoadInfoList.ptTail)[70 * v3] = nullptr;
+  --File_nAliases;
+  memset(&File_atAlias[File_nAliases], 0, sizeof(File_atAlias[0]));
 }
 
 // source: b/1/file.c:554  [anchor-strings]
@@ -584,6 +536,13 @@ LABEL_18:
 LABEL_11:
       v7 = &byte_704420;
     }
+#ifdef __ANDROID__
+    /* LOCAL: resolves to the app's current files directory on Android. */
+    if (!strncmp(v7, "LOCAL:", 6))
+      v7 += 6;
+    if (strstr(zFile, ".qvm") || strstr(zFile, ".qsc"))
+      __android_log_print(ANDROID_LOG_INFO, "IGI2", "File_New request=\"%s\" resolved=\"%s\" device=%d default=%d name=\"%s\"", zFile, v7, v4, File_eDefaultDevice, File_atDevice[v4].zDevicename);
+#endif
     if ( strlen(v7) )
     {
       result = File_atDevice[v4].pfNew(v4, v7, igi2_frame.bCreationMode);
@@ -899,13 +858,7 @@ LABEL_4:
   else
   {
     if ( pxMemory )
-    {
-      v5 = *(_DWORD *)(((int)pxMemory - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v5);
-      memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-      free((void *)v5);
-    }
+      Mem_DeAllocFn(pxMemory);
     File_DeleteLoadInfo(ptHead);
   }
 }
@@ -956,7 +909,7 @@ LABEL_18:
 LABEL_11:
       v6 = &byte_704318;
     }
-    pfRemove = File_atDevice[v3].pfRemove;
+    pfRemove = (void (__cdecl *)(int, char *))File_atDevice[v3].pfRemove;
     if ( pfRemove )
       pfRemove(v3, v6);
   }
@@ -992,7 +945,7 @@ int __cdecl File_SetDeviceNewDeviceCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfNewDevice = pfNewDevice;
+  File_atDevice[result].pfNewDevice = (int (__cdecl *)(const char *))pfNewDevice;
   return result * 144;
 }
 
@@ -1016,7 +969,7 @@ int __cdecl File_SetDeviceNewCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfNew = pfNew;
+  File_atDevice[result].pfNew = (struct File_s *(__cdecl *)(int, const char *, int))pfNew;
   return result * 144;
 }
 
@@ -1040,7 +993,7 @@ int __cdecl File_SetDeviceReadCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfRead = pfRead;
+  File_atDevice[result].pfRead = (unsigned int (__cdecl *)(int, struct File_s *, void *, unsigned int))pfRead;
   return result * 144;
 }
 
@@ -1052,7 +1005,7 @@ int __cdecl File_SetDeviceWriteCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfWrite = pfWrite;
+  File_atDevice[result].pfWrite = (unsigned int (__cdecl *)(int, struct File_s *, const void *, unsigned int))pfWrite;
   return result * 144;
 }
 
@@ -1160,7 +1113,7 @@ int __cdecl File_SetDeviceRemoveCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfRemove = pfRemove;
+  File_atDevice[result].pfRemove = (void (__cdecl *)(int, const char *))pfRemove;
   return result * 144;
 }
 
@@ -1184,7 +1137,7 @@ int __cdecl File_SetDeviceDirListCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfDirList = pfDirList;
+  File_atDevice[result].pfDirList = (int (__cdecl *)(int, const char *, void (__cdecl *)(struct FileDirListCallbackContext_s *, void *), void *))pfDirList;
   return result * 144;
 }
 
@@ -1208,7 +1161,7 @@ int __cdecl File_SetDeviceGetFileTimeCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfGetFileTime = pfGetFileTime;
+  File_atDevice[result].pfGetFileTime = (int (__cdecl *)(int, struct FileTime_s *, const char *))pfGetFileTime;
   return result * 144;
 }
 
@@ -1244,7 +1197,7 @@ int __cdecl File_SetDevicePrintfCallback(
   int result; // eax
 
   result = eDeviceID;
-  File_atDevice[result].pfPrintf = pfPrintf;
+  File_atDevice[result].pfPrintf = (int (__cdecl *)(int, struct File_s *, const char *, char *))pfPrintf;
   return result * 144;
 }
 
@@ -1340,31 +1293,25 @@ char *__cdecl File_GetFilenamePath(
         unsigned int nPathSize,
         char *zFilename)
 {
-  char *v3; // ebp
-  unsigned int v4; // edi
-  int v5; // esi
-  char v6; // dl
+  char *lastSlash = nullptr;
+  unsigned int i = 0;
 
-  v3 = nullptr;
-  v4 = 0;
   if ( !nPathSize )
-    goto LABEL_10;
-  v5 = zPath - zFilename;
-  do
   {
-    v6 = *zFilename;
-    if ( !*zFilename )
-      break;
-    if ( v6 == 92 || v6 == 47 )
-      v3 = &zFilename[v5];
-    ++v4;
-    (zFilename++)[v5] = v6;
+    *zPath = 0;
+    return zPath;
   }
-  while ( v4 < nPathSize );
-  if ( v3 )
-    *v3 = 0;
+  while ( i < nPathSize && zFilename[i] )
+  {
+    char c = zFilename[i];
+    zPath[i] = c;
+    if ( c == '\\' || c == '/' )
+      lastSlash = &zPath[i];
+    ++i;
+  }
+  if ( lastSlash )
+    *lastSlash = 0;
   else
-LABEL_10:
     *zPath = 0;
   return zPath;
 }
@@ -1516,7 +1463,7 @@ int __cdecl File_printf(struct File_s *ptFile, char *zFormat)
   int result; // eax
   char *zFormata; // [esp+8h] [ebp+8h] BYREF ARGSLOT
 
-  pfPrintf = File_atDevice[ptFile->eDeviceID].pfPrintf;
+  pfPrintf = (int (__cdecl *)(int, struct File_s *, char *, char *))File_atDevice[ptFile->eDeviceID].pfPrintf;
   result = 0;
   if ( pfPrintf )
     return pfPrintf(ptFile->eDeviceID, ptFile, zFormat, (char *)&zFormata);

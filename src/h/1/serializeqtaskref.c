@@ -1,27 +1,23 @@
-/* h/1/serializeqtaskref.c -- decompiled from the retail exe; do not edit (see overrides/). */
+/* h/1/serializeqtaskref.c -- decompiled from the retail exe; cleaned up for 64-bit portability. */
 #include "igi2.h"
 
 // source: h/1/serializeqtaskref.c:39  [anchor-caller]
 void __cdecl SerializeQTaskRef_ParameterPrintHandler(void *pxData, void *pxContext)
 {
-  struct QTask_s *v2; // edx
-  int v3; // eax
-  struct QReference_s *v4; // ecx
+  struct ParameterPrintContext_s *ptPrintContext = (struct ParameterPrintContext_s *)pxContext;
+  struct QReference_s *ptRef = *(struct QReference_s **)pxData;
 
-  if ( *(_DWORD *)pxData && *(_DWORD *)(*(_DWORD *)pxData + 8) )
+  if ( ptRef && ptRef->pxObject )
   {
-    v2 = *(struct QTask_s **)(*(_DWORD *)pxData + 8);
+    struct QTask_s *v2 = (struct QTask_s *)ptRef->pxObject;
     while ( 2 )
     {
-      v3 = 0;
+      int v3 = 0;
       while ( 1 )
       {
-        v4 = Level_atLevelQTaskID[v3];
-        if ( v4 )
-        {
-          if ( v4->pxObject == v2 )
-            break;
-        }
+        struct QReference_s *v4 = Level_atLevelQTaskID[v3];
+        if ( v4 && v4->pxObject == v2 )
+          break;
         if ( ++v3 >= 4096 )
           goto LABEL_10;
       }
@@ -38,66 +34,56 @@ LABEL_10:
     if ( !v2 )
       goto LABEL_11;
     Serialize_PrintQTaskHierarchy(
-      *((char **)pxContext + 2),
-      *((_DWORD *)pxContext + 3),
+      ptPrintContext->zBuffer,
+      ptPrintContext->nBufferSize,
       v2,
-      *(struct QTask_s **)(*(_DWORD *)pxData + 8));
+      (struct QTask_s *)ptRef->pxObject);
   }
   else
   {
 LABEL_11:
-    strcat(*((char **)pxContext + 2), "-1");
+    strcat(ptPrintContext->zBuffer, "-1");
   }
 }
 
 // source: h/1/serializeqtaskref.c:81  [anchor-mhash]
 void __cdecl SerializeQTaskRef_ParameterParseHandler(void *pxData, void *pxContext)
 {
-  _DWORD *v2; // ebp
-  int *v3; // esi
-  struct ArgList_s *v4; // edi
-  int v5; // eax
-  void *v6; // eax
-  struct ArgList_s *v7; // edi
-  struct QTask_s *TaskFromArgList; // ebx
-  int v9; // eax
-  int v10; // eax
-  struct QTask_s *ChildTaskFromArgList; // eax
-
-  v2 = pxData;
-  if ( *(_DWORD *)pxData )
+  struct QReference_s **pptQTaskRef = (struct QReference_s **)pxData;
+  if ( *pptQTaskRef )
   {
-    QReference_Delete(*(struct QReference_s **)pxData, &QTask_tQTaskRefPool);
-    *v2 = 0;
+    QReference_Delete(*pptQTaskRef, &QTask_tQTaskRefPool);
+    *pptQTaskRef = nullptr;
   }
-  v3 = (int *)pxContext;
-  v4 = *((struct ArgList_s **)pxContext + 1);
-  v5 = *(_DWORD *)pxContext;
+  struct ParameterParseContext_s *ptParseContext = (struct ParameterParseContext_s *)pxContext;
+  struct ArgList_s *v4 = ptParseContext->ptArgumentList;
+  int v5 = ptParseContext->iArg;
+  void *v6;
   if ( v4->isQVM )
   {
-    pxData = nullptr;
-    QVM_EvalArg(&pxData, 4, v4, v5, 1);
-    v6 = pxData;
+    void *val = nullptr;
+    QVM_EvalArg(&val, 4, v4, v5, 1);
+    v6 = val;
   }
   else
   {
     v6 = (void *)Expression_EvalInt(v4->aptExpression[v5]);
   }
-  if ( (int)v6 < 0 )
+  if ( (intptr_t)v6 < 0 )
   {
-    ++*v3;
+    ++ptParseContext->iArg;
   }
   else
   {
-    v7 = (struct ArgList_s *)v3[1];
-    TaskFromArgList = Serialize_GetTaskFromArgList(v7, v3);
+    struct ArgList_s *v7 = ptParseContext->ptArgumentList;
+    struct QTask_s *TaskFromArgList = Serialize_GetTaskFromArgList(v7, &ptParseContext->iArg);
     if ( TaskFromArgList )
     {
-      v9 = (*v3)++;
-      v10 = Script_EvalArgInt(v7, v9);
-      ChildTaskFromArgList = Serialize_GetChildTaskFromArgList(v7, TaskFromArgList, v10, v3);
+      int v9 = ptParseContext->iArg++;
+      int v10 = Script_EvalArgInt(v7, v9);
+      struct QTask_s *ChildTaskFromArgList = Serialize_GetChildTaskFromArgList(v7, TaskFromArgList, v10, &ptParseContext->iArg);
       if ( ChildTaskFromArgList )
-        *v2 = QTask_NewQTaskRef(ChildTaskFromArgList);
+        *pptQTaskRef = QTask_NewQTaskRef(ChildTaskFromArgList);
     }
   }
 }

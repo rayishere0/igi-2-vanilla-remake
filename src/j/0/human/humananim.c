@@ -2,7 +2,7 @@
 #include "igi2.h"
 
 // source: j/0/human/humananim.c:65  [anchor-hash]
-int __cdecl HumanAnim_FindAnimatedInfo(unsigned __int8 *a1)
+intptr_t __cdecl HumanAnim_FindAnimatedInfo(unsigned __int8 *a1)
 {
   int v1; // eax
   struct AnimatedInfo_t *v2; // ecx
@@ -13,13 +13,13 @@ int __cdecl HumanAnim_FindAnimatedInfo(unsigned __int8 *a1)
   {
     ++v2;
     ++v1;
-    if ( (int)v2 >= 140666776 )
+    if ( v1 >= 3 )
     {
       LDebug_Error("No more AnimatedInfo slots free in HumanAnim module");
       abort();
     }
   }
-  return 2056 * v1 + 140660608;
+  return (intptr_t)&HumanAnim_atAnimatedInfo[v1];
 }
 
 // source: j/0/human/humananim.c:90  [anchor-callee]
@@ -28,7 +28,7 @@ unsigned __int8 *__cdecl HumanAnim_SetDamagePart(
         char *zName,
         int nDamagePart)
 {
-  int AnimatedInfo; // ebx
+  intptr_t AnimatedInfo; // ebx
   int Bone; // eax
   unsigned __int8 *result; // eax
   int *v7; // ecx
@@ -38,17 +38,13 @@ unsigned __int8 *__cdecl HumanAnim_SetDamagePart(
   memset(aisMarked, 0, sizeof(aisMarked));
   Bone = Hierarchy_GetBone(ptHierarchy, zName);
   Hierarchy_MarkSubHierarchy((char *)ptHierarchy, Bone, aisMarked);
-  result = nullptr;
   v7 = (int *)(AnimatedInfo + 1028);
-  do
+  for (int i = 0; i < 256; ++i)
   {
-    if ( aisMarked[(_DWORD)result] )
-      *v7 = nDamagePart;
-    ++result;
-    ++v7;
+    if ( aisMarked[i] )
+      v7[i] = nDamagePart;
   }
-  while ( (int)result < 256 );
-  return result;
+  return nullptr;
 }
 
 // source: j/0/human/humananim.c:128  [anchor-strings]
@@ -359,7 +355,7 @@ struct QTask_s *__cdecl HumanAnim_Init(struct QTask_s *ptQTask, enum bool isAnim
     char igi2_extent[8];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  int AnimatedInfo; // esi
+  intptr_t AnimatedInfo; // esi
   int v4; // eax
   struct QTask_s *v5; // eax
   struct QReference_s *ptMiddle; // ecx
@@ -391,7 +387,7 @@ struct QTask_s *__cdecl HumanAnim_Init(struct QTask_s *ptQTask, enum bool isAnim
   ++*(_DWORD *)(AnimatedInfo + 2052);
   if ( !v4 )
   {
-    *(_DWORD *)AnimatedInfo = ptQTask[7].tQTaskRefList.ptTail;
+    *(struct QReference_s **)AnimatedInfo = ptQTask[7].tQTaskRefList.ptTail;
     Hierarchy_MarkSubHierarchy(
       (char *)ptQTask[7].tQTaskRefList.ptTail,
       (int)ptQTask[35].tQTaskRefList.ptTail,
@@ -419,15 +415,14 @@ struct QTask_s *__cdecl HumanAnim_Init(struct QTask_s *ptQTask, enum bool isAnim
     HumanAnim_SetDamagePart((unsigned __int8 *)ptQTask[7].tQTaskRefList.ptTail, "lower right leg", 1);
     HumanAnim_SetDamagePart((unsigned __int8 *)ptQTask[7].tQTaskRefList.ptTail, "right foot", 0);
   }
-  igi2_frame.ptTail = ptQTask[7].tQTaskRefList.ptTail;
-  *(_DWORD *)igi2_frame.eQTaskType = ptQTask;
+  void *tAnimContext[2];
+  tAnimContext[0] = ptQTask;
+  tAnimContext[1] = ptQTask[7].tQTaskRefList.ptTail;
   ptQTask[34].tQTaskRefList.ptMiddle = (struct QReference_s *)QTask_NewFn(
                                                                 ptQTask,
                                                                 AnimController_eQTaskType,
-                                                                igi2_frame.eQTaskType);
-  igi2_frame.ptTail = ptQTask[7].tQTaskRefList.ptTail;
-  *(_DWORD *)igi2_frame.eQTaskType = ptQTask;
-  v5 = QTask_NewFn(ptQTask, AnimController_eQTaskType, igi2_frame.eQTaskType);
+                                                                tAnimContext);
+  v5 = QTask_NewFn(ptQTask, AnimController_eQTaskType, tAnimContext);
   ptMiddle = ptQTask[34].tQTaskRefList.ptMiddle;
   ptQTask[34].tQTaskRefList.ptTail = (struct QReference_s *)v5;
   ptQTask[35].ptNext = (struct QTask_s *)AnimBlender_New(
@@ -443,18 +438,14 @@ struct QTask_s *__cdecl HumanAnim_Init(struct QTask_s *ptQTask, enum bool isAnim
   ptQTask[35].tQTaskChildren.ptMiddle = (struct QTask_s *)isAnimatedUpperBody;
   if ( isAnimatedUpperBody )
   {
-    igi2_frame.ptTail = ptQTask[7].tQTaskRefList.ptTail;
-    *(_DWORD *)igi2_frame.eQTaskType = ptQTask;
-    ptQTask[34].ptParent = QTask_NewFn(ptQTask, AnimController_eQTaskType, igi2_frame.eQTaskType);
-    igi2_frame.ptTail = ptQTask[7].tQTaskRefList.ptTail;
-    *(_DWORD *)igi2_frame.eQTaskType = ptQTask;
-    v9 = QTask_NewFn(ptQTask, AnimController_eQTaskType, igi2_frame.eQTaskType);
+    ptQTask[34].ptParent = QTask_NewFn(ptQTask, AnimController_eQTaskType, tAnimContext);
+    v9 = QTask_NewFn(ptQTask, AnimController_eQTaskType, tAnimContext);
     ptParent = ptQTask[34].ptParent;
-    *(_DWORD *)&ptQTask[34].eQTaskType = v9;
+    *(struct QTask_s **)&ptQTask[34].eQTaskType = v9;
     ptQTask[34].tQTaskRefList.ptHead = nullptr;
     v11 = (struct QTask_s *)(AnimatedInfo + 516);
     ptParent[1].tQTaskChildren.ptHead = v11;
-    *(_DWORD *)(*(_DWORD *)&ptQTask[34].eQTaskType + 48) = v11;
+    v9[1].tQTaskChildren.ptHead = v11;
     v12 = AnimBlender_New(
             ptQTask,
             (struct AnimControllerBase_t *)ptQTask[34].ptParent,

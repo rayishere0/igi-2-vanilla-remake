@@ -19,13 +19,13 @@ void __cdecl ProximityMine_CreateHandler(struct QTask_s *ptQTask, void *pxContex
 // source: j/0/weapons/proximitymine.c:89  [size]
 void __cdecl ProximityMine_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ProximityMine_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ProximityMine_ptParameterList;
 }
 
 // source: j/0/weapons/proximitymine.c:107  [size]
 void __cdecl ProximityMine_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), ProximityMine_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), ProximityMine_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/proximitymine.c:126  [size]
@@ -52,11 +52,11 @@ void __cdecl ProximityMine_GetAnimHandler(struct QTask_s *ptQTask, void *pxConte
     v7 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v5, v6, (const void *)(*(void **)pxContext));
     v8 = *(_DWORD *)v7;
     v9 = (*(int (__cdecl **)(_DWORD, int))(*(_DWORD *)v7 + 12))(*(_DWORD *)(*(_DWORD *)v7 + 4), v4);
-    *((_DWORD *)pxContext + 6) = (*(int (__cdecl **)(int, int, const void *))(v8 + 28))(v8, v9, (const void *)(v4));
+    *((struct AnimHeader_s **)pxContext + 6) = (*(struct AnimHeader_s * (__cdecl **)(int, int, const void *))(v8 + 28))(v8, v9, (const void *)(v4));
   }
   else if ( v2 == 17 )
   {
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 100));
+    *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 100));
   }
 }
 
@@ -68,7 +68,7 @@ void __cdecl RemoteMine_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 
   if ( Game_eGameMode )
   {
-    *((_DWORD *)pxContext + 6) = 0;
+    *((struct AnimHeader_s **)pxContext + 6) = 0;
   }
   else
   {
@@ -76,11 +76,11 @@ void __cdecl RemoteMine_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
     v3 = *((_DWORD *)pxContext + 5);
     if ( v2 == 4 )
     {
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 68));
+      *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 68));
     }
     else if ( v2 == 17 )
     {
-      *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 100));
+      *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 100));
     }
   }
 }
@@ -94,7 +94,7 @@ void __cdecl ProximityMine_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxC
   *((_DWORD *)pxContext + 2) = 1;
   *((_DWORD *)pxContext + 3) = 1;
   *((_DWORD *)pxContext + 4) = 1;
-  *((_DWORD *)pxContext + 1) = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 40));
+  *((struct AmmoType_s **)pxContext + 1) = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 40));
 }
 
 // source: j/0/weapons/proximitymine.c:233  [size]
@@ -303,7 +303,7 @@ void __cdecl ProximityMine_WeaponFireHandler(struct QTask_s *ptQTask, void *pxCo
 // source: j/0/weapons/proximitymine.c:403  [size]
 void __cdecl RemoteMine_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), RemoteMine_eQTaskType, nullptr);
+  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), RemoteMine_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/proximitymine.c:422  [anchor-mhash]
@@ -470,7 +470,7 @@ void __cdecl ProximityMine_Open()
   QTask_LinkQTaskEventHandlerFn(v3, v4, RemoteMine_CreateWeaponTypeParametersHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Weapon_eFireQTaskEvent, RemoteMine_WeaponFireHandler);
   QTask_LinkQTaskEventHandlerFn(v3, v5, RemoteMine_GetAnimHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(212, 4);
+  v6 = ParameterList_New(10);
   v7 = ParameterEnumList_eParameterTypeInt32;
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v6->nParameters = 0;

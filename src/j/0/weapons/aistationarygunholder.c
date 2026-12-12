@@ -24,7 +24,7 @@ void __cdecl AIStationaryGunHolder_DeSerializeDoneHandler(struct QTask_s *ptQTas
 // source: j/0/weapons/aistationarygunholder.c:80  [size]
 void __cdecl AIStationaryGunHolder_GetGunParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = (char *)ptQTask + 20740;
+  *(struct AIStationaryGunParameters_s **)pxContext = (struct AIStationaryGunParameters_s *)((char *)ptQTask + 20740);
 }
 
 // source: j/0/weapons/aistationarygunholder.c:100  [anchor-mhash]
@@ -493,14 +493,14 @@ void __cdecl AIStationaryGunHolder_UpdateInternalDataAfterLoadHandler(struct QTa
 // source: j/0/weapons/aistationarygunholder.c:457  [size]
 void __cdecl AIStationaryGunHolder_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AIStationaryGunHolder_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AIStationaryGunHolder_ptParameterList;
 }
 
 // source: j/0/weapons/aistationarygunholder.c:473  [size]
 void __cdecl AIStationaryGunHolder_GetAIDetectionHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ptQTask + 11;
-  *((_DWORD *)pxContext + 1) = ptQTask + 8;
+  *(struct AIDetection_s **)pxContext = (struct AIDetection_s *)&ptQTask[11];
+  *((struct AIDetectionView_s **)pxContext + 1) = (struct AIDetectionView_s *)&ptQTask[8];
 }
 
 // source: j/0/weapons/aistationarygunholder.c:493  [size]
@@ -512,14 +512,16 @@ void __cdecl AIStationaryGunHolder_AILineOfSightHandler(struct QTask_s *ptQTask,
 // source: j/0/weapons/aistationarygunholder.c:521  [anchor-mhash]
 void __cdecl AIStationaryGunHolder_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct DrawComputerObjectContext_s *ctx;
   double v2; // st7
   double v3; // st7
   int *v4; // ecx
   int v5; // ecx
   double v6; // st6
 
-  *((_DWORD *)pxContext + 3) = ptQTask + 1;
-  *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+  ctx = (struct DrawComputerObjectContext_s *)pxContext;
+  ctx->ptPos = (struct real64x3_t *)&ptQTask[1];
+  ctx->ptOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
   else
@@ -540,10 +542,10 @@ void __cdecl AIStationaryGunHolder_DrawComputerObjectHandler(struct QTask_s *ptQ
     v6 = *(float *)(*(_DWORD *)(*(_DWORD *)(v5 + 12) + 12) + 120);
   else
     v6 = 1.0;
-  *((_DWORD *)pxContext + 6) = &ComputerMenu_tComputerMenuResource.atQSpriteHilight[16];
-  *((float *)pxContext + 5) = v3 * v6;
-  ComputerObject_DrawSprite((struct DrawComputerObjectContext_s *)pxContext);
-  *((_DWORD *)pxContext + 6) = 0;
+  ctx->ptQSprite = &ComputerMenu_tComputerMenuResource.atQSpriteHilight[16];
+  ctx->vRadius = v3 * v6;
+  ComputerObject_DrawSprite(ctx);
+  ctx->ptQSprite = nullptr;
 }
 
 // source: j/0/weapons/aistationarygunholder.c:555  [anchor-caller]
@@ -613,7 +615,7 @@ void __cdecl AIStationaryGunHolder_Open()
   dword_79EE5C4 = -1065975808;
   dword_79EE5C8 = 0;
   dword_79EE5CC = 1081507840;
-  v3 = (struct ParameterList_s *)Mem_AllocFn(392, 4);
+  v3 = ParameterList_New(19);
   v4 = Level_eParameterTypeObjectPos;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

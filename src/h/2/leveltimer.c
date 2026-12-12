@@ -4,7 +4,7 @@
 // source: h/2/leveltimer.c:77  [size]
 void __cdecl LevelTimer_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LevelTimer_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = LevelTimer_ptSerializeParameterList;
 }
 
 // source: h/2/leveltimer.c:93  [size]
@@ -130,7 +130,7 @@ LABEL_9:
 // source: h/2/leveltimer.c:240  [size]
 void __cdecl LevelTimer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LevelTimer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LevelTimer_ptParameterList;
 }
 
 // source: h/2/leveltimer.c:256  [anchor-mhash]
@@ -257,7 +257,7 @@ void __cdecl LevelTimer_Open()
     v0,
     Level_eRemoveLevelScriptSymbolsEvent,
     LevelTimer_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v1 = ParameterList_New(5);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -278,7 +278,7 @@ void __cdecl LevelTimer_Open()
     LevelTimer_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))LevelTimer_GetSerializeParameterListHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v3 = ParameterList_New(2);
   v4 = Level_eParameterTypebool8;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

@@ -1,6 +1,10 @@
 /* e/0/lightsource.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+/* The retail free list reuses the low word of tDir.vX for a pointer. Keep its
+ * links in native-width storage on ARM64 so light vectors remain ordinary data. */
+static struct Dirlight_s *s_apFreeDirlightNext[3];
+
 // source: e/0/lightsource.c:74  [size]
 int __cdecl Lightsource_GetAddLightsourceRenderModeMethod()
 {
@@ -20,9 +24,9 @@ void __cdecl Lightsource_Open()
   int v1; // eax
 
   Lightsource_ptFreeDirlight = Lightsource_atDirlight;
-  LODWORD(Lightsource_atDirlight[0].tDir.vX) = &Lightsource_atDirlight[1];
-  LODWORD(Lightsource_atDirlight[1].tDir.vX) = &Lightsource_atDirlight[2];
-  Lightsource_atDirlight[2].tDir.vX = 0.0;
+  s_apFreeDirlightNext[0] = &Lightsource_atDirlight[1];
+  s_apFreeDirlightNext[1] = &Lightsource_atDirlight[2];
+  s_apFreeDirlightNext[2] = nullptr;
   v0 = 0;
   while ( RenderMode_atRenderModeMethod[v0].isAllocated )
   {
@@ -317,7 +321,7 @@ struct Dirlight_s *__cdecl Lightsource_NewDirlight(
   v5 = Lightsource_ptFreeDirlight;
   if ( !Lightsource_ptFreeDirlight )
     return nullptr;
-  Lightsource_ptFreeDirlight = (struct Dirlight_s *)LODWORD(Lightsource_ptFreeDirlight->tDir.vX);
+  Lightsource_ptFreeDirlight = s_apFreeDirlightNext[Lightsource_ptFreeDirlight - Lightsource_atDirlight];
   v5->tDir = *ptDir;
   v5->tFrontColor = *ptFrontColor;
   v5->tBackColor = *ptBackColor;
@@ -380,7 +384,7 @@ void __cdecl Lightsource_DeleteDirlight(struct Dirlight_s *ptDirlight)
     tContext.ptLight.ptPointlight = (struct Pointlight_s *)ptDirlight;
     if ( v1 )
       v1(&tContext);
-    LODWORD(ptDirlight->tDir.vX) = Lightsource_ptFreeDirlight;
+    s_apFreeDirlightNext[ptDirlight - Lightsource_atDirlight] = Lightsource_ptFreeDirlight;
     Lightsource_ptFreeDirlight = ptDirlight;
   }
 }

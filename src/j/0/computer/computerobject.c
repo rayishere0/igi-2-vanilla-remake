@@ -16,15 +16,12 @@ void __cdecl ComputerObject_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/computer/computerobject.c:158  [anchor-strings]
 void __cdecl ComputerObject_DrawHandler(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int iCount; };
-    struct { char igi2_o1[4]; struct ComputerMap_s *ptComputerMap; };
-    struct { char igi2_o2[8]; struct DrawComputerObjectContext_s tDrawComputerObjectContext; };
-    char igi2_extent[52];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int iCount;
+    struct ComputerMap_s *ptComputerMap;
+    struct DrawComputerObjectContext_s tDrawComputerObjectContext;
+  } igi2_frame; // stack locals: un-aliased for LP64 safety
   struct QTask_s *v1; // ebx
   float vX; // edx
   char ptNext; // al
@@ -316,8 +313,8 @@ void __cdecl ComputerObject_VehicleDrawComputerObjectHandler(struct QTask_s *ptQ
 
   if ( ComputerMap_nZoomLevel && ComputerMap_nZoomLevel != 3 && ptQTask[2].tQTaskChildren.ptHead )
   {
-    *((_DWORD *)pxContext + 3) = ptQTask + 1;
-    *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+    ((struct DrawComputerObjectContext_s *)pxContext)->ptPos = (struct real64x3_t *)(ptQTask + 1);
+    ((struct DrawComputerObjectContext_s *)pxContext)->ptOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
     if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
       v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
     else
@@ -338,10 +335,11 @@ void __cdecl ComputerObject_VehicleDrawComputerObjectHandler(struct QTask_s *ptQ
       v6 = *(float *)(*(_DWORD *)(*(_DWORD *)(v5 + 12) + 12) + 120);
     else
       v6 = 1.0;
-    *((_DWORD *)pxContext + 7) = 0;
-    *((_DWORD *)pxContext + 8) = 1;
-    *((float *)pxContext + 5) = v3 * v6;
-    ComputerObject_DrawMarker((struct DrawComputerObjectContext_s *)pxContext);
+    struct DrawComputerObjectContext_s *ctx = (struct DrawComputerObjectContext_s *)pxContext;
+    ctx->eComputerObjectMarker = COMPUTEROBJECTMARKER_NONE;
+    ctx->eComputerObjectMarkerColor = COMPUTEROBJECTMARKER_COLOR_YELLOW;
+    ctx->vRadius = v3 * v6;
+    ComputerObject_DrawMarker(ctx);
   }
 }
 
@@ -354,8 +352,8 @@ void __cdecl RigidDynCubeObj_DrawComputerObjectHandler(struct QTask_s *ptQTask, 
   int v5; // ecx
   double v6; // st6
 
-  *((_DWORD *)pxContext + 3) = ptQTask + 1;
-  *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+  ((struct DrawComputerObjectContext_s *)pxContext)->ptPos = (struct real64x3_t *)(ptQTask + 1);
+  ((struct DrawComputerObjectContext_s *)pxContext)->ptOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
   else
@@ -376,10 +374,11 @@ void __cdecl RigidDynCubeObj_DrawComputerObjectHandler(struct QTask_s *ptQTask, 
     v6 = *(float *)(*(_DWORD *)(*(_DWORD *)(v5 + 12) + 12) + 120);
   else
     v6 = 1.0;
-  *((float *)pxContext + 5) = v3 * v6;
-  ComputerObject_DrawSprite((struct DrawComputerObjectContext_s *)pxContext);
-  ComputerObject_DrawMarker((struct DrawComputerObjectContext_s *)pxContext);
-  ComputerObject_DrawText((struct DrawComputerObjectContext_s *)pxContext);
+  struct DrawComputerObjectContext_s *ctx = (struct DrawComputerObjectContext_s *)pxContext;
+  ctx->vRadius = v3 * v6;
+  ComputerObject_DrawSprite(ctx);
+  ComputerObject_DrawMarker(ctx);
+  ComputerObject_DrawText(ctx);
 }
 
 // source: j/0/computer/computerobject.c:388  [anchor-callee]

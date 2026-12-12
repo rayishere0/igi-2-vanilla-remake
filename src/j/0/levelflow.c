@@ -31,7 +31,7 @@ struct Result_s *__cdecl LevelFlow_SetTimeOfDay(
 // source: j/0/levelflow.c:99  [size]
 void __cdecl LevelFlow_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LevelFlow_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = LevelFlow_ptSerializeParameterList;
 }
 
 // source: j/0/levelflow.c:117  [anchor-mhash]
@@ -55,24 +55,21 @@ struct Result_s *__cdecl LevelFlow_LevelFailedCB(
         void *pxData,
         struct ArgList_s *ptArgList)
 {
-  struct Result_s *result; // eax
-  double v4[3]; // [esp+Ch] [ebp-18h] BYREF
+  struct Result_s result;
 
-  LODWORD(v4[2]) = &g_zInitialValue;
+  result.zResult = (char *)&g_zInitialValue;
   if ( LevelFlow_ptLevelFlow )
   {
-    LODWORD(v4[0]) = LevelFlow_ptLevelFlow->isFailed;
-    result = retstr;
-    v4[1] = (double)SLODWORD(v4[0]);
+    result.nResult = LevelFlow_ptLevelFlow->isFailed;
+    result.vResult = (double)result.nResult;
   }
   else
   {
-    LODWORD(v4[0]) = 0;
-    v4[1] = 0.0;
-    result = retstr;
+    result.nResult = 0;
+    result.vResult = 0.0;
   }
-  qmemcpy(retstr, v4, sizeof(struct Result_s));
-  return result;
+  *retstr = result;
+  return retstr;
 }
 
 // source: j/0/levelflow.c:145  [size~]
@@ -81,13 +78,9 @@ struct Result_s *__cdecl LevelFlow_IsCountryUSACB(
         void *pxData,
         struct ArgList_s *ptArgList)
 {
-  _DWORD v4[6]; // [esp+8h] [ebp-18h] BYREF
+  struct Result_s result = { 0, 0.0, (char *)&g_zInitialValue };
 
-  v4[0] = 0;
-  v4[2] = 0;
-  v4[3] = 0;
-  v4[4] = &g_zInitialValue;
-  qmemcpy(retstr, v4, sizeof(struct Result_s));
+  *retstr = result;
   return retstr;
 }
 
@@ -345,7 +338,7 @@ LABEL_9:
 // source: j/0/levelflow.c:396  [size]
 void __cdecl LevelFlow_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LevelFlow_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LevelFlow_ptParameterList;
 }
 
 // source: j/0/levelflow.c:412  [anchor-caller]
@@ -508,7 +501,7 @@ void __cdecl LevelFlow_Open()
     LevelFlow_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, LevelFlow_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerFn(v0, 8, nullptr);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v1 = ParameterList_New(7);
   v1->nParameters = 0;
   v1->nMaxParameters = 7;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
@@ -582,7 +575,7 @@ void __cdecl LevelFlow_Open()
     LevelFlow_eQTaskType,
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))LevelFlow_GetSerializeParameterListHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v2 = ParameterList_New(2);
   v3 = Level_eParameterTypeInt32;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

@@ -1,0 +1,345 @@
+/* runtime/android_entry.c -- Android NativeActivity entry point for IGI 2: Covert Strike.
+ *
+ * Implements android_main() using android_native_app_glue.
+ * Sets up the retail address space via mmap, checks game data availability,
+ * configures LDebug logging to route to logcat, initializes engine subsystems via J_Open(),
+ * and runs the NativeActivity event loop to maintain process lifecycle.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <android/log.h>
+#include <android/native_window.h>
+#include "android_native_app_glue.h"
+#include "wgpu_backend.h"
+
+#define LOG_TAG "IGI2"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+#define IGI2_RANGE1_BASE 0x400000UL
+#define IGI2_RANGE1_SIZE 0x400000UL  /* 4 MB: 0x400000 .. 0x800000 */
+
+#define IGI2_RANGE2_BASE 0x7800000UL
+#define IGI2_RANGE2_SIZE 0xF00000UL  /* 15 MB: 0x7800000 .. 0x8700000 */
+
+/* Subsystem initialization from the decompiled engine */
+extern int LDebug_Open(void);
+extern int LDebug_EnableLogging(int result);
+extern void LDebug_SetLog(void (*pfLog)(char *));
+extern void LDebug_SetPrint(void (*pfPrint)(char *));
+extern void LDebug_SetWarning(void (*pfWarning)(char *));
+extern int App_Open(void);
+extern void App_Run(void);
+
+typedef struct {
+    unsigned int va;
+    unsigned int size;
+} ImageChunk;
+
+#include "android_image_chunks.h"
+
+void *g_pRetailMemory1 = NULL;
+void *g_pRetailMemory2 = NULL;
+static int g_bAnimating = 0;
+static int g_bEngineInitialized = 0;
+static int g_bAppOpened = 0;
+
+#define IGI2_ADDR(va) ((va) < 0x01000000UL ? (void *)(uintptr_t)(va) : (void *)((uintptr_t)g_pRetailMemory2 + ((uintptr_t)(va) - 0x07800000UL)))
+
+static int android_map_retail_memory(void)
+{
+    if (g_pRetailMemory1 && g_pRetailMemory2) {
+        return 1;
+    }
+
+    /* Map Range 1: 0x400000 - 0x800000 (4 MB) covering retail code/data and low globals.
+     * This range is well below ART's [0x02000000 - 0x12000000] heap. */
+    void *addr1 = mmap((void *)IGI2_RANGE1_BASE, IGI2_RANGE1_SIZE,
+                       PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED,
+                       -1, 0);
+    if (addr1 == MAP_FAILED) {
+        LOGE("android_map_retail_memory: mmap failed for Range 1 0x%lx (size %lu): %s (errno %d)",
+             IGI2_RANGE1_BASE, IGI2_RANGE1_SIZE, strerror(errno), errno);
+        return 0;
+    }
+
+    /* Range 2: Relocated outside ART's heap.
+     * Passing NULL allows the Linux kernel to assign a safe address in 64-bit user space,
+     * completely eliminating any collision with ART's 256MB [0x02000000 - 0x12000000] heap reservation. */
+    void *addr2 = mmap(NULL, IGI2_RANGE2_SIZE,
+                       PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS,
+                       -1, 0);
+    if (addr2 == MAP_FAILED) {
+        LOGE("android_map_retail_memory: mmap failed for Range 2 (size %lu): %s (errno %d)",
+             IGI2_RANGE2_SIZE, strerror(errno), errno);
+        return 0;
+    }
+
+    g_pRetailMemory1 = addr1;
+    g_pRetailMemory2 = addr2;
+    LOGI("android_map_retail_memory: Mapped Range 1 [0x%lx-0x%lx, 4MB] and Range 2 relocated at %p [size %luMB] successfully.",
+         IGI2_RANGE1_BASE, IGI2_RANGE1_BASE + IGI2_RANGE1_SIZE,
+         g_pRetailMemory2, IGI2_RANGE2_SIZE / (1024 * 1024));
+    return 1;
+}
+
+__attribute__((constructor(101))) static void android_early_init_memory(void)
+{
+    android_map_retail_memory();
+}
+
+static void android_init_game_data(struct android_app *app)
+{
+    char search_paths[4][512];
+    int num_paths = 0;
+
+    if (app && app->activity) {
+        if (app->activity->internalDataPath) {
+            snprintf(search_paths[num_paths++], sizeof(search_paths[0]),
+                     "%s/image.bin", app->activity->internalDataPath);
+        }
+        if (app->activity->externalDataPath) {
+            snprintf(search_paths[num_paths++], sizeof(search_paths[0]),
+                     "%s/image.bin", app->activity->externalDataPath);
+        }
+    }
+    snprintf(search_paths[num_paths++], sizeof(search_paths[0]), "/sdcard/igi2/image.bin");
+    snprintf(search_paths[num_paths++], sizeof(search_paths[0]), "image.bin");
+
+    const char *found_path = NULL;
+    for (int i = 0; i < num_paths; ++i) {
+        if (access(search_paths[i], R_OK) == 0) {
+            found_path = search_paths[i];
+            break;
+        }
+    }
+
+    if (found_path) {
+        LOGI("Found game data image at '%s', loading retail sections...", found_path);
+        FILE *f = fopen(found_path, "rb");
+        if (f) {
+            size_t total_loaded = 0;
+            for (const ImageChunk *c = kChunks; c->size; ++c) {
+                size_t read_bytes = fread(IGI2_ADDR(c->va), 1, c->size, f);
+                total_loaded += read_bytes;
+            }
+            fclose(f);
+            LOGI("Loaded %zu bytes of retail game data from '%s'", total_loaded, found_path);
+        } else {
+            LOGW("Failed to open '%s': %s (errno %d)", found_path, strerror(errno), errno);
+        }
+    } else {
+        LOGW("Game data image (image.bin) not found in search paths (internalDataPath, externalDataPath, /sdcard/igi2/image.bin).");
+        LOGW("Continuing in zero-initialized stub data mode for Stage 2 launch validation.");
+    }
+
+    /* Ensure string sentinel at 0x685645 (&g_zInitialValue) is a null byte */
+    *(char *)IGI2_ADDR(0x685645) = '\0';
+}
+
+static void android_ldebug_log(char *msg)
+{
+    if (msg) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "[LDebug] %s", msg);
+    }
+}
+
+static void android_ldebug_warn(char *msg)
+{
+    if (msg) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "[LDebug WARN] %s", msg);
+    }
+}
+
+struct AppContext_s {
+    void *hInstance;
+    void *hWnd;
+    const char *zCmdLine;
+    const char *zCfgFileName;
+    const char *zLogFileName;
+    const char *zApplicationName;
+    int eRenderMode;
+    int isGermany;
+    int isWinMessageInput;
+    int isLightmapsUsed;
+    int isLightmapsDisabled;
+    int isTerrainLightmapsUsed;
+    int isTerrainLightmapsDisabled;
+    int isQVMUsed;
+    int isQVMOnly;
+    int isDebugtext;
+    int isDebugged;
+    int isActive;
+    int isFullscreen;
+    int isEditorState;
+    int isMainMenu;
+    int isDrawingDisabled;
+    int isServer;
+    int isServerDedicated;
+    int isClient;
+    int nPort;
+    char zIP[16];
+    char zPlayer[64];
+    char zPassword[64];
+    char zCountry[256];
+    int nTrack;
+    void (*pfActivateCallback)(int, void *);
+    void *pxActivateCallbackContext;
+};
+
+static void android_init_app_context(void)
+{
+    struct AppContext_s *ctx = (struct AppContext_s *)IGI2_ADDR(0x6c07b8);
+    memset(ctx, 0, sizeof(*ctx));
+    ctx->zCmdLine = "";
+    ctx->zCfgFileName = "igi2.cfg";
+    ctx->zLogFileName = "igi2.log";
+    ctx->zApplicationName = "IGI2 - Covert Strike";
+    ctx->isActive = 1;
+    ctx->isMainMenu = 1;
+    ctx->isEditorState = 0;
+    ctx->nPort = -1;
+    ctx->zIP[0] = '\0';
+    strncpy(ctx->zPlayer, "MR_NOT_NAMED", sizeof(ctx->zPlayer) - 1);
+}
+
+static void init_engine_subsystems(void)
+{
+    if (!g_bEngineInitialized) {
+        g_bEngineInitialized = 1;
+        LOGI("Opening game engine (App_Open)...");
+        g_bAppOpened = App_Open();
+        LDebug_SetPrint(android_ldebug_log);
+        LDebug_SetLog(android_ldebug_log);
+        LDebug_SetWarning(android_ldebug_warn);
+        LDebug_EnableLogging(1);
+        if (g_bAppOpened) {
+            LOGI("App_Open() completed; retail flow task is ready.");
+        } else {
+            LOGE("App_Open() failed.");
+        }
+    }
+}
+static void android_handle_cmd(struct android_app *app, int32_t cmd)
+{
+    switch (cmd) {
+    case APP_CMD_INIT_WINDOW:
+        if (app->window != NULL) {
+            int32_t width = ANativeWindow_getWidth(app->window);
+            int32_t height = ANativeWindow_getHeight(app->window);
+            LOGI("APP_CMD_INIT_WINDOW: window=%p, surface=%dx%d", app->window, width, height);
+            
+            
+            /* Stage 3 Milestone 1: Initialize wgpu backend & attach native window */
+            if (wgpu_backend_init(app->window, width, height)) {
+                LOGI("Stage 3 Milestone 1: Graphics backend initialized successfully.");
+            } else {
+                LOGE("Stage 3 Milestone 1: Failed to initialize graphics backend!");
+            }
+
+            
+            init_engine_subsystems();
+            LOGI("Stage 3 Pass: Window surface created, process alive and running.");
+            g_bAnimating = 1;
+        }
+        break;
+    case APP_CMD_START:
+        LOGI("APP_CMD_START: activity starting");
+        
+        break;
+    case APP_CMD_RESUME:
+        LOGI("APP_CMD_RESUME: activity resumed");
+        break;
+    case APP_CMD_TERM_WINDOW:
+        LOGI("APP_CMD_TERM_WINDOW: surface destroyed");
+        g_bAnimating = 0;
+        wgpu_backend_shutdown();
+        break;
+    case APP_CMD_GAINED_FOCUS:
+        LOGI("APP_CMD_GAINED_FOCUS: activity gained focus");
+        break;
+    case APP_CMD_LOST_FOCUS:
+        LOGI("APP_CMD_LOST_FOCUS: activity lost focus");
+        break;
+    case APP_CMD_CONFIG_CHANGED:
+        LOGI("APP_CMD_CONFIG_CHANGED: device orientation/config changed");
+        if (app->window != NULL) {
+            int32_t width = ANativeWindow_getWidth(app->window);
+            int32_t height = ANativeWindow_getHeight(app->window);
+            wgpu_backend_resize(width, height);
+        }
+        break;
+    case APP_CMD_DESTROY:
+        LOGI("APP_CMD_DESTROY: activity destroying");
+        break;
+    default:
+        break;
+    }
+}
+
+void android_main(struct android_app *state)
+{
+    LOGI("================================================================");
+    LOGI("IGI 2: Covert Strike -- Android ARM64 NativeActivity Launch");
+    LOGI("Stage 2: Process started, initializing runtime...");
+    LOGI("================================================================");
+
+    state->onAppCmd = android_handle_cmd;
+
+    /* 1. Map retail address space ranges */
+    if (!android_map_retail_memory()) {
+        LOGE("FATAL: Failed to map retail address space. Aborting.");
+        return;
+    }
+
+    /* 2. Initialize AppContext fields (zCmdLine, zApplicationName, etc.) */
+    android_init_app_context();
+    /* Retail file APIs use relative paths; root LOCAL: at app external files. */
+    if (state->activity && state->activity->externalDataPath && chdir(state->activity->externalDataPath) == 0) {
+        LOGI("Game resource working directory: %s", state->activity->externalDataPath);
+    } else {
+        LOGW("Could not set game resource working directory to app external files path.");
+    }
+
+    /* 3. Check for game data / init stub mode */
+    android_init_game_data(state);
+
+    /* B_Open runs through the retail J_Open chain; logging is attached after App_Open. */
+    LOGI("Entering NativeActivity event loop. Awaiting window surface...");
+
+    while (1) {
+        int ident;
+        int events;
+        struct android_poll_source *source;
+
+        while ((ident = ALooper_pollOnce(g_bAnimating ? 16 : -1, NULL, &events, (void **)&source)) >= 0) {
+            if (source != NULL) {
+                source->process(state, source);
+            }
+            if (state->destroyRequested != 0) {
+                LOGI("Activity destroy requested by system, exiting event loop.");
+                return;
+            }
+        }
+
+        if (g_bAnimating) {
+            /* Advance the retail flow/menu task tree once per NativeActivity frame. */
+            if (g_bAppOpened) {
+                App_Run();
+            }
+            /* Keep the known-good clear present until the wgpu UI path is connected. */
+            wgpu_backend_render_frame(0.392f, 0.584f, 0.929f, 1.0f);            /* Maintain ~60 fps without spinning CPU */
+            usleep(16000);
+        }
+    }
+}

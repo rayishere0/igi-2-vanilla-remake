@@ -60,8 +60,8 @@ void __cdecl TypeWriterBox_ChangeLanguageHandler(struct QTask_s *ptQTask)
   int v8; // edi
   struct QTask_s *ptTail; // esi
   struct QReference_s *v10; // eax
-  char **v11; // esi
   char *LocalizedStringForLanguage; // eax
+  struct TypeWriterLine_s *line; // esi
 
   ptHead = ptQTask->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
@@ -97,17 +97,15 @@ void __cdecl TypeWriterBox_ChangeLanguageHandler(struct QTask_s *ptQTask)
       v8 = 0;
       do
       {
-        ptTail = ptQTask[2].tQTaskChildren.ptTail;
-        v10 = (&ptTail->tQTaskRefList.ptMiddle)[v8];
-        v11 = (char **)((char *)ptTail + v8 * 4);
-        if ( v10 )
+        line = &TypeWriterBox_atLines[v7];
+        if ( line->isTranslate )
           LocalizedStringForLanguage = Config_GetLocalizedStringForLanguage(
-                                         v11[7],
+                                         (char *)line->zText,
                                          *(enum GameLanguage_e *)(*(_DWORD *)&ptQTask[1].eQTaskType + 10044),
                                          true);
         else
-          LocalizedStringForLanguage = v11[7];
-        v11[8] = LocalizedStringForLanguage;
+          LocalizedStringForLanguage = (char *)line->zText;
+        line->zTranslatedText = LocalizedStringForLanguage;
         ++v7;
         v8 += 9;
       }
@@ -131,14 +129,14 @@ void __cdecl TypeWriterBox_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
   struct QTilemap_s **v4; // esi
   int v5; // esi
   unsigned int v6; // esi
-  _DWORD *p_ptHead; // edi
+  struct StaticTilemap_s **p_ptHead; // edi
   struct QSprite_s *Font; // eax
   struct StaticTilemap_s *v9; // eax
   int v10; // ebx
   int v11; // edi
   struct QTask_s *ptTail; // esi
   struct QReference_s *v13; // eax
-  char *v14; // esi
+  struct TypeWriterLine_s *line; // esi
   int ptQTaska = *(int *)&ptQTask; // [esp+28h] [ebp+4h] ARGSLOT
 
   igi2_frame.ptMenuManager = *(struct QTask_s **)&ptQTask[1].eQTaskType;
@@ -169,7 +167,7 @@ void __cdecl TypeWriterBox_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
     igi2_frame.azFonts[2] = (char *)&g_zFontName_1;
     igi2_frame.azFonts[3] = (char *)&g_zFontName_0.tQTaskChildren.ptMiddle;
     v6 = 0;
-    p_ptHead = &ptQTask[3].tQTaskChildren.ptHead;
+    p_ptHead = (struct StaticTilemap_s **)&ptQTask[3].tQTaskChildren.ptHead;
     do
     {
       Font = MenuManager_GetFont(igi2_frame.ptMenuManager, igi2_frame.azFonts[v6]);
@@ -189,16 +187,14 @@ void __cdecl TypeWriterBox_UpdateInternalDataHandler(struct QTask_s *ptQTask, vo
       v11 = 0;
       do
       {
-        ptTail = ptQTask[2].tQTaskChildren.ptTail;
-        v13 = (&ptTail->tQTaskRefList.ptMiddle)[v11];
-        v14 = (char *)ptTail + v11 * 4;
-        if ( v13 )
-          *((_DWORD *)v14 + 8) = Config_GetLocalizedStringForLanguage(
-                                   *((char **)v14 + 7),
+        line = &TypeWriterBox_atLines[v10];
+        if ( line->isTranslate )
+          line->zTranslatedText = Config_GetLocalizedStringForLanguage(
+                                   (char *)line->zText,
                                    Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage,
                                    true);
         else
-          *((_DWORD *)v14 + 8) = *((_DWORD *)v14 + 7);
+          line->zTranslatedText = line->zText;
         ++v10;
         v11 += 9;
       }
@@ -310,6 +306,7 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
   int v17; // ebx
   double v18; // st7
   struct QTilemap_s *ptQTilemap; // edx
+  struct TypeWriterLine_s *line; // edx
   int v20; // ebx
   __int16 *v21; // ecx
   int v22; // ebp
@@ -330,19 +327,18 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
     {
       v4 = 9 * ((int)ptTail % (int)ptHead);
       v5 = ptQTask[2].tQTaskChildren.ptTail;
-      v6 = *((struct StaticTilemap_s **)&ptQTask[3].tQTaskChildren.ptHead
-           + *((_DWORD *)&v5->tQTaskChildren.ptMiddle + v4));
-      v7 = (char *)v5 + 4 * v4;
+      line = &TypeWriterBox_atLines[v4 / 9];
+      v6 = *((struct StaticTilemap_s **)&ptQTask[3].tQTaskChildren.ptHead + line->iFontIndex);
       if ( v6 )
       {
-        v8 = *(_DWORD *)v7;
-        v9 = *((_DWORD *)v7 + 2);
+        v8 = line->nX;
+        v9 = line->iColourIndex;
         igi2_frame.b = MenuText_atTextColour[v9].b;
         igi2_frame.vR = MenuText_atTextColour[v9].r;
         igi2_frame.nX = *(_DWORD *)v7;
         igi2_frame.g = MenuText_atTextColour[v9].g;
         igi2_frame.vA = igi2_frame.vFade;
-        if ( *((_DWORD *)v7 + 1) != -1 )
+          if ( line->nY != -1 )
         {
           if ( ptQTask[3].ptPrev )
           {
@@ -357,7 +353,7 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
               igi2_frame.b = (igi2_frame.b - 128.0) * v11 + 128.0;
             }
           }
-          Text_SetString(v6, *((char **)v7 + 8));
+          Text_SetString(v6, (char *)line->zTranslatedText);
           if ( v8 )
           {
             if ( v8 >= 0 )
@@ -402,7 +398,7 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
           }
           v17 = v6->bQGraphicFlags | 0x80000;
           v6->vX = (float)(int)(__int64)((double)(int)ptQTask[1].ptNext + (double)igi2_frame.nXa);
-          v18 = (double)(int)ptQTask[1].ptPrev + (double)*((int *)v7 + 1);
+          v18 = (double)(int)ptQTask[1].ptPrev + (double)line->nY;
           v6->vA = igi2_frame.vA;
           v6->vR = igi2_frame.vR;
           v6->vG = igi2_frame.g;
@@ -411,7 +407,7 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
           v6->vY = (float)(int)(__int64)v18;
           if ( igi2_frame.iActiveLine == ptQTask[2].tQTaskRefList.ptMiddle )
           {
-            strncpy(igi2_frame.zTemp, *((char **)v7 + 8), (size_t)ptQTask[2].ptParent);
+            strncpy(igi2_frame.zTemp, (char *)line->zTranslatedText, (size_t)ptQTask[2].ptParent);
             igi2_frame.zTemp[(unsigned int)ptQTask[2].ptParent] = 0;
             Text_SetString(v6, igi2_frame.zTemp);
             QTilemap_Register(
@@ -471,7 +467,7 @@ void __cdecl TypeWriterBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/typewriterbox.c:667  [size]
 void __cdecl TypeWriterBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = TypeWriterBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = TypeWriterBox_ptParameterList;
 }
 
 // source: j/0/menusystem/typewriterbox.c:683  [anchor-mhash]
@@ -606,7 +602,7 @@ void __cdecl TypeWriterBox_Open()
     Level_eRemoveLevelScriptSymbolsEvent,
     (void (__cdecl *)(struct QTask_s *))TypeWriterBox_RemoveScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, MenuWindow_eChangeLanguageEvent, TypeWriterBox_ChangeLanguageHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v1 = ParameterList_New(2);
   v2 = Level_eParameterTypeInt32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

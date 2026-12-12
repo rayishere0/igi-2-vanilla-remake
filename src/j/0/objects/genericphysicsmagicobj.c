@@ -207,7 +207,7 @@ void __cdecl GenericPhysicsMagicObj_ExplosionHitHandler(struct QTask_s *ptQTask,
 void __cdecl GenericPhysicsMagicObj_Open()
 {
   unsigned __int16 v0; // si
-  _DWORD *v1; // esi
+  struct ParameterEnumItem_s *v1; // esi
 
   v0 = QTask_NewQTaskType("GenericPhysicsMagicObj", 1912, PhysicsMagicObj_eQTaskType, 0, 0);
   GenericPhysicsMagicObj_eQTaskType = v0;
@@ -223,12 +223,12 @@ void __cdecl GenericPhysicsMagicObj_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
-  v1[1] = 0;
-  *v1 = 0;
-  v1[4610] = "TASKTYPE_GENERICPHYSICSMAGICOBJ";
-  Wildcard_CreateNFA("TASKTYPE_GENERICPHYSICSMAGICOBJ", v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v1 = Mem_AllocFn(sizeof(*v1), 4);
+  v1->ptNext = nullptr;
+  v1->ptPrev = nullptr;
+  v1->zPattern = "TASKTYPE_GENERICPHYSICSMAGICOBJ";
+  Wildcard_CreateNFA(v1->zPattern, (int *)v1->atQMatchNFA, (char *)v1->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/objects/genericphysicsmagicobj.c:269  [size]

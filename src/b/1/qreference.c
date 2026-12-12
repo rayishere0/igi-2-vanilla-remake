@@ -24,7 +24,7 @@ struct QReference_s *__cdecl QReference_NewFn(
   result->ptPrev = nullptr;
   result->ptNext = nullptr;
   if ( ptQReferenceList )
-    result = (struct QReference_s *)List_AddTail(result, (int)ptQReferenceList);
+    result = (struct QReference_s *)List_AddTail(result, (intptr_t)ptQReferenceList);
   result->pxObject = pxObject;
   return result;
 }
@@ -85,7 +85,7 @@ struct QReferenceList_s *__cdecl QReference_InvalidateListAndMove(
     do
     {
       v4 = Node_Remove(result);
-      List_AddTail(v4, (int)ptMoveToQReferenceList)[2] = 0;
+      ((struct QReference_s *)List_AddTail(v4, (intptr_t)ptMoveToQReferenceList))->pxObject = nullptr;
       result = ptHead;
       ptHead = (struct QReferenceList_s *)ptHead->ptHead;
     }
@@ -104,6 +104,6 @@ struct QReference_s *__cdecl QReference_SetObject(
     ptQReference = (struct QReference_s *)Node_Remove(ptQReference);
   ptQReference->pxObject = pxObject;
   if ( ptQReferenceList )
-    return (struct QReference_s *)List_AddTail(ptQReference, (int)ptQReferenceList);
+    return (struct QReference_s *)List_AddTail(ptQReference, (intptr_t)ptQReferenceList);
   return ptQReference;
 }

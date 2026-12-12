@@ -98,7 +98,7 @@ void __cdecl C4BombArea_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v2->ptPrev = nullptr;
   v2->ptNext = nullptr;
   v2->tQTaskChildren.ptHead = ptQTask;
-  List_AddTail(v2, (int)&C4BombArea_tC4BombAreaList);
+  List_AddTail(v2, (intptr_t)&C4BombArea_tC4BombAreaList);
   ptQTask[3].tQTaskChildren.ptMiddle = (struct QTask_s *)1166016512;
   ptQTask[3].tQTaskChildren.ptTail = (struct QTask_s *)1166016512;
   ptQTask[3].tQTaskRefList.ptHead = (struct QReference_s *)1166016512;
@@ -149,118 +149,46 @@ LABEL_11:
 // source: j/0/weapons/c4bomb.c:335  [anchor-mhash]
 void __cdecl C4BombArea_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { float v15; };
-    struct { char igi2_o1[4]; struct real64x3_t tCorner; };
-    struct { char igi2_o2[28]; struct real64x3_t tMin; };
-    struct { char igi2_o3[56]; float v18; };
-    struct { char igi2_o4[60]; struct QTask_s *ptTail; };
-    struct { char igi2_o5[64]; float v20; };
-    struct { char igi2_o6[68]; float v21; };
-    struct { char igi2_o7[72]; struct QTask_s *ptParent; };
-    struct { char igi2_o8[76]; struct real64x3_t tMax; };
-    struct { char igi2_o9[104]; struct QReference_s *v24; };
-    struct { char igi2_o10[108]; float v25; };
-    struct { char igi2_o11[112]; struct QTask_s *ptPrev; };
-    struct { char igi2_o12[116]; struct QTask_s *ptNext; };
-    struct { char igi2_o13[120]; float v28; };
-    struct { char igi2_o14[124]; struct QTask_s *v29; };
-    struct { char igi2_o15[128]; float v30; };
-    struct { char igi2_o16[132]; double v31; };
-    struct { char igi2_o17[140]; double v32; };
-    struct { char igi2_o18[148]; double v33; };
-    struct { char igi2_o19[156]; struct real64x3_t Real64x3_Rotate_tTemp; };
-    char igi2_extent[180];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  double vZ; // st7
-  struct QTask_s *ptHead; // ecx
-  double v4; // st6
-  struct QReference_s *ptMiddle; // ecx
-  double v6; // st5
-  struct QTask_s *v7; // ecx
-  double v8; // st4
-  unsigned int v9; // ecx
-  struct QTask_s *v10; // eax
-  int v11; // ebx
-  double v12; // st6
-  double v13; // st6
-  double v14; // st5
+  struct C4BombArea_t *pArea = (struct C4BombArea_t *)ptQTask;
+  pArea->tHalvedDimensions.vX = pArea->tDimensions.vX * 0.5f;
+  pArea->tHalvedDimensions.vY = pArea->tDimensions.vY * 0.5f;
+  pArea->tHalvedDimensions.vZ = pArea->tDimensions.vZ * 0.5f;
 
-  vZ = -1.7976931348623157e+308;
-  igi2_frame.tMax.vZ = -1.7976931348623157e+308;
-  ptQTask[3].ptNext = ptQTask[3].tQTaskChildren.ptMiddle;
-  ptHead = (struct QTask_s *)ptQTask[3].tQTaskRefList.ptHead;
-  ptQTask[3].ptPrev = ptQTask[3].tQTaskChildren.ptTail;
-  ptQTask[3].tQTaskChildren.ptHead = ptHead;
-  v4 = *(float *)&ptQTask[3].ptNext * 0.5;
-  igi2_frame.ptParent = ptQTask[3].ptParent;
-  ptMiddle = ptQTask[3].tQTaskRefList.ptMiddle;
-  *(float *)&ptQTask[3].ptNext = v4;
-  igi2_frame.v21 = *(float *)&ptMiddle;
-  v6 = *(float *)&ptQTask[3].ptPrev * 0.5;
-  igi2_frame.ptNext = ptQTask[4].ptNext;
-  igi2_frame.ptTail = ptQTask[4].tQTaskChildren.ptTail;
-  v7 = ptQTask[4].tQTaskChildren.ptHead;
-  *(float *)&ptQTask[3].ptPrev = v6;
-  v8 = *(float *)&ptQTask[3].tQTaskChildren.ptHead;
-  igi2_frame.v20 = *(float *)&v7;
-  HIDWORD(igi2_frame.v31) = ptQTask[2].tQTaskRefList.ptHead;
-  igi2_frame.v15 = v8 * 0.5;
-  HIDWORD(igi2_frame.v32) = ptQTask[2].tQTaskRefList.ptTail;
-  *(float *)&ptQTask[3].tQTaskChildren.ptHead = igi2_frame.v15;
-  v9 = *(_DWORD *)&ptQTask[2].eQTaskType;
-  igi2_frame.v30 = igi2_frame.v15;
-  igi2_frame.v25 = v4;
-  igi2_frame.v24 = ptQTask[3].tQTaskRefList.ptTail;
-  igi2_frame.v28 = v6;
-  igi2_frame.ptPrev = ptQTask[4].ptPrev;
-  igi2_frame.v18 = *(float *)&ptQTask[3].eQTaskType;
-  igi2_frame.v29 = ptQTask[4].tQTaskChildren.ptMiddle;
-  LODWORD(igi2_frame.v31) = ptQTask[2].tQTaskChildren.ptTail;
-  LODWORD(igi2_frame.v32) = ptQTask[2].tQTaskRefList.ptMiddle;
-  v10 = ptQTask[2].ptParent;
-  igi2_frame.tMin.vX = 1.7976931348623157e+308;
-  igi2_frame.tMin.vY = 1.7976931348623157e+308;
-  igi2_frame.tMin.vZ = 1.7976931348623157e+308;
-  igi2_frame.tMax.vX = -1.7976931348623157e+308;
-  igi2_frame.tMax.vY = -1.7976931348623157e+308;
-  v11 = 0;
-  igi2_frame.v33 = COERCE_DOUBLE(__PAIR64__(v9, (unsigned int)v10));
-  do
+  pArea->tMin.vX = 1.7976931348623157e+308;
+  pArea->tMin.vY = 1.7976931348623157e+308;
+  pArea->tMin.vZ = 1.7976931348623157e+308;
+  pArea->tMax.vX = -1.7976931348623157e+308;
+  pArea->tMax.vY = -1.7976931348623157e+308;
+  pArea->tMax.vZ = -1.7976931348623157e+308;
+
+  for (int v11 = 0; v11 < 8; ++v11)
   {
-    v12 = (double)(1 - 2 * (v11 & 1)) * igi2_frame.v25;
-    igi2_frame.tCorner.vY = (double)(1 - (v11 & 2)) * igi2_frame.v28;
-    igi2_frame.tCorner.vZ = (double)(1 - ((v11 >> 1) & 2)) * igi2_frame.v30;
-    igi2_frame.Real64x3_Rotate_tTemp.vX = *(float *)&igi2_frame.ptParent * igi2_frame.tCorner.vZ + igi2_frame.v21 * v12 + *(float *)&igi2_frame.v24 * igi2_frame.tCorner.vY;
-    igi2_frame.Real64x3_Rotate_tTemp.vY = *(float *)&igi2_frame.ptPrev * igi2_frame.tCorner.vZ + *(float *)&igi2_frame.ptNext * igi2_frame.tCorner.vY + igi2_frame.v18 * v12;
-    igi2_frame.Real64x3_Rotate_tTemp.vZ = *(float *)&igi2_frame.v29 * igi2_frame.tCorner.vY + *(float *)&igi2_frame.ptTail * igi2_frame.tCorner.vZ + igi2_frame.v20 * v12;
-    qmemcpy(&igi2_frame.tCorner, &igi2_frame.Real64x3_Rotate_tTemp, sizeof(igi2_frame.tCorner));
-    v13 = igi2_frame.v31 + igi2_frame.Real64x3_Rotate_tTemp.vX;
-    v14 = igi2_frame.v32 + igi2_frame.tCorner.vY;
-    igi2_frame.tCorner.vY = igi2_frame.v32 + igi2_frame.tCorner.vY;
-    igi2_frame.tCorner.vZ = igi2_frame.v33 + igi2_frame.tCorner.vZ;
-    if ( igi2_frame.tMin.vX >= igi2_frame.v31 + igi2_frame.Real64x3_Rotate_tTemp.vX )
-      igi2_frame.tMin.vX = v13;
-    if ( igi2_frame.tMin.vY >= v14 )
-      igi2_frame.tMin.vY = v14;
-    if ( igi2_frame.tMin.vZ >= igi2_frame.tCorner.vZ )
-      igi2_frame.tMin.vZ = igi2_frame.tCorner.vZ;
-    if ( igi2_frame.tMax.vX <= v13 )
-      igi2_frame.tMax.vX = v13;
-    if ( igi2_frame.tMax.vY <= igi2_frame.tCorner.vY )
-      igi2_frame.tMax.vY = igi2_frame.tCorner.vY;
-    if ( vZ <= igi2_frame.tCorner.vZ )
-      vZ = igi2_frame.tCorner.vZ;
-    ++v11;
+    double cX = (double)(1 - 2 * (v11 & 1)) * pArea->tHalvedDimensions.vX;
+    double cY = (double)(1 - (v11 & 2)) * pArea->tHalvedDimensions.vY;
+    double cZ = (double)(1 - ((v11 >> 1) & 2)) * pArea->tHalvedDimensions.vZ;
+
+    double rotX = pArea->tOrientation.tX.vZ * cZ + pArea->tOrientation.tX.vX * cX + pArea->tOrientation.tX.vY * cY;
+    double rotY = pArea->tOrientation.tY.vZ * cZ + pArea->tOrientation.tY.vX * cX + pArea->tOrientation.tY.vY * cY;
+    double rotZ = pArea->tOrientation.tZ.vY * cY + pArea->tOrientation.tZ.vZ * cZ + pArea->tOrientation.tZ.vX * cX;
+
+    double cornerX = pArea->tPos.vX + rotX;
+    double cornerY = pArea->tPos.vY + rotY;
+    double cornerZ = pArea->tPos.vZ + rotZ;
+
+    if ( pArea->tMin.vX >= cornerX )
+      pArea->tMin.vX = cornerX;
+    if ( pArea->tMin.vY >= cornerY )
+      pArea->tMin.vY = cornerY;
+    if ( pArea->tMin.vZ >= cornerZ )
+      pArea->tMin.vZ = cornerZ;
+    if ( pArea->tMax.vX <= cornerX )
+      pArea->tMax.vX = cornerX;
+    if ( pArea->tMax.vY <= cornerY )
+      pArea->tMax.vY = cornerY;
+    if ( pArea->tMax.vZ <= cornerZ )
+      pArea->tMax.vZ = cornerZ;
   }
-  while ( v11 < 8 );
-  igi2_frame.tMax.vZ = vZ;
-  qmemcpy(&ptQTask[1].tQTaskChildren, &igi2_frame.tMin, 0x18u);
-  qmemcpy(&ptQTask[1].ptParent, &igi2_frame.tMax, 0x18u);
-  Level_CompileLevelExpression((struct LevelExpression_s *)&ptQTask[8], ptQTask);
+  Level_CompileLevelExpression(&pArea->tLevelExpressionActive, ptQTask);
 }
 
 // source: j/0/weapons/c4bomb.c:423  [anchor-caller]
@@ -429,63 +357,66 @@ void __cdecl C4BombArea_RunHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/c4bomb.c:560  [size]
 void __cdecl C4Bomb_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = C4Bomb_ptParameterList;
+  *(struct ParameterList_s **)pxContext = C4Bomb_ptParameterList;
 }
 
 // source: j/0/weapons/c4bomb.c:578  [size]
 void __cdecl C4BombArea_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = C4BombArea_ptParameterList;
+  *(struct ParameterList_s **)pxContext = C4BombArea_ptParameterList;
 }
 
 // source: j/0/weapons/c4bomb.c:596  [size]
 void __cdecl C4Bomb_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), C4Bomb_eQTaskType, nullptr);
+  struct WeaponTypeCreateParameterContext_s *ctx = (struct WeaponTypeCreateParameterContext_s *)pxContext;
+  ctx->ptParametersQTask = QTask_NewFn(ctx->ptParent, C4Bomb_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/c4bomb.c:615  [size]
 void __cdecl C4Bomb_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
   int v2; // ecx
   int v3; // eax
   int v4; // edi
   struct QHashTable_s *v5; // esi
   unsigned int v6; // eax
-  int v7; // eax
-  int v8; // esi
+  uintptr_t v7; // eax
+  uintptr_t v8; // esi
   int v9; // eax
 
-  v2 = *((_DWORD *)pxContext + 3);
-  v3 = *((_DWORD *)pxContext + 5);
+  v2 = ctx->tIn.eAnimType;
+  v3 = (int)(uintptr_t)ctx->tIn.pxFireTypeParameters;
   if ( v2 == 4 )
   {
     v4 = v3 + 144;
     v5 = Hierarchy_ptHashTable;
     v6 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(
            Hierarchy_ptHashTable->tPrivate.nHashTableSize,
-           *(void **)pxContext);
-    v7 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v5, v6, (const void *)(*(void **)pxContext));
-    v8 = *(_DWORD *)v7;
-    v9 = (*(int (__cdecl **)(_DWORD, int))(*(_DWORD *)v7 + 12))(*(_DWORD *)(*(_DWORD *)v7 + 4), v4);
-    *((_DWORD *)pxContext + 6) = (*(int (__cdecl **)(int, int, const void *))(v8 + 28))(v8, v9, (const void *)(v4));
+           ctx->tIn.ptHierarchy);
+    v7 = (uintptr_t)Hierarchy_ptHashTable->tPrivate.pfFindElement(v5, v6, (const void *)(ctx->tIn.ptHierarchy));
+    v8 = *(uintptr_t *)v7;
+    v9 = (*(int (__cdecl **)(uintptr_t, int))(*(uintptr_t *)v7 + 12))(*(uintptr_t *)(*(uintptr_t *)v7 + 4), v4);
+    ctx->tOut.ptAnim = (struct AnimHeader_s *)(*(uintptr_t (__cdecl **)(uintptr_t, int, const void *))(v8 + 28))(v8, v9, (const void *)(uintptr_t)(v4));
   }
   else if ( v2 == 17 )
   {
-    *((_DWORD *)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 176));
+    ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, (char *)(uintptr_t)(v3 + 176));
   }
 }
 
 // source: j/0/weapons/c4bomb.c:651  [size]
 void __cdecl C4Bomb_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
+  struct WeaponTypeFireTypeAmmoItem_s *item = (struct WeaponTypeFireTypeAmmoItem_s *)pxContext;
+  char *v2;
 
-  v2 = *(_DWORD *)pxContext;
-  *((_DWORD *)pxContext + 2) = 1;
-  *((_DWORD *)pxContext + 3) = 1;
-  *((_DWORD *)pxContext + 4) = 1;
-  *((_DWORD *)pxContext + 1) = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 112));
+  v2 = (char *)item->tIn.ptParametersQTask;
+  item->tOut.nRoundsToFire = 1;
+  item->tOut.nBulletsPerRound = 1;
+  item->tOut.nRoundsPerClip = 1;
+  item->tOut.ptAmmoType = AmmoType_GetAmmoTypeFromID(*(_DWORD *)(v2 + 112));
 }
 
 // source: j/0/weapons/c4bomb.c:676  [size]
@@ -928,7 +859,8 @@ void __cdecl C4BombArea_ActivateHandler(struct QTask_s *ptQTask, void *pxContext
 // source: j/0/weapons/c4bomb.c:1078  [size]
 void __cdecl RemoteBomb_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), RemoteBomb_eQTaskType, nullptr);
+  struct WeaponTypeCreateParameterContext_s *ctx = (struct WeaponTypeCreateParameterContext_s *)pxContext;
+  ctx->ptParametersQTask = QTask_NewFn(ctx->ptParent, RemoteBomb_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/c4bomb.c:1097  [anchor-caller]
@@ -1287,15 +1219,17 @@ int C4BombArea_SoundUpdateParameterListHandler()
 
 void __cdecl sub_4F9AA0(struct QTask_s *a1, _DWORD *a2)
 {
-  struct QTask_s *ptNext; // eax
+  struct SoundSysParameterList_t *ctx = (struct SoundSysParameterList_t *)a2;
+  struct C4BombArea_t *pArea = (struct C4BombArea_t *)a1;
+  struct Bomb_t *ptBomb;
 
-  ptNext = a1[1].ptNext;
-  if ( ptNext )
+  ptBomb = pArea->ptBomb;
+  if ( ptBomb )
   {
-    *a2 = ptNext + 8;
-    a2[1] = (char *)a1[1].ptNext + 344;
+    ctx->ptParentPos = &ptBomb->tExplodeObject.tOriginalPos;
+    ctx->ptParentOrientation = &ptBomb->tExplodeObject.tOriginalOrientation;
   }
-  a2[2] = 0;
+  ctx->ptChannelList = nullptr;
 }
 
 // source: j/0/weapons/c4bomb.c:1562  [anchor-mhash]
@@ -1384,7 +1318,7 @@ void __cdecl C4Bomb_Open()
     SoundSys_eUpdateParameterListQTaskEvent = v6;
   }
   QTask_LinkQTaskEventHandlerFn(v4, v6, (void (__cdecl *)(struct QTask_s *, void *))sub_4F9AA0);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(192, 4);
+  v7 = ParameterList_New(9);
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   v8 = ParameterEnumList_eParameterTypeInt32;
   v7->nParameters = 0;
@@ -1416,7 +1350,7 @@ void __cdecl C4Bomb_Open()
   ParameterList_AddParameter(C4Bomb_ptParameterList, 0x90u, Level_eParameterTypeString32, "1st Fire Anim", 7u, nullptr);
   ParameterList_AddParameter(C4Bomb_ptParameterList, 0xB0u, Level_eParameterTypeString32, "3rd Fire Anim", 7u, nullptr);
   ParameterList_AddParameter(C4Bomb_ptParameterList, 0xD0u, Level_eParameterTypeString32, "Fire Sound", 7u, nullptr);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(92, 4);
+  v9 = ParameterList_New(4);
   v10 = Level_eParameterTypeObjectPos;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v9->nParameters = 0;

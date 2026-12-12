@@ -159,29 +159,29 @@ void __cdecl SortRender_DrawListPrimitive(struct SortRenderPrimitive_t *ptPrimit
 void *__cdecl SortRender_AllocItem(void (__cdecl *pfCallback)(void *), int nSize, float vZ)
 {
   struct SortRenderList_t *v3; // edx
+  struct SortRenderItem_t *item;
   int v4; // eax
   int v5; // ecx
-  int v6; // eax
 
   v3 = SortRender_ptActiveList;
   v4 = SortRender_ptActiveList->nNumItems++;
   v5 = SortRender_nBufferPos;
-  v6 = (int)&v3->atItem[v4];
-  *(_DWORD *)(v6 + 4) = &SortRender_anSortBuffer[SortRender_nBufferPos];
+  item = &v3->atItem[v4];
+  item->pxData = &SortRender_anSortBuffer[SortRender_nBufferPos];
   SortRender_nBufferPos = nSize + v5;
-  *(_DWORD *)v6 = pfCallback;
-  *(float *)(v6 + 8) = vZ;
-  return *(void **)(v6 + 4);
+  item->pfCallback = pfCallback;
+  item->vZ = vZ;
+  return item->pxData;
 }
 
 // source: b/4/sortrender.c:385  [anchor-callee]
 void __cdecl SortRender_DrawList(void *pxSortRenderList)
 {
-  _DWORD *v1; // esi
+  struct SortRenderPrimitive_t *v1; // esi
   int v2; // eax
 
-  v1 = Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 16;
+  v1 = (struct SortRenderPrimitive_t *)Primitive_ptNextFreePrimitive;
+  Primitive_ptNextFreePrimitive = (struct RenderPrimitive_s *)((char *)Primitive_ptNextFreePrimitive + sizeof(*v1));
   if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
   {
     Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
@@ -189,8 +189,8 @@ void __cdecl SortRender_DrawList(void *pxSortRenderList)
       v1 = nullptr;
   }
   v2 = SortRender_ePrimType;
-  v1[1] = SortRender_ePrimType;
-  v1[3] = pxSortRenderList;
+  v1->tRenderPrimitive.ePrimType = SortRender_ePrimType;
+  v1->ptSortRenderList = pxSortRenderList;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
   dword_834E068 = (int)v1;
   SortRender_ptActiveList = nullptr;
@@ -209,7 +209,7 @@ void *__cdecl SortRender_SetActiveList(void *pxSortRenderList)
 void __cdecl SortRender_Open()
 {
   int v0; // eax
-  _DWORD pxContext[2]; // [esp+0h] [ebp-8h] BYREF
+  struct PrimitiveSetGeneralDrawContext_s context;
 
   v0 = 0;
   while ( RenderMode_atRenderModeMethod[v0].isAllocated )
@@ -223,11 +223,11 @@ void __cdecl SortRender_Open()
   RenderMode_atRenderModeMethod[v0].zName = "SortRender";
   RenderMode_atRenderModeMethod[v0].isAllocated = 1;
   SortRender_ePrimType = v0;
-  pxContext[0] = v0;
-  pxContext[1] = SortRender_DrawListPrimitive;
+  context.ePrimType = v0;
+  context.pfPrimitiveDraw = (void (__cdecl *)(void *))SortRender_DrawListPrimitive;
   RenderMode_EnumerateRenderModes(
     (void (__cdecl *)(struct RenderModeEnumerateContext_s *, void *))Primitive_SetPrimitiveDrawCallback,
-    pxContext);
+    &context);
 }
 
 // source: b/4/sortrender.c:437  [size]

@@ -126,41 +126,41 @@ void __cdecl ImpactGrenade_RunHandler(struct QTask_s *ptQTask)
   struct RandomState_s *p_tRunRandomState; // esi
   double RandomNumberReal32; // st7
 
+  struct real64x3_t tPos0;
+  struct real64x3_t tPos1;
+  struct WeaponCollisionEvaluateContext_t tWeaponCollisionEvaluateContext;
+  struct QIntersection_s tIntersection;
+  memset(&tWeaponCollisionEvaluateContext, 0, sizeof(tWeaponCollisionEvaluateContext));
+  memset(&tIntersection, 0, sizeof(tIntersection));
+
   v1 = *(float *)&ptQTask[8].tQTaskRefList.ptMiddle * 0.9950000047683716;
   *(float *)&ptQTask[8].tQTaskRefList.ptMiddle = v1;
   v2 = *(float *)&ptQTask[8].tQTaskRefList.ptTail * 0.9950000047683716;
-  qmemcpy(&igi2_frame.ptIntersection, &ptQTask[8], 0x18u);
+  qmemcpy(&tPos0, &ptQTask[8], sizeof(tPos0));
   *(float *)&ptQTask[8].tQTaskRefList.ptTail = v2;
   igi2_frame.vFullRange = (*(float *)&ptQTask[8].ptParent - 35.68070983886719) * 0.9950000047683716;
   *(float *)&ptQTask[8].ptParent = igi2_frame.vFullRange;
   v3 = v2;
   v4 = v1 + *(double *)&ptQTask[8].ptNext;
-  LODWORD(igi2_frame.nNumPoints.vY) = ptQTask;
   *(double *)&ptQTask[8].ptNext = v4;
   v5 = *(_DWORD *)&ptQTask[8].eQTaskType;
   *(double *)&ptQTask[8].tQTaskChildren.ptHead = v3 + *(double *)&ptQTask[8].tQTaskChildren.ptHead;
   *(double *)&ptQTask[8].tQTaskChildren.ptTail = igi2_frame.vFullRange + *(double *)&ptQTask[8].tQTaskChildren.ptTail;
-  qmemcpy(&igi2_frame.ptIntersection.tLocalNormal.vY, &ptQTask[8], 0x18u);
-  if ( v5 )
-    igi2_frame.nNumPoints.vZ = *(float *)(v5 + 8);
-  else
-    igi2_frame.nNumPoints.vZ = 0.0;
+  qmemcpy(&tPos1, &ptQTask[8], sizeof(tPos1));
   ptPrev = ptQTask[9].ptPrev;
-  if ( ptPrev )
-    igi2_frame.ptHead = ptPrev->tQTaskChildren.ptHead;
-  else
-    igi2_frame.ptHead = nullptr;
-  igi2_frame.v23 = 1065353216;
+  tWeaponCollisionEvaluateContext.ptIgnore1QTask = ptQTask;
+  tWeaponCollisionEvaluateContext.ptIgnore2QTask = ptPrev ? ptPrev->tQTaskChildren.ptHead : nullptr;
+  tWeaponCollisionEvaluateContext.vHitProbability = 1.0f;
   World_TraceLines(
     Game_ptGame->ptWorld,
-    (struct QIntersection_s *)&igi2_frame.ptIntersection.iFace,
-    (struct real64x3_t *)&igi2_frame.ptIntersection,
-    (struct real64x3_t *)&igi2_frame.ptIntersection.tLocalNormal.vY,
+    &tIntersection,
+    &tPos0,
+    &tPos1,
     1,
     GameFunctions_eWeaponCollisionEvaluateQTaskEvent,
-    (struct CollisionEvaluateContext_s *)&igi2_frame.nNumPoints,
+    &tWeaponCollisionEvaluateContext.tCollisionEvaluateContext,
     0xFFFFFFFF);
-  if ( igi2_frame.v26 )
+  if ( tIntersection.isHit )
   {
     ptNext = ptQTask[9].ptNext;
     if ( ptNext )
@@ -169,7 +169,7 @@ void __cdecl ImpactGrenade_RunHandler(struct QTask_s *ptQTask)
       v8 = nullptr;
     igi2_frame.vFullRangea = *(float *)&ptQTask[9].tQTaskChildren.ptMiddle * 2048.0;
     Explosion0_New(
-      (struct real64x3_t *)&igi2_frame.ptIntersection.ptEnterMaterial,
+      &tIntersection.tPos,
       1,
       1,
       *(float *)&ptQTask[9].tQTaskChildren.ptTail,
@@ -308,20 +308,13 @@ void __cdecl ImpactGrenade_CreateWeaponTypeParametersHandler(struct QTask_s *ptQ
   v2 = QTask_NewFn(nullptr, ImpactGrenade_eImpactGrenadeQTaskType, nullptr);
   v3 = *((struct QTask_s **)pxContext + 1);
   v4 = v2;
-  *((_DWORD *)pxContext + 2) = v2;
+  *((struct QTask_s **)pxContext + 2) = v2;
   v5 = TagItem_Find(v3, "Model Name");
   if ( v5 || (v5 = TagItem_NewString16(v3, "Model Name", (char *)&g_zInitialValue)) != nullptr )
     p_tQTaskRefList = (struct StaticTilemap_s *)&v5[7].tQTaskRefList;
   else
     p_tQTaskRefList = &g_zInitialValue;
-  v7 = (char *)v4 - (char *)p_tQTaskRefList + 40;
-  do
-  {
-    ptQTilemap = (char)p_tQTaskRefList->ptQTilemap;
-    *((_BYTE *)&p_tQTaskRefList->ptQTilemap + v7) = p_tQTaskRefList->ptQTilemap;
-    p_tQTaskRefList = (struct StaticTilemap_s *)((char *)p_tQTaskRefList + 1);
-  }
-  while ( ptQTilemap );
+  strncpy((char *)&v4[1], (const char *)p_tQTaskRefList, 32);
   v9 = *((struct QTask_s **)pxContext + 1);
   v10 = TagItem_Find(v9, (char *)&stru_692970.tQTaskRefList);
   if ( v10 || (v10 = TagItem_NewReal32MinMax(v9, (char *)&stru_692970.tQTaskRefList, 1.0, 0.0, 1.0)) != nullptr )
@@ -332,9 +325,9 @@ void __cdecl ImpactGrenade_CreateWeaponTypeParametersHandler(struct QTask_s *ptQ
   v12 = *((struct QTask_s **)pxContext + 1);
   v13 = TagItem_Find(v12, (char *)&stru_692970);
   if ( v13 || (v13 = TagItem_NewReal32(v12, (char *)&stru_692970, 1.0)) != nullptr )
-    *(_DWORD *)&v4[1].eQTaskType = v13[7].tQTaskRefList.ptHead;
+    *(float *)&v4[1].eQTaskType = *(float *)&v13[7].tQTaskRefList.ptHead;
   else
-    *(_DWORD *)&v4[1].eQTaskType = 0;
+    *(float *)&v4[1].eQTaskType = 0.0f;
 }
 
 // source: j/0/weapons/impactgrenade.c:458  [anchor-mhash]
@@ -409,7 +402,7 @@ struct QTask_s *__cdecl ImpactGrenade_New(
 
   v11 = QTask_NewFn(ptParent, ImpactGrenade_eQTaskType, nullptr);
   if ( ptCreatorQTask )
-    *(_DWORD *)&v11[8].eQTaskType = QTask_NewQTaskRef(ptCreatorQTask);
+    *(struct QReference_s **)&v11[8].eQTaskType = QTask_NewQTaskRef(ptCreatorQTask);
   if ( ptIgnoreQTask )
     v11[9].ptPrev = (struct QTask_s *)QTask_NewQTaskRef(ptIgnoreQTask);
   if ( ptOwnerQTask )

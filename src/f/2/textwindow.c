@@ -97,32 +97,26 @@ char *__cdecl TextWindow_PrintText(struct TextWindow_s *ptWindow, char *zText)
   int v14; // ebp
 
   v3 = igi2_frame.zBuffer;
-  v4 = igi2_frame.zBuffer - zText;
-  do
-  {
-    v5 = *zText;
-    zText[v4] = *zText;
-    ++zText;
-  }
-  while ( v5 );
+  strcpy(igi2_frame.zBuffer, zText);
   if ( ptWindow->ptQTilemap )
   {
     while ( 1 )
     {
-      v6 = nullptr;
+      intptr_t idx = 0;
       igi2_frame.isNewline = false;
       igi2_frame.i = nullptr;
       if ( *v3 )
       {
-        while ( v3[(_DWORD)v6] != 10 )
+        while ( v3[idx] != '\n' )
         {
-          if ( !v3[(_DWORD)v6++ + 1] )
+          if ( !v3[idx + 1] )
             goto LABEL_9;
+          ++idx;
         }
-        v3[(_DWORD)v6] = 0;
+        v3[idx] = 0;
         igi2_frame.isNewline = true;
 LABEL_9:
-        igi2_frame.i = v6;
+        igi2_frame.i = (char *)idx;
       }
       v8 = ptWindow->ptQTilemap;
       v9 = *v3;
@@ -154,7 +148,7 @@ LABEL_9:
         QTilemap_ScrollUp(v13, 1);
       }
       zText = igi2_frame.i;
-      v3 = (char *)&igi2_frame.i[(_DWORD)v3 + 1];
+      v3 = v3 + (intptr_t)igi2_frame.i + 1;
       if ( !v3 )
         return zText;
     }
@@ -269,7 +263,7 @@ struct TextWindow_s *__cdecl TextWindow_Register(struct TextWindow_s *ptWindow)
 char *__cdecl TextWindow_vprintf(
         struct TextWindow_s *ptWindow,
         char *zFormat,
-        char *pArgList)
+        va_list pArgList)
 {
   char zBuffer[512]; // [esp+0h] [ebp-200h] BYREF
 

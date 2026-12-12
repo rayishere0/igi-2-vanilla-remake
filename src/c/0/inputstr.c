@@ -29,16 +29,11 @@ struct InputStream_s *__cdecl InputStream_Alloc(
 void __cdecl InputStream_DeAlloc(struct InputStream_s *ptStream)
 {
   char *zBuffer; // eax
-  int v2; // esi
 
   zBuffer = ptStream->zBuffer;
   if ( zBuffer )
   {
-    v2 = *(_DWORD *)((unsigned int)(zBuffer - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(zBuffer);
   }
   ptStream->zBuffer = nullptr;
 }

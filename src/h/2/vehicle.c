@@ -25,6 +25,7 @@ __declspec(noreturn) void __cdecl Vehicle_RunHandler(struct QTask_s *ptQTask)
 // source: h/2/vehicle.c:151  [anchor-mhash]
 void __cdecl Vehicle_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct GetCameraTargetInfoContext_s *ptContext = pxContext;
   double v2; // st7
   double v3; // st7
   int *v4; // edx
@@ -32,9 +33,9 @@ void __cdecl Vehicle_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *p
   double v6; // st6
 
   qmemcpy(pxContext, &ptQTask[1], 0x18u);
-  *((_DWORD *)pxContext + 6) = ptQTask[8].tQTaskRefList.ptMiddle;
-  *((_DWORD *)pxContext + 7) = ptQTask[8].tQTaskRefList.ptTail;
-  *((_DWORD *)pxContext + 8) = ptQTask[8].ptParent;
+  ptContext->tSpeed.vX = *(float *)&ptQTask[8].tQTaskRefList.ptMiddle;
+  ptContext->tSpeed.vY = *(float *)&ptQTask[8].tQTaskRefList.ptTail;
+  ptContext->tSpeed.vZ = *(float *)&ptQTask[8].ptParent;
   qmemcpy((char *)pxContext + 36, &ptQTask[3].ptPrev, 0x28u);
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
@@ -55,13 +56,13 @@ void __cdecl Vehicle_GetCameraTargetInfoHandler(struct QTask_s *ptQTask, void *p
   if ( v4 && (v5 = *v4) != 0 )
   {
     v6 = v3 * *(float *)(*(_DWORD *)(*(_DWORD *)(v5 + 12) + 12) + 120);
-    *((_DWORD *)pxContext + 20) = 0;
-    *((float *)pxContext + 19) = v6;
+    ptContext->zName = nullptr;
+    ptContext->vRadius = v6;
   }
   else
   {
-    *((_DWORD *)pxContext + 20) = 0;
-    *((float *)pxContext + 19) = v3 * 1.0;
+    ptContext->zName = nullptr;
+    ptContext->vRadius = v3;
   }
 }
 

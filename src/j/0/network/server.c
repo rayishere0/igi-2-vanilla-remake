@@ -432,10 +432,12 @@ void __cdecl Server_GameMessageBombHandler(struct QTask_s *ptQTask, void *pxCont
 
   v2 = *((_DWORD *)pxContext + 3);
   v3 = C4Bomb_ptQTask;
-  *(_DWORD *)(v2 + 128) = C4Bomb_ptQTask[3].tQTaskChildren.ptHead;
+  /* These packet words are the bomb area's float parameters.  The QTask
+   * union view names them as pointers, but the client consumes them as floats. */
+  memcpy((char *)v2 + 128, &C4Bomb_ptQTask[3].tQTaskChildren.ptHead, sizeof(float));
   v4 = nullptr;
   *(float *)(v2 + 132) = (float)ServerConfig_tServerConfig.nSpawnMaxCost;
-  *(_DWORD *)(v2 + 140) = v3[3].tQTaskChildren.ptMiddle;
+  memcpy((char *)v2 + 140, &v3[3].tQTaskChildren.ptMiddle, sizeof(float));
 LABEL_2:
   v5 = Flow_ptFlow;
   v6 = Client_eQTaskType;

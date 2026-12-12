@@ -173,24 +173,22 @@ void __cdecl Main_RegisterWinProcCallback(int (__cdecl *pfCB_)(struct HWND__ *, 
   int v3; // eax
   struct WinProcCBNode_s *v4; // eax
 
-  v1 = 0;
-  p_pfWinProcCB = &Main_atWinProcCB[0].pfWinProcCB;
-  while ( *p_pfWinProcCB )
+  for (v1 = 0; v1 < 16; ++v1)
   {
-    p_pfWinProcCB += 3;
-    ++v1;
-    if ( (int)p_pfWinProcCB >= 7079720 )
-    {
-      LDebug_Error("Failed to register WinProc callback.");
-      abort();
-    }
+    if ( !Main_atWinProcCB[v1].pfWinProcCB )
+      break;
+  }
+  if ( v1 >= 16 )
+  {
+    LDebug_Error("Failed to register WinProc callback.");
+    abort();
   }
   v3 = v1;
   Main_atWinProcCB[v3].pfWinProcCB = pfCB_;
   Main_atWinProcCB[v3].ptPrev = nullptr;
   v4 = &Main_atWinProcCB[v1];
   v4->ptNext = nullptr;
-  List_AddTail(v4, (int)&Main_tWinProcCBList);
+  List_AddTail(v4, (intptr_t)&Main_tWinProcCBList);
 }
 
 // source: b/1/pc/pc_main.c:556  [anchor-mhash]
@@ -216,6 +214,8 @@ void __cdecl Main_RemoveWinProcCallback(
 }
 
 // source: b/1/pc/pc_main.c:589  [anchor-caller]
+// Windows-only entry point; Android entry is Stage 2 (NativeActivity/JNI).
+#if !defined(__ANDROID__) && !defined(IGI2_TARGET_ANDROID)
 int __stdcall WinMain(struct HINSTANCE__ *hInstance, struct HINSTANCE__ *hPrevInstance, char *lpCmdLine, int nCmdShow)
 {
   #pragma pack(push, 1)
@@ -389,3 +389,4 @@ LABEL_26:
     return 0;
   }
 }
+#endif /* !__ANDROID__ && !IGI2_TARGET_ANDROID */

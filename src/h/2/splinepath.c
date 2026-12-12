@@ -33,7 +33,7 @@ void __cdecl SplinePathNodeQTask_GetCameraTargetInfoHandler(struct QTask_s *ptQT
 // source: h/2/splinepath.c:211  [size]
 void __cdecl SplinePathNodeQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SplinePathNodeQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SplinePathNodeQTask_ptParameterList;
 }
 
 // source: h/2/splinepath.c:227  [anchor-mhash]
@@ -123,7 +123,7 @@ void __cdecl SplinePathNodeQTask_Open()
     ParameterList_eGetParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))SplinePathNodeQTask_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v1, 8, SplinePathNodeQTask_GetCameraTargetInfoHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(152, 4);
+  v2 = ParameterList_New(7);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
@@ -353,7 +353,7 @@ float __cdecl SplinePathNodeQTask_GetEstimatedTPerMeter(struct QTask_s *ptQTask,
 // source: h/2/splinepath.c:624  [size]
 void __cdecl SplinePathDynCubeObj_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = SplinePathDynCubeObj_ptParameterList;
+  *(struct ParameterList_s **)pxContext = SplinePathDynCubeObj_ptParameterList;
 }
 
 // source: h/2/splinepath.c:642  [anchor-mhash]
@@ -380,13 +380,13 @@ void __cdecl SplinePathDynCubeObj_UpdateInternalDataHandler(struct QTask_s *ptQT
 // source: h/2/splinepath.c:911  [anchor-mhash]
 struct QTask_s *__cdecl SplinePathDynCubeObj_ResetPath(struct QTask_s *ptQTask)
 {
+  struct SplinePathDynCubeObj_s *path = (struct SplinePathDynCubeObj_s *)ptQTask;
   struct QTask_s *ptHead; // edx
   struct QTask_s *ptNext; // ecx
   unsigned __int16 v3; // di
-  struct QTask_s *ptParent; // esi
 
   ptHead = ptQTask->tQTaskChildren.ptHead;
-  ptQTask[12].ptParent = nullptr;
+  path->nNumNodes = 0;
   ptNext = ptHead->ptNext;
   if ( ptHead->ptNext )
   {
@@ -395,11 +395,9 @@ struct QTask_s *__cdecl SplinePathDynCubeObj_ResetPath(struct QTask_s *ptQTask)
     {
       if ( ptHead->eQTaskType == v3 )
       {
-        ptParent = ptQTask[12].ptParent;
-        if ( (int)ptParent < 100 )
+        if ( path->nNumNodes < 100 )
         {
-          *((_DWORD *)&ptQTask[2].ptParent + (_DWORD)ptParent) = ptHead;
-          ++*(int *)&ptQTask[12].ptParent;
+          path->aptNode[path->nNumNodes++] = (struct SplinePathNodeQTask_s *)ptHead;
         }
       }
       ptHead = ptNext;
@@ -969,7 +967,7 @@ void __cdecl SplinePathDynCubeObj_Open()
   int v3; // edx
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  v1 = QTask_NewQTaskType("SplinePathDynCubeObj", 528, BaseQTaskType, 0, 0);
+  v1 = QTask_NewQTaskType("SplinePathDynCubeObj", sizeof(struct SplinePathDynCubeObj_s), BaseQTaskType, 0, 0);
   SplinePathDynCubeObj_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(
     v1,
@@ -985,7 +983,7 @@ void __cdecl SplinePathDynCubeObj_Open()
     v1,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v2 = ParameterList_New(1);
   v3 = Level_eParameterTypebool8;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;

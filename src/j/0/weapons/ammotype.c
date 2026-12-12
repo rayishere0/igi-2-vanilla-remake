@@ -66,7 +66,7 @@ void __cdecl AmmoType_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *p
     do
     {
       ptNext = (char)v2->ptNext;
-      LOBYTE(v2->ptParent) = v2->ptNext;
+      LOBYTE(v2->ptParent) = ptNext;
       v2 = (struct QTask_s *)((char *)v2 + 1);
     }
     while ( ptNext );
@@ -77,14 +77,15 @@ void __cdecl AmmoType_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *p
 // source: j/0/weapons/ammotype.c:261  [size]
 void __cdecl AmmoType_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AmmoType_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AmmoType_ptParameterList;
 }
 
 // source: j/0/weapons/ammotype.c:279  [anchor-mhash]
 void __cdecl AmmoType_GetAmmoTypeFromIDHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  if ( !*((_DWORD *)pxContext + 1) && *(struct QReference_s **)pxContext == ptQTask[2].tQTaskRefList.ptMiddle )
-    *((_DWORD *)pxContext + 1) = ptQTask;
+  struct AmmoTypeGetAmmoTypeFromIDContext_s *ctx = (struct AmmoTypeGetAmmoTypeFromIDContext_s *)pxContext;
+  if ( !ctx->ptAmmoType && ctx->eAmmoTypeID == (intptr_t)ptQTask[2].tQTaskRefList.ptMiddle )
+    ctx->ptAmmoType = (struct AmmoType_s *)ptQTask;
 }
 
 // source: j/0/weapons/ammotype.c:314  [anchor-mhash]
@@ -131,7 +132,7 @@ void __cdecl AmmoTypeContainer_UpdateInternalDataHandler(struct QTask_s *ptQTask
 // source: j/0/weapons/ammotype.c:434  [size]
 void __cdecl AmmoTypeContainer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AmmoTypeContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AmmoTypeContainer_ptParameterList;
 }
 
 // source: j/0/weapons/ammotype.c:486  [anchor-hash]
@@ -149,7 +150,7 @@ void __cdecl AmmoType_Open()
   int v9; // edx
   struct ParameterList_s *v10; // eax
   int v11; // edx
-  _DWORD *v12; // esi
+  struct ParameterEnumItem_s *v12; // esi
 
   BaseQTaskType = QTask_GetBaseQTaskType();
   AmmoType_eQTaskType = QTask_NewQTaskType("AmmoType", 244, BaseQTaskType, 0, 0);
@@ -193,7 +194,7 @@ void __cdecl AmmoType_Open()
     v7,
     v6,
     (void (__cdecl *)(struct QTask_s *, void *))AmmoTypeContainer_GetParameterListHandler);
-  v8 = (struct ParameterList_s *)Mem_AllocFn(292, 4);
+  v8 = ParameterList_New(14);
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v9 = Level_eParameterTypeString32;
   v8->nParameters = 0;
@@ -231,7 +232,7 @@ void __cdecl AmmoType_Open()
     "Shop Name Resource",
     7u,
     nullptr);
-  v10 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v10 = ParameterList_New(1);
   v10->nParameters = 0;
   v11 = Level_eParameterTypePushButton;
   v10->ptParameterListItem = (struct ParameterListItem_s *)&v10[1];
@@ -242,12 +243,12 @@ void __cdecl AmmoType_Open()
   AmmoType_tEnumList.ptHead = (struct ParameterEnumItem_s *)&AmmoType_tEnumList.ptMiddle;
   AmmoType_tEnumList.ptTail = (struct ParameterEnumItem_s *)&AmmoType_tEnumList;
   AmmoType_tEnumList.ptMiddle = nullptr;
-  v12 = Mem_AllocFn(18444, 4);
-  v12[1] = 0;
-  *v12 = 0;
-  v12[4610] = "AMMO_ID_.*";
-  Wildcard_CreateNFA("AMMO_ID_.*", v12 + 2, (char *)v12 + 10248);
-  List_AddTail(v12, (int)&AmmoType_tEnumList);
+  v12 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v12->ptNext = nullptr;
+  v12->ptPrev = nullptr;
+  v12->zPattern = "AMMO_ID_.*";
+  Wildcard_CreateNFA((_BYTE *)"AMMO_ID_.*", (int *)v12->atQMatchNFA, (char *)v12->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v12, (intptr_t)&AmmoType_tEnumList);
   Symbol_Register(
     "AMMO_ID_UNDEFINED",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,

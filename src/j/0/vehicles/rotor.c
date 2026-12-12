@@ -64,7 +64,7 @@ void __cdecl Rotor_RunHandler(struct QTask_s *ptQTask)
       v9 = *(float *)&ptNext[3].tQTaskChildren.ptMiddle;
       igi2_frame.tForward.vX = *(float *)&ptNext[3].tQTaskChildren.ptHead;
       igi2_frame.tForward.vY = v6;
-      LODWORD(igi2_frame.tForce.tForce.vY) = ptNext[3].tQTaskRefList.ptMiddle;
+      igi2_frame.tForce.tForce.vY = *(float *)&ptNext[3].tQTaskRefList.ptMiddle;
       igi2_frame.tForward.vZ = v8;
       v10 = *(float *)&ptNext[3].eQTaskType;
       igi2_frame.tForce.tForce.vX = v9;
@@ -245,7 +245,7 @@ void __cdecl Rotor_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxContex
   v15 = *(float *)(v12 + 32) * *(float *)&ptQTask[4].eQTaskType
       + *(float *)(v12 + 24) * *(float *)&ptQTask[4].tQTaskChildren.ptMiddle;
   v16 = *(float *)&ptQTask[4].tQTaskRefList.ptMiddle * *(float *)(v12 + 28);
-  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (char *)&ptNext->ptNext + v13 + 1;
+  *(_DWORD *)&igi2_frame.Real64x3_Rotate_tTemp[36] = (uint32_t)(uintptr_t)((char *)&ptNext->ptNext + v13 + 1);
   *(float *)&igi2_frame.Real64x3_Rotate_tTemp[32] = v15 + v16;
   qmemcpy(&ptQTask[3].ptPrev, igi2_frame.Real64x3_Rotate_tTemp, sizeof(struct QTask_s));
   ptHead = ptQTask->tQTaskChildren.ptHead;
@@ -254,8 +254,10 @@ void __cdecl Rotor_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxContex
   {
     if ( ptHead )
     {
-      HIDWORD(igi2_frame.tNewPos.vX) = (char *)ptQTask + 124;
-      LODWORD(igi2_frame.tNewPos.vX) = ptQTask + 1;
+      struct UpdateMagicObjContext_t magicCtx;
+      magicCtx.ptParentPos = (struct real64x3_t *)(ptQTask + 1);
+      magicCtx.ptParentOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
+      magicCtx.ptTriggeredBy = nullptr;
       if ( v18 )
       {
         v19 = QTask_nProtectedQTaskStackOffset;
@@ -272,7 +274,7 @@ void __cdecl Rotor_UpdateMagicObjHandler(struct QTask_s *ptQTask, void *pxContex
           QTask_nProtectedQTaskStackOffset = v23;
           if ( pfHandler )
           {
-            pfHandler(ptHead, &igi2_frame.tNewPos);
+            pfHandler(ptHead, (struct real64x3_t *)&magicCtx);
             v23 = QTask_nProtectedQTaskStackOffset;
           }
           ptHead = (struct QTask_s *)dword_849C7DC[v23];
@@ -349,7 +351,7 @@ void __cdecl Rotor_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxC
   {
     v9 = (void *)Expression_EvalInt(v4->aptExpression[v8]);
   }
-  *(_DWORD *)(v2 + 12) = v9;
+  *(_DWORD *)(v2 + 12) = (uint32_t)(uintptr_t)v9;
   v10 = v8 + 1;
   if ( v4->isQVM )
   {
@@ -422,7 +424,7 @@ void __cdecl Rotor_DrawHandler(void *pxPrimitive)
     char igi2_extent[660];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  int v1; // edx
+  uintptr_t v1; // edx
   int v2; // ecx
   int v3; // eax
   int v4; // ecx
@@ -447,7 +449,7 @@ void __cdecl Rotor_DrawHandler(void *pxPrimitive)
 
   if ( pxPrimitive )
   {
-    v1 = *((_DWORD *)pxPrimitive + 3);
+    v1 = (uintptr_t)*((uintptr_t *)pxPrimitive + 3);
     qmemcpy(&igi2_frame.tRigidDynCubeObj, (void *)v1, sizeof(igi2_frame.tRigidDynCubeObj));
     v2 = *(_DWORD *)(v1 + 332);
     v3 = *(_DWORD *)(v1 + 320);
@@ -682,14 +684,14 @@ void __cdecl Rotor_DrawHandler(void *pxPrimitive)
                     qmemcpy(igi2_frame.v36, igi2_frame.v38, sizeof(igi2_frame.v36));
                     igi2_frame.v36[9] = 0.0;
                   }
-                  v17 = *((_DWORD *)pxPrimitive + 6);
-                  v18 = *((int **)pxPrimitive + 5);
+                  v17 = (int)*((uintptr_t *)pxPrimitive + 6);
+                  v18 = (int *)*((uintptr_t *)pxPrimitive + 5);
                   igi2_frame.tContext.isExcludeTestPassed = false;
                   igi2_frame.tContext.ptRigidDynCubeObj = &igi2_frame.tRigidDynCubeObj;
-                  v19 = *((struct HazingDynCubeObj_t ***)pxPrimitive + 8);
+                  v19 = (struct HazingDynCubeObj_t **)*((uintptr_t *)pxPrimitive + 8);
                   igi2_frame.tContext.tLightContext.nLightNum = v17;
                   igi2_frame.tContext.tLightContext.pnLightList = v18;
-                  v20 = *((_DWORD *)pxPrimitive + 7);
+                  v20 = (int)*((uintptr_t *)pxPrimitive + 7);
                   igi2_frame.tContext.tLightContext.pptHazingList = v19;
                   igi2_frame.tContext.isSort = true;
                   igi2_frame.tContext.tLightContext.nNumHazingBox = v20;
@@ -718,7 +720,7 @@ void __cdecl Rotor_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
     char igi2_extent[76];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  _DWORD *v2; // ebx
+  uintptr_t *v2; // ebx
   int v3; // edx
   int *v4; // eax
   int v5; // edi
@@ -734,37 +736,40 @@ void __cdecl Rotor_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   void (__cdecl *pfHandler)(int, _BYTE *); // eax
   int v16; // edx
 
-  v2 = Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 36;
+  v2 = (uintptr_t *)Primitive_ptNextFreePrimitive;
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 9 * sizeof(uintptr_t);
   if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
+    Primitive_nMaxPrimitiveUsage = (unsigned int)((char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0]);
     if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
       v2 = nullptr;
   }
   v3 = Lightsource_nLightDataStackPos;
-  v2[1] = Rotor_nPrimType;
-  v4 = (int *)(4 * Lightsource_nLightDataBufferPos + 140666816);
-  v2[3] = ptQTask;
-  qmemcpy(v4, Lightsource_anLightDataStack, 4 * v3);
-  v5 = v3 + Lightsource_nLightDataBufferPos;
-  v2[6] = v3;
-  v6 = Hazinglayers_iHazingBuffer;
-  v2[5] = v4;
-  v7 = Hazinglayers_iHazingStack;
-  Lightsource_nLightDataBufferPos = v5;
-  v8 = (struct HazingDynCubeObj_t **)(4 * v6 + 129834072);
-  v2[8] = v8;
-  qmemcpy(v8, Hazinglayers_aptHazingStack, 4 * v7);
-  v9 = v2[1];
-  v2[7] = v7;
-  Hazinglayers_iHazingBuffer = v7 + v6;
-  RenderMode_tActiveRenderMode.apfRenderModeMethod[v9](v2);
+  if ( v2 )
+  {
+    v2[1] = Rotor_nPrimType;
+    v4 = (int *)(4 * Lightsource_nLightDataBufferPos + 140666816);
+    v2[3] = (uintptr_t)ptQTask;
+    qmemcpy(v4, Lightsource_anLightDataStack, 4 * v3);
+    v5 = v3 + Lightsource_nLightDataBufferPos;
+    v2[6] = v3;
+    v6 = Hazinglayers_iHazingBuffer;
+    v2[5] = (uintptr_t)v4;
+    v7 = Hazinglayers_iHazingStack;
+    Lightsource_nLightDataBufferPos = v5;
+    v8 = (struct HazingDynCubeObj_t **)(4 * v6 + 129834072);
+    v2[8] = (uintptr_t)v8;
+    qmemcpy(v8, Hazinglayers_aptHazingStack, 4 * v7);
+    v9 = v2[1];
+    v2[7] = v7;
+    Hazinglayers_iHazingBuffer = v7 + v6;
+    RenderMode_tActiveRenderMode.apfRenderModeMethod[v9](v2);
+  }
   qmemcpy(igi2_frame.v17, &ptQTask[1], sizeof(igi2_frame.v17));
   ptHead = ptQTask->tQTaskChildren.ptHead;
   qmemcpy(igi2_frame.v18, &ptQTask[3].ptPrev, sizeof(igi2_frame.v18));
   v11 = ptHead->ptNext == nullptr;
-  dword_834E068 = (int)v2;
+  dword_834E068 = (uint32_t)(uintptr_t)v2;
   if ( !v11 )
   {
     v12 = (int)ptHead;
@@ -818,8 +823,8 @@ void __cdecl Rotor_Open()
 {
   int v0; // eax
   unsigned __int16 v1; // si
-  _DWORD *v2; // esi
-  _DWORD pxContext[3]; // [esp+8h] [ebp-Ch] BYREF
+  struct ParameterEnumItem_s *v2; // esi
+  struct PrimitiveSetGeneralDrawContext_s pxContext;
 
   Rotor_eQTaskType = QTask_NewQTaskType("Rotor", 336, RigidMagicObj_eQTaskType, 0, 0);
   v0 = 0;
@@ -834,11 +839,11 @@ void __cdecl Rotor_Open()
   RenderMode_atRenderModeMethod[v0].zName = "RotorPrimitive";
   RenderMode_atRenderModeMethod[v0].isAllocated = 1;
   Rotor_nPrimType = v0;
-  pxContext[0] = v0;
-  pxContext[1] = Rotor_DrawHandler;
+  pxContext.ePrimType = v0;
+  pxContext.pfPrimitiveDraw = Rotor_DrawHandler;
   RenderMode_EnumerateRenderModes(
     (void (__cdecl *)(struct RenderModeEnumerateContext_s *, void *))Primitive_SetPrimitiveDrawCallback,
-    pxContext);
+    &pxContext);
   v1 = Rotor_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(Rotor_eQTaskType, 0, Rotor_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, Rotor_RunHandler);
@@ -864,12 +869,12 @@ void __cdecl Rotor_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "TASKTYPE_ROTOR";
-  Wildcard_CreateNFA("TASKTYPE_ROTOR", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v2 = (struct ParameterEnumItem_s *)Mem_AllocFn(sizeof(struct ParameterEnumItem_s), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "TASKTYPE_ROTOR";
+  Wildcard_CreateNFA((_BYTE *)"TASKTYPE_ROTOR", (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail(v2, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/rotor.c:676  [size]

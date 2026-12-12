@@ -4,7 +4,7 @@
 // source: j/0/mission/missiontimer.c:101  [size]
 void __cdecl MissionTimer_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MissionTimer_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = MissionTimer_ptSerializeParameterList;
 }
 
 // source: j/0/mission/missiontimer.c:117  [anchor-mhash]
@@ -58,7 +58,7 @@ void __cdecl MissionTimerDrawTask_DrawHandler(struct QTask_s *ptQTask)
   ++RenderContext_nActiveRenderContextTimeStamp;
   ptQTask[1].tQTaskChildren.ptTail = nullptr;
   ptQTask[1].tQTaskChildren.ptMiddle = nullptr;
-  List_AddTail(&ptQTask[1].tQTaskChildren.ptMiddle, (int)&RenderContext_tDrawList);
+  List_AddTail(&ptQTask[1].tQTaskChildren.ptMiddle, (intptr_t)&RenderContext_tDrawList);
   if ( !ptQTask[1].ptPrev )
     ptQTask[1].ptPrev = (struct QTask_s *)FontManager_LoadFont("LOCAL:common/fonts/font3.fnt");
   if ( !ptQTask[1].ptNext )
@@ -204,7 +204,7 @@ void __cdecl MissionTimer_UpdateInternalDataHandler(struct QTask_s *ptQTask, voi
 // source: j/0/mission/missiontimer.c:434  [size]
 void __cdecl MissionTimer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = MissionTimer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = MissionTimer_ptParameterList;
 }
 
 // source: j/0/mission/missiontimer.c:452  [size]
@@ -259,7 +259,7 @@ void __cdecl MissionTimer_Open()
     v3,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v6 = ParameterList_New(3);
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v7 = Level_eParameterTypeVarString;
   v6->nParameters = 0;
@@ -286,7 +286,7 @@ void __cdecl MissionTimer_Open()
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))MissionTimer_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v8, Serialize_eDeSerializeQTaskEvent, MissionTimer_DeSerializeHandler);
-  v9 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v9 = ParameterList_New(2);
   v10 = Level_eParameterTypeInt32;
   v9->ptParameterListItem = (struct ParameterListItem_s *)&v9[1];
   v9->nParameters = 0;

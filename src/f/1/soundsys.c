@@ -636,51 +636,10 @@ void __cdecl SoundSys_SoundDefCreateHandler(struct QTask_s *ptQTask, void *pxDat
 
   strcpy((char *)&ptQTask[1], (char *)pxData);
   QTaskList_Register(SoundSys_ptSoundDefQTaskList, (struct QTaskList_s *)ptQTask);
-  v2 = Symbol_ptSymbolHashTable;
-  v3 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-         Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-         &g_zFileName.zMenuResourcePath[156]);
-  v4 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v2, v3, (const void *)(&g_zFileName.zMenuResourcePath[156]));
-  if ( !v4 || !*(_DWORD *)(v4 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", &g_zFileName.zMenuResourcePath[156]);
-LABEL_12:
-    abort();
-  }
-  *(_DWORD *)(v4 + 24) = ptQTask;
-  v5 = Symbol_ptSymbolHashTable;
-  v6 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-         Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-         &g_zFileName.zMenuResourcePath[144]);
-  v7 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v5, v6, (const void *)(&g_zFileName.zMenuResourcePath[144]));
-  if ( !v7 || !*(_DWORD *)(v7 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", &g_zFileName.zMenuResourcePath[144]);
-    goto LABEL_12;
-  }
-  *(_DWORD *)(v7 + 24) = ptQTask;
-  v8 = Symbol_ptSymbolHashTable;
-  v9 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-         Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-         &g_zFileName.zMenuResourcePath[132]);
-  v10 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v8, v9, (const void *)(&g_zFileName.zMenuResourcePath[132]));
-  if ( !v10 || !*(_DWORD *)(v10 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", &g_zFileName.zMenuResourcePath[132]);
-    goto LABEL_12;
-  }
-  *(_DWORD *)(v10 + 24) = ptQTask;
-  v11 = Symbol_ptSymbolHashTable;
-  v12 = Symbol_ptSymbolHashTable->tPrivate.pfHashFunction(
-          Symbol_ptSymbolHashTable->tPrivate.nHashTableSize,
-          &g_zFileName.zMenuResourcePath[112]);
-  v13 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Symbol_ptSymbolHashTable->tPrivate.pfFindElement)(v11, v12, (const void *)(&g_zFileName.zMenuResourcePath[112]));
-  if ( !v13 || !*(_DWORD *)(v13 + 20) )
-  {
-    LDebug_Error("Script_SetSymbolContext(): Symbol not found: %s", &g_zFileName.zMenuResourcePath[112]);
-    goto LABEL_12;
-  }
-  *(_DWORD *)(v13 + 24) = ptQTask;
+  Script_SetSymbolContext(&g_zFileName.zMenuResourcePath[156], ptQTask);
+  Script_SetSymbolContext(&g_zFileName.zMenuResourcePath[144], ptQTask);
+  Script_SetSymbolContext(&g_zFileName.zMenuResourcePath[132], ptQTask);
+  Script_SetSymbolContext(&g_zFileName.zMenuResourcePath[112], ptQTask);
   v14 = Script_New((char *)pxData);
   v15 = v14;
   if ( v14 )
@@ -878,50 +837,7 @@ void __cdecl SoundSys_Open()
     QSCRIPT_SYMBOLCLASS_FUNCTION,
     QSCRIPT_SYMBOLTYPE_VOID,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v11 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
-  v11->tPrivate.nHashTableSize = 32;
-  v11->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v11->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
-  v11->tPrivate.pfDuplicateKey = QHashTable_StringDuplicateKeyFunction;
-  v11->tPrivate.pfCreateElement = QHashTable_CreateElementChained;
-  v11->tPrivate.pfFindElement = QHashTable_FindElementChained;
-  v11->tPrivate.pfDeleteElement = QHashTable_DeleteElementChained;
-  v11->tPrivate.pfMap = QHashTable_MapChained;
-  v11->tPrivate.nEntries = 0;
-  v12 = Mem_AllocFn(384, 4);
-  v13 = 0;
-  v11->tPrivate.papxElement = v12;
-  memset(v12, 0, 0x180u);
-  do
-  {
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13) = (char *)v11->tPrivate.papxElement + v13 + 4;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 8) = (char *)v11->tPrivate.papxElement + v13;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 4) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 12) = (char *)v11->tPrivate.papxElement + v13 + 16;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 20) = (char *)v11->tPrivate.papxElement + v13 + 12;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 16) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 24) = (char *)v11->tPrivate.papxElement + v13 + 28;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 32) = (char *)v11->tPrivate.papxElement + v13 + 24;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 28) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 36) = (char *)v11->tPrivate.papxElement + v13 + 40;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 44) = (char *)v11->tPrivate.papxElement + v13 + 36;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 40) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 48) = (char *)v11->tPrivate.papxElement + v13 + 52;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 56) = (char *)v11->tPrivate.papxElement + v13 + 48;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 52) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 60) = (char *)v11->tPrivate.papxElement + v13 + 64;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 68) = (char *)v11->tPrivate.papxElement + v13 + 60;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 64) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 72) = (char *)v11->tPrivate.papxElement + v13 + 76;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 80) = (char *)v11->tPrivate.papxElement + v13 + 72;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 76) = 0;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 84) = (char *)v11->tPrivate.papxElement + v13 + 88;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 92) = (char *)v11->tPrivate.papxElement + v13 + 84;
-    *(_DWORD *)((char *)v11->tPrivate.papxElement + v13 + 88) = 0;
-    v13 += 96;
-  }
-  while ( v13 < 0x180 );
-  SoundSys_ptLipsyncHashTable = v11;
+  SoundSys_ptLipsyncHashTable = QHashTable_New(32, true, true);
   SoundSys_isSoundDisabled = Sound_isSSInitialized == false;
 }
 

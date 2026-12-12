@@ -335,22 +335,22 @@ void __cdecl LineFilter_RunHandler(struct QTask_s *ptQTask)
 
 void __cdecl sub_54B570(struct QTask_s *a1)
 {
-  _DWORD *v1; // esi
+  void **v1; // esi
   int v2; // eax
 
-  v1 = Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 16;
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  v1 = (void **)Primitive_ptNextFreePrimitive;
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 4 * sizeof(void *);
+  if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
+    Primitive_nMaxPrimitiveUsage = (unsigned int)((char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0]);
+    if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
       v1 = nullptr;
   }
   v2 = LineFilter_ePrimType;
-  v1[1] = LineFilter_ePrimType;
+  v1[1] = (void *)(uintptr_t)LineFilter_ePrimType;
   v1[3] = a1;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
-  dword_834E068 = (int)v1;
+  dword_834E068 = (int)(uintptr_t)v1;
 }
 
 // source: f/2/pc/pc_filter.c:892  [anchor-mhash]
@@ -415,13 +415,10 @@ void __cdecl WideScreenFilter_DrawHandler(struct QTask_s *ptQTask)
   ptRenderPrimitive = RenderContext_tActiveRenderContext.ptRenderPrimitive_;
   v1->ptNext = RenderContext_tActiveRenderContext.ptRenderPrimitive_->ptNext;
   ptRenderPrimitive->ptNext = v1;
-  ptMiddle = ptQTask[1].tQTaskRefList.ptMiddle;
-  LODWORD(ptClippingWindowContext.tClippingRect.vY) = ptQTask[1].tQTaskRefList.ptTail;
-  ptHead = ptQTask[1].tQTaskRefList.ptHead;
-  LODWORD(ptClippingWindowContext.tClippingRect.vX) = ptMiddle;
-  ptTail = ptQTask[1].tQTaskChildren.ptTail;
-  LODWORD(ptClippingWindowContext.tClippingRect.vHeight) = ptHead;
-  LODWORD(ptClippingWindowContext.tClippingRect.vWidth) = ptTail;
+  ptClippingWindowContext.tClippingRect.vWidth = *(float *)&ptQTask[1].tQTaskChildren.ptTail;
+  ptClippingWindowContext.tClippingRect.vHeight = *(float *)&ptQTask[1].tQTaskRefList.ptHead;
+  ptClippingWindowContext.tClippingRect.vX = *(float *)&ptQTask[1].tQTaskRefList.ptMiddle;
+  ptClippingWindowContext.tClippingRect.vY = *(float *)&ptQTask[1].tQTaskRefList.ptTail;
   RenderContext_RegisterClippingWindow(&ptClippingWindowContext, 0);
 }
 
@@ -821,7 +818,7 @@ void __cdecl BandFilter_DrawHandler(struct QTask_s *ptQTask)
     char igi2_extent[108];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  _DWORD *v1; // esi
+  void **v1; // esi
   int v2; // eax
   double v4; // st7
   struct StaticTilemap_s *v5; // esi
@@ -831,20 +828,20 @@ void __cdecl BandFilter_DrawHandler(struct QTask_s *ptQTask)
   struct QTask_s *ptQTaskb = *(struct QTask_s * *)&ptQTask; // [esp+70h] [ebp+4h] ARGSLOT
   float ptQTaska = *(float *)&ptQTask; // [esp+70h] [ebp+4h] ARGSLOT
 
-  v1 = Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 16;
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  v1 = (void **)Primitive_ptNextFreePrimitive;
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 4 * sizeof(void *);
+  if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
+    Primitive_nMaxPrimitiveUsage = (unsigned int)((char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0]);
+    if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
       v1 = nullptr;
   }
   v2 = BandFilter_ePrimType;
-  v1[1] = BandFilter_ePrimType;
+  v1[1] = (void *)(uintptr_t)BandFilter_ePrimType;
   v1[3] = ptQTask;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
   v4 = *(float *)&ptQTask[1].tQTaskChildren.ptHead;
-  dword_834E068 = (int)v1;
+  dword_834E068 = (int)(uintptr_t)v1;
   if ( v4 != 0.0 )
   {
     sprintf(igi2_frame.Buffer, "CAMERA %d", ptQTask[2].ptParent);
@@ -1833,7 +1830,7 @@ void __cdecl HandiCamFilter_DrawHandler(struct QTask_s *ptQTask)
     char igi2_extent[104];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
-  _DWORD *v1; // esi
+  void **v1; // esi
   int v2; // eax
   struct StaticTilemap_s *v4; // esi
   int nPri; // edx
@@ -1843,19 +1840,19 @@ void __cdecl HandiCamFilter_DrawHandler(struct QTask_s *ptQTask)
   struct QTask_s *ptQTaskb = *(struct QTask_s * *)&ptQTask; // [esp+64h] [ebp+4h] ARGSLOT
   float ptQTaska = *(float *)&ptQTask; // [esp+64h] [ebp+4h] ARGSLOT
 
-  v1 = Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 16;
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  v1 = (void **)Primitive_ptNextFreePrimitive;
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 4 * sizeof(void *);
+  if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
+    Primitive_nMaxPrimitiveUsage = (unsigned int)((char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0]);
+    if ( (char *)Primitive_ptNextFreePrimitive - (char *)Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
       v1 = nullptr;
   }
   v2 = HandiCamFilter_ePrimType;
-  v1[1] = HandiCamFilter_ePrimType;
+  v1[1] = (void *)(uintptr_t)HandiCamFilter_ePrimType;
   v1[3] = ptQTask;
   RenderMode_tActiveRenderMode.apfRenderModeMethod[v2](v1);
-  dword_834E068 = (int)v1;
+  dword_834E068 = (int)(uintptr_t)v1;
   sprintf(
     igi2_frame.Buffer,
     "%2.2d : %2.2d : %2.2d : %2.2d",
@@ -2090,7 +2087,7 @@ void __cdecl Filter_Open()
   RenderMode_atRenderModeMethod[v13].isAllocated = 1;
   ComputerFilter_eRenderModeMethod = v13;
   RenderMode_atRenderMode[v14].apfRenderModeMethod[v12] = HandiCamFilter_D3DDraw;
-  *((_DWORD *)&RenderMode_atRenderMode[0].apfRenderModeMethod[v13] + v14 * 130) = ComputerFilter_D3DDraw;
+  RenderMode_atRenderMode[v14].apfRenderModeMethod[v13] = ComputerFilter_D3DDraw;
   v15 = 0;
   while ( RenderMode_atRenderModeMethod[v15].isAllocated )
   {

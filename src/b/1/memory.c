@@ -1,12 +1,15 @@
 /* b/1/memory.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 // source: b/1/memory.c:226  [anchor-caller]
 void __cdecl Mem_ParseBreakOnAlloc(char *zArg)
 {
   int v1; // ecx
 
-  Mem_nBreakOnAlloc = String_GetInteger(v1, (int)zArg);
+  Mem_nBreakOnAlloc = String_GetInteger(v1, zArg);
   Mem_isBreakOnAlloc = true;
 }
 
@@ -20,8 +23,8 @@ void __cdecl Mem_PrintLog()
 void *__cdecl Mem_AllocFn(int nSize, int nAlignment)
 {
   size_t v4; // ebx
-  _DWORD *v5; // eax
-  _DWORD *v6; // esi
+  struct MemHeader_s *v5; // eax
+  struct MemHeader_s *v6; // esi
   struct MemHeader_s *ptHead; // ecx
   struct MemHeader_s *ptNext; // eax
   int i; // edx
@@ -31,16 +34,18 @@ void *__cdecl Mem_AllocFn(int nSize, int nAlignment)
   bool v13; // zf
   int nSizea = *(int *)&nSize; // [esp+14h] [ebp+4h] ARGSLOT
 
-  v4 = nAlignment + nSize + 28;
+  if (nAlignment < (int)sizeof(void *))
+    nAlignment = (int)sizeof(void *);
+  v4 = (size_t)nAlignment + (size_t)nSize + sizeof(struct MemHeader_s) + sizeof(void *);
   ++Mem_nCurrentAllocations;
-  nSizea = v4;
-  v5 = malloc(v4);
+  nSizea = (int)v4;
+  v5 = (struct MemHeader_s *)malloc(v4);
   v6 = v5;
   if ( !v5 )
   {
     ptHead = Mem_sMemList.ptHead;
     ptNext = Mem_sMemList.ptHead->ptNext;
-    for ( i = 0; ptNext; v6 = (_DWORD *)((char *)v6 + v11) )
+    for ( i = 0; ptNext; v6 = (struct MemHeader_s *)((char *)v6 + v11) )
     {
       nAllocated = ptHead->nAllocated;
       v11 = ptHead->nSize;
@@ -55,17 +60,26 @@ void *__cdecl Mem_AllocFn(int nSize, int nAlignment)
       i);
     abort();
   }
-  v12 = (void *)(~(nAlignment - 1) & ((unsigned int)v5 + nAlignment + 27));
-  *(_DWORD *)(((int)v12 - 4) & 0xFFFFFFFC) = v5;
+  {
+    uintptr_t raw = (uintptr_t)v5 + sizeof(struct MemHeader_s) + sizeof(void *);
+    uintptr_t aligned = (raw + (uintptr_t)nAlignment - 1) & ~((uintptr_t)nAlignment - 1);
+    v12 = (void *)aligned;
+    *((uintptr_t *)((char *)v12 - sizeof(void *))) = (uintptr_t)v5;
+  }
   v13 = Mem_isInitialised == 0;
-  v5[1] = 0;
-  *v5 = 0;
+  v5->ptPrev = nullptr;
+  v5->ptNext = nullptr;
   if ( v13 )
     Mem_Open();
-  List_AddTail(v6, (int)&Mem_sMemList);
-  v6[3] = nSizea;
-  v6[4] = nSize;
-  v6[2] = v12;
+  List_AddTail((void *)v6, (intptr_t)&Mem_sMemList);
+#ifdef __ANDROID__
+  if (nSize <= 64)
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "Mem alloc size=%d mem=%p header=%p prev=%p next=%p list=%p",
+                        nSize, v12, v6, v6->ptPrev, v6->ptNext, &Mem_sMemList);
+#endif
+  v6->nAllocated = nSizea;
+  v6->nSize = nSize;
+  v6->pxMem = v12;
   memset(v12, 0xABu, nSize);
   return v12;
 }
@@ -73,14 +87,18 @@ void *__cdecl Mem_AllocFn(int nSize, int nAlignment)
 // source: b/1/memory.c:614  [anchor-callee]
 void __cdecl Mem_DeAllocFn(void *pxMem)
 {
-  int v1; // esi
+  struct MemHeader_s *v1; // esi
 
   if ( pxMem )
   {
-    v1 = *(_DWORD *)(((int)pxMem - 4) & 0xFFFFFFFC);
+    v1 = (struct MemHeader_s *)*((uintptr_t *)((char *)pxMem - sizeof(void *)));
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "IGI2", "Mem free mem=%p header=%p prev=%p next=%p hdrMem=%p size=%d list=%p",
+                        pxMem, v1, v1->ptPrev, v1->ptNext, v1->pxMem, v1->nSize, &Mem_sMemList);
+#endif
     --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
+    Node_Remove((void **)v1);
+    memset(v1->pxMem, 0xCDu, (size_t)v1->nSize);
     free((void *)v1);
   }
 }
@@ -122,6 +140,10 @@ void __cdecl Mem_Open()
   Mem_sMemList.ptTail = (struct MemHeader_s *)&Mem_sMemList;
   Mem_sMemList.ptMiddle = nullptr;
   Mem_isInitialised = 1;
+#ifdef __ANDROID__
+  __android_log_print(ANDROID_LOG_INFO, "IGI2", "Mem_Open list=%p head=%p middle=%p tail=%p",
+                      &Mem_sMemList, Mem_sMemList.ptHead, Mem_sMemList.ptMiddle, Mem_sMemList.ptTail);
+#endif
   Memory_nStackPtr = 16;
   AppMain_FindPrefix(AppContext_tAppContext.zCmdLine, "BreakOnAllocID:", Mem_ParseBreakOnAlloc);
 }
@@ -132,7 +154,7 @@ void __cdecl Mem_Close()
   struct MemHeader_s *ptHead; // eax
   struct MemHeader_s *i; // ebp
   void *pxMem; // eax
-  int v3; // esi
+  struct MemHeader_s *v3; // esi
 
   ptHead = Mem_sMemList.ptHead;
   for ( i = Mem_sMemList.ptHead->ptNext; i; i = i->ptNext )
@@ -140,10 +162,10 @@ void __cdecl Mem_Close()
     pxMem = ptHead->pxMem;
     if ( pxMem )
     {
-      v3 = *(_DWORD *)(((int)pxMem - 4) & 0xFFFFFFFC);
+      v3 = (struct MemHeader_s *)*((uintptr_t *)((char *)pxMem - sizeof(void *)));
       --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v3);
-      memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
+      Node_Remove((void **)v3);
+      memset(v3->pxMem, 0xCDu, (size_t)v3->nSize);
       free((void *)v3);
     }
     ptHead = i;

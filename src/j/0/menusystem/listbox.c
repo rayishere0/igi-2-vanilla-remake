@@ -171,7 +171,7 @@ void __cdecl ListBox_RunHandler(struct QTask_s *ptQTask)
 {
   struct QReference_s *ptMiddle; // ebx
   struct QReference_s *ptHead; // edi
-  struct QTask_s *ptParent; // ecx
+  int nCount; // ecx
   struct QTask_s *v4; // eax
   bool v5; // zf
   struct QTask_s *nLastActiveID; // [esp+Ch] [ebp-4h]
@@ -194,18 +194,18 @@ void __cdecl ListBox_RunHandler(struct QTask_s *ptQTask)
   {
     ptQTask[2].tQTaskChildren.ptHead = nullptr;
   }
-  ptParent = ptQTask[837].ptParent;
-  if ( ptParent )
+  nCount = *(int *)&ptQTask[837].ptParent;
+  if ( nCount )
   {
     if ( HIBYTE(ptHead[6].pxObject) || (v4 = ptQTask[2].tQTaskChildren.ptHead, v4 == (struct QTask_s *)-1) )
     {
       v5 = (*(_DWORD *)&ptQTask[837].eQTaskType)-- == 0;
       if ( v5 )
-        *(_DWORD *)&ptQTask[837].eQTaskType = (char *)ptParent - 1;
+        *(_DWORD *)&ptQTask[837].eQTaskType = nCount - 1;
     }
     else if ( HIBYTE(ptMiddle[6].pxObject) || v4 == (struct QTask_s *)-2 )
     {
-      *(_DWORD *)&ptQTask[837].eQTaskType = (*(_DWORD *)&ptQTask[837].eQTaskType + 1) % (int)ptParent;
+      *(_DWORD *)&ptQTask[837].eQTaskType = (*(_DWORD *)&ptQTask[837].eQTaskType + 1) % nCount;
     }
     ptQTask[838].ptNext = *(&ptQTask[5].ptParent + 65 * *(_DWORD *)&ptQTask[837].eQTaskType);
   }
@@ -359,7 +359,7 @@ void __cdecl ListBox_DrawHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/listbox.c:514  [size]
 void __cdecl ListBox_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ListBox_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ListBox_ptParameterList;
 }
 
 // source: j/0/menusystem/listbox.c:530  [anchor-mhash]
@@ -600,7 +600,7 @@ void __cdecl ListBox_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     ListBox_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, ListBox_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v1 = ParameterList_New(8);
   v2 = Level_eParameterTypeString32;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

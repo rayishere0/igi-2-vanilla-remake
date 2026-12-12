@@ -24,7 +24,7 @@ void __cdecl LensflareItemQTask_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/lensflaretask.c:564  [size]
 void __cdecl LensflareItemQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LensflareItemQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LensflareItemQTask_ptParameterList;
 }
 
 // source: h/2/lensflaretask.c:580  [anchor-mhash]
@@ -52,22 +52,19 @@ void __cdecl LensflareItemQTask_InitResources(char *zName)
 
   v1 = 0;
   v2 = LensflareItemQTask_atTexInfo;
-  do
+  for (int v1 = 0; v1 < 10; ++v1)
   {
     sprintf(zFileName, "%s%d.tex", zName, v1);
     if ( Resource_IsLoadedInternal(zFileName, nullptr) )
     {
-      Texture_Load(v2, nullptr, zFileName);
+      Texture_Load(&LensflareItemQTask_atTexInfo[v1], nullptr, zFileName);
       LensflareItemQTask_aisTexLoaded[v1] = 1;
     }
     else
     {
       LensflareItemQTask_aisTexLoaded[v1] = 0;
     }
-    ++v2;
-    ++v1;
   }
-  while ( (int)v2 < 139180504 );
 }
 
 // source: h/2/lensflaretask.c:649  [anchor-hash]
@@ -76,20 +73,15 @@ void __cdecl LensflareItemQTask_DeinitResources()
   struct TexInfo_s *v0; // ebx
   int *v1; // esi
 
-  v0 = LensflareItemQTask_atTexInfo;
-  v1 = LensflareItemQTask_aisTexLoaded;
-  do
+  for (int i = 0; i < 10; ++i)
   {
-    if ( *v1 )
+    if ( LensflareItemQTask_aisTexLoaded[i] )
     {
       if ( AppContext_tAppContext.isMainMenu == false )
-        RenderMode_atRenderMode[v0->eRenderMode].apfRenderModeMethod[Texture_eDeAllocTextureMethod](v0);
-      memset(v0, 0, sizeof(struct TexInfo_s));
+        RenderMode_atRenderMode[LensflareItemQTask_atTexInfo[i].eRenderMode].apfRenderModeMethod[Texture_eDeAllocTextureMethod](&LensflareItemQTask_atTexInfo[i]);
+      memset(&LensflareItemQTask_atTexInfo[i], 0, sizeof(struct TexInfo_s));
     }
-    ++v1;
-    ++v0;
   }
-  while ( (int)v1 < 139180552 );
 }
 
 // source: h/2/lensflaretask.c:672  [size]
@@ -155,7 +147,7 @@ void __cdecl LensflareQTask_DeleteHandler(struct QTask_s *ptQTask)
 // source: h/2/lensflaretask.c:731  [size]
 void __cdecl LensflareQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = LensflareQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = LensflareQTask_ptParameterList;
 }
 
 // source: h/2/lensflaretask.c:747  [anchor-hash]
@@ -187,16 +179,9 @@ struct LensflareQTask_t *__cdecl LensflareQTask_GetDirlightDirectionAndColor(
     result = (struct LensflareQTask_t *)QTask_IsQTaskTypeDerived(ptParent->eQTaskType, DirlightQTask_eQTaskType);
     if ( result )
     {
-      ptLensflareQTask->tDirection.vX = *(float *)&ptParent[2].eQTaskType;
-      LODWORD(ptLensflareQTask->tDirection.vY) = ptParent[3].ptNext;
-      v4 = *(float *)&ptParent[3].ptPrev;
-      p_tQTaskChildren = &ptParent[3].tQTaskChildren;
-      ptLensflareQTask->tDirection.vZ = v4;
-      p_tColor = &ptLensflareQTask->tColor;
-      LODWORD(p_tColor->vX) = p_tQTaskChildren->ptHead;
-      result = (struct LensflareQTask_t *)p_tQTaskChildren->ptMiddle;
-      LODWORD(p_tColor->vY) = result;
-      LODWORD(p_tColor->vZ) = p_tQTaskChildren->ptTail;
+      struct DirlightQTask_s *ptDirlight = (struct DirlightQTask_s *)ptParent;
+      ptLensflareQTask->tDirection = ptDirlight->tDirection;
+      ptLensflareQTask->tColor = ptDirlight->tFrontColor;
     }
   }
   return result;
@@ -279,7 +264,7 @@ void __cdecl Lensflaretask_DrawLensflareItem(
     v5 = 4;
     igi2_frame.vSize = v4;
     QVertex_ptActiveTexture = ptTexInfo;
-    igi2_frame.tStripContext.bFlags = (unsigned int)&MTP_atLODVirModel[46].atBoneVertexRefs[36].atVertexRefs[235];
+    igi2_frame.tStripContext.bFlags = 0x01040008u;
     v6 = vIntensity * ptLensflareItem->tColor.vX;
     igi2_frame.tStripContext.isLine = 0;
     igi2_frame.tStripContext.nDepth = -1;
@@ -537,12 +522,12 @@ void __cdecl LensflareQTask_Open()
     v5,
     (void (__cdecl *)(struct QTask_s *, void *))LensflareItemQTask_GetParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v4, v6, LensflareItemQTask_UpdateInternalDataHandler);
-  v7 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v7 = ParameterList_New(3);
   v7->nParameters = 0;
   v7->nMaxParameters = 3;
   v7->ptParameterListItem = (struct ParameterListItem_s *)&v7[1];
   LensflareQTask_ptParameterList = v7;
-  v8 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v8 = ParameterList_New(5);
   v8->ptParameterListItem = (struct ParameterListItem_s *)&v8[1];
   v9 = Level_eParameterTypeReal32;
   v8->nParameters = 0;
@@ -591,14 +576,11 @@ void __cdecl LensflareQTask_Open()
   LensflareQTask_tRandomState.anRandom[0] = -923067897;
   LensflareQTask_tRandomState.anRandom[1] = 971667286;
   LensflareQTask_tRandomState.anRandom[2] = 2146516173;
-  p_iViewport = &Lensflare_atReadIntensityInfo[0].iViewport;
-  do
+  for (int i = 0; i < 10; ++i)
   {
-    *(p_iViewport - 2) = -1;
-    *p_iViewport = 0;
-    p_iViewport += 5;
+    Lensflare_atReadIntensityInfo[i].nFrameID = -1;
+    Lensflare_atReadIntensityInfo[i].iViewport = 0;
   }
-  while ( (int)p_iViewport < 127905176 );
   memset(Lensflare_avLastIntensity, 0, sizeof(Lensflare_avLastIntensity));
 }
 

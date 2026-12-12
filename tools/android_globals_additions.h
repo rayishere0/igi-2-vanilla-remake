@@ -1,0 +1,62 @@
+#undef Config_atInputPortDevice
+extern igi2_g_Config_atInputPortDevice Config_atInputPortDevice;
+#undef Config_atInputButton
+extern igi2_g_Config_atInputButton Config_atInputButton;
+#undef Config_atDeviceSource
+extern igi2_g_Config_atDeviceSource Config_atDeviceSource;
+#undef Config_atDefaultRemapButtonTable
+extern igi2_g_Config_atDefaultRemapButtonTable Config_atDefaultRemapButtonTable;
+#undef Config_azGameLanguage
+extern igi2_g_Config_azGameLanguage Config_azGameLanguage;
+#undef Config_azGameDifficulty
+extern igi2_g_Config_azGameDifficulty Config_azGameDifficulty;
+#undef GfxOptions_atDefaultOptions
+extern igi2_g_GfxOptions_atDefaultOptions GfxOptions_atDefaultOptions;
+#undef Config_zGameOptionsStart
+extern const char *Config_zGameOptionsStart;
+#undef Config_zGameOptionsPlayer
+extern const char *Config_zGameOptionsPlayer;
+#undef Config_zGameOptionsPlayerMissionStats
+extern const char *Config_zGameOptionsPlayerMissionStats;
+#undef Config_zGameOptionsInputRemapButton
+extern const char *Config_zGameOptionsInputRemapButton;
+#undef Config_zGameOptionsInputInvertMouse
+extern const char *Config_zGameOptionsInputInvertMouse;
+#undef Config_zGameOptionsInputMouseSentivity
+extern const char *Config_zGameOptionsInputMouseSentivity;
+#undef Config_zGameOptionsGraphicDisplay
+extern const char *Config_zGameOptionsGraphicDisplay;
+#undef Config_zGameOptionsGraphicDevice
+extern const char *Config_zGameOptionsGraphicDevice;
+#undef Config_zGameOptionsGraphicGamma
+extern const char *Config_zGameOptionsGraphicGamma;
+#undef Config_zGameOptionsGameLanguage
+extern const char *Config_zGameOptionsGameLanguage;
+#undef Config_zGameOptionsGameDifficultyLevel
+extern const char *Config_zGameOptionsGameDifficultyLevel;
+#undef Config_zGameOptionsGameBlood
+extern const char *Config_zGameOptionsGameBlood;
+#undef Config_zGameOptionsGameIsHideInventory
+extern const char *Config_zGameOptionsGameIsHideInventory;
+#undef Config_zGameOptionsSoundSpeech
+extern const char *Config_zGameOptionsSoundSpeech;
+#undef Config_zGameOptionsSoundMusic
+extern const char *Config_zGameOptionsSoundMusic;
+#undef Config_zGameOptionsSoundFX
+extern const char *Config_zGameOptionsSoundFX;
+#undef Config_zGameOptions3DProvider
+extern const char *Config_zGameOptions3DProvider;
+#undef off_6BA0C4
+extern const char *off_6BA0C4;
+#undef Config_zGameOptionsActiveMission
+extern const char *Config_zGameOptionsActiveMission;
+#undef Config_zGameOptionsContentControlPW
+extern const char *Config_zGameOptionsContentControlPW;
+#undef Config_zGameOptionsGraphicCrossHairAlpha
+extern const char *Config_zGameOptionsGraphicCrossHairAlpha;
+#undef Config_zGameOptionsGraphicCrossHairThickness
+extern const char *Config_zGameOptionsGraphicCrossHairThickness;
+#undef Config_zGameOptionsGraphicCrossHairColour
+extern const char *Config_zGameOptionsGraphicCrossHairColour;
+#undef Config_zGameOptionsGraphicForceSoftwareVP
+extern const char *Config_zGameOptionsGraphicForceSoftwareVP;

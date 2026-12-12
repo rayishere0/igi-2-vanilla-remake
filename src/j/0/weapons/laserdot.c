@@ -108,7 +108,7 @@ void __cdecl LaserDot_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   ptQTask[5].ptNext = nullptr;
   ptQTaska = (struct QTask_s *)v11->ptWorld;
   v12 = QTask_NewFn(ptQTask, PolyListDynCubeObj_eQTaskType, nullptr);
-  *(_DWORD *)&v12[2].eQTaskType = (char *)ptQTask + 252;
+  *(char **)&v12[2].eQTaskType = (char *)ptQTask + 252;
   v12[2].ptParent = ptQTaska;
   v12[4].ptPrev = (struct QTask_s *)2;
   v12[4].tQTaskChildren.ptHead = (struct QTask_s *)8;
@@ -119,7 +119,7 @@ void __cdecl LaserDot_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   v12[4].tQTaskRefList.ptMiddle = nullptr;
   v12[4].ptNext = nullptr;
   v12[4].ptParent = (struct QTask_s *)1;
-  *(_DWORD *)&v12[4].eQTaskType = QTask_NewQTaskRef(ptQTask);
+  *(struct QReference_s **)&v12[4].eQTaskType = QTask_NewQTaskRef(ptQTask);
   qmemcpy(&v12[1], &ptQTask[3].tQTaskChildren, 0x18u);
   qmemcpy(&v12[3], &ptQTask[4].ptPrev, sizeof(struct QTask_s));
   ptQTask[3].ptNext = v12;

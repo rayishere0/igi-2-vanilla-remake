@@ -263,13 +263,15 @@ void __cdecl Afterburner_EnterHandler(struct QTask_s *ptQTask, void *pxContext)
   qmemcpy(v5, Lightsource_anLightDataStack, 4 * v4);
   v6 = Lightsource_nLightDataBufferPos;
   v2[2].ptNext = (struct RenderPrimitive_s *)v4;
-  LODWORD(v2[1].vZ) = v5;
+  /* Afterburner_DrawHandler is empty, so the opaque buffer address is never read back. */
+  LODWORD(v2[1].vZ) = (uint32_t)(uintptr_t)v5;
   v7 = Hazinglayers_iHazingStack;
   v8 = v4 + v6;
   v9 = Hazinglayers_iHazingBuffer;
   Lightsource_nLightDataBufferPos = v8;
   v10 = (struct HazingDynCubeObj_t **)(4 * Hazinglayers_iHazingBuffer + 129834072);
-  LODWORD(v2[2].vZ) = v10;
+  /* Afterburner_DrawHandler is empty, so this opaque address is never read back. */
+  LODWORD(v2[2].vZ) = (uint32_t)(uintptr_t)v10;
   qmemcpy(v10, Hazinglayers_aptHazingStack, 4 * v7);
   v2[2].ePrimType = v7;
   Hazinglayers_iHazingBuffer = v7 + v9;
@@ -330,8 +332,8 @@ void __cdecl Afterburner_Open()
 {
   int v0; // eax
   unsigned __int16 v1; // si
-  _DWORD *v2; // esi
-  _DWORD pxContext[3]; // [esp+8h] [ebp-Ch] BYREF
+  struct ParameterEnumItem_s *v2; // esi
+  struct PrimitiveSetGeneralDrawContext_s tDrawContext;
 
   Afterburner_eQTaskType = QTask_NewQTaskType("Afterburner", 336, RigidMagicObj_eQTaskType, 0, 0);
   v0 = 0;
@@ -346,11 +348,11 @@ void __cdecl Afterburner_Open()
   RenderMode_atRenderModeMethod[v0].zName = "AfterburnerPrimitive";
   RenderMode_atRenderModeMethod[v0].isAllocated = 1;
   Afterburner_nPrimType = v0;
-  pxContext[0] = v0;
-  pxContext[1] = Afterburner_DrawHandler;
+  tDrawContext.ePrimType = v0;
+  tDrawContext.pfPrimitiveDraw = Afterburner_DrawHandler;
   RenderMode_EnumerateRenderModes(
     (void (__cdecl *)(struct RenderModeEnumerateContext_s *, void *))Primitive_SetPrimitiveDrawCallback,
-    pxContext);
+    &tDrawContext);
   v1 = Afterburner_eQTaskType;
   QTask_LinkQTaskEventHandlerFn(Afterburner_eQTaskType, 0, Afterburner_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, Afterburner_RunHandler);
@@ -367,12 +369,12 @@ void __cdecl Afterburner_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "TASKTYPE_AFTERBURNER";
-  Wildcard_CreateNFA("TASKTYPE_AFTERBURNER", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&MagicObjConfig_tTaskTypeEnumList);
+  v2 = Mem_AllocFn(sizeof(*v2), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "TASKTYPE_AFTERBURNER";
+  Wildcard_CreateNFA(v2->zPattern, (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/afterburner.c:412  [size]

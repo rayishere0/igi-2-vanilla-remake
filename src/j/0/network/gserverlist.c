@@ -113,13 +113,13 @@ int __cdecl CreateServerListSocket(struct GServerListImplementation *serverlist)
 
   saddr.sin_family = 2;
   saddr.sin_port = htons(0x70E4u);
-  saddr.sin_addr.S_un.S_addr = inet_addr(ServerListHostname);
-  if ( saddr.sin_addr.S_un.S_addr == -1 )
+  saddr.sin_addr.s_addr = inet_addr(ServerListHostname);
+  if ( saddr.sin_addr.s_addr == -1 )
   {
     v1 = gethostbyname(ServerListHostname);
     if ( !v1 )
       return 2;
-    saddr.sin_addr.S_un.S_addr = **(_DWORD **)v1->h_addr_list;
+    saddr.sin_addr.s_addr = **(_DWORD **)v1->h_addr_list;
   }
   v3 = socket(2, 1, 6);
   serverlist->slsocket = v3;
@@ -264,7 +264,7 @@ int __cdecl SendBroadcastRequest(
 
   v4 = startport;
   igi2_frame.saddr.sin_family = 2;
-  for ( igi2_frame.saddr.sin_addr.S_un.S_addr = -1; (__int16)v4 <= endport; v4 += delta )
+  for ( igi2_frame.saddr.sin_addr.s_addr = -1; (__int16)v4 <= endport; v4 += delta )
   {
     v5 = htons(v4);
     igi2_frame.slsocket = serverlist->slsocket;
@@ -715,7 +715,7 @@ int __cdecl ServerListLANList(struct GServerListImplementation *serverlist)
         while ( 1 )
         {
           v7 = *(_DWORD *)(v5 * elemsize + igi2_frame.saddrlen);
-          if ( v2 == *(unsigned __int16 *)(v7 + 4) && *(_DWORD *)v7 == igi2_frame.saddr.sin_addr.S_un.S_addr )
+          if ( v2 == *(unsigned __int16 *)(v7 + 4) && *(_DWORD *)v7 == igi2_frame.saddr.sin_addr.s_addr )
             break;
           if ( ++v5 >= count )
             goto LABEL_13;
@@ -724,26 +724,25 @@ int __cdecl ServerListLANList(struct GServerListImplementation *serverlist)
         {
 LABEL_13:
           v8 = ntohs(igi2_frame.saddr.sin_port);
-          S_addr = igi2_frame.saddr.sin_addr.S_un.S_addr;
+          S_addr = igi2_frame.saddr.sin_addr.s_addr;
           igi2_frame.saddrlen = (int)serverlist->keylist;
           v10 = v8;
-          v11 = malloc(0x14u);
-          *(_DWORD *)v11 = S_addr;
-          v11[2] = v10;
-          v11[3] = 9999;
-          *((_DWORD *)v11 + 2) = 5;
-          *((_DWORD *)v11 + 3) = TableNew2(
+          struct GServerImplementation *srv = (struct GServerImplementation *)malloc(sizeof(struct GServerImplementation));
+          srv->ip = S_addr;
+          srv->port = v10;
+          srv->ping = 9999;
+          srv->querytype = 5;
+          srv->keyvals = (struct HashImplementation *)TableNew2(
                                    8,
                                    8,
                                    4,
                                    KeyValHashKeyP,
                                    (int (__cdecl *)(void *, void *))KeyValCompareKeyP,
                                    nullptr);
-          *((_DWORD *)v11 + 4) = igi2_frame.saddrlen;
+          srv->keylist = serverlist->keylist;
           v12 = serverlist->servers;
           igi2_frame.v14 = v12->count;
-          igi2_frame.saddrlen = (int)v11;
-          ArrayInsertAt(v12, &igi2_frame.saddrlen, igi2_frame.v14);
+          ArrayInsertAt(v12, &srv, igi2_frame.v14);
           printf("\nServerListAddServer: Server added.\n");
         }
       }
@@ -876,13 +875,13 @@ int __cdecl ServerListParseInfoList(
         v18 = 0;
         if ( *(int *)&g_fieldlist.enginename[4] <= 0 )
           return -1;
-        while ( *((_DWORD *)&g_fieldlist.state + v18) )
+        while ( ((char **)&g_fieldlist)[v18] )
         {
           if ( ++v18 >= *(int *)&g_fieldlist.enginename[4] )
             return -1;
         }
         v19 = *(_DWORD *)&g_fieldlist.enginename[4] - 1;
-        *((_DWORD *)&g_fieldlist.state + v18) = igi2_frame.tempptr;
+        ((char **)&g_fieldlist)[v18] = igi2_frame.tempptr;
         if ( v18 == v19 )
         {
           serverlist->pistate = pi_servers;
@@ -1129,8 +1128,8 @@ int __cdecl ServerListQueryLoop(struct GServerListImplementation *serverlist)
   int nextupdate; // ecx
   struct UpdateInfo *v23; // edx
   struct GServerImplementation *v24; // ebp
-  _DWORD *p_currentserver; // edx
-  struct in_addr *v26; // ebp
+  struct GServerImplementation **p_currentserver; // edx
+  struct GServerImplementation *v26; // ebp
   char *v27; // eax
   int j; // edi
 
@@ -1184,7 +1183,7 @@ int __cdecl ServerListQueryLoop(struct GServerListImplementation *serverlist)
                   igi2_frame.saddrlen = 16;
                   v10 = recvfrom(v9[v7].s, igi2_frame.indata, 1499, 0, (struct sockaddr *)&igi2_frame.saddr, &igi2_frame.saddrlen);
                   v11 = &serverlist->updatelist[v7];
-                  if ( igi2_frame.saddr.sin_addr.S_un.S_addr == v11->saddr.sin_addr.S_un.S_addr
+                  if ( igi2_frame.saddr.sin_addr.s_addr == v11->saddr.sin_addr.s_addr
                     && igi2_frame.saddr.sin_port == v11->saddr.sin_port )
                   {
                     if ( v10 == -1 )
@@ -1271,17 +1270,19 @@ int __cdecl ServerListQueryLoop(struct GServerListImplementation *serverlist)
         p_currentserver = &v23[k].currentserver;
         if ( !v24 )
         {
-          v26 = *(struct in_addr **)((char *)servers->list + nextupdate * servers->elemsize);
+          v26 = *(struct GServerImplementation **)((char *)servers->list + nextupdate * servers->elemsize);
           serverlist->nextupdate = nextupdate + 1;
           *p_currentserver = v26;
           serverlist->updatelist[k].saddr.sin_family = 2;
-          v27 = inet_ntoa(*v26);
-          serverlist->updatelist[k].saddr.sin_addr.S_un.S_addr = inet_addr(v27);
-          serverlist->updatelist[k].saddr.sin_port = htons(v26[1].S_un.S_un_w.s_w1);
+          struct in_addr in;
+          in.s_addr = v26->ip;
+          v27 = inet_ntoa(in);
+          serverlist->updatelist[k].saddr.sin_addr.s_addr = inet_addr(v27);
+          serverlist->updatelist[k].saddr.sin_port = htons(v26->port);
           sendto(
             serverlist->updatelist[k].s,
-            querystrings[v26[2].S_un.S_addr],
-            querylengths[v26[2].S_un.S_addr],
+            querystrings[v26->querytype],
+            querylengths[v26->querytype],
             0,
             (struct sockaddr *)&serverlist->updatelist[k].saddr,
             16);
@@ -1525,6 +1526,6 @@ struct GServerListImplementation *__cdecl ServerListSort(
                                                serverlist->servers->list,
                                                serverlist->servers->count,
                                                serverlist->servers->elemsize,
-                                               v4);
+                                               (int (*)(const void *, const void *))v4);
   return 0;
 }

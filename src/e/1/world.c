@@ -1,6 +1,30 @@
 /* e/1/world.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+static struct Terrain_MaterialBitmap_t *s_ptMaterialBitmapData;
+static unsigned char *s_apatMaterialBitmapData[256];
+
+unsigned char *World_GetMaterialBitmapData(struct World_s *ptWorld, unsigned int iMaterial)
+{
+  if ( ptWorld->ptMaterialBitmap != s_ptMaterialBitmapData )
+  {
+    s_ptMaterialBitmapData = ptWorld->ptMaterialBitmap;
+    memset(s_apatMaterialBitmapData, 0, sizeof(s_apatMaterialBitmapData));
+  }
+  return iMaterial < 256 ? s_apatMaterialBitmapData[iMaterial] : nullptr;
+}
+
+void World_SetMaterialBitmapData(struct World_s *ptWorld, unsigned int iMaterial, unsigned char *ptBitmap)
+{
+  if ( ptWorld->ptMaterialBitmap != s_ptMaterialBitmapData )
+  {
+    s_ptMaterialBitmapData = ptWorld->ptMaterialBitmap;
+    memset(s_apatMaterialBitmapData, 0, sizeof(s_apatMaterialBitmapData));
+  }
+  if ( iMaterial < 256 )
+    s_apatMaterialBitmapData[iMaterial] = ptBitmap;
+}
+
 // source: e/1/world.c:347  [size]
 int __cdecl World_IsTerrainLoaded(struct World_s *ptWorld)
 {
@@ -415,13 +439,13 @@ void __cdecl World_Open()
   World_ptGetNextZNoMaterialProfileRegion = nullptr;
   World_ptLineOfSightProfileRegion = nullptr;
   World_ptMoveDynCubeObjRadiusProfileRegion = nullptr;
-  QTask_AllocateSystemGroup((unsigned int)&MTP_atLODVirModel[296].atBoneVertexRefs[36].atVertexRefs[609]);
+  QTask_AllocateSystemGroup(0x04000000u);
 }
 
 // source: e/1/world.c:1532  [anchor-hash]
 void __cdecl World_Close()
 {
-  QTask_FreeGroup((unsigned int)&MTP_atLODVirModel[296].atBoneVertexRefs[36].atVertexRefs[609]);
+  QTask_FreeGroup(0x04000000u);
   QTask_DeleteQTaskEvent(9);
   QTask_DeleteQTaskEvent(10);
   QTask_DeleteQTaskEvent(11);
@@ -446,14 +470,11 @@ struct World_s *__cdecl World_New(int nMaxDynCubeItems)
   v2->ptManualRedrawList = nullptr;
   v2->nTerrainLightMap = 0;
   v2->pxLightMapFile = nullptr;
-  p_pxData = &TerrainLightMap_atTexInfo[0].pxData;
-  do
+  for (int i = 0; i < 2048; ++i)
   {
-    *(p_pxData - 1) = nullptr;
-    *p_pxData = nullptr;
-    p_pxData += 13;
+    TerrainLightMap_atTexInfo[i].nSize = 0;
+    TerrainLightMap_atTexInfo[i].pxData = nullptr;
   }
-  while ( (int)p_pxData < 139161156 );
   v2->pnWaveIndex = nullptr;
   v2->ptWaveTable = nullptr;
   v2->tOrigo.nX = 0;
@@ -571,7 +592,7 @@ void __cdecl World_UnloadTerrain(struct World_s *ptWorld)
     iMaterialBitmap = 0;
     for ( i = 0; i < 256; ++i )
     {
-      ptBitmap = ptWorld->ptMaterialBitmap[i].ptBitmap;
+      ptBitmap = World_GetMaterialBitmapData(ptWorld, (unsigned int)i);
       if ( ptBitmap && !World_aisMaterialBitmapResource[iMaterialBitmap] )
       {
         v8 = *(_DWORD *)((unsigned int)(ptBitmap - 4) & 0xFFFFFFFC);
@@ -579,8 +600,7 @@ void __cdecl World_UnloadTerrain(struct World_s *ptWorld)
         Node_Remove((_DWORD **)v8);
         memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
         free((void *)v8);
-        ptWorld->ptMaterialBitmap[i].ptBitmap = nullptr;
-        ptWorld->ptMaterialBitmap[i].ptBitmap = nullptr;
+        World_SetMaterialBitmapData(ptWorld, (unsigned int)i, nullptr);
       }
       ++iMaterialBitmap;
     }
@@ -644,14 +664,11 @@ LABEL_29:
         Resource_Remove(v17);
     }
 LABEL_38:
-    p_ptHashCubeData = &QCube_atCubeHash[0].ptHashCubeData;
-    do
+    for (int i = 0; i < 2048; ++i)
     {
-      *(p_ptHashCubeData - 2) = (void *)-1;
-      *p_ptHashCubeData = nullptr;
-      p_ptHashCubeData += 7;
+      QCube_atCubeHash[i].nFrame = -1;
+      QCube_atCubeHash[i].ptHashCubeData = nullptr;
     }
-    while ( (int)p_ptHashCubeData < 139693560 );
     ptWorld->ptCubeTree = nullptr;
   }
   pxCubeData = ptWorld->pxCubeData;
@@ -717,19 +734,17 @@ LABEL_58:
 LABEL_67:
     ptWorld->ptHeightBitmap = nullptr;
   }
-  p_tTexInfo = &TerrainLightMap_atTexInfo[0].tTexInfo;
-  do
+  for (int i = 0; i < 2048; ++i)
   {
-    if ( p_tTexInfo[-1].eDirect3DFormat )
+    struct TexInfo_s *p_tTexInfo = &TerrainLightMap_atTexInfo[i].tTexInfo;
+    if ( p_tTexInfo->eDirect3DFormat )
     {
       if ( AppContext_tAppContext.isMainMenu == false )
         RenderMode_atRenderMode[p_tTexInfo->eRenderMode].apfRenderModeMethod[Texture_eDeAllocTextureMethod](p_tTexInfo);
       memset(p_tTexInfo, 0, sizeof(struct TexInfo_s));
-      p_tTexInfo[-1].eDirect3DFormat = D3DFMT_UNKNOWN;
+      p_tTexInfo->eDirect3DFormat = D3DFMT_UNKNOWN;
     }
-    p_tTexInfo = (struct TexInfo_s *)((char *)p_tTexInfo + 52);
   }
-  while ( (int)p_tTexInfo < 139161160 );
 }
 
 // source: e/1/world.c:1755  [anchor-callee]
@@ -1037,24 +1052,8 @@ char *__cdecl World_LoadTerrainTextureData(struct World_s *ptWorld, char *zFile)
   void (__cdecl *v33)(void *); // eax
   void (__cdecl *v34)(void *); // eax
 
-  v2 = (char *)zFile;
-  v3 = World_zTerrainFileName - zFile;
-  do
-  {
-    v4 = *zFile;
-    zFile[v3] = *zFile;
-    ++zFile;
-  }
-  while ( v4 );
-  v5 = v2;
-  v6 = (char *)(igi2_frame.zTempFileName - v2);
-  do
-  {
-    v7 = *v5;
-    v5[(_DWORD)v6] = *v5;
-    ++v5;
-  }
-  while ( v7 );
+  strcpy(World_zTerrainFileName, zFile);
+  strcpy(igi2_frame.zTempFileName, zFile);
   v8 = (char *)&igi2_frame.v38 + 3;
   while ( *++v8 )
     ;
@@ -1093,24 +1092,18 @@ char *__cdecl World_LoadTerrainTextureData(struct World_s *ptWorld, char *zFile)
   v17 = RenderMode_eActiveRenderMode;
   ptWorld->ptTerrainPalInfo = v16;
   v16->eRenderMode = v17;
-  igi2_frame.v37[0] = v16;
-  igi2_frame.v37[1] = 1;
-  igi2_frame.v38 = igi2_frame.anPalette;
-  RenderMode_tActiveRenderMode.apfRenderModeMethod[Palette_eAllocPaletteMethod](igi2_frame.v37);
+  struct AllocPaletteContext_s tAllocPaletteContext;
+  tAllocPaletteContext.ptPalInfo = v16;
+  tAllocPaletteContext.nType = 1;
+  tAllocPaletteContext.pxData = igi2_frame.anPalette;
+  RenderMode_tActiveRenderMode.apfRenderModeMethod[Palette_eAllocPaletteMethod](&tAllocPaletteContext);
   result = (char *)AppContext_tAppContext.isLightmapsDisabled;
   if ( AppContext_tAppContext.isLightmapsDisabled )
   {
     result = (char *)AppContext_tAppContext.isTerrainLightmapsUsed;
     if ( AppContext_tAppContext.isTerrainLightmapsUsed == false )
     {
-      v19 = v2;
-      do
-      {
-        v20 = *v19;
-        v19[(_DWORD)v6] = *v19;
-        ++v19;
-      }
-      while ( v20 );
+      strcpy(igi2_frame.zTempFileName, v2);
       v21 = (char *)&igi2_frame.v38 + 3;
       while ( *++v21 )
         ;
@@ -1309,13 +1302,11 @@ void __cdecl World_LoadTerrain(struct World_s *ptWorld, char *zFile)
   char v5; // cl
   char *v6; // edi
   struct Terrain_MaterialBitmap_t *v8; // eax
-  struct Terrain_MaterialBitmap_t *v9; // edi
+  char *ptBitmapData; // edi
   struct Terrain_MaterialBitmap_t *v10; // edi
   int v11; // esi
   int i; // ecx
-  struct Terrain_MaterialBitmap_t *ptMaterialBitmap; // edx
   int nSize; // eax
-  struct Terrain_MaterialBitmap_t *v15; // edx
   char *v16; // eax
   char v17; // cl
   char *v18; // edi
@@ -1351,47 +1342,32 @@ void __cdecl World_LoadTerrain(struct World_s *ptWorld, char *zFile)
   int m; // eax
   int n; // eax
 
-  p_ptHashCubeData = &QCube_atCubeHash[0].ptHashCubeData;
-  do
+  for (int i = 0; i < 2048; ++i)
   {
-    *(p_ptHashCubeData - 2) = (void *)-1;
-    *p_ptHashCubeData = nullptr;
-    p_ptHashCubeData += 7;
+    QCube_atCubeHash[i].nFrame = -1;
+    QCube_atCubeHash[i].ptHashCubeData = nullptr;
   }
-  while ( (int)p_ptHashCubeData < 139693560 );
-  v3 = zFile;
-  v4 = igi2_frame.zTempFileName - zFile;
-  igi2_frame.v55 = igi2_frame.zTempFileName - zFile;
-  do
-  {
-    v5 = *v3;
-    v3[v4] = *v3;
-    ++v3;
-  }
-  while ( v5 );
-  v6 = (char *)&igi2_frame.v55 + 3;
-  while ( *++v6 )
-    ;
-  strcpy(v6, ".bit");
+  strcpy(igi2_frame.zTempFileName, zFile);
+  strcat(igi2_frame.zTempFileName, ".bit");
   v8 = (struct Terrain_MaterialBitmap_t *)Resource_Load(igi2_frame.zTempFileName, (unsigned int *)&igi2_frame.nCubeTreeSize);
   ptWorld->ptMaterialBitmap = v8;
-  v9 = v8 + 256;
+  ptBitmapData = (char *)v8 + 3072;
   if ( (unsigned int)igi2_frame.nCubeTreeSize >= 0xC00 )
   {
     v11 = 0;
     for ( i = 0; i < 256; ++i )
     {
       World_aisMaterialBitmapResource[v11] = 1;
-      ptMaterialBitmap = ptWorld->ptMaterialBitmap;
-      nSize = ptMaterialBitmap[i].nSize;
-      v15 = &ptMaterialBitmap[i];
+      nSize = *(int *)((char *)ptWorld->ptMaterialBitmap + 12 * i + 8);
       igi2_frame.nCubeTreeSize = nSize;
       if ( nSize )
       {
-        v15->ptBitmap = (unsigned __int8 *)v9;
-        v9 = (struct Terrain_MaterialBitmap_t *)((char *)v9 + nSize * nSize / 8);
+        World_SetMaterialBitmapData(ptWorld, i, (unsigned char *)ptBitmapData);
+        ptBitmapData += nSize * nSize / 8;
       }
-      ptWorld->ptMaterialBitmap[i].isEdit = 0;
+      else
+        World_SetMaterialBitmapData(ptWorld, i, nullptr);
+      *((unsigned char *)ptWorld->ptMaterialBitmap + 12 * i + 4) = 0;
       ++v11;
     }
   }
@@ -1400,6 +1376,7 @@ void __cdecl World_LoadTerrain(struct World_s *ptWorld, char *zFile)
     v10 = (struct Terrain_MaterialBitmap_t *)Mem_AllocFn(3072, 4);
     ptWorld->ptMaterialBitmap = v10;
     memset(v10, 0, 0xC00u);
+    World_SetMaterialBitmapData(ptWorld, 0, nullptr);
     memset(World_aisMaterialBitmapResource, 0, sizeof(World_aisMaterialBitmapResource));
   }
   v16 = zFile;
@@ -2113,24 +2090,24 @@ struct World_s *__cdecl World_RemoveDynCubeObj(
         struct World_s *ptWorld,
         struct DynCubeObj_s *ptDynCubeObj)
 {
-  struct World_s *result; // eax
-  struct DynCubeObj_s *ptNext; // ecx
-  struct DynCubeObj_s *ptPrev; // edx
+  struct DynCubeTreeItem_s *ptItem;
+  struct DynCubeObj_s *ptNext;
+  struct DynCubeObj_s *ptPrev;
 
-  result = (struct World_s *)ptDynCubeObj->ptDynCubeObjTreeItem;
-  if ( result )
+  ptItem = ptDynCubeObj->ptDynCubeObjTreeItem;
+  if ( ptItem )
   {
-    ptWorld->aisStartDynCubeValid[result->aisStartDynCubeValid[0]] = 0;
+    ptWorld->aisStartDynCubeValid[ptItem->nCube] = 0;
     ptNext = ptDynCubeObj->ptNext;
-    if ( ptDynCubeObj == (struct DynCubeObj_s *)HIDWORD(result->atStartDynCubePos[0].vZ) )
+    if ( ptDynCubeObj == ptItem->ptDynCubeObj )
     {
-      HIDWORD(result->atStartDynCubePos[0].vZ) = ptNext;
+      ptItem->ptDynCubeObj = ptNext;
       if ( ptNext )
       {
         ptNext->ptPrev = nullptr;
-        result = (struct World_s *)DynCube_DelEmptyTreeNodesUpwards(ptWorld, (struct DynCubeTreeItem_s *)result);
+        DynCube_DelEmptyTreeNodesUpwards(ptWorld, ptItem);
         ptDynCubeObj->ptDynCubeObjTreeItem = nullptr;
-        return result;
+        return ptWorld;
       }
     }
     else
@@ -2141,10 +2118,10 @@ struct World_s *__cdecl World_RemoveDynCubeObj(
       if ( ptPrev )
         ptPrev->ptNext = ptNext;
     }
-    result = (struct World_s *)DynCube_DelEmptyTreeNodesUpwards(ptWorld, (struct DynCubeTreeItem_s *)result);
+    DynCube_DelEmptyTreeNodesUpwards(ptWorld, ptItem);
     ptDynCubeObj->ptDynCubeObjTreeItem = nullptr;
   }
-  return result;
+  return ptWorld;
 }
 
 // source: e/1/world.c:2879  [size]
@@ -4267,7 +4244,7 @@ int __cdecl World_GetMaterialTerrainMesh(
     p_vY = &igi2_frame.atVertex[v87].vY;
     v90 = igi2_frame.atVertex[BYTE1(igi2_frame.nFaceData)].vX - igi2_frame.atVertex[v87].vX;
     v91 = igi2_frame.atVertex[BYTE1(igi2_frame.nFaceData)].vY - igi2_frame.atVertex[v87].vY;
-    LODWORD(igi2_frame.v107) = &igi2_frame.atVertex[v87].vZ;
+    igi2_frame.v107 = (uintptr_t)&igi2_frame.atVertex[v87].vZ;
     igi2_frame.tVec0.vY = v91;
     igi2_frame.tVec0.vZ = igi2_frame.atVertex[BYTE1(igi2_frame.nFaceData)].vZ - igi2_frame.atVertex[v87].vZ;
     igi2_frame.tVec1.vX = igi2_frame.atVertex[BYTE2(igi2_frame.nFaceData)].vX - igi2_frame.atVertex[v87].vX;
@@ -5300,23 +5277,25 @@ void __cdecl World_GetNextZSpecificMesh(
     v24 = 0;
     if ( ptTerrainQTaskList )
     {
-      *(_QWORD *)&igi2_frame.tMin.vX = __PAIR64__(igi2_frame.atEnd, (unsigned int)ptStart);
-      WORD2(igi2_frame.tMin.vY) = eEvalQTaskEvent;
-      LODWORD(igi2_frame.tMin.vZ) = ptEvalContext;
-      igi2_frame.v31 = ptIntersection;
-      LODWORD(igi2_frame.tMin.vY) = nNumPoints;
-      HIDWORD(igi2_frame.tMin.vZ) = iMesh;
-      igi2_frame.v29 = 0;
-      igi2_frame.v28 = 0;
-      igi2_frame.v30 = 1094861636;
+      struct TraceLinesContext_s tTraceLinesContext;
+      tTraceLinesContext.ptStart = ptStart;
+      tTraceLinesContext.ptEnd = igi2_frame.atEnd;
+      tTraceLinesContext.nNumLines = nNumPoints;
+      tTraceLinesContext.eEvalQTaskEvent = eEvalQTaskEvent;
+      tTraceLinesContext.ptEvalContext = ptEvalContext;
+      tTraceLinesContext.iMesh = iMesh;
+      tTraceLinesContext.isTracePortals = 0;
+      tTraceLinesContext.iIgnoreMaterial = 0;
+      tTraceLinesContext.nValidationNumber = 1094861636;
+      tTraceLinesContext.ptIntersection = ptIntersection;
       if ( ptTerrainQTaskList->nTask > 0 )
       {
         v25 = 8;
         do
         {
-          ((void (__cdecl *)(_DWORD, struct real64x3_t *))QTask_aatQTaskFinalEvent[11][*(unsigned __int16 *)(*(int *)((char *)&ptTerrainQTaskList->nTask + v25) + 36)].pfHandler)(
+          ((void (*)(int, struct TraceLinesContext_s *))QTask_aatQTaskFinalEvent[11][*(unsigned __int16 *)(*(int *)((char *)&ptTerrainQTaskList->nTask + v25) + 36)].pfHandler)(
             *(int *)((char *)&ptTerrainQTaskList->nTask + v25),
-            &igi2_frame.tMin);
+            &tTraceLinesContext);
           ptTerrainQTaskList = ptWorld->ptTerrainQTaskList;
           ++v24;
           v25 += 4;
@@ -6180,7 +6159,7 @@ struct World_s *__cdecl World_CalculateLightning(struct World_s *ptWorld)
 void __cdecl World_WriteDynCubeTreeItemToDiskRecursively(
         struct DynCubeTreeItem_s *ptDynCubeTreeItem,
         int iLevel,
-        struct _iobuf *fpFile,
+        FILE *fpFile,
         unsigned int *pnTaskCount)
 {
   #pragma pack(push, 1)
@@ -6212,30 +6191,30 @@ void __cdecl World_WriteDynCubeTreeItemToDiskRecursively(
     v6 = iLevel;
     do
     {
-      fprintf(fpFile, (int)&Delimiter, igi2_frame.v14);
+      fprintf(fpFile, (const char *)&Delimiter, igi2_frame.v14);
       --v6;
     }
     while ( v6 );
   }
-  fprintf(fpFile, (int)&stru_6A4CDC.tDebugConsoleLineList.ptTail, iLevel);
+  fprintf(fpFile, (const char *)&stru_6A4CDC.tDebugConsoleLineList.ptTail, iLevel);
   for ( ; ptDynCubeObj; ++igi2_frame.nCount )
   {
     if ( v4 > 0 )
     {
       do
       {
-        fprintf(fpFile, (int)&Delimiter, igi2_frame.v14);
+        fprintf(fpFile, (const char *)&Delimiter, igi2_frame.v14);
         --v4;
       }
       while ( v4 );
       v4 = iLevel;
     }
     QTaskTypeName = QTask_GetQTaskTypeName(ptDynCubeObj->tQObj.tQTask.eQTaskType);
-    fprintf(fpFile, (int)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle, (int)QTaskTypeName);
+    fprintf(fpFile, (const char *)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle, QTaskTypeName);
     eQTaskType = ptDynCubeObj->tQObj.tQTask.eQTaskType;
     if ( QTask_IsQTaskTypeDerived(eQTaskType, SoundDefSound_eQTaskType) )
     {
-      fprintf(fpFile, (int)&stru_6A4CDC.ptPrev, (int)&ptDynCubeObj[2].tQObj.pxQData + 6);
+      fprintf(fpFile, (const char *)&stru_6A4CDC.ptPrev, (char *)&ptDynCubeObj[2].tQObj.pxQData + 6);
     }
     else if ( QTask_IsQTaskTypeDerived(eQTaskType, RigidDynCubeObj_eQTaskType) )
     {
@@ -6244,10 +6223,10 @@ void __cdecl World_WriteDynCubeTreeItemToDiskRecursively(
       {
         ptNext = ptPrev->ptNext;
         if ( ptNext )
-          fprintf(fpFile, (int)&stru_6A4CDC.ptPrev, (int)ptNext->tQTaskChildren.ptHead);
+          fprintf(fpFile, (const char *)&stru_6A4CDC.ptPrev, (char *)ptNext->tQTaskChildren.ptHead);
       }
     }
-    fprintf(fpFile, (int)&stru_6A4CDC, igi2_frame.v14);
+    fprintf(fpFile, (const char *)&stru_6A4CDC, igi2_frame.v14);
     ptDynCubeObj = ptDynCubeObj->ptNext;
   }
   v11 = 0;
@@ -6260,13 +6239,13 @@ void __cdecl World_WriteDynCubeTreeItemToDiskRecursively(
       {
         do
         {
-          fprintf(fpFile, (int)&Delimiter, igi2_frame.v14);
+          fprintf(fpFile, (const char *)&Delimiter, igi2_frame.v14);
           --v4;
         }
         while ( v4 );
         v4 = iLevel;
       }
-      fprintf(fpFile, (int)"Child: %i\n", v11);
+      fprintf(fpFile, "Child: %i\n", v11);
       World_WriteDynCubeTreeItemToDiskRecursively(*aptChild, v4 + 1, fpFile, &igi2_frame.nSubCount);
     }
     ++v11;
@@ -6278,38 +6257,37 @@ void __cdecl World_WriteDynCubeTreeItemToDiskRecursively(
     v13 = v4;
     do
     {
-      fprintf(fpFile, (int)&Delimiter, igi2_frame.v14);
+      fprintf(fpFile, (const char *)&Delimiter, igi2_frame.v14);
       --v13;
     }
     while ( v13 );
   }
-  fprintf(fpFile, (int)"Level: %i Tasks: %u ChildTasks: %u\n", v4);
+  fprintf(fpFile, "Level: %i Tasks: %u ChildTasks: %u\n", v4, igi2_frame.nCount, igi2_frame.nSubCount);
   *pnTaskCount += igi2_frame.nCount + igi2_frame.nSubCount;
 }
 
 // source: e/1/world.c:6757  [anchor-strings]
 char *__cdecl World_WriteCubeTreeTaskInfoToFile(struct World_s *ptWorld, char *zFileName)
 {
-  char *result; // eax
   FILE *v3; // esi
   struct DynCubeTreeItem_s *v4; // edi
   unsigned int v5; // edi
   unsigned int nTreeCount; // [esp+4h] [ebp-4h] BYREF
 
-  result = (char *)fopen(zFileName, "wt");
-  v3 = (FILE *)result;
-  if ( result )
+  v3 = fopen(zFileName, "wt");
+  if ( v3 )
   {
     v4 = ptWorld->aptDynCubeTree[0];
-    fprintf((FILE *)result, (int)"\nTree: %i\n", 0);
+    fprintf(v3, "\nTree: %i\n", 0);
     nTreeCount = 0;
     World_WriteDynCubeTreeItemToDiskRecursively(v4, 0, v3, &nTreeCount);
     v5 = nTreeCount;
-    fprintf(v3, (int)"Tasks In Tree: %u\n", nTreeCount);
-    fprintf(v3, (int)"\nTotal Tasks: %u\n", v5);
-    return (char *)fclose(v3);
+    fprintf(v3, "Tasks In Tree: %u\n", nTreeCount);
+    fprintf(v3, "\nTotal Tasks: %u\n", v5);
+    fclose(v3);
+    return nullptr;
   }
-  return result;
+  return nullptr;
 }
 
 // source: e/1/world.c:6805  [anchor-callee]
@@ -6482,7 +6460,7 @@ struct Result_s *__cdecl sub_4161D0(struct Result_s *retstr, void *a2, struct Ar
     }
     ptHead = i;
   }
-  List_AddTail(v3, (int)&Mission_tMissions);
+  List_AddTail(v3, (intptr_t)&Mission_tMissions);
   if ( ptArgList->isQVM )
   {
     igi2_frame.Destination[0] = 0;
@@ -6604,11 +6582,9 @@ struct Result_s *__cdecl sub_4161D0(struct Result_s *retstr, void *a2, struct Ar
     Expression_EvalString(ptArgList->aptExpression[13], (char *)v3 + 1168, 32);
   }
   ++Mission_nMission;
-  igi2_frame.v14[0] = 1;
-  igi2_frame.v14[2] = 0;
-  igi2_frame.v14[3] = 1072693248;
-  igi2_frame.v14[4] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.v14, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -6618,9 +6594,8 @@ struct Result_s *__cdecl sub_416580(struct Result_s *retstr, void *a2, struct Ar
   struct ArgList_s *v4; // edi
   struct Node_s *ptHead; // esi
   struct Node_s *ptNext; // eax
-  _DWORD *v7; // eax
-  _DWORD *v8; // eax
-  _DWORD v10[6]; // [esp+8h] [ebp-18h] BYREF
+  struct Node_s *v7;
+  struct Node_s *v8;
 
   v3 = pxData;
   if ( pxData->isQVM )
@@ -6644,49 +6619,43 @@ struct Result_s *__cdecl sub_416580(struct Result_s *retstr, void *a2, struct Ar
       if ( !ptNext )
         goto LABEL_9;
     }
-    v7 = Mem_AllocFn(16, 4);
-    v7[1] = 0;
-    *v7 = 0;
-    v8 = List_AddTail(v7, (int)&Mission_tMissionList);
-    v8[2] = v4;
-    v8[3] = ptHead;
+    v7 = (struct Node_s *)Mem_AllocFn(2 * sizeof(struct Node_s), 4);
+    v7->ptNext = nullptr;
+    v7->ptPrev = nullptr;
+    v8 = (struct Node_s *)List_AddTail(v7, (intptr_t)&Mission_tMissionList);
+    v8[1].ptNext = (struct Node_s *)v4;
+    v8[1].ptPrev = ptHead;
   }
 LABEL_9:
-  v10[0] = 1;
-  v10[2] = 0;
-  v10[3] = 1072693248;
-  v10[4] = &g_zInitialValue;
-  qmemcpy(retstr, v10, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
 void __cdecl sub_416650(int a1)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { char *v3; };
-    struct { char igi2_o1[16]; int pxContext[2]; };
-    char igi2_extent[24];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  struct Script_s *v1; // eax
-  struct Script_s *v2; // edi
+  struct FileDirListCallbackContext_s *ptContext = (struct FileDirListCallbackContext_s *)(uintptr_t)a1;
+  struct Script_s *v1;
+  struct Script_s *v2;
 
-  if ( *(_DWORD *)(a1 + 8) )
+  if ( !ptContext )
+    return;
+
+  if ( ptContext->isDirectory )
   {
-    igi2_frame.v3 = *(char **)a1;
-    igi2_frame.pxContext[0] = (int)sub_416650;
-    igi2_frame.pxContext[1] = 0;
-    File_DirList(igi2_frame.v3, (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback, igi2_frame.pxContext);
+    struct ScriptDirListContext_s ctx;
+    ctx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))sub_416650;
+    ctx.pxContext = nullptr;
+    File_DirList((char *)ptContext->zFilename, (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback, &ctx);
   }
-  else if ( Wildcard_SearchSimple("mission.*", *(void **)a1, nullptr, nullptr, nullptr, 1) )
+  else if ( Wildcard_SearchSimple("mission.*", (void *)ptContext->zFilename, nullptr, nullptr, nullptr, 1) )
   {
-    v1 = Script_New(*(char **)a1);
+    v1 = Script_New((char *)ptContext->zFilename);
     v2 = v1;
     if ( !v1 )
     {
-      LDebug_Error("Mission_Open(): Couldn't load script: %s", *(char **)a1);
+      LDebug_Error("Mission_Open(): Couldn't load script: %s", ptContext->zFilename);
       abort();
     }
     Script_Execute(v1);
@@ -6696,16 +6665,20 @@ void __cdecl sub_416650(int a1)
 
 void __cdecl sub_4166E0(int a1)
 {
-  struct Script_s *v1; // eax
-  struct Script_s *v2; // esi
+  struct FileDirListCallbackContext_s *ptContext = (struct FileDirListCallbackContext_s *)(uintptr_t)a1;
+  struct Script_s *v1;
+  struct Script_s *v2;
 
-  if ( !*(_DWORD *)(a1 + 8) )
+  if ( !ptContext )
+    return;
+
+  if ( !ptContext->isDirectory )
   {
-    v1 = Script_New(*(char **)a1);
+    v1 = Script_New((char *)ptContext->zFilename);
     v2 = v1;
     if ( !v1 )
     {
-      LDebug_Error("Mission_Open(): Couldn't load script: %s", *(char **)a1);
+      LDebug_Error("Mission_Open(): Couldn't load script: %s", ptContext->zFilename);
       abort();
     }
     Script_Execute(v1);
@@ -6742,14 +6715,7 @@ struct Node_s *__cdecl sub_416790(int a1)
 
 int sub_416810()
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int pxContext; };
-    struct { char igi2_o1[4]; int v2; };
-    char igi2_extent[8];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct ScriptDirListContext_s ctx;
 
   Symbol_Register(
     "DefineMission",
@@ -6773,18 +6739,20 @@ int sub_416810()
   Mission_tMissionList.ptHead = (struct Node_s *)&Mission_tMissionList.ptMiddle;
   Mission_tMissionList.ptTail = (struct Node_s *)&Mission_tMissionList;
   Mission_tMissionList.ptMiddle = nullptr;
-  igi2_frame.pxContext = (int)sub_416650;
-  igi2_frame.v2 = 0;
+
+  ctx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))sub_416650;
+  ctx.pxContext = nullptr;
   File_DirList(
     "LOCAL:missions",
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-    &igi2_frame.pxContext);
-  igi2_frame.pxContext = (int)sub_4166E0;
-  igi2_frame.v2 = 0;
+    &ctx);
+
+  ctx.pfCallback = (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))sub_4166E0;
+  ctx.pxContext = nullptr;
   return File_DirList(
            "LOCAL:missions",
            (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
-           &igi2_frame.pxContext);
+           &ctx);
 }
 
 struct Node_s *sub_4168C0()

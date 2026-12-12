@@ -288,30 +288,26 @@ void __cdecl Hatch_GetMagicObjParameterSizeHandler(struct QTask_s *ptQTask, void
 // source: j/0/vehicles/hatch.c:302  [anchor-strings]
 void __cdecl Hatch_UpdateTagItemsHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ebx
+  struct MagicObjConfigUpdateTagItemsContext_s *ctx = (struct MagicObjConfigUpdateTagItemsContext_s *)pxContext;
+  void *pvConfigData;
   struct QTask_s *v4; // esi
-  struct QReference_s **v5; // ebp
+  float *pvAperture; // ebp
   struct QTask_s *v6; // eax
 
-  v2 = *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80);
-  if ( v2 )
+  pvConfigData = ctx->ptMagicObjConfig->pxConfigData;
+  if ( pvConfigData )
   {
-    v3 = *(_DWORD *)((v2 - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
-    *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = 0;
+    Mem_DeAllocFn(pvConfigData);
+    ctx->ptMagicObjConfig->pxConfigData = nullptr;
   }
-  *(_DWORD *)(*((_DWORD *)pxContext + 1) + 80) = Mem_AllocFn(4, 4);
-  v4 = *(struct QTask_s **)pxContext;
-  v5 = *(struct QReference_s ***)(*((_DWORD *)pxContext + 1) + 80);
-  v6 = TagItem_Find(*(struct QTask_s **)pxContext, &g_zMessage_0.zTalkString[132]);
+  pvAperture = (float *)Mem_AllocFn(sizeof(*pvAperture), sizeof(*pvAperture));
+  ctx->ptMagicObjConfig->pxConfigData = pvAperture;
+  v4 = ctx->ptParent;
+  v6 = TagItem_Find(ctx->ptParent, &g_zMessage_0.zTalkString[132]);
   if ( v6 || (v6 = TagItem_NewReal32MinMax(v4, &g_zMessage_0.zTalkString[132], 90.0, 0.0, 180.0)) != nullptr )
-    *v5 = v6[7].tQTaskRefList.ptHead;
+    *pvAperture = *(float *)&v6[7].tQTaskRefList.ptHead;
   else
-    *v5 = nullptr;
+    *pvAperture = 0.0;
 }
 
 // source: j/0/vehicles/hatch.c:334  [anchor-strings]
@@ -340,12 +336,12 @@ void __cdecl Hatch_Open()
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  v1 = Mem_AllocFn(18444, 4);
+  v1 = Mem_AllocFn(18448, _Alignof(void *));
   v1[1] = 0;
   *v1 = 0;
-  v1[4610] = &g_zMessage_0.zTalkString[108];
+  *(char **)((char *)v1 + 18440) = &g_zMessage_0.zTalkString[108];
   Wildcard_CreateNFA(&g_zMessage_0.zTalkString[108], v1 + 2, (char *)v1 + 10248);
-  List_AddTail(v1, (int)&MagicObjConfig_tTaskTypeEnumList);
+  List_AddTail(v1, (intptr_t)&MagicObjConfig_tTaskTypeEnumList);
 }
 
 // source: j/0/vehicles/hatch.c:369  [size]

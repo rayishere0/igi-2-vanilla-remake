@@ -389,13 +389,15 @@ struct Result_s *__cdecl GameMaterial_DefineGameMaterialCB(
     pfHandler(0, &igi2_frame.tGetEffectParametersSizeContext);
     v33 = Mem_AllocFn(igi2_frame.tGetEffectParametersSizeContext.nSize, 4);
     v34 = 532 * GameMaterial_nActiveMaterial;
-    dword_718100[v34 / 2] = (int)v33;
-    *(_DWORD *)igi2_frame.tParseEffectParametersContext = v33;
+    dword_718100[v34 / 2] = (int)(uintptr_t)v33;
     v35 = 511 * GameMaterial_eParseEffectParametersQTaskEvent + (unsigned __int16)word_7180FC[v34];
-    *(_DWORD *)&igi2_frame.tParseEffectParametersContext[4] = ptArgList;
-    *(_DWORD *)&igi2_frame.tParseEffectParametersContext[8] = v32;
-    ((void (__cdecl *)(_DWORD, _BYTE *))QTask_aatQTaskFinalEvent[0][v35].pfHandler)(0, igi2_frame.tParseEffectParametersContext);
-    v32 += *(_DWORD *)&igi2_frame.tParseEffectParametersContext[12];
+    struct ParseEffectParametersContext_t tParseContext;
+    tParseContext.pxData = v33;
+    tParseContext.ptArgList = ptArgList;
+    tParseContext.iFirstArg = v32;
+    tParseContext.nParsedArg = 0;
+    ((void (__cdecl *)(_DWORD, struct ParseEffectParametersContext_t *))QTask_aatQTaskFinalEvent[0][v35].pfHandler)(0, &tParseContext);
+    v32 += tParseContext.nParsedArg;
   }
   if ( ptArgList->isQVM )
   {
@@ -418,18 +420,18 @@ struct Result_s *__cdecl GameMaterial_DefineGameMaterialCB(
     v40 = Mem_AllocFn(igi2_frame.tGetEffectParametersSizeContext.nSize, 4);
     v41 = 532 * GameMaterial_nActiveMaterial;
     v42 = GameMaterial_eParseEffectParametersQTaskEvent;
-    dword_718108[v41 / 2] = (int)v40;
+    dword_718108[v41 / 2] = (int)(uintptr_t)v40;
     v43 = (unsigned __int16)word_718104[v41];
-    *(_DWORD *)igi2_frame.tParseEffectParametersContext = v40;
-    *(_DWORD *)&igi2_frame.tParseEffectParametersContext[4] = ptArgList;
-    *(_DWORD *)&igi2_frame.tParseEffectParametersContext[8] = v32 + 1;
-    ((void (__cdecl *)(_DWORD, _BYTE *))QTask_aatQTaskFinalEvent[v42][v43].pfHandler)(0, igi2_frame.tParseEffectParametersContext);
+    struct ParseEffectParametersContext_t tParseContext2;
+    tParseContext2.pxData = v40;
+    tParseContext2.ptArgList = ptArgList;
+    tParseContext2.iFirstArg = v32 + 1;
+    tParseContext2.nParsedArg = 0;
+    ((void (__cdecl *)(_DWORD, struct ParseEffectParametersContext_t *))QTask_aatQTaskFinalEvent[v42][v43].pfHandler)(0, &tParseContext2);
   }
-  *(_DWORD *)igi2_frame.tParseEffectParametersContext = 1;
-  *(_DWORD *)&igi2_frame.tParseEffectParametersContext[8] = 0;
-  *(_DWORD *)&igi2_frame.tParseEffectParametersContext[12] = 1072693248;
-  *(_DWORD *)&igi2_frame.tParseEffectParametersContext[16] = &g_zInitialValue;
-  qmemcpy(retstr, igi2_frame.tParseEffectParametersContext, sizeof(struct Result_s));
+  retstr->nResult = 1;
+  retstr->vResult = 1.0;
+  retstr->zResult = (char *)&g_zInitialValue;
   return retstr;
 }
 
@@ -506,15 +508,8 @@ void __cdecl GameMaterial_PrintGameMaterialInfo(struct GameMaterial_s *ptGameMat
 // source: j/0/gamematerial.c:286  [anchor-hash]
 void __cdecl GameMaterial_Open()
 {
-  char *v0; // eax
-
-  v0 = &byte_71810C;
-  do
-  {
-    *v0 = 0;
-    v0 += 1064;
-  }
-  while ( (int)v0 < 7506700 );
+  for (int i = 0; i < 64; ++i)
+    GameMaterial_atGameMaterial[i].isUsed = 0;
   GameMaterial_eGetEffectParametersSizeQTaskEvent = QTask_NewQTaskEventFn(0, "GetEffectParametersSize");
   GameMaterial_eParseEffectParametersQTaskEvent = QTask_NewQTaskEventFn(0, "ParseEffectParameters");
   GameMaterial_eCreateEffectQTaskEvent = QTask_NewQTaskEventFn(0, "CreateEffect");
@@ -547,40 +542,32 @@ void __cdecl GameMaterial_Open()
 // source: j/0/gamematerial.c:325  [anchor-hash]
 void __cdecl GameMaterial_RemoveAll()
 {
-  int *v0; // ebp
-  int v1; // eax
-  int v2; // esi
-  int v3; // esi
-
-  v0 = &dword_718108;
-  do
+  for (int i = 0; i < 64; ++i)
   {
-    if ( *((_BYTE *)v0 + 4) )
+    struct GameMaterial_s *mat = &GameMaterial_atGameMaterial[i];
+    if ( mat->isUsed )
     {
-      v1 = *(v0 - 2);
-      if ( v1 )
+      if ( mat->pxBulletEnterEffectParameters )
       {
-        v2 = *(_DWORD *)((v1 - 4) & 0xFFFFFFFC);
+        intptr_t v2 = *(intptr_t *)(((uintptr_t)mat->pxBulletEnterEffectParameters - 4) & ~3UL);
         --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v2);
-        memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
+        Node_Remove((void **)v2);
+        memset(*(void **)(v2 + 8), 0xCD, *(uint32_t *)(v2 + 16));
         free((void *)v2);
-        *(v0 - 2) = 0;
+        mat->pxBulletEnterEffectParameters = nullptr;
       }
-      if ( *v0 )
+      if ( mat->pxBulletLeaveEffectParameters )
       {
-        v3 = *(_DWORD *)((*v0 - 4) & 0xFFFFFFFC);
+        intptr_t v3 = *(intptr_t *)(((uintptr_t)mat->pxBulletLeaveEffectParameters - 4) & ~3UL);
         --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v3);
-        memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
+        Node_Remove((void **)v3);
+        memset(*(void **)(v3 + 8), 0xCD, *(uint32_t *)(v3 + 16));
         free((void *)v3);
-        *v0 = 0;
+        mat->pxBulletLeaveEffectParameters = nullptr;
       }
-      *((_BYTE *)v0 + 4) = 0;
+      mat->isUsed = 0;
     }
-    v0 += 266;
   }
-  while ( (int)v0 < 7506696 );
 }
 
 // source: j/0/gamematerial.c:360  [anchor-hash]
@@ -637,18 +624,8 @@ void __cdecl GameMaterial_LoadParameters()
 // source: j/0/gamematerial.c:464  [anchor-mhash]
 void __cdecl GameMaterial_RegisterParameters(struct World_s *ptWorld)
 {
-  struct GameMaterial_s *v1; // eax
-  struct QMaterial_t **aptQMaterial; // ecx
-
-  v1 = GameMaterial_atGameMaterial;
-  aptQMaterial = ptWorld->aptQMaterial;
-  do
-  {
-    *aptQMaterial = &v1->tQMaterial;
-    ++v1;
-    ++aptQMaterial;
-  }
-  while ( (int)v1 < 7505672 );
+  for (int i = 0; i < 64; ++i)
+    ptWorld->aptQMaterial[i] = &GameMaterial_atGameMaterial[i].tQMaterial;
 }
 
 // source: j/0/gamematerial.c:491  [anchor-mhash]

@@ -5,12 +5,12 @@
 void __cdecl Mine_GetGameItemDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   *((_WORD *)pxContext + 1) = 40;
-  *(_WORD *)pxContext = ptQTask[16].tQTaskChildren.ptHead;
+  *(_WORD *)pxContext = (uint16_t)(uintptr_t)ptQTask[16].tQTaskChildren.ptHead;
   *((_WORD *)pxContext + 2) = Mine_eQTaskType;
   qmemcpy((char *)pxContext + 6, &ptQTask[8], 0x18u);
-  *(_DWORD *)((char *)pxContext + 30) = ptQTask[8].tQTaskRefList.ptTail;
-  *(_DWORD *)((char *)pxContext + 34) = ptQTask[9].ptNext;
-  *(_DWORD *)((char *)pxContext + 38) = ptQTask[9].tQTaskChildren.ptMiddle;
+  *(_DWORD *)((char *)pxContext + 30) = (uint32_t)(uintptr_t)ptQTask[8].tQTaskRefList.ptTail;
+  *(_DWORD *)((char *)pxContext + 34) = (uint32_t)(uintptr_t)ptQTask[9].ptNext;
+  *(_DWORD *)((char *)pxContext + 38) = (uint32_t)(uintptr_t)ptQTask[9].tQTaskChildren.ptMiddle;
 }
 
 // source: j/0/weapons/mine.c:104  [size]
@@ -23,7 +23,7 @@ void __cdecl Mine_GetSerializeInfoHandler(struct QTask_s *ptQTask, void *pxConte
 // source: j/0/weapons/mine.c:123  [size]
 void __cdecl Mine_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Mine_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = Mine_ptSerializeParameterList;
 }
 
 // source: j/0/weapons/mine.c:142  [anchor-mhash]
@@ -104,7 +104,7 @@ void __cdecl Mine_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/mine.c:317  [size]
 void __cdecl Mine_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = Mine_ptParameterList;
+  *(struct ParameterList_s **)pxContext = Mine_ptParameterList;
 }
 
 // source: j/0/weapons/mine.c:333  [anchor-callee]
@@ -146,14 +146,15 @@ void __cdecl Mine_NotifyHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/weapons/mine.c:423  [size]
 void __cdecl Mine_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxContext)
 {
+  struct DrawComputerObjectContext_s *ctx = (struct DrawComputerObjectContext_s *)pxContext;
   double v2; // st7
   double v3; // st7
   int *v4; // eax
   int v5; // eax
   double v6; // st6
 
-  *((_DWORD *)pxContext + 3) = ptQTask + 1;
-  *((_DWORD *)pxContext + 4) = (char *)ptQTask + 124;
+  ctx->ptPos = (struct real64x3_t *)(ptQTask + 1);
+  ctx->ptOrientation = (struct real32x9_t *)((char *)ptQTask + 124);
   if ( *(float *)&ptQTask[6].tQTaskChildren.ptHead <= (double)*(float *)&ptQTask[6].tQTaskChildren.ptMiddle )
     v2 = *(float *)&ptQTask[6].tQTaskChildren.ptMiddle;
   else
@@ -174,15 +175,15 @@ void __cdecl Mine_DrawComputerObjectHandler(struct QTask_s *ptQTask, void *pxCon
     v6 = *(float *)(*(_DWORD *)(*(_DWORD *)(v5 + 12) + 12) + 120);
   else
     v6 = 1.0;
-  *((_DWORD *)pxContext + 6) = 0;
-  *((float *)pxContext + 5) = v3 * v6;
+  ctx->ptQSprite = nullptr;
+  ctx->vRadius = v3 * v6;
   if ( !LOBYTE(ptQTask[11].tQTaskChildren.ptTail) )
   {
     if ( BYTE2(ptQTask[16].ptPrev) )
     {
-      *((_DWORD *)pxContext + 6) = &ComputerMenu_tComputerMenuResource.atQSpriteHilight[5];
-      ComputerObject_DrawSprite((struct DrawComputerObjectContext_s *)pxContext);
-      *((_DWORD *)pxContext + 6) = 0;
+      ctx->ptQSprite = &ComputerMenu_tComputerMenuResource.atQSpriteHilight[5];
+      ComputerObject_DrawSprite(ctx);
+      ctx->ptQSprite = nullptr;
     }
   }
 }

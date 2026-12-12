@@ -107,7 +107,7 @@ void __cdecl EditHazinglayer_UpdateInternalDataHandler(struct QTask_s *ptQTask, 
 // source: h/2/edithazinglayer.c:230  [size]
 void __cdecl EditHazinglayer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = EditHazinglayer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = EditHazinglayer_ptParameterList;
 }
 
 // source: h/2/edithazinglayer.c:285  [anchor-hash]
@@ -134,7 +134,7 @@ void __cdecl EditHazinglayer_Open()
     v0,
     DynCube_eDynCubeObjInGameEvalQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))EditHazingLayer_DynCubeObjInGameEvalHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v1 = ParameterList_New(5);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;

@@ -4,83 +4,51 @@
 // source: h/1/serializestruct.c:36  [anchor-mhash]
 void __cdecl SerializeStruct_ParameterPrintHandler(void *pxData, void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v7; };
-    struct { char igi2_o1[4]; struct ParameterPrintContext_s tParameterPrintContext; };
-    char igi2_extent[24];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  char *v2; // edx
-  int *v3; // ebx
-  char *v4; // esi
-  int v5; // ebp
-  int v6; // edi
-  char *pxContexta = *(char * *)&pxContext; // [esp+30h] [ebp+8h] ARGSLOT
+  struct ParameterPrintContext_s *ptPrintContext = (struct ParameterPrintContext_s *)pxContext;
+  struct ParameterList_s *ptStructList = (struct ParameterList_s *)ptPrintContext->ptParameterListItem->pxContext;
+  struct ParameterPrintContext_s tChildPrintContext = *ptPrintContext;
+  char *zBuffer = ptPrintContext->zBuffer;
+  unsigned int nBufferSize = ptPrintContext->nBufferSize;
 
-  v2 = *((char **)pxContext + 3);
-  v3 = *(int **)(*(_DWORD *)pxContext + 8);
-  qmemcpy(&igi2_frame.tParameterPrintContext, pxContext, sizeof(igi2_frame.tParameterPrintContext));
-  v4 = *((char **)pxContext + 2);
-  v5 = 0;
-  pxContexta = v2;
-  if ( *v3 > 0 )
+  if ( ptStructList && ptStructList->nParameters > 0 )
   {
-    v6 = 0;
-    igi2_frame.v7 = 0;
-    do
+    for ( int i = 0; i < ptStructList->nParameters; ++i )
     {
-      igi2_frame.tParameterPrintContext.nBufferSize = (unsigned int)pxContexta;
-      igi2_frame.tParameterPrintContext.zBuffer = v4;
-      igi2_frame.tParameterPrintContext.ptParameterListItem = (struct ParameterListItem_s *)(v6 + v3[2]);
-      ParameterList_atParameterType[*(_DWORD *)(v6 + v3[2] + 4)].apfQParameterEvent[ParameterList_eQParameterPrintEvent](
-        (char *)pxData + *(_DWORD *)(v6 + v3[2]),
-        &igi2_frame.tParameterPrintContext);
-      if ( v5 < *v3 - 1 )
+      struct ParameterListItem_s *item = &ptStructList->ptParameterListItem[i];
+      tChildPrintContext.nBufferSize = nBufferSize;
+      tChildPrintContext.zBuffer = zBuffer;
+      tChildPrintContext.ptParameterListItem = item;
+      ParameterList_atParameterType[item->eParameterType].apfQParameterEvent[ParameterList_eQParameterPrintEvent](
+        (char *)pxData + item->nOffset,
+        &tChildPrintContext);
+      if ( i < ptStructList->nParameters - 1 )
       {
-        strcat(v4, ", ");
-        v6 = igi2_frame.v7;
+        strcat(zBuffer, ", ");
       }
-      pxContexta -= strlen(v4);
-      v4 += strlen(v4);
-      ++v5;
-      v6 += 20;
-      igi2_frame.v7 = v6;
+      nBufferSize -= strlen(zBuffer);
+      zBuffer += strlen(zBuffer);
     }
-    while ( v5 < *v3 );
   }
 }
 
 // source: h/1/serializestruct.c:84  [anchor-mhash]
 void __cdecl SerializeStruct_ParameterParseHandler(void *pxData, void *pxContext)
 {
-  int *v2; // ebx
-  int v3; // edi
-  int v4; // esi
-  struct ParameterParseContext_s tParameterParseContext; // [esp+Ch] [ebp-14h] BYREF
+  struct ParameterParseContext_s *ptParseContext = (struct ParameterParseContext_s *)pxContext;
+  struct ParameterList_s *ptStructList = (struct ParameterList_s *)ptParseContext->ptParameterListItem->pxContext;
+  struct ParameterParseContext_s tChildParseContext = *ptParseContext;
 
-  v2 = *(int **)(*((_DWORD *)pxContext + 4) + 8);
-  qmemcpy(&tParameterParseContext, pxContext, sizeof(tParameterParseContext));
-  v3 = 0;
-  if ( *v2 <= 0 )
+  if ( ptStructList && ptStructList->nParameters > 0 )
   {
-    *(_DWORD *)pxContext = tParameterParseContext.iArg;
-  }
-  else
-  {
-    v4 = 0;
-    do
+    for ( int i = 0; i < ptStructList->nParameters; ++i )
     {
-      tParameterParseContext.ptParameterListItem = (struct ParameterListItem_s *)(v4 + v2[2]);
-      ParameterList_atParameterType[*(_DWORD *)(v2[2] + v4 + 4)].apfQParameterEvent[ParameterList_eQParameterParseEvent](
-        (char *)pxData + *(_DWORD *)(v4 + v2[2]),
-        &tParameterParseContext);
-      ++v3;
-      v4 += 20;
+      struct ParameterListItem_s *item = &ptStructList->ptParameterListItem[i];
+      tChildParseContext.ptParameterListItem = item;
+      ParameterList_atParameterType[item->eParameterType].apfQParameterEvent[ParameterList_eQParameterParseEvent](
+        (char *)pxData + item->nOffset,
+        &tChildParseContext);
     }
-    while ( v3 < *v2 );
-    *(_DWORD *)pxContext = tParameterParseContext.iArg;
+    ptParseContext->iArg = tChildParseContext.iArg;
   }
 }
 

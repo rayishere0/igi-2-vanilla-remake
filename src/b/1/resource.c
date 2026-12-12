@@ -84,7 +84,7 @@ struct Resource_s *__cdecl Resource_Register(
   ptHead->ptNext = nullptr;
   ptHead->tRefNode.ptPrev = nullptr;
   ptHead->tRefNode.ptNext = nullptr;
-  List_AddTail(ptHead, (int)&Resource_tResourceList);
+  List_AddTail(ptHead, (intptr_t)&Resource_tResourceList);
   ptHead->tRefNode.ptResource = ptHead;
   if ( ptFileTime )
   {
@@ -306,7 +306,7 @@ LABEL_17:
         v26 = Resource_Register(v11, zOriginalName, v8, 0, 1u, ptFileTime);
         if ( v26 )
         {
-          List_AddTail(&v26->tRefNode.ptNext, (int)&ptParent->sResourceList);
+          List_AddTail(&v26->tRefNode.ptNext, (intptr_t)&ptParent->sResourceList);
           result = Resource_ParseILFResource(zResource, ptParent, v8, ptFileTime);
           if ( !result )
             return result;
@@ -321,7 +321,7 @@ LABEL_17:
         if ( !v23 )
           goto LABEL_56;
 LABEL_49:
-        List_AddTail(&v23->tRefNode.ptNext, (int)&ptParent->sResourceList);
+        List_AddTail(&v23->tRefNode.ptNext, (intptr_t)&ptParent->sResourceList);
         goto LABEL_56;
       }
       if ( v20 != 1213481296 )
@@ -485,11 +485,11 @@ void *__cdecl Resource_ParseFile(char *zFilename, void *pxBuffer, unsigned int n
       {
         v11 = *((_DWORD *)v10 + 2);
         v12 = *((_DWORD *)v10 + 1);
-        qmemcpy(byte_6C0330, v10 + 12, v11);
+        qmemcpy(&byte_6C0330, v10 + 12, v11);
         (&byte_6C0330)[v11] = 0;
         v13 = &v10[(v11 + 43) & 0xFFFFFFE0];
         v10 = &v13[(v12 + 31) & 0xFFFFFFE0];
-        v14 = Resource_Register(byte_6C0330, nullptr, v13, v12, 1u, &igi2_frame.tFileTime);
+        v14 = Resource_Register(&byte_6C0330, nullptr, v13, v12, 1u, &igi2_frame.tFileTime);
         List_AddTail(&v14->tRefNode.ptNext, igi2_frame.a2);
         --igi2_frame.v15;
       }
@@ -545,53 +545,28 @@ void __cdecl Resource_Open()
   Resource_tDummyAsyncFile.isAsync = false;
   v5 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
   v5->tPrivate.nHashTableSize = 10000;
-  v5->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-  v5->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
+  v5->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+  v5->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
   v5->tPrivate.pfDuplicateKey = nullptr;
-  v5->tPrivate.pfCreateElement = QHashTable_CreateElementChained;
-  v5->tPrivate.pfFindElement = QHashTable_FindElementChained;
-  v5->tPrivate.pfDeleteElement = QHashTable_DeleteElementChained;
-  v5->tPrivate.pfMap = QHashTable_MapChained;
+  v5->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementChained;
+  v5->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementChained;
+  v5->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementChained;
+  v5->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapChained;
   v5->tPrivate.nEntries = 0;
-  v6 = Mem_AllocFn(120000, 4);
-  v7 = 0;
-  v5->tPrivate.papxElement = v6;
-  memset(v6, 0, 0x1D4C0u);
-  do
   {
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7) = (char *)v5->tPrivate.papxElement + v7 + 4;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 8) = (char *)v5->tPrivate.papxElement + v7;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 4) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 12) = (char *)v5->tPrivate.papxElement + v7 + 16;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 20) = (char *)v5->tPrivate.papxElement + v7 + 12;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 16) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 24) = (char *)v5->tPrivate.papxElement + v7 + 28;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 32) = (char *)v5->tPrivate.papxElement + v7 + 24;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 28) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 36) = (char *)v5->tPrivate.papxElement + v7 + 40;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 44) = (char *)v5->tPrivate.papxElement + v7 + 36;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 40) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 48) = (char *)v5->tPrivate.papxElement + v7 + 52;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 56) = (char *)v5->tPrivate.papxElement + v7 + 48;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 52) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 60) = (char *)v5->tPrivate.papxElement + v7 + 64;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 68) = (char *)v5->tPrivate.papxElement + v7 + 60;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 64) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 72) = (char *)v5->tPrivate.papxElement + v7 + 76;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 80) = (char *)v5->tPrivate.papxElement + v7 + 72;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 76) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 84) = (char *)v5->tPrivate.papxElement + v7 + 88;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 92) = (char *)v5->tPrivate.papxElement + v7 + 84;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 88) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 96) = (char *)v5->tPrivate.papxElement + v7 + 100;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 104) = (char *)v5->tPrivate.papxElement + v7 + 96;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 100) = 0;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 108) = (char *)v5->tPrivate.papxElement + v7 + 112;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 116) = (char *)v5->tPrivate.papxElement + v7 + 108;
-    *(_DWORD *)((char *)v5->tPrivate.papxElement + v7 + 112) = 0;
-    v7 += 120;
+    const unsigned int nBuckets = 10000;
+    const unsigned int nBytes = nBuckets * (unsigned int)(3 * sizeof(void *));
+    v6 = Mem_AllocFn(nBytes, 4);
+    v5->tPrivate.papxElement = v6;
+    memset(v6, 0, nBytes);
+    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
+    {
+      char *n = (char *)v5->tPrivate.papxElement + bi * 3 * sizeof(void *);
+      *(void **)n = n + sizeof(void *);
+      *(void **)(n + sizeof(void *)) = nullptr;
+      *(void **)(n + 2 * sizeof(void *)) = n;
+    }
   }
-  while ( v7 < 0x1D4C0 );
   Resource_ptHashTable = v5;
 }
 

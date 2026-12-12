@@ -8,6 +8,8 @@ void __cdecl AppMain_QuoteFixString(char *zCommandline, char *zCmd)
   char *v4; // ecx
   char v5; // al
 
+  if ( !zCommandline || !zCmd )
+    return;
   v3 = 0;
   v4 = zCommandline;
   if ( *zCommandline )
@@ -38,6 +40,8 @@ void __cdecl AppMain_FindPrefix(
         char *zPrefix,
         void (__cdecl *pfParseCmdLineArg__)(char *))
 {
+  if ( !zCommandline || !zPrefix || !pfParseCmdLineArg__ )
+    return;
   #pragma pack(push, 1)
   union
   {
@@ -75,27 +79,10 @@ LABEL_19:
         }
         else
         {
-          v5 = zPrefix;
-          v6 = v3 - zPrefix;
-          while ( igi2_frame.isMatch )
+          if ( strncasecmp(v3, zPrefix, strlen(zPrefix)) == 0 )
           {
-            v7 = v5[v6];
-            v8 = *v5;
-            if ( v7 >= 97 && v7 <= 122 )
-              v7 -= 32;
-            if ( v8 >= 97 && v8 <= 122 )
-              v8 -= 32;
-            if ( v7 != v8 )
-              igi2_frame.isMatch = false;
-            ++v4;
-            ++v5;
-            if ( v4 >= (int)strlen(zPrefix) )
-            {
-              if ( igi2_frame.isMatch == false )
-                break;
-              v3 = igi2_frame.zTemp;
-              goto LABEL_19;
-            }
+            v3 = igi2_frame.zTemp;
+            goto LABEL_19;
           }
         }
       }

@@ -4,33 +4,22 @@
 // source: h/1/parameterlist.c:116  [anchor-hash]
 int __cdecl ParameterList_GetParameterTypeByName(char *zName)
 {
-  int v1; // ebp
-  struct ParameterType_s *v2; // edi
+  int v1;
 
-  v1 = 0;
-  v2 = ParameterList_atParameterType;
-  while ( v2->isUsed == false || strcmp(v2->zName, zName) )
+  for ( v1 = 0; v1 < 64; ++v1 )
   {
-    ++v2;
-    ++v1;
-    if ( (int)v2 >= 128883744 )
-      return -1;
+    if ( ParameterList_atParameterType[v1].isUsed && ParameterList_atParameterType[v1].zName && strcmp(ParameterList_atParameterType[v1].zName, zName) == 0 )
+      return v1;
   }
-  return v1;
+  return -1;
 }
 
 // source: h/1/parameterlist.c:142  [size]
 void __cdecl ParameterList_Delete(struct ParameterList_s *ptParameterList)
 {
-  int v1; // esi
-
   if ( ptParameterList )
   {
-    v1 = *(_DWORD *)((unsigned int)&ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    Mem_DeAllocFn(ptParameterList);
   }
 }
 
@@ -39,15 +28,15 @@ struct ParameterList_s *__cdecl ParameterList_Derive(
         struct ParameterList_s *ptBaseParameterList,
         int nMaxParameters)
 {
-  int v2; // esi
-  struct ParameterList_s *result; // eax
+  int v2;
+  struct ParameterList_s *result;
 
   v2 = nMaxParameters + ptBaseParameterList->nParameters;
-  result = (struct ParameterList_s *)Mem_AllocFn(20 * v2 + 12, 4);
+  result = (struct ParameterList_s *)Mem_AllocFn(sizeof(struct ParameterList_s) + sizeof(struct ParameterListItem_s) * v2, 4);
   result->nParameters = 0;
   result->nMaxParameters = v2;
   result->ptParameterListItem = (struct ParameterListItem_s *)&result[1];
-  qmemcpy(&result[1], ptBaseParameterList->ptParameterListItem, 20 * ptBaseParameterList->nParameters);
+  memcpy(result->ptParameterListItem, ptBaseParameterList->ptParameterListItem, sizeof(struct ParameterListItem_s) * ptBaseParameterList->nParameters);
   result->nParameters = ptBaseParameterList->nParameters;
   return result;
 }
@@ -55,35 +44,30 @@ struct ParameterList_s *__cdecl ParameterList_Derive(
 // source: h/1/parameterlist.c:204  [anchor-strings]
 int __cdecl ParameterList_NewParameterType(char *zName, int eParentParameterType)
 {
-  int result; // eax
-  enum bool *p_isUsed; // ecx
-  int v4; // ecx
+  int result;
 
-  result = 0;
-  p_isUsed = &ParameterList_atParameterType[0].isUsed;
-  while ( *p_isUsed )
+  for ( result = 0; result < 64; ++result )
   {
-    p_isUsed += 19;
-    ++result;
-    if ( (int)p_isUsed >= 128883816 )
-    {
-      LDebug_Error("Unable to allocate parameter type");
-      abort();
-    }
+    if ( !ParameterList_atParameterType[result].isUsed )
+      break;
+  }
+  if ( result >= 64 )
+  {
+    LDebug_Error("Unable to allocate parameter type");
+    abort();
   }
   if ( eParentParameterType != -1 )
-    qmemcpy((void *)(76 * result + 128878880), (void *)(76 * eParentParameterType + 128878880), 0x4Cu);
-  v4 = result;
-  ParameterList_atParameterType[v4].zName = zName;
-  ParameterList_atParameterType[v4].isUsed = true;
-  ParameterList_atParameterType[v4].eParentParameterType = eParentParameterType;
+    ParameterList_atParameterType[result] = ParameterList_atParameterType[eParentParameterType];
+  ParameterList_atParameterType[result].zName = zName;
+  ParameterList_atParameterType[result].isUsed = true;
+  ParameterList_atParameterType[result].eParentParameterType = eParentParameterType;
   return result;
 }
 
 // source: h/1/parameterlist.c:248  [size]
 int __cdecl ParameterList_DeleteParameterType(int eParameterType)
 {
-  int result; // eax
+  int result;
 
   result = eParameterType;
   ParameterList_atParameterType[result].isUsed = false;
@@ -118,18 +102,15 @@ void __cdecl ParameterList_AddParameterMinMax(
         double vMin,
         double vMax)
 {
-  double *v7; // eax
-  void *v8; // esi
+  struct ParameterScalarContextNode_s *ptNode;
 
-  v7 = (double *)Mem_AllocFn(24, 4);
-  v8 = v7 + 1;
-  v7[1] = vMin;
-  *((_DWORD *)v7 + 4) = LODWORD(vMax);
-  *((_DWORD *)v7 + 1) = 0;
-  *(_DWORD *)v7 = 0;
-  *((_DWORD *)v7 + 5) = HIDWORD(vMax);
-  List_AddTail(v7, (int)&ParameterList_tParameterScalarContextList);
-  ParameterList_AddParameter(ptParameterList, nParameterOffset, eParameterType, zName, bParameterProperties, v8);
+  ptNode = (struct ParameterScalarContextNode_s *)Mem_AllocFn(sizeof(struct ParameterScalarContextNode_s), 4);
+  ptNode->ptNext = NULL;
+  ptNode->ptPrev = NULL;
+  ptNode->tParameterScalarContext.vMin = vMin;
+  ptNode->tParameterScalarContext.vMax = vMax;
+  List_AddTail(ptNode, (intptr_t)&ParameterList_tParameterScalarContextList);
+  ParameterList_AddParameter(ptParameterList, nParameterOffset, eParameterType, zName, bParameterProperties, &ptNode->tParameterScalarContext);
 }
 
 // source: h/1/parameterlist.c:418  [anchor-caller]
@@ -144,25 +125,22 @@ void __cdecl ParameterList_AddParameterArrayMinMax(
         unsigned int nElementSize,
         unsigned int nArraySize)
 {
-  char *v9; // eax
-  void *v10; // esi
+  struct ParameterScalarContextNode_s *ptNode;
 
-  v9 = (char *)Mem_AllocFn(24, 4);
-  v10 = v9 + 8;
-  *((_DWORD *)v9 + 2) = HIDWORD(vMin);
-  *(double *)(v9 + 12) = vMax;
-  *((_DWORD *)v9 + 1) = 0;
-  *(_DWORD *)v9 = 0;
-  *((_DWORD *)v9 + 5) = nElementSize;
-  List_AddTail(v9, (int)&ParameterList_tParameterScalarContextList);
+  ptNode = (struct ParameterScalarContextNode_s *)Mem_AllocFn(sizeof(struct ParameterScalarContextNode_s), 4);
+  ptNode->ptNext = NULL;
+  ptNode->ptPrev = NULL;
+  ptNode->tParameterScalarContext.vMin = vMin;
+  ptNode->tParameterScalarContext.vMax = vMax;
+  List_AddTail(ptNode, (intptr_t)&ParameterList_tParameterScalarContextList);
   ParameterList_AddParameterArray(
     ptParameterList,
     nParameterOffset,
     eParameterType,
     zName,
     bParameterProperties,
-    v10,
-    LODWORD(vMin),
+    &ptNode->tParameterScalarContext,
+    nElementSize,
     nArraySize);
 }
 
@@ -278,23 +256,15 @@ void __cdecl ParameterList_LinkParameterEventHandler(
         char eQParameterEvent,
         void (__cdecl *pfQParameterEvent)(void *, void *))
 {
-  int v3; // edi
-  int *p_eParentParameterType; // esi
-
-  ParameterList_atParameterType[eParameterType].apfQParameterEvent[eQParameterEvent] = pfQParameterEvent;
-  v3 = 0;
-  p_eParentParameterType = &ParameterList_atParameterType[0].eParentParameterType;
-  do
+  ParameterList_atParameterType[eParameterType].apfQParameterEvent[(unsigned char)eQParameterEvent] = pfQParameterEvent;
+  for ( int v3 = 0; v3 < 64; ++v3 )
   {
-    if ( p_eParentParameterType[17] )
+    if ( ParameterList_atParameterType[v3].isUsed )
     {
-      if ( *p_eParentParameterType == eParameterType )
+      if ( ParameterList_atParameterType[v3].eParentParameterType == eParameterType )
         ParameterList_LinkParameterEventHandler(v3, eQParameterEvent, pfQParameterEvent);
     }
-    p_eParentParameterType += 19;
-    ++v3;
   }
-  while ( (int)p_eParentParameterType < 128883748 );
 }
 
 // source: h/1/parameterlist.c:725  [anchor-mhash]
@@ -383,15 +353,15 @@ enum bool __cdecl ParameterList_IsParameterTypeFamily(
 // source: h/1/parameterlist.c:862  [anchor-hash]
 struct ParameterType_s *__cdecl ParameterList_GetParameterType(int eParameterType)
 {
-  return (struct ParameterType_s *)(76 * eParameterType + 128878880);
+  return &ParameterList_atParameterType[eParameterType];
 }
 
 // source: h/1/parameterlist.c:887  [anchor-hash]
 struct ParameterList_s *__cdecl ParameterList_New(int nMaxParameters)
 {
-  struct ParameterList_s *result; // eax
+  struct ParameterList_s *result;
 
-  result = (struct ParameterList_s *)Mem_AllocFn(20 * nMaxParameters + 12, 4);
+  result = (struct ParameterList_s *)Mem_AllocFn(sizeof(struct ParameterList_s) + sizeof(struct ParameterListItem_s) * nMaxParameters, 4);
   result->nParameters = 0;
   result->nMaxParameters = nMaxParameters;
   result->ptParameterListItem = (struct ParameterListItem_s *)&result[1];
@@ -424,7 +394,6 @@ void __cdecl ParameterList_AddParameterArray(
         unsigned int nArraySize)
 {
   unsigned int i; // edi
-  char *v9; // eax
   struct ParameterNameNode_s *v10; // ecx
   char zTemp[256]; // [esp+8h] [ebp-100h] BYREF
 
@@ -434,17 +403,18 @@ void __cdecl ParameterList_AddParameterArray(
       sprintf(zTemp, "%s%d", zName, i);
     else
       sprintf(zTemp, (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle, zName);
-    v9 = (char *)Mem_AllocFn(strlen(zTemp) + 9, 4);
     v10 = ParameterList_ptNameNodeList;
-    *((_DWORD *)v9 + 1) = v9 + 8;
-    *(_DWORD *)v9 = v10;
-    ParameterList_ptNameNodeList = (struct ParameterNameNode_s *)v9;
-    strcpy(v9 + 8, zTemp);
+    /* Allocate native-width links and a separate owned string. */
+    struct ParameterNameNode_s *ptNameNode = (struct ParameterNameNode_s *)Mem_AllocFn(sizeof(*ptNameNode), 4);
+    ptNameNode->ptNext = v10;
+    ptNameNode->pzName = (char *)Mem_AllocFn(strlen(zTemp) + 1, 1);
+    ParameterList_ptNameNodeList = ptNameNode;
+    strcpy(ptNameNode->pzName, zTemp);
     ParameterList_AddParameter(
       ptParameterList,
       nParameterOffset + nElementSize * i,
       eParameterType,
-      *((char **)v9 + 1),
+      ptNameNode->pzName,
       bParameterProperties,
       pxContext);
   }
@@ -525,47 +495,31 @@ LABEL_4:
 // source: h/1/parameterlist.c:1026  [anchor-hash]
 void __cdecl ParameterList_Close()
 {
-  struct ParameterScalarContextNode_s *ptHead; // eax
-  struct ParameterScalarContextNode_s *i; // ebx
-  _DWORD **v2; // eax
-  int v3; // esi
-  struct ParameterNameNode_s *v4; // eax
-  struct ParameterNameNode_s *ptNext; // ebx
-  int v6; // esi
-  int v7; // ecx
-  int v8; // edx
-  int v9; // eax
-  int v10; // ecx
-  int v11; // edx
+  struct ParameterScalarContextNode_s *ptHead;
+  struct ParameterScalarContextNode_s *i;
+  struct ParameterNameNode_s *v4;
+  struct ParameterNameNode_s *ptNext;
+  int v7;
+  int v8;
+  int v9;
+  int v10;
+  int v11;
 
   ptHead = ParameterList_tParameterScalarContextList.ptHead;
   for ( i = ParameterList_tParameterScalarContextList.ptHead->ptNext; i; i = i->ptNext )
   {
-    v2 = Node_Remove(ptHead);
-    if ( v2 )
-    {
-      v3 = *(_DWORD *)((unsigned int)(v2 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v3);
-      memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-      free((void *)v3);
-    }
+    Node_Remove((void **)ptHead);
+    Mem_DeAllocFn(ptHead);
     ptHead = i;
   }
   v4 = ParameterList_ptNameNodeList;
-  if ( ParameterList_ptNameNodeList )
+  while ( v4 )
   {
-    do
-    {
-      ptNext = v4->ptNext;
-      v6 = *(_DWORD *)((unsigned int)&v4[-1].pzName & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v6);
-      memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-      free((void *)v6);
-      v4 = ptNext;
-    }
-    while ( ptNext );
+    ptNext = v4->ptNext;
+    if ( v4->pzName )
+      Mem_DeAllocFn(v4->pzName);
+    Mem_DeAllocFn(v4);
+    v4 = ptNext;
   }
   v7 = ParameterList_eQParameterParseEvent;
   v8 = ParameterList_eQParameterCopyEvent;

@@ -88,7 +88,7 @@ void __cdecl ConditionalContainer_GetSerializeParameterListHandler(
         struct QTask_s *ptQTask,
         void *pxContext)
 {
-  *(_DWORD *)pxContext = ConditionalContainer_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = ConditionalContainer_ptSerializeParameterList;
 }
 
 // source: j/0/flow/conditionalcontainer.c:144  [size]
@@ -277,7 +277,7 @@ void __cdecl ConditionalContainer_MagicObjEnterHandler(struct QTask_s *ptQTask, 
 // source: j/0/flow/conditionalcontainer.c:314  [size]
 void __cdecl ConditionalContainer_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = ConditionalContainer_ptParameterList;
+  *(struct ParameterList_s **)pxContext = ConditionalContainer_ptParameterList;
 }
 
 // source: j/0/flow/conditionalcontainer.c:330  [anchor-mhash]
@@ -584,7 +584,7 @@ void __cdecl ConditionalContainer_Open()
   QTask_LinkQTaskEventHandlerFn(v0, DynCubeObj_eDynCubeObjRegisterQTaskEvent, ConditionalContainer_RegisterHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Attach_eUpdateAttachmentEvent, sub_52C4B0);
   QTask_LinkQTaskEventHandlerFn(v0, 4, (void (__cdecl *)(struct QTask_s *, void *))sub_52C530);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v3 = Level_eParameterTypeVarString;
   v2->nParameters = 0;
@@ -612,7 +612,7 @@ void __cdecl ConditionalContainer_Open()
     (void (__cdecl *)(struct QTask_s *, void *))ConditionalContainer_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v4, Serialize_eDeSerializeQTaskEvent, ConditionalContainer_DeSerializeHandler);
   QTask_LinkQTaskEventHandlerFn(v4, Serialize_eDeSerializeDoneQTaskEvent, ConditionalContainer_DeSerializeDoneHandler);
-  v5 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v5 = ParameterList_New(2);
   v5->ptParameterListItem = (struct ParameterListItem_s *)&v5[1];
   v6 = Level_eParameterTypebool8;
   v5->nParameters = 0;

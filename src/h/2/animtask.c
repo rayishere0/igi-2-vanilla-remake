@@ -4,7 +4,7 @@
 // source: h/2/animtask.c:66  [size]
 void __cdecl AnimQTask_GetSerializeParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AnimQTask_ptSerializeParameterList;
+  *(struct ParameterList_s **)pxContext = AnimQTask_ptSerializeParameterList;
 }
 
 // source: h/2/animtask.c:84  [size]
@@ -321,7 +321,7 @@ void __cdecl AnimQTask_RigidDynCubeObjUpdateAnimDataHandler(struct QTask_s *ptQT
 // source: h/2/animtask.c:829  [size]
 void __cdecl AnimQTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = AnimQTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = AnimQTask_ptParameterList;
 }
 
 // source: h/2/animtask.c:846  [anchor-mhash]
@@ -868,7 +868,7 @@ void __cdecl AnimQTask_Open()
     Level_eRegisterLevelScriptSymbolsEvent,
     AnimQTask_RegisterScriptSymbolsHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, Level_eRemoveLevelScriptSymbolsEvent, AnimQTask_RemoveScriptSymbolsHandler);
-  v1 = (struct ParameterList_s *)Mem_AllocFn(172, 4);
+  v1 = ParameterList_New(8);
   v2 = Level_eParameterTypeObjectPos;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   v1->nParameters = 0;
@@ -913,7 +913,7 @@ void __cdecl AnimQTask_Open()
     Serialize_eGetSerializeParameterListQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))AnimQTask_GetSerializeParameterListHandler);
   QTask_LinkQTaskEventHandlerFn(v3, Serialize_eDeSerializeQTaskEvent, AnimQTask_DeSerializeHandler);
-  v4 = (struct ParameterList_s *)Mem_AllocFn(52, 4);
+  v4 = ParameterList_New(2);
   v5 = Level_eParameterTypeInt32;
   v4->ptParameterListItem = (struct ParameterListItem_s *)&v4[1];
   v4->nParameters = 0;

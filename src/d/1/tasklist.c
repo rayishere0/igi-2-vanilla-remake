@@ -14,14 +14,16 @@ void __cdecl QTaskList_Close()
 }
 
 // source: d/1/tasklist.c:54  [anchor-strings]
-_DWORD *__cdecl QTaskList_Register(_DWORD *result, struct QTaskList_s *ptQTaskList)
+struct QTaskList_s *__cdecl QTaskList_Register(
+        struct QTaskList_s *result,
+        struct QTask_s *ptQTask)
 {
-  if ( (int)(*result) >= (int)(result[1]) )
+  if ( result->nTask >= result->nMaxTask )
   {
     LDebug_Error("QTaskList is full");
     abort();
   }
-  result[(*result)++ + 2] = ptQTaskList;
+  result->ptQTask[result->nTask++] = ptQTask;
   return result;
 }
 
@@ -82,7 +84,7 @@ struct QTask_s *__cdecl QTaskList_RegisterSafe(
 
   result = (struct QTask_s *)QTaskList_IsQTaskRegistered(ptQTaskList, nullptr, ptQTask);
   if ( !result )
-    return (struct QTask_s *)QTaskList_Register(ptQTaskList, (struct QTaskList_s *)ptQTask);
+    return (struct QTask_s *)QTaskList_Register(ptQTaskList, ptQTask);
   return result;
 }
 
@@ -104,7 +106,9 @@ struct QTaskList_s *__cdecl QTaskList_New(int nMaxTask)
 {
   struct QTaskList_s *result; // eax
 
-  result = (struct QTaskList_s *)Mem_AllocFn(4 * nMaxTask + 8, 4);
+  result = Mem_AllocFn(
+      offsetof(struct QTaskList_s, ptQTask) + (size_t)nMaxTask * sizeof(*result->ptQTask),
+      _Alignof(struct QTaskList_s));
   result->nTask = 0;
   result->nMaxTask = nMaxTask;
   return result;

@@ -87,7 +87,7 @@ void __cdecl QVMAsm_SetErrorCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVMAsm_pfErrorCallback = pfCallback;
+  QVMAsm_pfErrorCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxErrorContext = pxContext;
 }
 
@@ -96,7 +96,7 @@ void __cdecl QVMAsm_SetWarningCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVMAsm_pfWarningCallback = pfCallback;
+  QVMAsm_pfWarningCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxWarningContext = pxContext;
 }
 
@@ -105,7 +105,7 @@ void __cdecl QVMAsm_SetMessageCallback(
         void (__cdecl *pfCallback)(char *, void *),
         void *pxContext)
 {
-  QVMAsm_pfMessageCallback = pfCallback;
+  QVMAsm_pfMessageCallback = (void (*)(const char *, void *))pfCallback;
   QVMAsm_pxMessageContext = pxContext;
 }
 
@@ -118,7 +118,7 @@ struct QVMPCInfo_s *__cdecl QVMAsm_InstallPCInfo(struct QVMAsmParserContext_s *p
   v2[2] = nPC;
   v2[1] = 0;
   *v2 = 0;
-  return (struct QVMPCInfo_s *)List_AddTail(v2, (int)&ptParserContext->tPCInfoList);
+  return (struct QVMPCInfo_s *)List_AddTail(v2, (intptr_t)&ptParserContext->tPCInfoList);
 }
 
 // source: c/0/qvmasm.c:277  [anchor-strings]
@@ -163,14 +163,7 @@ struct QVMLabelInfo_s *__cdecl QVMAsm_InstallLabel(
   int v10; // eax
   char zTemp[128]; // [esp+8h] [ebp-80h] BYREF
 
-  v2 = zTemp - zLabel;
-  do
-  {
-    v3 = *zLabel;
-    zLabel[v2] = *zLabel;
-    ++zLabel;
-  }
-  while ( v3 );
+  strcpy(zTemp, zLabel);
   v4 = strlen(zTemp);
   if ( zTemp[v4 - 1] == 58 )
     zTemp[v4 - 1] = 0;
@@ -191,7 +184,7 @@ struct QVMLabelInfo_s *__cdecl QVMAsm_InstallLabel(
     v8 = (struct QVMLabelInfo_s *)Mem_AllocFn(156, 4);
     v8->ptPrev = nullptr;
     v8->ptNext = nullptr;
-    List_AddTail(v8, (int)&ptParserContext->tLabelList);
+    List_AddTail(v8, (intptr_t)&ptParserContext->tLabelList);
     v8->isInstalled = 0;
     strcpy(v8->zLabel, zTemp);
     v8->tLabelReferenceList.ptHead = (struct QVMLabelReference_s *)&v8->tLabelReferenceList.ptMiddle;
@@ -236,7 +229,7 @@ struct QVMLabelReference_s *__cdecl QVMAsm_InstallLabelReference(
   v5 = Mem_AllocFn(16, 4);
   v5[1] = 0;
   *v5 = 0;
-  return (struct QVMLabelReference_s *)List_AddTail(v5, (int)&v4->tLabelReferenceList);
+  return (struct QVMLabelReference_s *)List_AddTail(v5, (intptr_t)&v4->tLabelReferenceList);
 }
 
 // source: c/0/qvmasm.c:418  [anchor-callee]
@@ -289,23 +282,11 @@ LABEL_8:
     v7 = Mem_AllocFn(2056, 4);
     v7[1] = 0;
     *v7 = 0;
-    v8 = v3;
-    v9 = (char *)(List_AddTail(v7, (int)&ptParserContext->tStringList) + 2) - v3;
-    do
-    {
-      v10 = *v8;
-      v8[v9] = *v8;
-      ++v8;
-    }
-    while ( v10 );
+    strcpy((char *)(List_AddTail(v7, (intptr_t)&ptParserContext->tStringList) + 2), v3);
   }
   if ( igi2_frame.zAlloc )
   {
-    v11 = *(_DWORD *)((unsigned int)(igi2_frame.zAlloc - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v11);
-    memset(*(void **)(v11 + 8), 0xCDu, *(_DWORD *)(v11 + 16));
-    free((void *)v11);
+    Mem_DeAllocFn(igi2_frame.zAlloc);
   }
   return igi2_frame.iIndex;
 }
@@ -344,15 +325,7 @@ LABEL_6:
     v4 = Mem_AllocFn(136, 4);
     v4[1] = 0;
     *v4 = 0;
-    v5 = zIdentifier;
-    v6 = (char *)(List_AddTail(v4, (int)a2) + 2) - zIdentifier;
-    do
-    {
-      v7 = *v5;
-      v5[v6] = *v5;
-      ++v5;
-    }
-    while ( v7 );
+    strcpy((char *)(List_AddTail(v4, (intptr_t)a2) + 2), zIdentifier);
   }
   return iIndex;
 }
@@ -495,7 +468,7 @@ int __cdecl QVMAsm_Assemble(
   if ( Wildcard_Match("{.*:(.*//)*}.*", nullptr, nullptr, (void *)zDestinationFile, 0)
     || Wildcard_Match("{(.*//)*}.*", nullptr, nullptr, (void *)zDestinationFile, 0) )
   {
-    Wildcard_SubstituteString((int)zDestinationFile, igi2_frame.zQVMTemp, 260, "/0qvmbin.tmp");
+    Wildcard_SubstituteString((uintptr_t)zDestinationFile, igi2_frame.zQVMTemp, 260, "/0qvmbin.tmp");
   }
   else
   {
@@ -550,40 +523,27 @@ int __cdecl QVMAsm_Assemble(
       igi2_frame.tParserContext.tIdentifierList.ptMiddle = nullptr;
       igi2_frame.tParserContext.tPCInfoList.ptHead = (struct QVMPCInfo_s *)&igi2_frame.tParserContext.tPCInfoList.ptMiddle;
       igi2_frame.tParserContext.tPCInfoList.ptMiddle = nullptr;
-      v7 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+      v7 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
       v7->tPrivate.nHashTableSize = 77003;
-      v7->tPrivate.pfHashFunction = QHashTable_StringHashFunction;
-      v7->tPrivate.pfCompareKey = QHashTable_StringCompareKeyFunction;
+      v7->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
+      v7->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
       v7->tPrivate.pfDuplicateKey = nullptr;
-      v7->tPrivate.pfCreateElement = QHashTable_CreateElementClosed;
-      v7->tPrivate.pfFindElement = QHashTable_FindElementClosed;
-      v7->tPrivate.pfDeleteElement = QHashTable_DeleteElementClosed;
-      v7->tPrivate.pfMap = QHashTable_MapClosed;
+      v7->tPrivate.pfCreateElement = (void (*)(struct QHashTable_s *, unsigned int, const void *, const void *))QHashTable_CreateElementClosed;
+      v7->tPrivate.pfFindElement = (void *(*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_FindElementClosed;
+      v7->tPrivate.pfDeleteElement = (void (*)(struct QHashTable_s *, unsigned int, const void *))QHashTable_DeleteElementClosed;
+      v7->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapClosed;
       v7->tPrivate.nEntries = 0;
-      v8 = Mem_AllocFn(616024, 4);
+      v8 = Mem_AllocFn(77003 * (2 * sizeof(void *)), 4);
       v7->tPrivate.papxElement = v8;
-      memset(v8, 0, 0x96658u);
+      memset(v8, 0, 77003 * (2 * sizeof(void *)));
       igi2_frame.tParserContext.ptSymbolHash = v7;
-      v9 = 0;
-      v10 = &QVM_atOpCode[0].apfOpCodeEvent[1];
-      v11 = (char *)igi2_frame.azOpCodeName - (char *)&igi2_frame.tGetNameContext;
-      do
+      for (int i = 0; i < 49; ++i)
       {
-        if ( (int)v10 >= 139287148 && (int)v10 < 139288324 && *v10 )
-          (*v10)(&igi2_frame.tGetNameContext, nullptr, v9, 1);
-        p_tGetNameContext = &igi2_frame.tGetNameContext;
-        do
-        {
-          v13 = p_tGetNameContext->zName[0];
-          p_tGetNameContext->zName[v11] = p_tGetNameContext->zName[0];
-          p_tGetNameContext = (struct QVMGetNameContext_s *)((char *)p_tGetNameContext + 1);
-        }
-        while ( v13 );
-        v10 += 6;
-        ++v9;
-        v11 += 8;
+        if ( QVM_atOpCode[i].apfOpCodeEvent[1] )
+          QVM_atOpCode[i].apfOpCodeEvent[1](&igi2_frame.tGetNameContext, nullptr, i, 1);
+        strncpy(igi2_frame.azOpCodeName[i], igi2_frame.tGetNameContext.zName, 8);
+        igi2_frame.azOpCodeName[i][7] = '\0';
       }
-      while ( (int)v10 < 139288324 );
       v14 = File_New(igi2_frame.zQVMTemp, "w");
       igi2_frame.ptTempFile = v14;
       if ( v14 )
@@ -909,32 +869,19 @@ LABEL_24:
       if ( igi2_frame.tParserContext.ptSymbolHash->tPrivate.nEntries )
         igi2_frame.tParserContext.ptSymbolHash->tPrivate.pfMap(
           igi2_frame.tParserContext.ptSymbolHash,
-          QHashTable_DeleteElementCallback,
+          (void (*)(struct QHashTable_s *, const void *, void *, void *))QHashTable_DeleteElementCallback,
           nullptr);
       papxElement = v82->tPrivate.papxElement;
       if ( papxElement )
       {
-        v84 = *(_DWORD *)(((int)papxElement - 4) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v84);
-        memset(*(void **)(v84 + 8), 0xCDu, *(_DWORD *)(v84 + 16));
-        free((void *)v84);
+        Mem_DeAllocFn(papxElement);
       }
-      v85 = Mem_nCurrentAllocations;
       v82->tPrivate.papxElement = nullptr;
-      v86 = *(_DWORD *)((unsigned int)&v82[-1].tPrivate.pfMap & 0xFFFFFFFC);
-      Mem_nCurrentAllocations = v85 - 1;
-      Node_Remove((_DWORD **)v86);
-      memset(*(void **)(v86 + 8), 0xCDu, *(_DWORD *)(v86 + 16));
-      free((void *)v86);
+      Mem_DeAllocFn(v82);
       File_Remove(igi2_frame.zQVMTemp);
       if ( igi2_frame.tInp.zBuffer )
       {
-        v87 = *(_DWORD *)((int)(igi2_frame.tInp.zBuffer - 4) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v87);
-        memset(*(void **)(v87 + 8), 0xCDu, *(_DWORD *)(v87 + 16));
-        free((void *)v87);
+        Mem_DeAllocFn(igi2_frame.tInp.zBuffer);
       }
       igi2_frame.tInp.zBuffer = nullptr;
       QVMParser_DeAlloc(&igi2_frame.tQVMParser);
@@ -971,11 +918,8 @@ LABEL_9:
   }
   if ( igi2_frame.tToken.zAlloc && igi2_frame.tToken.zToken )
   {
-    v91 = *(_DWORD *)((int)(igi2_frame.tToken.zToken - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v91);
-    memset(*(void **)(v91 + 8), 0xCDu, *(_DWORD *)(v91 + 16));
-    free((void *)v91);
+    Mem_DeAllocFn(igi2_frame.tToken.zToken);
+    igi2_frame.tToken.zToken = nullptr;
   }
   return QVMAsm_nErrors;
 }

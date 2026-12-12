@@ -680,13 +680,13 @@ LABEL_9:
 // source: j/0/network/netmission.c:847  [size]
 void __cdecl NetObjective_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = NetObjective_ptParameterList;
+  *(struct ParameterList_s **)pxContext = NetObjective_ptParameterList;
 }
 
 // source: j/0/network/netmission.c:863  [size]
 void __cdecl NetMission_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = NetMission_ptParameterList;
+  *(struct ParameterList_s **)pxContext = NetMission_ptParameterList;
 }
 
 // source: j/0/network/netmission.c:908  [anchor-mhash]
@@ -924,7 +924,7 @@ void __cdecl NetMission_Open()
     v1,
     Level_eRemoveLevelScriptSymbolsEvent,
     NetMission_RemoveScriptSymbolsHandler);
-  v2 = (struct ParameterList_s *)Mem_AllocFn(72, 4);
+  v2 = ParameterList_New(3);
   v3 = Level_eParameterTypeObjectPos;
   v2->ptParameterListItem = (struct ParameterListItem_s *)&v2[1];
   v2->nParameters = 0;
@@ -968,7 +968,7 @@ void __cdecl NetMission_Open()
     v5,
     Level_eRemoveLevelScriptSymbolsEvent,
     NetObjective_RemoveScriptSymbolsHandler);
-  v6 = (struct ParameterList_s *)Mem_AllocFn(132, 4);
+  v6 = ParameterList_New(6);
   v6->ptParameterListItem = (struct ParameterListItem_s *)&v6[1];
   v7 = Level_eParameterTypeVarString;
   v6->nParameters = 0;

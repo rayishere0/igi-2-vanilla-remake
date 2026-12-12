@@ -334,7 +334,8 @@ LABEL_33:
           v25 = (unsigned __int16)ptQTask[47].tQTaskRefList.ptMiddle;
           ptNext = (unsigned __int8)ptQTask[13].ptNext;
           igi2_frame.tGrenadeUpdate.tBaseMessage.nLocalTime = Timer;
-          LOBYTE(Timer) = ptQTask[54].ptNext;
+          /* This task slot holds the grenade id byte at this point. */
+          LOBYTE(Timer) = (uint8_t)(uintptr_t)ptQTask[54].ptNext;
           igi2_frame.tGrenadeUpdate.nExplodeTimer = v25;
           igi2_frame.tGrenadeUpdate.nContact = ptNext;
           igi2_frame.tGrenadeUpdate.iGrenadeID = Timer;
@@ -349,7 +350,6 @@ LABEL_33:
             v28 = vX_low
                 ? QTask_GetNextSiblingOfType(vX_low, v27)
                 : QTask_GetFirstChildOfType(Flow_ptFlow->ptNetManagerQTask, v27);
-            LODWORD(igi2_frame.vDistance.vX) = v28;
             if ( !v28 )
               break;
             v29 = (int)v28[1].ptNext;
@@ -358,7 +358,7 @@ LABEL_33:
               NetManager_SendGameMessage(v29, 0, NETWORKQUEUE_MEDIUMPRIORITY, &igi2_frame.tGrenadeUpdate.tBaseMessage, 0x38u);
               v27 = Client_eQTaskType;
             }
-            vX_low = (struct QTask_s *)LODWORD(igi2_frame.vDistance.vX);
+            vX_low = v28;
           }
         }
       }
@@ -742,19 +742,12 @@ void __cdecl Grenade_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, 
   v2 = QTask_NewFn(nullptr, Grenade_eGrenadeParametersQTaskType, nullptr);
   v3 = *((struct QTask_s **)pxContext + 1);
   v4 = v2;
-  *((_DWORD *)pxContext + 2) = v2;
+  ((struct QTask_s **)pxContext)[2] = v2;
   v5 = TagItem_Find(v3, "Explosion Type");
   if ( !v5 )
   {
     v5 = QTask_NewFn(v3, TagItem_eInt32QTaskType, nullptr);
-    v6 = "Explosion Type";
-    do
-    {
-      v7 = *v6;
-      v6[(char *)v5 - "Explosion Type" + 40] = *v6;
-      ++v6;
-    }
-    while ( v7 );
+    strcpy((char *)v5 + 40, "Explosion Type");
     v5[7].tQTaskRefList.ptHead = nullptr;
   }
   v4[1].ptNext = (struct QTask_s *)v5[7].tQTaskRefList.ptHead;
@@ -1219,7 +1212,7 @@ void __cdecl Grenade_Open()
 {
   __int16 v0; // ax
   unsigned __int16 v1; // si
-  _DWORD *v2; // esi
+  struct ParameterEnumItem_s *v2; // esi
 
   Grenade_ptQTaskList = QTaskList_New(255);
   Grenade_eQTaskType = QTask_NewQTaskType("Grenade", 2184, PhysicsObj_eQTaskType, 0, 0);
@@ -1293,12 +1286,12 @@ void __cdecl Grenade_Open()
   Grenade_tGrenadeTypeEnumList.ptHead = (struct ParameterEnumItem_s *)&Grenade_tGrenadeTypeEnumList.ptMiddle;
   Grenade_tGrenadeTypeEnumList.ptTail = (struct ParameterEnumItem_s *)&Grenade_tGrenadeTypeEnumList;
   Grenade_tGrenadeTypeEnumList.ptMiddle = nullptr;
-  v2 = Mem_AllocFn(18444, 4);
-  v2[1] = 0;
-  *v2 = 0;
-  v2[4610] = "GRENADE_EXPLOSIONTYPE_.*";
-  Wildcard_CreateNFA("GRENADE_EXPLOSIONTYPE_.*", v2 + 2, (char *)v2 + 10248);
-  List_AddTail(v2, (int)&Grenade_tGrenadeTypeEnumList);
+  v2 = Mem_AllocFn(sizeof(*v2), 4);
+  v2->ptNext = nullptr;
+  v2->ptPrev = nullptr;
+  v2->zPattern = "GRENADE_EXPLOSIONTYPE_.*";
+  Wildcard_CreateNFA(v2->zPattern, (int *)v2->atQMatchNFA, (char *)v2->atQMatchCharClass);
+  List_AddTail((struct Node_s *)v2, (intptr_t)&Grenade_tGrenadeTypeEnumList);
 }
 
 // source: j/0/weapons/grenade.c:1355  [anchor-hash]

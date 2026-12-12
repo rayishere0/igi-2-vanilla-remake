@@ -149,11 +149,9 @@ struct NetManagerGameMessageList *__cdecl Consoled_ConfigListMessage(
     ptGameMessage->isConsole = 1;
     p_ptPrev = &QTask_GetFirstChildOfType(v5->ptNetManagerQTask, v6)[1].ptPrev;
     p_tSockAddr = &ptGameMessage->tSockAddr;
-    *(_DWORD *)&p_tSockAddr->sa_family = *p_ptPrev;
-    *(_DWORD *)&p_tSockAddr->sa_data[2] = p_ptPrev[1];
-    *(_DWORD *)&p_tSockAddr->sa_data[6] = p_ptPrev[2];
+    /* These task bytes are the packed sockaddr payload; copy bytes, not pointer fields. */
+    memcpy(p_tSockAddr, p_ptPrev, sizeof(*p_tSockAddr));
     result = (struct NetManagerGameMessageList *)p_ptPrev[3];
-    *(_DWORD *)&p_tSockAddr->sa_data[10] = result;
   }
   else
   {

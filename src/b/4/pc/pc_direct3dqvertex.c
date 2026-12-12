@@ -754,10 +754,11 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
     char igi2_extent[44];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  static struct Direct3DQVertexStateContext_t s_atDirect3DQVertexStateContext[2];
   struct Direct3DQVertexStrip_s *v1; // ebx
-  _DWORD *v2; // eax
+  struct Direct3DQVertexStateContext_t *v2; // eax
   int v3; // ebp
-  _DWORD *v4; // ecx
+  struct Direct3DQVertexStateContext_t *v4; // ecx
   struct TexInfo_s *ptTexInfo; // edx
   int nStripLength; // eax
   _DWORD *v7; // esi
@@ -779,16 +780,16 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
   _WORD *v23; // edx
 
   v1 = ptStrip;
-  v2 = (_DWORD *)(8 * dword_834D9A4 + 137644872);
+  v2 = &s_atDirect3DQVertexStateContext[dword_834D9A4];
   v3 = 0;
-  v4 = (_DWORD *)(8 * (dword_834D9A4 ^ 1) + 137644872);
-  dword_8344B38 = (int)v2;
-  dword_8344014 = (int)v4;
+  v4 = &s_atDirect3DQVertexStateContext[dword_834D9A4 ^ 1];
+  dword_8344B38 = (uintptr_t)v2;
+  dword_8344014 = (uintptr_t)v4;
   if ( ptStrip )
   {
-    dword_8344B48[2 * dword_834D9A4] = ptStrip->bFlags;
+    v2->bFlags = ptStrip->bFlags;
     ptTexInfo = v1->ptTexInfo;
-    v2[1] = ptTexInfo;
+    v2->ptTexInfo = ptTexInfo;
     if ( v1->isLine )
     {
       Batch_Flush((unsigned int *)&dword_834D9A8, v4);
@@ -805,15 +806,15 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
       Direct3D_tState.aptStreamData[0] = nullptr;
       Direct3D_tState.anStride[0] = 0;
       Direct3D_ptDevice->lpVtbl->DrawPrimitiveUP(Direct3D_ptDevice, D3DPT_LINESTRIP, igi2_frame.v24, ptDirect3DQVertex, 28u);
-      if ( (*v7 & 0x100000) != 0 )
+      if ( (v2->bFlags & 0x100000) != 0 )
         Direct3D_ptDevice->lpVtbl->SetRenderState(Direct3D_ptDevice, D3DRS_STENCILFUNC, 8u);
     }
     else
     {
-      if ( ptTexInfo != (struct TexInfo_s *)v4[1] || *v2 != *v4 )
+      if ( ptTexInfo != v4->ptTexInfo || v2->bFlags != v4->bFlags )
       {
         Batch_Flush((unsigned int *)&dword_834D9A8, v4);
-        v2 = (_DWORD *)dword_8344B38;
+        v2 = (struct Direct3DQVertexStateContext_t *)dword_8344B38;
       }
       v9 = v1->nStripLength;
       if ( v9 <= 2 )
@@ -912,7 +913,7 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
   }
   else
   {
-    Batch_Flush((unsigned int *)&dword_834D9A8, (void *)(8 * (dword_834D9A4 ^ 1) + 137644872));
+    Batch_Flush((unsigned int *)&dword_834D9A8, v4);
   }
 }
 
@@ -1371,6 +1372,7 @@ void __cdecl Direct3DQVertex_RegisterClippedStrip(struct QVertexStripContext_s *
   bool v25; // cc
   int nDepth; // eax
   struct RenderPrimitive_s *v27; // eax
+  struct Direct3DQVertexStrip_s *strip;
   float v28; // [esp+8h] [ebp-20h]
   int v29; // [esp+10h] [ebp-18h]
   int v30; // [esp+14h] [ebp-14h]
@@ -1385,14 +1387,14 @@ void __cdecl Direct3DQVertex_RegisterClippedStrip(struct QVertexStripContext_s *
     nNumItems = SortRender_ptActiveList->nNumItems;
     v5 = 28 * ptStripContext->nStripLength + 40;
     ++SortRender_ptActiveList->nNumItems;
-    v6 = (int)&v3->atItem[nNumItems];
+    struct SortRenderItem_t *item = &v3->atItem[nNumItems];
     v7 = &SortRender_anSortBuffer[SortRender_nBufferPos];
     v8 = v5 + SortRender_nBufferPos;
-    *(float *)(v6 + 8) = vZ;
+    item->vZ = vZ;
     v32 = 1;
-    *(_DWORD *)(v6 + 4) = v7;
+    item->pxData = v7;
     SortRender_nBufferPos = v8;
-    *(_DWORD *)v6 = Direct3DQVertex_DrawStrip;
+    item->pfCallback = (void (*)(void *))Direct3DQVertex_DrawStrip;
     goto LABEL_5;
   }
   v32 = 0;
@@ -1416,18 +1418,19 @@ LABEL_5:
   }
   v7 = Direct3DQVertex_anTempPrimitive;
 LABEL_6:
+  strip = (struct Direct3DQVertexStrip_s *)v7;
   v9 = QVertex_ptActiveTexture;
   v10 = QVertex_ptActivePalette;
-  *((_DWORD *)v7 + 1) = QVertex_eStripPrimType;
-  *((_DWORD *)v7 + 3) = v9;
-  *((_DWORD *)v7 + 4) = v10;
-  *((_DWORD *)v7 + 5) = ptStripContext->bFlags;
-  *((_DWORD *)v7 + 7) = ptStripContext->nStripLength;
-  *((_DWORD *)v7 + 8) = ptStripContext->isLine;
-  v11 = *((_DWORD *)v7 + 7);
+  strip->tRenderPrimitive.ePrimType = QVertex_eStripPrimType;
+  strip->ptTexInfo = v9;
+  strip->ptPalInfo = v10;
+  strip->bFlags = ptStripContext->bFlags;
+  strip->nStripLength = ptStripContext->nStripLength;
+  strip->isLine = ptStripContext->isLine;
+  v11 = strip->nStripLength;
   v12 = ptStripContext->atQVertex->vA * 255.0;
-  *((_DWORD *)v7 + 9) = v7 + 40;
-  v7[24] = (__int64)v12;
+  strip->ptDirect3DQVertex = (struct Direct3DQVertex_s *)(v7 + 40);
+  strip->nAlpha = (unsigned char)v12;
   v31 = 0;
   if ( v11 > 0 )
   {
@@ -1438,7 +1441,7 @@ LABEL_6:
       atQVertex = ptStripContext->atQVertex;
       v14 = atQVertex[v29].vX - 0.5;
       p_vX = &atQVertex[v29].vX;
-      v16 = v30 + *((_DWORD *)v7 + 9);
+      v16 = v30 + (uintptr_t)strip->ptDirect3DQVertex;
       *(float *)v16 = v14;
       *(float *)(v16 + 4) = p_vX[1] - 0.5;
       if ( p_vX[2] > 0.0 && TransContext_isValid )
@@ -1465,7 +1468,7 @@ LABEL_6:
         *(_DWORD *)(v16 + 8) = 1056964608;
         *(float *)(v16 + 12) = 1.0 / ((v19 - Direct3D_vD3DMinZ) * 0.5);
       }
-      v20 = *((_DWORD *)v7 + 5);
+      v20 = strip->bFlags;
       v21 = p_vX[5];
       if ( (v20 & 4) != 0 )
       {
@@ -1487,14 +1490,14 @@ LABEL_6:
         v22 = (__int64)(p_vX[8] * -255.0);
       }
       *(_DWORD *)(v16 + 16) = v23 - v22;
-      v24 = *((_DWORD *)v7 + 3);
+      v24 = (uintptr_t)strip->ptTexInfo;
       if ( v24 )
       {
         *(float *)(v16 + 20) = *(float *)(v24 + 16) * p_vX[3];
-        *(float *)(v16 + 24) = *(float *)(*((_DWORD *)v7 + 3) + 20) * p_vX[4];
+        *(float *)(v16 + 24) = *(float *)(v24 + 20) * p_vX[4];
       }
       ++v29;
-      v25 = ++v31 < (int)(*((_DWORD *)v7 + 7));
+      v25 = ++v31 < strip->nStripLength;
       v30 += 28;
     }
     while ( v25 );
@@ -1507,25 +1510,25 @@ LABEL_32:
   if ( nDepth >= 0 )
   {
     v27 = &RenderContext_tActiveRenderContext.ptRenderPrimitive_[nDepth];
-    *(_DWORD *)v7 = v27->ptNext;
-    v27->ptNext = (struct RenderPrimitive_s *)v7;
+    strip->tRenderPrimitive.ptNext = v27->ptNext;
+    v27->ptNext = (struct RenderPrimitive_s *)strip;
   }
   else
   {
-    if ( v7 )
+    if ( strip )
     {
-      RenderMode_tActiveRenderMode.apfRenderModeMethod[*((_DWORD *)v7 + 1)](v7);
-      dword_834E068 = (int)v7;
+      RenderMode_tActiveRenderMode.apfRenderModeMethod[strip->tRenderPrimitive.ePrimType](strip);
+      dword_834E068 = (uintptr_t)strip;
     }
     else
     {
       if ( !dword_834E068 )
         return;
-      RenderMode_tActiveRenderMode.apfRenderModeMethod[*(_DWORD *)(dword_834E068 + 4)](nullptr);
-      v7 = (unsigned __int8 *)dword_834E068;
+      RenderMode_tActiveRenderMode.apfRenderModeMethod[((struct RenderPrimitive_s *)dword_834E068)->ePrimType](nullptr);
+      strip = (struct Direct3DQVertexStrip_s *)dword_834E068;
     }
-    if ( v7 )
-      RenderMode_tActiveRenderMode.apfRenderModeMethod[*((_DWORD *)v7 + 1)](nullptr);
+    if ( strip )
+      RenderMode_tActiveRenderMode.apfRenderModeMethod[strip->tRenderPrimitive.ePrimType](nullptr);
   }
 }
 

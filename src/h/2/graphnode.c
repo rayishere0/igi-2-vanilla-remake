@@ -1,14 +1,14 @@
 /* h/2/graphnode.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+/* Criterion names live in the retail 32-bit global table as adjacent words.
+ * Keep native pointers in a side table on ARM64 rather than truncating them. */
+static char *s_azGraphNodeCriteriaNames[32];
+
 // source: h/2/graphnode.c:355  [size]
 void __cdecl GraphNode_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct World_s *v2; // edx
-
-  v2 = World_ptActiveWorld;
   ptQTask[1].tQTaskRefList.ptMiddle = *(struct QReference_s **)pxContext;
-  *(_DWORD *)&ptQTask[1].eQTaskType = v2;
   LOBYTE(ptQTask[1].tQTaskRefList.ptTail) = 0;
 }
 
@@ -53,7 +53,7 @@ void __cdecl GraphNode_UpdateAttachmentHandler(struct QTask_s *ptQTask)
 // source: h/2/graphnode.c:489  [size]
 void __cdecl GraphNode_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = GraphNode_ptParameterList;
+  *(struct ParameterList_s **)pxContext = GraphNode_ptParameterList;
 }
 
 // source: h/2/graphnode.c:505  [size]
@@ -145,7 +145,7 @@ unsigned int __cdecl GraphNode_RegisterCriteria(char *zName)
   }
   v2 = 1 << v1;
   GraphNode_atCriterias[v1].isUsed = 1;
-  *((_DWORD *)&flt_83414CC + 2 * v1) = zName;
+  s_azGraphNodeCriteriaNames[v1] = zName;
   Symbol_Register(
     zName,
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
@@ -166,9 +166,9 @@ void __cdecl GraphNode_RemoveCriteria(unsigned int bCriteriaMask)
   {
     if ( ((1 << i) & bCriteriaMask) != 0 )
     {
-      Symbol_Remove(*((char **)&flt_83414CC + 2 * i));
+      Symbol_Remove(s_azGraphNodeCriteriaNames[i]);
       GraphNode_atCriterias[i].isUsed = 0;
-      *(&flt_83414CC + 2 * i) = 0.0;
+      s_azGraphNodeCriteriaNames[i] = nullptr;
     }
   }
 }
@@ -203,7 +203,6 @@ void __cdecl GraphNode_Open()
 {
   __int16 v0; // ax
   unsigned __int16 v1; // si
-  float *v2; // eax
   struct ParameterList_s *v3; // eax
   int v4; // edx
 
@@ -226,15 +225,12 @@ void __cdecl GraphNode_Open()
   QTask_LinkQTaskEventHandlerNoContextFn(v1, Attach_eUpdateAttachmentEvent, GraphNode_UpdateAttachmentHandler);
   QTask_LinkQTaskEventHandlerFn(v1, Attach_eAttachEvent, nullptr);
   GraphNode_ptVirModel = MTP_GetLODVirModel("ai-box");
-  v2 = &flt_83414CC;
-  do
+  for ( int i = 0; i < 32; ++i )
   {
-    *((_BYTE *)v2 - 4) = 0;
-    *v2 = 0.0;
-    v2 += 2;
+    GraphNode_atCriterias[i].isUsed = 0;
+    s_azGraphNodeCriteriaNames[i] = nullptr;
   }
-  while ( (int)v2 < 137631180 );
-  v3 = (struct ParameterList_s *)Mem_AllocFn(32, 4);
+  v3 = ParameterList_New(1);
   v4 = Level_eParameterTypeInt32;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;
@@ -243,23 +239,17 @@ void __cdecl GraphNode_Open()
   ParameterList_AddParameter(v3, 0x40u, v4, "Node ID", 2u, nullptr);
   QTask_SetQTaskTypeGroup(
     GraphNode_eQTaskType,
-    (unsigned int)&MTP_atLODVirModel[296].atBoneVertexRefs[36].atVertexRefs[609]);
+    0x04000000u);
 }
 
 // source: h/2/graphnode.c:1236  [anchor-hash]
 void __cdecl GraphNode_Close()
 {
-  int v0; // esi
-
   if ( GraphNode_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&GraphNode_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    ParameterList_Delete(GraphNode_ptParameterList);
+    GraphNode_ptParameterList = nullptr;
   }
-  GraphNode_ptParameterList = nullptr;
   QTask_DeleteQTaskEvent(GraphNode_eNodeStartsEnterHandlerEvent);
   QTask_DeleteQTaskType(GraphNode_eQTaskType);
 }

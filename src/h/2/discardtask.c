@@ -327,7 +327,7 @@ void __cdecl DiscardTask_UpdateInternalDataHandler(struct QTask_s *ptQTask, void
 // source: h/2/discardtask.c:384  [size]
 void __cdecl DiscardTask_GetParameterListHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *(_DWORD *)pxContext = DiscardTask_ptParameterList;
+  *(struct ParameterList_s **)pxContext = DiscardTask_ptParameterList;
 }
 
 // source: h/2/discardtask.c:400  [anchor-mhash]
@@ -428,7 +428,7 @@ void __cdecl DiscardTask_Open()
     v2,
     Level_eAllowSaveQTaskEvent,
     (void (__cdecl *)(struct QTask_s *, void *))Level_SaveQTaskSaveHandler);
-  v3 = (struct ParameterList_s *)Mem_AllocFn(112, 4);
+  v3 = ParameterList_New(5);
   v4 = Level_eParameterTypeObjectPos;
   v3->ptParameterListItem = (struct ParameterListItem_s *)&v3[1];
   v3->nParameters = 0;

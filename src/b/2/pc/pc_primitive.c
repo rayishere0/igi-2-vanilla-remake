@@ -71,11 +71,13 @@ struct RenderPrimitive_s *__cdecl Primitive_ClearList(
 // source: b/2/pc/pc_primitive.c:208  [size]
 int __cdecl Primitive_AddToList(int nDepth, void *pxData)
 {
+  struct RenderPrimitive_s **pptRenderPrimitive;
   int result; // eax
 
-  result = (int)&RenderContext_tActiveRenderContext.ptRenderPrimitive_[nDepth];
-  *(_DWORD *)pxData = *(_DWORD *)result;
-  *(_DWORD *)result = pxData;
+  pptRenderPrimitive = &RenderContext_tActiveRenderContext.ptRenderPrimitive_[nDepth];
+  *(struct RenderPrimitive_s **)pxData = *pptRenderPrimitive;
+  *pptRenderPrimitive = pxData;
+  result = (int)(intptr_t)pptRenderPrimitive;
   return result;
 }
 
