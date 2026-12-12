@@ -1,5 +1,6 @@
 /* h/2/physicsobjtype.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#include "android_d3d8.h"
 #if defined(__ANDROID__) || defined(ANDROID)
 #include <android/log.h>
 #endif
@@ -486,6 +487,7 @@ void __cdecl PhysicsObjType_ParseConfigDirectory(char *zDirectory)
     zDirectory,
     (void (__cdecl *)(struct FileDirListCallbackContext_s *, void *))Script_DirListCallback,
     &ctx);
+  Igi2_RendererBreadcrumbV6("PhysicsObjType_ParseConfigDirectory returned");
 }
 
 // source: h/2/physicsobjtype.c:291  [size]

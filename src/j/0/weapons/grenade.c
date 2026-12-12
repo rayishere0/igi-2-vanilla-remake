@@ -682,7 +682,7 @@ void __cdecl Grenade_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   double v5; // st7
   int v6; // eax
 
-  v2 = *((_DWORD *)pxContext + 2);
+  v2 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
   v3 = *(float **)pxContext;
   v4 = *((struct ArgList_s **)pxContext + 1);
   if ( v4->isQVM )

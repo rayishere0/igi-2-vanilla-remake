@@ -1310,7 +1310,7 @@ void __cdecl Heli_WeaponHitHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/vehicles/heli.c:1491  [anchor-mhash]
 void __cdecl Heli_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  HeliType_DefineHeliType(*(struct HeliType_s **)pxContext, (int *)pxContext + 2, *((struct ArgList_s **)pxContext + 1));
+  HeliType_DefineHeliType(*(struct HeliType_s **)pxContext, &((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg, *((struct ArgList_s **)pxContext + 1));
 }
 
 // source: j/0/vehicles/heli.c:1510  [size]

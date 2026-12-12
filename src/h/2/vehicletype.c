@@ -99,6 +99,7 @@ void __cdecl VehicleType_DefineVehicleType(
   double v53; // st7
   int v54; // eax
   double v55; // st7
+  struct Wing_t *ptWingCursor; /* retail kept this pointer in the int eDataType slot */
 
   v4 = (*pnArg)++;
   if ( ptArgList->isQVM )
@@ -235,7 +236,7 @@ void __cdecl VehicleType_DefineVehicleType(
   *(float *)&igi2_frame.iWing = 0.0;
   if ( v25 > 0 )
   {
-    igi2_frame.eDataType = (int)ptVehicleType->atWing;
+    ptWingCursor = ptVehicleType->atWing;
     do
     {
       v26 = *pnArg + 6;
@@ -333,15 +334,13 @@ void __cdecl VehicleType_DefineVehicleType(
       igi2_frame.vPosY = igi2_frame.v75 * 4096.0;
       igi2_frame.vPosX = igi2_frame.v76 * 4096.0;
       igi2_frame.vArea = igi2_frame.v77 * 4096.0;
-      v46 = igi2_frame.eDataType;
       igi2_frame.ptWing = v45;
-      Wing_Init((struct Wing_t *)igi2_frame.eDataType, igi2_frame.ptWing, igi2_frame.vArea, igi2_frame.vPosX, igi2_frame.vPosY, igi2_frame.vPosZ, igi2_frame.vNormalX, igi2_frame.vNormalY);
+      Wing_Init(ptWingCursor, igi2_frame.ptWing, igi2_frame.vArea, igi2_frame.vPosX, igi2_frame.vPosY, igi2_frame.vPosZ, igi2_frame.vNormalX, igi2_frame.vNormalY);
       v47 = igi2_frame.iWing;
       *pnArg += 7;
-      v48 = v46;
       nWing = ptVehicleType->nWing;
       igi2_frame.iWing = v47 + 1;
-      igi2_frame.eDataType = v48 + 28;
+      ++ptWingCursor;
     }
     while ( v47 + 1 < nWing );
   }

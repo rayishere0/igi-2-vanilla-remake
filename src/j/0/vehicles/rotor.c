@@ -1,5 +1,6 @@
 /* j/0/vehicles/rotor.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#include "android_d3d8.h"
 
 // source: j/0/vehicles/rotor.c:112  [anchor-mhash]
 void __cdecl Rotor_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
@@ -300,7 +301,7 @@ void __cdecl Rotor_WeaponHitHandler(struct QTask_s *ptQTask, void *pxContext)
 // source: j/0/vehicles/rotor.c:379  [anchor-mhash]
 void __cdecl Rotor_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // ebp
+  uintptr_t v2; /* pxData: a retail DWORD, a host pointer on LP64 */
   int v3; // esi
   struct ArgList_s *v4; // edi
   char v5; // al
@@ -314,8 +315,8 @@ void __cdecl Rotor_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxC
   double v13; // st7
   int v14; // eax
 
-  v2 = *(_DWORD *)pxContext;
-  v3 = *((_DWORD *)pxContext + 2);
+  v2 = (uintptr_t)((struct ParsePhysicsObjTypeContext_s *)pxContext)->pxData;
+  v3 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
   v4 = *((struct ArgList_s **)pxContext + 1);
   if ( v4->isQVM )
   {
@@ -386,6 +387,7 @@ void __cdecl Rotor_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxC
   {
     Expression_EvalString(v4->aptExpression[v14], (char *)(v2 + 16), 16);
   }
+  Igi2_RendererBreadcrumbV6("Rotor_ParsePhysicsObjTypeHandler returned");
 }
 
 // source: j/0/vehicles/rotor.c:410  [size]

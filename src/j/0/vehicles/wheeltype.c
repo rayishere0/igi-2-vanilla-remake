@@ -4,7 +4,7 @@
 // source: j/0/vehicles/wheeltype.c:31  [anchor-mhash]
 void __cdecl WheelType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  _DWORD *v2; // esi
+  struct ParsePhysicsObjTypeContext_s *v2; /* saved: pxContext is reused as the EvalArg buffer */
   int v3; // eax
   float *v4; // ebx
   struct ArgList_s *v5; // edi
@@ -13,10 +13,10 @@ void __cdecl WheelType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void 
   int v8; // eax
 
   v2 = pxContext;
-  v3 = *((_DWORD *)pxContext + 2);
+  v3 = v2->iFirstArg;
   v4 = *(float **)pxContext;
   v5 = *((struct ArgList_s **)pxContext + 1);
-  *((_DWORD *)pxContext + 2) = v3 + 1;
+  v2->iFirstArg = v3 + 1;
   if ( v5->isQVM )
   {
     *((_BYTE *)v4 + 728) = 0;
@@ -26,8 +26,8 @@ void __cdecl WheelType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void 
   {
     Expression_EvalString(v5->aptExpression[v3], (char *)v4 + 728, 16);
   }
-  v6 = v2[2];
-  v2[2] = v6 + 1;
+  v6 = v2->iFirstArg;
+  v2->iFirstArg = v6 + 1;
   if ( v5->isQVM )
   {
     *(float *)&pxContext = 0.0;
@@ -39,8 +39,8 @@ void __cdecl WheelType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void 
     v7 = Expression_EvalFloat(v5->aptExpression[v6]);
   }
   v4[186] = v7 * 4096.0;
-  v8 = v2[2];
-  v2[2] = v8 + 1;
+  v8 = v2->iFirstArg;
+  v2->iFirstArg = v8 + 1;
   if ( v5->isQVM )
   {
     *(float *)&pxContext = 0.0;

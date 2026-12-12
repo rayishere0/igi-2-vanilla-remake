@@ -58,8 +58,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   ((void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[PhysicsObjType_eParsePhysicsObjTypeEvent][Vehicle_eQTaskType].pfHandler)(
     ptQTask,
     pxContext);
-  v4 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v4 + 1;
+  v4 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v4 + 1;
   if ( v3->isQVM )
   {
     igi2_frame.pxData = 0;
@@ -77,8 +77,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     p_isEngineWheel = &v2->atCarWheelType[0].isEngineWheel;
     do
     {
-      v7 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v7 + 1;
+      v7 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v7 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.pxData = 0;
@@ -90,8 +90,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
         v8 = Expression_EvalInt(v3->aptExpression[v7]);
       }
       *(p_isEngineWheel - 1) = v8;
-      v9 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v9 + 1;
+      v9 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v9 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.v36 = 0;
@@ -103,8 +103,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
         v10 = Expression_EvalInt(v3->aptExpression[v9]);
       }
       *p_isEngineWheel = v10;
-      v11 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v11 + 1;
+      v11 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v11 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.v37 = 0.0;
@@ -116,8 +116,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
         v12 = Expression_EvalFloat(v3->aptExpression[v11]);
       }
       *(float *)(p_isEngineWheel + 3) = v12;
-      v13 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v13 + 1;
+      v13 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v13 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.v38 = 0;
@@ -129,8 +129,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
         v14 = Expression_EvalInt(v3->aptExpression[v13]);
       }
       *(_DWORD *)(p_isEngineWheel + 7) = v14;
-      v15 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v15 + 1;
+      v15 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v15 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.v39 = 0.0;
@@ -142,8 +142,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
         v16 = Expression_EvalFloat(v3->aptExpression[v15]);
       }
       *(float *)(p_isEngineWheel + 11) = v16 * 4096.0;
-      v17 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v17 + 1;
+      v17 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v17 + 1;
       if ( v3->isQVM )
       {
         igi2_frame.v40 = 0.0;
@@ -163,8 +163,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     while ( v19 + 1 < nWheel );
     v2 = igi2_frame.ptCarType;
   }
-  v21 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v21 + 1;
+  v21 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v21 + 1;
   if ( v3->isQVM )
   {
     *(float *)&igi2_frame.ptCarType = 0.0;
@@ -176,8 +176,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v22 = Expression_EvalFloat(v3->aptExpression[v21]);
   }
   v2->vWheelCollPointZAdjustment = v22 * 4096.0;
-  v23 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v23 + 1;
+  v23 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v23 + 1;
   if ( v3->isQVM )
   {
     *(float *)&igi2_frame.ptCarType = 0.0;
@@ -189,8 +189,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v24 = Expression_EvalInt(v3->aptExpression[v23]);
   }
   v2->isWheelsAttachObj = v24;
-  v25 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v25 + 1;
+  v25 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v25 + 1;
   if ( v3->isQVM )
   {
     *(float *)&igi2_frame.ptCarType = 0.0;
@@ -202,8 +202,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     v26 = Expression_EvalInt(v3->aptExpression[v25]);
   }
   v2->isCrawler = v26;
-  v27 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v27 + 1;
+  v27 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v27 + 1;
   if ( v3->isQVM )
   {
     v2->zEngineSound[0] = 0;
@@ -213,8 +213,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
   {
     Expression_EvalString(v3->aptExpression[v27], v2->zEngineSound, 32);
   }
-  v28 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v28 + 1;
+  v28 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v28 + 1;
   if ( v3->isQVM )
   {
     *(float *)&igi2_frame.ptCarType = 0.0;
@@ -232,8 +232,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     pExplodeMagicVertex = v2->anExplodeMagicVertex;
     do
     {
-      v30 = *((_DWORD *)pxContext + 2);
-      *((_DWORD *)pxContext + 2) = v30 + 1;
+      v30 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+      ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v30 + 1;
       if ( v3->isQVM )
       {
         *(float *)&igi2_frame.ptCarType = 0.0;
@@ -248,8 +248,8 @@ void __cdecl CarType_ParsePhysicsObjTypeHandler(struct QTask_s *ptQTask, void *p
     }
     while ( ++igi2_frame.iExplodeVertex < v2->nExplodeMagicVertex );
   }
-  v34 = *((_DWORD *)pxContext + 2);
-  *((_DWORD *)pxContext + 2) = v34 + 1;
+  v34 = ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg;
+  ((struct ParsePhysicsObjTypeContext_s *)pxContext)->iFirstArg = v34 + 1;
   if ( v3->isQVM )
   {
     v2->zDestroyedModel[0] = 0;
