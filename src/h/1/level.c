@@ -325,14 +325,11 @@ void __cdecl Level_GetNumberOfArgumentsGraphEnvelopeHandler(void *pxData, void *
 // source: h/1/level.c:740  [anchor-mhash]
 void __cdecl Level_PrintGraphEnvelopeHandler(void *pxData, void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { char *zString; };
-    struct { char igi2_o1[4]; char zTemp[32]; };
-    char igi2_extent[36];
+    char *zString;
+    char zTemp[32];
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   char *v2; // edi
   int v3; // ebx
 
@@ -550,16 +547,13 @@ void __cdecl Level_GetSizeReal32x3Handler(void *pxData, void *pxContext)
 // source: h/1/level.c:1084  [anchor-mhash]
 void __cdecl Level_ParseReal32x9Handler(void *pxData, void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { float vBeta; };
-    struct { char igi2_o1[16]; float v13; };
-    struct { char igi2_o2[20]; float v14; };
-    struct { char igi2_o3[24]; float vAlpha; };
-    char igi2_extent[28];
+    float vBeta;
+    float v13;
+    float v14;
+    float vAlpha;
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   int v2; // esi
   struct ArgList_s *v3; // edi
   int i; // eax
@@ -1311,32 +1305,28 @@ void __cdecl Level_GetSizeInt16Handler(void *pxData, void *pxContext)
 // source: h/1/level.c:1935  [anchor-mhash]
 void __cdecl Level_ParseVarStringHandler(void *pxData, void *pxContext)
 {
-  int v2; // esi
+  struct ParameterParseContext_s *ctx = (struct ParameterParseContext_s *)pxContext;
   struct ArgList_s *v3; // edi
   int v4; // eax
   int i; // ecx
   char *v6; // eax
   char zBuffer[1024]; // [esp+14h] [ebp-400h] BYREF
 
-  if ( *(_DWORD *)pxData )
+  if ( *(void **)pxData )
   {
-    v2 = *(_DWORD *)((*(_DWORD *)pxData - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
-    *(_DWORD *)pxData = 0;
+    Mem_DeAllocFn(*(void **)pxData);
+    *(void **)pxData = nullptr;
   }
-  v3 = *((struct ArgList_s **)pxContext + 1);
-  v4 = *(_DWORD *)pxContext;
+  v3 = ctx->ptArgumentList;
+  v4 = ctx->iArg;
   for ( i = 0; i < 1; ++i )
   {
     if ( i + v4 >= v3->nArguments )
     {
       LDebug_Error(
         "Too few parameters in line %d of file '%s'",
-        *((_DWORD *)pxContext + 3),
-        *((char **)pxContext + 2));
+        ctx->nLinenumber,
+        ctx->zScriptfile);
       abort();
     }
   }
@@ -1355,7 +1345,7 @@ void __cdecl Level_ParseVarStringHandler(void *pxData, void *pxContext)
     *(char **)pxData = v6;
     strcpy(v6, zBuffer);
   }
-  ++*(_DWORD *)pxContext;
+  ++ctx->iArg;
 }
 
 // source: h/1/level.c:1976  [size]
@@ -1367,26 +1357,27 @@ void __cdecl Level_GetNumberOfArgumentsVarStringHandler(void *pxData, void *pxCo
 // source: h/1/level.c:1992  [anchor-mhash]
 void __cdecl Level_PrintVarStringHandler(void *pxData, void *pxContext)
 {
-  if ( *(_DWORD *)pxData )
+  struct ParameterPrintContext_s *ctx = (struct ParameterPrintContext_s *)pxContext;
+  if ( *(char **)pxData )
     Level_PrintString(
-      *((char **)pxContext + 2),
-      *((_DWORD *)pxContext + 3),
+      ctx->zBuffer,
+      ctx->nBufferSize,
       *(char **)pxData,
-      *((enum bool *)pxContext + 1),
+      ctx->isQuoteStrings,
       0x7FCu);
   else
     Level_PrintString(
-      *((char **)pxContext + 2),
-      *((_DWORD *)pxContext + 3),
+      ctx->zBuffer,
+      ctx->nBufferSize,
       (char *)&g_zInitialValue,
-      *((enum bool *)pxContext + 1),
+      ctx->isQuoteStrings,
       0x7FCu);
 }
 
 // source: h/1/level.c:2021  [anchor-mhash]
 void __cdecl Level_CopyVarStringHandler(void *pxData, void *pxContext)
 {
-  if ( *(_DWORD *)pxData )
+  if ( *(char **)pxData )
     strcpy(*(char **)pxContext, *(char **)pxData);
   else
     **(_BYTE **)pxContext = 0;
@@ -1413,7 +1404,7 @@ void __cdecl Level_PasteVarStringHandler(void *pxData, void *pxContext)
 // source: h/1/level.c:2081  [anchor-mhash]
 void __cdecl Level_GetSizeVarStringHandler(void *pxData, void *pxContext)
 {
-  if ( *(_DWORD *)pxData )
+  if ( *(char **)pxData )
     *(_DWORD *)pxContext = strlen(*(char **)pxData) + 1;
   else
     *(_DWORD *)pxContext = 1;
@@ -1422,20 +1413,21 @@ void __cdecl Level_GetSizeVarStringHandler(void *pxData, void *pxContext)
 // source: h/1/level.c:2110  [size]
 void __cdecl Level_ParseString16Handler(void *pxData, void *pxContext)
 {
+  struct ParameterParseContext_s *ctx = (struct ParameterParseContext_s *)pxContext;
   int v2; // eax
   struct ArgList_s *v3; // edi
   int i; // ecx
 
-  v2 = *(_DWORD *)pxContext;
-  v3 = *((struct ArgList_s **)pxContext + 1);
+  v2 = ctx->iArg;
+  v3 = ctx->ptArgumentList;
   for ( i = 0; i < 1; ++i )
   {
     if ( i + v2 >= v3->nArguments )
     {
       LDebug_Error(
         "Too few parameters in line %d of file '%s'",
-        *((_DWORD *)pxContext + 3),
-        *((char **)pxContext + 2));
+        ctx->nLinenumber,
+        ctx->zScriptfile);
       abort();
     }
   }
@@ -1448,7 +1440,7 @@ void __cdecl Level_ParseString16Handler(void *pxData, void *pxContext)
   {
     Expression_EvalString(v3->aptExpression[v2], (char *)pxData, 16);
   }
-  ++*(_DWORD *)pxContext;
+  ++ctx->iArg;
 }
 
 // source: h/1/level.c:2139  [size]
@@ -1460,11 +1452,12 @@ void __cdecl Level_GetNumberOfArgumentsString16Handler(void *pxData, void *pxCon
 // source: h/1/level.c:2155  [anchor-mhash]
 void __cdecl Level_PrintStringHandler(void *pxData, void *pxContext)
 {
+  struct ParameterPrintContext_s *ctx = (struct ParameterPrintContext_s *)pxContext;
   Level_PrintString(
-    *((char **)pxContext + 2),
-    *((_DWORD *)pxContext + 3),
+    ctx->zBuffer,
+    ctx->nBufferSize,
     (char *)pxData,
-    *((enum bool *)pxContext + 1),
+    ctx->isQuoteStrings,
     0x7FCu);
 }
 
@@ -1545,20 +1538,21 @@ void __cdecl Level_GetSizeString32Handler(void *pxData, void *pxContext)
 // source: h/1/level.c:2331  [size]
 void __cdecl Level_ParseString256Handler(void *pxData, void *pxContext)
 {
+  struct ParameterParseContext_s *ctx = (struct ParameterParseContext_s *)pxContext;
   int v2; // eax
   struct ArgList_s *v3; // edi
   int i; // ecx
 
-  v2 = *(_DWORD *)pxContext;
-  v3 = *((struct ArgList_s **)pxContext + 1);
+  v2 = ctx->iArg;
+  v3 = ctx->ptArgumentList;
   for ( i = 0; i < 1; ++i )
   {
     if ( i + v2 >= v3->nArguments )
     {
       LDebug_Error(
         "Too few parameters in line %d of file '%s'",
-        *((_DWORD *)pxContext + 3),
-        *((char **)pxContext + 2));
+        ctx->nLinenumber,
+        ctx->zScriptfile);
       abort();
     }
   }
@@ -1571,7 +1565,7 @@ void __cdecl Level_ParseString256Handler(void *pxData, void *pxContext)
   {
     Expression_EvalString(v3->aptExpression[v2], (char *)pxData, 256);
   }
-  ++*(_DWORD *)pxContext;
+  ++ctx->iArg;
 }
 
 // source: h/1/level.c:2360  [size]
@@ -1601,22 +1595,23 @@ void __cdecl Level_GetSizeString256Handler(void *pxData, void *pxContext)
 // source: h/1/level.c:2459  [anchor-mhash]
 void __cdecl Level_ParseLevelExpressionHandler(void *pxData, void *pxContext)
 {
+  struct ParameterParseContext_s *ctx = (struct ParameterParseContext_s *)pxContext;
   int v2; // eax
   struct ArgList_s *v3; // edi
   int i; // ecx
   char *v5; // edx
   int v6; // ecx
 
-  v2 = *(_DWORD *)pxContext;
-  v3 = *((struct ArgList_s **)pxContext + 1);
+  v2 = ctx->iArg;
+  v3 = ctx->ptArgumentList;
   for ( i = 0; i < 1; ++i )
   {
     if ( i + v2 >= v3->nArguments )
     {
       LDebug_Error(
         "Too few parameters in line %d of file '%s'",
-        *((_DWORD *)pxContext + 3),
-        *((char **)pxContext + 2));
+        ctx->nLinenumber,
+        ctx->zScriptfile);
       abort();
     }
   }
@@ -1631,7 +1626,7 @@ void __cdecl Level_ParseLevelExpressionHandler(void *pxData, void *pxContext)
   {
     Expression_EvalString(v3->aptExpression[v2], v5, v6);
   }
-  ++*(_DWORD *)pxContext;
+  ++ctx->iArg;
 }
 
 // source: h/1/level.c:2488  [size]
@@ -1643,10 +1638,11 @@ void __cdecl Level_GetNumberOfArgumentsLevelExpressionHandler(void *pxData, void
 // source: h/1/level.c:2504  [size]
 void __cdecl Level_PrintLevelExpressionHandler(void *pxData, void *pxContext)
 {
+  struct ParameterPrintContext_s *ctx = (struct ParameterPrintContext_s *)pxContext;
   sprintf(
-    *((char **)pxContext + 2),
-    (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle,
-    *(_DWORD *)pxData);
+    ctx->zBuffer,
+    "%s",
+    *(char **)pxData ? *(char **)pxData : "");
 }
 
 // source: h/1/level.c:2532  [size]
@@ -1670,36 +1666,36 @@ void __cdecl Level_GetSizeLevelExpressionHandler(void *pxData, void *pxContext)
 // source: h/1/level.c:2586  [size]
 void __cdecl Level_Parsebool8Handler(void *pxData, void *pxContext)
 {
-  _DWORD *v2; // esi
+  struct ParameterParseContext_s *ctx = (struct ParameterParseContext_s *)pxContext;
   int v3; // eax
   struct ArgList_s *v4; // edi
   int i; // ecx
+  int evalVal;
 
-  v2 = pxContext;
-  v3 = *(_DWORD *)pxContext;
-  v4 = *((struct ArgList_s **)pxContext + 1);
+  v3 = ctx->iArg;
+  v4 = ctx->ptArgumentList;
   for ( i = 0; i < 1; ++i )
   {
     if ( i + v3 >= v4->nArguments )
     {
       LDebug_Error(
         "Too few parameters in line %d of file '%s'",
-        *((_DWORD *)pxContext + 3),
-        *((char **)pxContext + 2));
+        ctx->nLinenumber,
+        ctx->zScriptfile);
       abort();
     }
   }
   if ( v4->isQVM )
   {
-    pxContext = nullptr;
-    QVM_EvalArg(&pxContext, 4, v4, v3, 1);
-    *(_BYTE *)pxData = (_BYTE)pxContext;
+    evalVal = 0;
+    QVM_EvalArg(&evalVal, 4, v4, v3, 1);
+    *(_BYTE *)pxData = (_BYTE)evalVal;
   }
   else
   {
     *(_BYTE *)pxData = Expression_EvalInt(v4->aptExpression[v3]);
   }
-  ++*v2;
+  ++ctx->iArg;
 }
 
 // source: h/1/level.c:2617  [size]
@@ -1711,12 +1707,13 @@ void __cdecl Level_GetNumberOfArgumentsbool8Handler(void *pxData, void *pxContex
 // source: h/1/level.c:2633  [anchor-strings]
 void __cdecl Level_Printbool8Handler(void *pxData, void *pxContext)
 {
-  char *v2; // eax
+  struct ParameterPrintContext_s *ctx = (struct ParameterPrintContext_s *)pxContext;
+  const char *v2; // eax
 
   v2 = "TRUE";
   if ( !*(_BYTE *)pxData )
     v2 = "FALSE";
-  sprintf(*((char **)pxContext + 2), (char *const)&stru_6A4CDC.tDebugConsoleLineList.ptMiddle, v2);
+  sprintf(ctx->zBuffer, "%s", v2);
 }
 
 // source: h/1/level.c:2659  [size]
@@ -2167,17 +2164,14 @@ enum bool __cdecl Level_SaveQTaskChildren(
         char *zTempBuffer2,
         enum bool isAutoAllocateQTaskID)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct QTask_s *ptQTask; };
-    struct { char igi2_o1[4]; struct ParameterList_s *ptParameterList; };
-    struct { char igi2_o2[8]; int i; };
-    struct { char igi2_o3[12]; struct AllowSaveQTaskContext_s tEditMode; };
-    struct { char igi2_o4[24]; struct ParameterPrintContext_s tParameterPrintContext; };
-    char igi2_extent[44];
+    struct QTask_s *ptQTask;
+    struct ParameterList_s *ptParameterList;
+    int i;
+    struct AllowSaveQTaskContext_s tEditMode;
+    struct ParameterPrintContext_s tParameterPrintContext;
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   struct QTask_s *v8; // ebx
   enum bool v9; // esi
   void (__cdecl *pfHandler)(struct QTask_s *, struct AllowSaveQTaskContext_s *); // eax
@@ -2437,11 +2431,7 @@ struct QTaskNote_s *__cdecl Level_GetQTaskNoteNode(struct QTask_s *ptQTask)
     {
       QReference_Delete(ptQTaskRef, &QTask_tQTaskRefPool);
       Node_Remove(ptHead);
-      v6 = *(_DWORD *)((unsigned int)&ptHead[-1].zString[60] & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v6);
-      memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-      free((void *)v6);
+      Mem_DeAllocFn(ptHead);
     }
     ptHead = i;
   }
@@ -2451,15 +2441,9 @@ struct QTaskNote_s *__cdecl Level_GetQTaskNoteNode(struct QTask_s *ptQTask)
 // source: h/1/level.c:3496  [anchor-hash]
 void __cdecl Level_DeleteQTaskNoteNode(struct QTaskNote_s *ptQTaskNote)
 {
-  int v2; // esi
-
   QReference_Delete(ptQTaskNote->ptQTaskRef, &QTask_tQTaskRefPool);
   Node_Remove(ptQTaskNote);
-  v2 = *(_DWORD *)((unsigned int)&ptQTaskNote[-1].zString[60] & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v2);
-  memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-  free((void *)v2);
+  Mem_DeAllocFn(ptQTaskNote);
 }
 
 // source: h/1/level.c:3514  [anchor-callee]
@@ -2496,19 +2480,16 @@ struct Result_s *__cdecl Level_DeclareTaskParameters(
         void *pxData,
         struct ArgList_s *ptArgList)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct ParameterListReference_s *ptList; };
-    struct { char igi2_o1[4]; enum bool isError; };
-    struct { char igi2_o2[8]; int eParameterType; };
-    struct { char igi2_o3[12]; struct Result_s Rs; };
-    struct { char igi2_o4[36]; char zParameterName[256]; };
-    struct { char igi2_o5[292]; char zQTaskType[256]; };
-    struct { char igi2_o6[548]; char zParameterType[256]; };
-    char igi2_extent[804];
+    struct ParameterListReference_s *ptList;
+    enum bool isError;
+    int eParameterType;
+    struct Result_s Rs;
+    char zParameterName[256];
+    char zQTaskType[256];
+    char zParameterType[256];
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   int v3; // ebp
   unsigned __int16 QTaskTypeSafe; // ax
   int v5; // ebp
@@ -2617,22 +2598,19 @@ struct Result_s *__cdecl Level_QTaskNew(
         void *pxData,
         struct ArgList_s *ptArgList)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int iArg; };
-    struct { char igi2_o1[4]; int iID; };
-    struct { char igi2_o2[8]; struct ParameterItemReference_s *ptTemp; };
-    struct { char igi2_o3[12]; struct ParameterList_s *ptParameterList; };
-    struct { char igi2_o4[16]; struct QTask_s *ptQTask; };
-    struct { char igi2_o5[20]; struct ParameterParseContext_s tParameterParseContext; };
-    struct { char igi2_o6[40]; struct ParameterGetNumberOfArgumentsContext_s tContext; };
-    struct { char igi2_o7[64]; struct GetParameterListContext_t tGetParameterListContext; };
-    struct { char igi2_o8[68]; char zQTaskType[100]; };
-    struct { char igi2_o9[168]; char zQTaskNote[64]; };
-    char igi2_extent[232];
+    int iArg;
+    int iID;
+    struct ParameterItemReference_s *ptTemp;
+    struct ParameterList_s *ptParameterList;
+    struct QTask_s *ptQTask;
+    struct ParameterParseContext_s tParameterParseContext;
+    struct ParameterGetNumberOfArgumentsContext_s tContext;
+    struct GetParameterListContext_t tGetParameterListContext;
+    char zQTaskType[100];
+    char zQTaskNote[64];
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   struct ArgList_s *v3; // esi
   int isQVM; // eax
   int nLinenumber; // ecx
@@ -2802,13 +2780,11 @@ LABEL_32:
           }
           igi2_frame.tContext.iArg = igi2_frame.tParameterParseContext.iArg;
           igi2_frame.tContext.zScriptfile = igi2_frame.tParameterParseContext.zScriptfile;
-          v21 = 19 * ptHead->eParameterType;
           igi2_frame.tContext.ptArgumentList = igi2_frame.tParameterParseContext.ptArgumentList;
           igi2_frame.tContext.ptParameterListItem = v20;
           igi2_frame.tContext.nLinenumber = igi2_frame.tParameterParseContext.nLinenumber;
           igi2_frame.tContext.nArguments = 1;
-          (*((void (__cdecl **)(void *, struct ParameterGetNumberOfArgumentsContext_s *))&ParameterList_atParameterType[0].apfQParameterEvent[ParameterList_eQParameterGetNumberOfArgumentsEvent]
-           + v21))(
+          ((void (__cdecl *)(void *, struct ParameterGetNumberOfArgumentsContext_s *))ParameterList_atParameterType[ptHead->eParameterType].apfQParameterEvent[ParameterList_eQParameterGetNumberOfArgumentsEvent])(
             pxData,
             &igi2_frame.tContext);
           v22 = igi2_frame.tContext.nArguments + igi2_frame.iArg;
@@ -2922,11 +2898,7 @@ void __cdecl Level_ValidateLevelExpression(struct LevelExpression_s *ptLevelExpr
       ptLevelExpression->nExpressionReference = 0;
       if ( zCompiledExpression )
       {
-        v8 = *(_DWORD *)((unsigned int)(zCompiledExpression - 4) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v8);
-        memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-        free((void *)v8);
+        Mem_DeAllocFn(zCompiledExpression);
       }
       ptExpression = ptLevelExpression->ptExpression;
       ptLevelExpression->zCompiledExpression = nullptr;
@@ -3459,14 +3431,11 @@ LABEL_10:
 // source: h/1/level.c:4928  [anchor-mhash]
 enum bool __cdecl Level_IsLevelQTaskIDValidForQTask(int nQTaskID, struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { enum bool isForceRange; };
-    struct { char igi2_o1[4]; struct GetLevelQTaskRangeContext_s tGetLevelQTaskRangeContext; };
-    char igi2_extent[76];
+    enum bool isForceRange;
+    struct GetLevelQTaskRangeContext_s tGetLevelQTaskRangeContext;
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   struct QTask_s *v2; // esi
   int nRanges; // edx
   void (__cdecl *pfHandler)(struct QTask_s *, struct GetLevelQTaskRangeContext_s *); // eax
@@ -3529,14 +3498,11 @@ enum bool __cdecl Level_IsLevelQTaskIDValidForQTask(int nQTaskID, struct QTask_s
 // source: h/1/level.c:4986  [anchor-callee]
 int __cdecl Level_AutoAllocateQTaskID(struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { enum bool isForceRange; };
-    struct { char igi2_o1[4]; struct GetLevelQTaskRangeContext_s tGetLevelQTaskRangeContext; };
-    char igi2_extent[76];
+    enum bool isForceRange;
+    struct GetLevelQTaskRangeContext_s tGetLevelQTaskRangeContext;
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   struct QTask_s *v1; // ebx
   void (__cdecl *pfHandler)(struct QTask_s *, struct GetLevelQTaskRangeContext_s *); // eax
   int v3; // esi
@@ -3886,21 +3852,13 @@ void __cdecl Level_DeinitLevelExpression(struct LevelExpression_s *ptLevelExpres
   ptLevelExpression->nExpressionReference = 0;
   if ( !v5 )
   {
-    --Mem_nCurrentAllocations;
-    v6 = *(_DWORD *)((unsigned int)(zExpression - 4) & 0xFFFFFFFC);
-    Node_Remove((_DWORD **)v6);
-    memset(*(void **)(v6 + 8), 0xCDu, *(_DWORD *)(v6 + 16));
-    free((void *)v6);
+    Mem_DeAllocFn(zExpression);
     ptLevelExpression->zExpression = nullptr;
   }
   zCompiledExpression = ptLevelExpression->zCompiledExpression;
   if ( zCompiledExpression )
   {
-    --Mem_nCurrentAllocations;
-    v8 = *(_DWORD *)((unsigned int)(zCompiledExpression - 4) & 0xFFFFFFFC);
-    Node_Remove((_DWORD **)v8);
-    memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-    free((void *)v8);
+    Mem_DeAllocFn(zCompiledExpression);
     ptLevelExpression->zCompiledExpression = nullptr;
   }
   if ( ptLevelExpression->ptExpression )
@@ -3948,18 +3906,15 @@ LABEL_5:
 // source: h/1/level.c:5608  [anchor-strings]
 void __cdecl Level_CompileLevelExpression(struct LevelExpression_s *ptLevelExpression, struct QTask_s *ptQTask)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { char *zSource; };
-    struct { char igi2_o1[4]; char *zTarget; };
-    struct { char igi2_o2[8]; char zSymbol[128]; };
-    struct { char igi2_o3[136]; char zName[128]; };
-    struct { char igi2_o4[264]; char zMember[128]; };
-    struct { char igi2_o5[392]; char zTemp[1028]; };
-    char igi2_extent[1420];
+    char *zSource;
+    char *zTarget;
+    char zSymbol[128];
+    char zName[128];
+    char zMember[128];
+    char zTemp[1028];
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   char *zExpression; // ebx
   int nExpressionReference; // eax
   int v4; // edi
@@ -4095,11 +4050,7 @@ LABEL_43:
   zCompiledExpression = ptLevelExpression->zCompiledExpression;
   if ( zCompiledExpression )
   {
-    v19 = *(_DWORD *)((unsigned int)(zCompiledExpression - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v19);
-    memset(*(void **)(v19 + 8), 0xCDu, *(_DWORD *)(v19 + 16));
-    free((void *)v19);
+    Mem_DeAllocFn(zCompiledExpression);
     ptLevelExpression->zCompiledExpression = nullptr;
   }
   if ( !Script_nSP )
@@ -4255,22 +4206,19 @@ enum bool __cdecl Level_SaveQTask(
         enum bool isParentSaved,
         enum bool isAutoAllocateQTaskID)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { struct ParameterList_s *ptParameterList; };
-    struct { char igi2_o1[4]; int i; };
-    struct { char igi2_o2[8]; char *zTemp2; };
-    struct { char igi2_o3[12]; struct QTaskType_s *v30; };
-    struct { char igi2_o4[16]; struct File_s *ptFile; };
-    struct { char igi2_o5[20]; int v32; };
-    struct { char igi2_o6[24]; int eQTaskType; };
-    struct { char igi2_o7[28]; char zBackupFilename[260]; };
-    struct { char igi2_o8[288]; char zFilenameTemp[260]; };
-    struct { char igi2_o9[548]; char zTempFilename[260]; };
-    char igi2_extent[808];
+    struct ParameterList_s *ptParameterList;
+    int i;
+    char *zTemp2;
+    struct QTaskType_s *v30;
+    struct File_s *ptFile;
+    int v32;
+    int eQTaskType;
+    char zBackupFilename[260];
+    char zFilenameTemp[260];
+    char zTempFilename[260];
   } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
   char *v4; // esi
   int v5; // edx
   char v6; // cl
@@ -4393,19 +4341,11 @@ LABEL_7:
       File_atDevice[v10->eDeviceID].pfDelete(v10->eDeviceID, v10);
     if ( v12 )
     {
-      v20 = *(_DWORD *)((unsigned int)(v12 - 4) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v20);
-      memset(*(void **)(v20 + 8), 0xCDu, *(_DWORD *)(v20 + 16));
-      free((void *)v20);
+      Mem_DeAllocFn(v12);
     }
     if ( igi2_frame.zTemp2 )
     {
-      --Mem_nCurrentAllocations;
-      v21 = *(_DWORD *)((unsigned int)(igi2_frame.zTemp2 - 4) & 0xFFFFFFFC);
-      Node_Remove((_DWORD **)v21);
-      memset(*(void **)(v21 + 8), 0xCDu, *(_DWORD *)(v21 + 16));
-      free((void *)v21);
+      Mem_DeAllocFn(igi2_frame.zTemp2);
     }
     v22 = File_Load(igi2_frame.zBackupFilename, (unsigned int *)&igi2_frame.ptFile);
     result = false;
@@ -5020,11 +4960,7 @@ void __cdecl Level_Close()
     v2 = Node_Remove(ptHead);
     if ( v2 )
     {
-      v3 = *(_DWORD *)((unsigned int)(v2 - 1) & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v3);
-      memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-      free((void *)v3);
+      Mem_DeAllocFn(v2);
     }
     ptHead = i;
   }
@@ -5045,11 +4981,7 @@ void __cdecl Level_Close()
         ptQTaskRef->ptNext = QTask_tQTaskRefPool.tMemPoolFreeList.ptHead;
         QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = ptQTaskRef;
         Node_Remove(v5);
-        v8 = *(_DWORD *)((unsigned int)&v5[-1].zString[60] & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v8);
-        memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-        free((void *)v8);
+        Mem_DeAllocFn(v5);
         v5 = ptNext;
         ptNext = ptNext->ptNext;
       }

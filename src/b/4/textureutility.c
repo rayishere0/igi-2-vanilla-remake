@@ -959,7 +959,7 @@ void __cdecl TextureUtility_Fit32bitTexture(
   char *v13; // esi
   int v14; // edx
   _DWORD *v15; // eax
-  int v16; // esi
+  ptrdiff_t v16; // esi
   int v17; // ecx
   int nWidth; // [esp+10h] [ebp-Ch]
   int nHeight; // [esp+14h] [ebp-8h]
@@ -1039,7 +1039,7 @@ void __cdecl TextureUtility_Fit16bitTexture(
   char *v13; // esi
   int v14; // edx
   _WORD *v15; // eax
-  int v16; // esi
+  ptrdiff_t v16; // esi
   __int16 v17; // cx
   int nWidth; // [esp+10h] [ebp-Ch]
   int nHeight; // [esp+14h] [ebp-8h]
@@ -1123,7 +1123,7 @@ int __cdecl TextureUtility_Fit8bitTexture(
   char v18; // cl
   int nWidth; // [esp+10h] [ebp-8h]
   int nHeight; // [esp+14h] [ebp-4h]
-  int nSourceWidtha = *(int *)&nSourceWidth; // [esp+2Ch] [ebp+14h] ARGSLOT
+  char *srcRow;
 
   if ( ptClippingRect )
   {
@@ -1150,33 +1150,31 @@ int __cdecl TextureUtility_Fit8bitTexture(
   }
   nHeight = nSourceHeight;
 LABEL_8:
-  result = (int)pxSource + nX + v11 * nY;
+  srcRow = (char *)pxSource + nX + v11 * nY;
+  result = (int)(uintptr_t)srcRow;
   v13 = 0;
   if ( nDestinationHeight > 0 )
   {
-    v15 = result;
-    nSourceWidtha = result;
     do
     {
       v16 = 0;
       if ( nDestinationWidth > 0 )
       {
-        v17 = v15 - (_DWORD)pxDestination;
+        ptrdiff_t rowDiff = srcRow - (char *)pxDestination;
         do
         {
           if ( v16 >= nWidth || v13 >= nHeight )
             v18 = 0;
           else
-            v18 = *((_BYTE *)pxDestination + v17 + v16);
+            v18 = *((_BYTE *)pxDestination + rowDiff + v16);
           *((_BYTE *)pxDestination + v16++) = v18;
         }
         while ( v16 < nDestinationWidth );
       }
       result = nDestinationHeight;
       ++v13;
-      v15 = v11 + nSourceWidtha;
+      srcRow += v11;
       pxDestination = (char *)pxDestination + nDestinationWidth;
-      nSourceWidtha += v11;
     }
     while ( v13 < nDestinationHeight );
   }

@@ -84,15 +84,9 @@ int __cdecl Primitive_AddToList(int nDepth, void *pxData)
 // source: b/2/pc/pc_primitive.c:247  [anchor-hash]
 void __cdecl Primitive_Close()
 {
-  int v0; // esi
-
   if ( Primitive_asPrimitive[0] )
   {
-    v0 = *(_DWORD *)((Primitive_asPrimitive[0] - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    Mem_DeAllocFn((void *)(uintptr_t)Primitive_asPrimitive[0]);
   }
   Primitive_asPrimitive[0] = 0;
 }

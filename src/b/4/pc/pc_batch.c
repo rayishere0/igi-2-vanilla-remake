@@ -354,89 +354,107 @@ signed int Batch_GetVertexBufferDescription()
   return Batch_ptIBList->nAllocated;
 }
 
+static struct Batch_VertexBuffer_t *s_apBatchHandles[512];
+static unsigned int s_nBatchHandles = 0;
+
+static unsigned int Batch_RegisterHandle(struct Batch_VertexBuffer_t *ptVB)
+{
+  if ( !ptVB )
+    return 0;
+  for ( unsigned int i = 0; i < s_nBatchHandles; ++i )
+  {
+    if ( s_apBatchHandles[i] == ptVB )
+      return i + 1;
+  }
+  if ( s_nBatchHandles < 512 )
+  {
+    s_apBatchHandles[s_nBatchHandles] = ptVB;
+    return ++s_nBatchHandles;
+  }
+  return 0;
+}
+
+struct Batch_VertexBuffer_t *Batch_ResolveHandle(unsigned int hHandle)
+{
+  if ( hHandle == 0 || hHandle > s_nBatchHandles )
+    return nullptr;
+  return s_apBatchHandles[hHandle - 1];
+}
+
 // source: b/4/pc/pc_batch.c:541  [size]
 unsigned int *__cdecl Batch_Flush(unsigned int *pnHandler, void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { unsigned int v7; };
-    struct { char igi2_o1[20]; struct Batch_SetStatesContext_s tContext; };
-    struct { char igi2_o2[36]; struct _D3DMATRIX tIdentity; };
-    char igi2_extent[100];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
-  _DWORD *v2; // esi
-  void (__cdecl *v3)(struct Batch_SetStatesContext_s *); // eax
-  void (__cdecl *v4)(struct Batch_SetStatesContext_s *); // eax
-  int v5; // eax
-  int v6; // ecx
+  struct Batch_SetStatesContext_s tContext;
+  struct _D3DMATRIX tIdentity;
+  struct Batch_VertexBuffer_t *v2;
+  struct Batch_IndexBuffer_t *ib;
+  void (__cdecl *v3)(struct Batch_SetStatesContext_s *);
+  void (__cdecl *v4)(struct Batch_SetStatesContext_s *);
 
-  v2 = (_DWORD *)*pnHandler;
-  if ( *pnHandler )
+  if ( !pnHandler || !*pnHandler )
+    return pnHandler;
+  v2 = Batch_ResolveHandle(*pnHandler);
+  *pnHandler = 0;
+  if ( !v2 )
+    return pnHandler;
+  ib = v2->ptIndexBuffer;
+  v2->ptVertexBuffer->lpVtbl->Unlock(v2->ptVertexBuffer);
+  ib->ptIndexBuffer->lpVtbl->Unlock(ib->ptIndexBuffer);
+  if ( v2->nBatchedVertices && ib->nBatchedIndices )
   {
-    *pnHandler = 0;
-    (*(void (__stdcall **)(_DWORD))(*(_DWORD *)*v2 + 48))(*v2);
-    (*(void (__stdcall **)(_DWORD))(**(_DWORD **)v2[2] + 48))(*(_DWORD *)v2[2]);
-    if ( v2[5] && *(_DWORD *)(v2[2] + 20) )
-    {
-      igi2_frame.tContext.nNumVertices = v2[5];
-      igi2_frame.tContext.nNumFaces = (int)(*(_DWORD *)(v2[2] + 20)) / 3;
-      igi2_frame.tContext.nNumObjects = v2[6];
-      igi2_frame.tContext.pxUserContext = pxContext;
-      v3 = (void (__cdecl *)(struct Batch_SetStatesContext_s *))v2[8];
-      if ( v3 )
-        v3(&igi2_frame.tContext);
-      Direct3D_tState.nHandle = *(_DWORD *)(*(_DWORD *)v2[1] + 24);
-      Direct3D_ptDevice->lpVtbl->SetVertexShader(Direct3D_ptDevice, Direct3D_tState.nHandle);
-      igi2_frame.v7 = *(_DWORD *)(*(_DWORD *)v2[1] + 20);
-      Direct3D_tState.aptStreamData[0] = (struct IDirect3DVertexBuffer8 *)*v2;
-      Direct3D_tState.anStride[0] = igi2_frame.v7;
-      Direct3D_ptDevice->lpVtbl->SetStreamSource(Direct3D_ptDevice, 0, Direct3D_tState.aptStreamData[0], igi2_frame.v7);
-      Direct3D_tState.ptIndexData = *(struct IDirect3DIndexBuffer8 **)v2[2];
-      Direct3D_tState.nBaseVertexIndex = 0;
-      Direct3D_ptDevice->lpVtbl->SetIndices(Direct3D_ptDevice, Direct3D_tState.ptIndexData, 0);
-      memset(&igi2_frame.tIdentity.m[2][3], 0, 16);
-      memset(&igi2_frame.tIdentity.m[1][2], 0, 16);
-      memset(&igi2_frame.tIdentity.m[0][1], 0, 16);
-      igi2_frame.tIdentity._44 = 1.0;
-      igi2_frame.tIdentity._33 = 1.0;
-      igi2_frame.tIdentity._22 = 1.0;
-      igi2_frame.tIdentity._11 = 1.0;
-      Direct3D_ptDevice->lpVtbl->SetTransform(Direct3D_ptDevice, (enum _D3DTRANSFORMSTATETYPE)256, &igi2_frame.tIdentity);
-      Direct3D_ptDevice->lpVtbl->DrawIndexedPrimitive(
-        Direct3D_ptDevice,
-        D3DPT_TRIANGLELIST,
-        v2[4],
-        v2[5],
-        *(_DWORD *)(v2[2] + 12),
-        (int)(*(_DWORD *)(v2[2] + 20)) / 3);
-      v4 = (void (__cdecl *)(struct Batch_SetStatesContext_s *))v2[9];
-      if ( v4 )
-        v4(&igi2_frame.tContext);
-      v5 = v2[2];
-      v2[4] += v2[5];
-      *(_DWORD *)(v5 + 12) += (int)(*(_DWORD *)(v5 + 20));
-      *(_DWORD *)(v2[2] + 28) = 0;
-      pnHandler = (unsigned int *)v2[2];
-      v2[8] = 0;
-      pnHandler[8] = 0;
-      v6 = v2[2];
-      v2[9] = 0;
-      *(_DWORD *)(v6 + 20) = 0;
-      v2[5] = 0;
-      v2[6] = 0;
-    }
-    else
-    {
-      *(_DWORD *)(v2[2] + 28) = 0;
-      pnHandler = (unsigned int *)v2[2];
-      v2[8] = 0;
-      pnHandler[8] = 0;
-      v2[9] = 0;
-    }
+    tContext.nNumVertices = v2->nBatchedVertices;
+    tContext.nNumFaces = ib->nBatchedIndices / 3;
+    tContext.nNumObjects = v2->nBatchedObjects;
+    tContext.pxUserContext = pxContext;
+    v3 = v2->pfUnsetStates;
+    if ( v3 )
+      v3(&tContext);
+    Direct3D_tState.nHandle = v2->ptChainHead->ptDesc->bFVF;
+    Direct3D_ptDevice->lpVtbl->SetVertexShader(Direct3D_ptDevice, Direct3D_tState.nHandle);
+    Direct3D_tState.aptStreamData[0] = v2->ptVertexBuffer;
+    Direct3D_tState.anStride[0] = v2->ptChainHead->ptDesc->nStride;
+    Direct3D_ptDevice->lpVtbl->SetStreamSource(
+      Direct3D_ptDevice,
+      0,
+      Direct3D_tState.aptStreamData[0],
+      Direct3D_tState.anStride[0]);
+    Direct3D_tState.ptIndexData = ib->ptIndexBuffer;
+    Direct3D_tState.nBaseVertexIndex = 0;
+    Direct3D_ptDevice->lpVtbl->SetIndices(Direct3D_ptDevice, Direct3D_tState.ptIndexData, 0);
+    memset(&tIdentity, 0, sizeof(tIdentity));
+    tIdentity._11 = 1.0;
+    tIdentity._22 = 1.0;
+    tIdentity._33 = 1.0;
+    tIdentity._44 = 1.0;
+    Direct3D_ptDevice->lpVtbl->SetTransform(Direct3D_ptDevice, (enum _D3DTRANSFORMSTATETYPE)256, &tIdentity);
+    Direct3D_ptDevice->lpVtbl->DrawIndexedPrimitive(
+      Direct3D_ptDevice,
+      D3DPT_TRIANGLELIST,
+      v2->iPosition,
+      v2->nBatchedVertices,
+      ib->iPosition,
+      ib->nBatchedIndices / 3);
+    v4 = (void (__cdecl *)(struct Batch_SetStatesContext_s *))v2[1].ptVertexBuffer;
+    if ( v4 )
+      v4(&tContext);
+    v2->iPosition += v2->nBatchedVertices;
+    ib->iPosition += ib->nBatchedIndices;
+    ib->pfUnsetStates = nullptr;
+    v2->pfUnsetStates = nullptr;
+    ib[1].ptIndexBuffer = nullptr;
+    ib->nBatchedIndices = 0;
+    v2[1].ptVertexBuffer = nullptr;
+    v2->nBatchedVertices = 0;
+    v2->nBatchedObjects = 0;
   }
-  return pnHandler;
+  else
+  {
+    ib->pfUnsetStates = nullptr;
+    v2->pfUnsetStates = nullptr;
+    ib[1].ptIndexBuffer = nullptr;
+    v2[1].ptVertexBuffer = nullptr;
+  }
+  return (unsigned int *)ib;
 }
 
 // source: b/4/pc/pc_batch.c:634  [size~]
@@ -458,60 +476,27 @@ int __cdecl Batch_GetLockedVertex(
   struct Batch_VBChain_t *v14; // edi
   struct Batch_IBChain_t *v15; // ebp
   struct Batch_VertexBuffer_t *VertexBuffer; // esi
-  struct Batch_IndexBuffer_t *IndexBuffer; // eax
-  int iPosition; // edx
   struct Batch_IndexBuffer_t *v19; // ebp
-  int v20; // ecx
   int v21; // ecx
-  void (__cdecl *v22)(struct Batch_SetStatesContext_s *); // eax
-  __int16 *v23; // edi
-  bool v24; // zf
-  enum _D3DFORMAT eFormat; // eax
-  int v26; // eax
-  char *v27; // edx
-  int v28; // edi
-  int v29; // ebx
-  int v30; // ebx
-  int v31; // eax
-  __int16 *v32; // ecx
-  __int16 v33; // di
-  int v34; // edx
-  int nBatchedIndices; // eax
-  int v36; // eax
-  unsigned __int8 **v37; // ecx
-  unsigned int *v38; // ecx
-  int v39; // edx
-  int v40; // eax
-  int v41; // edi
-  int v42; // ecx
-  int result; // eax
-  struct Batch_IndexBuffer_t *ptIndexBuffer; // ecx
   int v45; // [esp+28h] [ebp-8h]
-  struct Batch_IBChain_t *iVertexFormata = *(struct Batch_IBChain_t * *)&iVertexFormat; // [esp+34h] [ebp+4h] ARGSLOT
-  enum Batch_DynamicVertexBuffer_e iVertexFormatb = *(enum Batch_DynamicVertexBuffer_e *)&iVertexFormat; // [esp+34h] [ebp+4h] ARGSLOT
 
   v45 = 3 * nFacesToAdd;
   v14 = (struct Batch_VBChain_t *)Batch_ptVBList->papxElement[iVertexFormat];
   v15 = (struct Batch_IBChain_t *)Batch_ptIBList->papxElement[iIndexFormat];
-  iVertexFormata = v15;
   VertexBuffer = Batch_GetVertexBuffer(v14, pfCallback);
-  IndexBuffer = Batch_GetIndexBuffer(v15, pfCallback);
-  iPosition = VertexBuffer->iPosition;
-  v19 = IndexBuffer;
-  v20 = nVerticesToAdd + VertexBuffer->nBatchedVertices;
-  VertexBuffer->ptIndexBuffer = IndexBuffer;
-  if ( iPosition + v20 > v14->ptDesc->nMaxVertices
-    || (v21 = v45, v45 + IndexBuffer->iPosition + IndexBuffer->nBatchedIndices > iVertexFormata->ptDesc->nMaxIndices) )
+  v19 = Batch_GetIndexBuffer(v15, pfCallback);
+  VertexBuffer->ptIndexBuffer = v19;
+  if ( VertexBuffer->iPosition + nVerticesToAdd + VertexBuffer->nBatchedVertices > v14->ptDesc->nMaxVertices
+    || v45 + v19->iPosition + v19->nBatchedIndices > v15->ptDesc->nMaxIndices )
   {
-    iIndexFormat = (enum Batch_DynamicIndexBuffer_e)VertexBuffer;
-    Batch_Flush((unsigned int *)&iIndexFormat, pxContext);
-    v22 = pfUnsetCallback;
+    unsigned int flushHandle = Batch_RegisterHandle(VertexBuffer);
+    Batch_Flush(&flushHandle, pxContext);
     VertexBuffer->iPosition = 0;
     v19->iPosition = 0;
     VertexBuffer->pfUnsetStates = pfCallback;
     v19->pfUnsetStates = pfCallback;
-    VertexBuffer[1].ptVertexBuffer = (struct IDirect3DVertexBuffer8 *)v22;
-    v19[1].ptIndexBuffer = (struct IDirect3DIndexBuffer8 *)v22;
+    VertexBuffer[1].ptVertexBuffer = (struct IDirect3DVertexBuffer8 *)pfUnsetCallback;
+    v19[1].ptIndexBuffer = (struct IDirect3DIndexBuffer8 *)pfUnsetCallback;
     VertexBuffer->ptVertexBuffer->lpVtbl->Lock(
       VertexBuffer->ptVertexBuffer,
       0,
@@ -519,85 +504,40 @@ int __cdecl Batch_GetLockedVertex(
       &VertexBuffer->pxLockedVertices,
       0x2000u);
     v19->ptIndexBuffer->lpVtbl->Lock(v19->ptIndexBuffer, 0, 0, &v19->pxLockedIndices, 0x2000u);
-    v21 = v45;
   }
+  v21 = v45;
   VertexBuffer->ptChainHead = v14;
-  v23 = (__int16 *)pxSourceIndex;
-  v24 = pxSourceIndex == nullptr;
   VertexBuffer->ptIndexBuffer = v19;
-  v19->ptChainHead = iVertexFormata;
-  if ( !v24 )
+  v19->ptChainHead = v15;
+  if ( pxSourceIndex )
   {
-    eFormat = iVertexFormata->ptDesc->eFormat;
-    if ( eFormat == D3DFMT_INDEX32 )
+    int baseVertex = VertexBuffer->iPosition + VertexBuffer->nBatchedVertices - iStartVertex;
+    int idxStart = v19->iPosition + v19->nBatchedIndices;
+    if ( v15->ptDesc->eFormat == D3DFMT_INDEX32 )
     {
-      v26 = (int)&v19->pxLockedIndices[4 * v19->iPosition + 4 * v19->nBatchedIndices];
-      if ( v21 > 0 )
-      {
-        v27 = (char *)v23 - v26;
-        v28 = v21;
-        do
-        {
-          v29 = *(_DWORD *)&v27[v26] - iStartVertex;
-          v26 += 4;
-          --v28;
-          *(_DWORD *)(v26 - 4) = VertexBuffer->iPosition + VertexBuffer->nBatchedVertices + v29;
-        }
-        while ( v28 );
-      }
+      int32_t *src = (int32_t *)pxSourceIndex;
+      int32_t *dst = (int32_t *)v19->pxLockedIndices + idxStart;
+      for ( int i = 0; i < v21; ++i )
+        dst[i] = baseVertex + src[i];
     }
-    else if ( eFormat == D3DFMT_INDEX16 )
+    else if ( v15->ptDesc->eFormat == D3DFMT_INDEX16 )
     {
-      v30 = (int)&v19->pxLockedIndices[2 * v19->iPosition + 2 * v19->nBatchedIndices];
-      v31 = v21 / 2;
-      if ( v21 / 2 > 0 )
-      {
-        v32 = v23;
-        iIndexFormat = v30 - (_DWORD)v23;
-        iVertexFormatb = v31;
-        do
-        {
-          v33 = *v32;
-          v34 = ((unsigned __int16)v32[1] + VertexBuffer->nBatchedVertices + VertexBuffer->iPosition - iStartVertex) << 16;
-          v32 += 2;
-          *(_DWORD *)((char *)v32 + iIndexFormat - 4) = (unsigned __int16)(VertexBuffer->nBatchedVertices
-                                                                         + LOWORD(VertexBuffer->iPosition)
-                                                                         + v33
-                                                                         - iStartVertex)
-                                                      ^ v34;
-          --iVertexFormatb;
-        }
-        while ( iVertexFormatb );
-        v21 = v45;
-        v23 = (__int16 *)pxSourceIndex;
-      }
-      if ( (v21 & 1) != 0 )
-        *(_WORD *)(v30 + 2 * v21 - 2) = LOWORD(VertexBuffer->iPosition)
-                                      + LOWORD(VertexBuffer->nBatchedVertices)
-                                      - iStartVertex
-                                      + v23[v21 - 1];
+      uint16_t *src = (uint16_t *)pxSourceIndex;
+      uint16_t *dst = (uint16_t *)v19->pxLockedIndices + idxStart;
+      for ( int i = 0; i < v21; ++i )
+        dst[i] = (uint16_t)(baseVertex + src[i]);
     }
   }
-  nBatchedIndices = v19->nBatchedIndices;
-  v19->nOffset = nBatchedIndices + v19->iPosition;
-  v36 = v21 + nBatchedIndices;
-  v37 = ppxLockedVertex;
-  v19->nBatchedIndices = v36;
-  *v37 = VertexBuffer->pxLockedVertices;
-  v38 = pnHandler;
+  v19->nOffset = v19->nBatchedIndices + v19->iPosition;
+  v19->nBatchedIndices += v21;
+  *ppxLockedVertex = VertexBuffer->pxLockedVertices;
   *pnOffset = VertexBuffer->iPosition + VertexBuffer->nBatchedVertices;
-  v39 = nVerticesToAdd;
-  v40 = nObjectsToAdd;
-  *v38 = (unsigned int)VertexBuffer;
-  v41 = v39 + VertexBuffer->nBatchedVertices;
-  v42 = v40 + VertexBuffer->nBatchedObjects;
-  result = (int)pfUnsetCallback;
-  VertexBuffer->nBatchedObjects = v42;
-  ptIndexBuffer = VertexBuffer->ptIndexBuffer;
-  VertexBuffer->nBatchedVertices = v41;
-  ptIndexBuffer[1].ptIndexBuffer = (struct IDirect3DIndexBuffer8 *)result;
-  VertexBuffer[1].ptVertexBuffer = (struct IDirect3DVertexBuffer8 *)result;
-  return result;
+  *pnHandler = Batch_RegisterHandle(VertexBuffer);
+  VertexBuffer->nBatchedObjects += nObjectsToAdd;
+  VertexBuffer->nBatchedVertices += nVerticesToAdd;
+  v19[1].ptIndexBuffer = (struct IDirect3DIndexBuffer8 *)pfUnsetCallback;
+  VertexBuffer[1].ptVertexBuffer = (struct IDirect3DVertexBuffer8 *)pfUnsetCallback;
+  return (int)(intptr_t)pfUnsetCallback;
 }
 
 // source: b/4/pc/pc_batch.c:782  [size]

@@ -15,6 +15,10 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <signal.h>
+#include <ucontext.h>
+#include <dlfcn.h>
+#include <unwind.h>
 #include <android/log.h>
 #include <android/native_window.h>
 #include "android_native_app_glue.h"
@@ -105,6 +109,110 @@ static int android_map_retail_memory(void)
 __attribute__((constructor(101))) static void android_early_init_memory(void)
 {
     android_map_retail_memory();
+}
+
+struct CrashUnwindState {
+    int depth;
+};
+
+static _Unwind_Reason_Code android_crash_unwind_cb(struct _Unwind_Context *ctx, void *arg)
+{
+    struct CrashUnwindState *st = (struct CrashUnwindState *)arg;
+    uintptr_t pc = _Unwind_GetIP(ctx);
+    if (pc == 0) {
+        return _URC_END_OF_STACK;
+    }
+    Dl_info info;
+    if (dladdr((void *)pc, &info) && info.dli_fname) {
+        uintptr_t mod_off = pc - (uintptr_t)info.dli_fbase;
+        if (info.dli_sname) {
+            uintptr_t sym_off = pc - (uintptr_t)info.dli_saddr;
+            LOGE("  #%02d pc 0x%016lx %s (%s+0x%lx)",
+                 st->depth, (unsigned long)mod_off, info.dli_fname, info.dli_sname, (unsigned long)sym_off);
+        } else {
+            LOGE("  #%02d pc 0x%016lx %s",
+                 st->depth, (unsigned long)mod_off, info.dli_fname);
+        }
+    } else {
+        LOGE("  #%02d pc 0x%016lx (unknown)", st->depth, (unsigned long)pc);
+    }
+    st->depth++;
+    return st->depth >= 32 ? _URC_END_OF_STACK : _URC_NO_REASON;
+}
+
+static void android_crash_handler(int sig, siginfo_t *si, void *uctx)
+{
+    static volatile sig_atomic_t s_crashed = 0;
+    if (s_crashed) {
+        _exit(128 + sig);
+    }
+    s_crashed = 1;
+
+    ucontext_t *uc = (ucontext_t *)uctx;
+    uintptr_t pc = 0, sp = 0, lr = 0;
+#if defined(__aarch64__)
+    if (uc) {
+        pc = (uintptr_t)uc->uc_mcontext.pc;
+        sp = (uintptr_t)uc->uc_mcontext.sp;
+        lr = (uintptr_t)uc->uc_mcontext.regs[30];
+    }
+#endif
+    LOGE("=== FATAL SIGNAL %d (%s) code=%d fault_addr=%p ===",
+         sig, strsignal(sig), si ? si->si_code : 0, si ? si->si_addr : NULL);
+    Dl_info pc_info = {0}, lr_info = {0};
+    if (pc && dladdr((void *)pc, &pc_info)) {
+        LOGE("PC=0x%016lx (%s +0x%lx, %s +0x%lx) SP=0x%016lx",
+             (unsigned long)pc,
+             pc_info.dli_fname ? pc_info.dli_fname : "?",
+             (unsigned long)(pc - (uintptr_t)pc_info.dli_fbase),
+             pc_info.dli_sname ? pc_info.dli_sname : "?",
+             pc_info.dli_sname ? (unsigned long)(pc - (uintptr_t)pc_info.dli_saddr) : 0UL,
+             (unsigned long)sp);
+    } else {
+        LOGE("PC=0x%016lx SP=0x%016lx", (unsigned long)pc, (unsigned long)sp);
+    }
+    if (lr && dladdr((void *)lr, &lr_info)) {
+        LOGE("LR=0x%016lx (%s +0x%lx, %s +0x%lx)",
+             (unsigned long)lr,
+             lr_info.dli_fname ? lr_info.dli_fname : "?",
+             (unsigned long)(lr - (uintptr_t)lr_info.dli_fbase),
+             lr_info.dli_sname ? lr_info.dli_sname : "?",
+             lr_info.dli_sname ? (unsigned long)(lr - (uintptr_t)lr_info.dli_saddr) : 0UL);
+    }
+#if defined(__aarch64__)
+    if (uc) {
+        for (int i = 0; i < 30; i += 4) {
+            LOGE("x%02d=%016llx x%02d=%016llx x%02d=%016llx x%02d=%016llx",
+                 i, (unsigned long long)uc->uc_mcontext.regs[i],
+                 i + 1, (unsigned long long)uc->uc_mcontext.regs[i + 1],
+                 i + 2, (unsigned long long)(i + 2 < 30 ? uc->uc_mcontext.regs[i + 2] : 0),
+                 i + 3, (unsigned long long)(i + 3 < 30 ? uc->uc_mcontext.regs[i + 3] : 0));
+        }
+    }
+#endif
+    LOGE("Backtrace:");
+    struct CrashUnwindState st = {0};
+    _Unwind_Backtrace(android_crash_unwind_cb, &st);
+    _exit(128 + sig);
+}
+
+static void android_install_crash_handler(void)
+{
+    static uint8_t s_altstack[65536];
+    stack_t ss;
+    ss.ss_sp = s_altstack;
+    ss.ss_size = sizeof(s_altstack);
+    ss.ss_flags = 0;
+    sigaltstack(&ss, NULL);
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = android_crash_handler;
+    sa.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGABRT, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGILL, &sa, NULL);
 }
 
 /* Host BSS copies of retail pointer tables (runtime/android_pointer_globals.c).
@@ -264,6 +372,9 @@ static void android_init_app_context(void)
     ctx->zLogFileName = "igi2.log";
     ctx->zApplicationName = "IGI2 - Covert Strike";
     ctx->isActive = 1;
+    /* isDebugged gates Flow_RunHandler's Screen_eDrawQTaskEvent pass when
+     * isActive is true (pc_main.c sets both to true). */
+    ctx->isDebugged = 1;
     /* isMainMenu is a decompiler misnomer: AppContext_IsDraw() returns
      * isMainMenu == false, so 1 meant dedicated-server-style no-draw mode
      * and gated Direct3D_Open/SetMode/EnumDevices plus ~60 draw sites.
@@ -275,7 +386,10 @@ static void android_init_app_context(void)
     } else {
         LOGW("No D3D8 backend linked (Igi2_Direct3DCreate8 missing): drawing disabled, cornflower clear only.");
     }
-    ctx->isEditorState = 0;
+    /* isEditorState is a decompiler misnomer (pc_main.c sets it to true by
+     * default, and Game_ParseLevelCB sets it to false on -levelN): when true,
+     * App_Open enters normal intro/main-menu flow (eRequestedEvent = 2). */
+    ctx->isEditorState = 1;
     ctx->nPort = -1;
     ctx->zIP[0] = '\0';
     strncpy(ctx->zPlayer, "MR_NOT_NAMED", sizeof(ctx->zPlayer) - 1);
@@ -357,6 +471,7 @@ static void android_handle_cmd(struct android_app *app, int32_t cmd)
 
 void android_main(struct android_app *state)
 {
+    android_install_crash_handler();
     LOGI("================================================================");
     LOGI("IGI 2: Covert Strike -- Android ARM64 NativeActivity Launch");
     LOGI("Stage 2: Process started, initializing runtime...");
@@ -390,7 +505,7 @@ void android_main(struct android_app *state)
         int events;
         struct android_poll_source *source;
 
-        while ((ident = ALooper_pollOnce(g_bAnimating ? 16 : -1, NULL, &events, (void **)&source)) >= 0) {
+        while ((ident = ALooper_pollOnce(g_bAnimating ? 0 : -1, NULL, &events, (void **)&source)) >= 0) {
             if (source != NULL) {
                 source->process(state, source);
             }

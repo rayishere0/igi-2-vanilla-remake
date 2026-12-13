@@ -156,6 +156,14 @@ static void on_wgpu_log(WGPULogLevel level, WGPUStringView message, void *userda
     LOGI("[wgpu-native][%d] %.*s", (int)level, (int)message.length, message.data ? message.data : "");
 }
 
+static void on_wgpu_uncaptured_error(WGPUDevice const *device, WGPUErrorType type,
+                                     WGPUStringView message, void *userdata1, void *userdata2)
+{
+    (void)device; (void)userdata1; (void)userdata2;
+    LOGE("[wgpu-uncaptured][type=%d] %.*s", (int)type, (int)message.length,
+         message.data ? message.data : "");
+}
+
 int wgpu_backend_init(void *native_window, int width, int height)
 {
     if (!native_window) {
@@ -243,6 +251,12 @@ int wgpu_backend_init(void *native_window, int width, int height)
         .defaultQueue = {
             .nextInChain = NULL,
             .label = WGPU_STR("IGI2 Queue"),
+        },
+        .uncapturedErrorCallbackInfo = {
+            .nextInChain = NULL,
+            .callback = on_wgpu_uncaptured_error,
+            .userdata1 = NULL,
+            .userdata2 = NULL,
         },
     };
     WGPURequestDeviceCallbackInfo devCallbackInfo = {

@@ -19,7 +19,7 @@ struct QReference_s *__cdecl QReference_NewFn(
   }
   else
   {
-    result = (struct QReference_s *)Mem_AllocFn(12, 4);
+    result = (struct QReference_s *)Mem_AllocFn(sizeof(struct QReference_s), _Alignof(struct QReference_s));
   }
   result->ptPrev = nullptr;
   result->ptNext = nullptr;
@@ -44,11 +44,7 @@ void __cdecl QReference_Delete(struct QReference_s *ptQReference, struct MemPool
   }
   else
   {
-    v3 = *(_DWORD *)((unsigned int)&ptQReference[-1].pxObject & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    Mem_DeAllocFn(ptQReference);
   }
 }
 

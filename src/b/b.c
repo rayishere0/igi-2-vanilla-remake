@@ -48,7 +48,7 @@ void __cdecl B_Open()
   memset(RenderMode_atRenderModeMethod, 0, sizeof(RenderMode_atRenderModeMethod));
   RenderMode_nSP = 8;
   RenderMode_eActiveRenderMode = -1;
-  Primitive_asPrimitive[0] = (unsigned int)Mem_AllocFn(0x80000, 4);
+  Primitive_asPrimitive[0] = (uintptr_t)Mem_AllocFn(0x80000, 4);
   IGI2_RDR_BC10("B_Open: entering Display_Open");
   Display_Open();
   IGI2_RDR_BC("B_Open: Display_Open returned");

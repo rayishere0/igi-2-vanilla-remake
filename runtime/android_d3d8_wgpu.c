@@ -34,6 +34,7 @@
 #include <android/log.h>
 
 #include "webgpu/webgpu.h"
+#include "webgpu/wgpu.h"
 #include "wgpu_backend.h"
 #include "android_d3d8_internal.h"
 
@@ -152,6 +153,8 @@ static WGPUBindGroupLayout g_bgl_u, g_bgl_t;
 static WGPUPipelineLayout g_pl;
 static WGPUTextureView g_white_view;
 static WGPUTexture g_white;
+static WGPUBindGroup g_white_group;
+static WGPUSampler sampler_for(uint32_t key);
 static WGPUSampler g_samplers[1024];
 static WGPUTexture g_depth;
 static WGPUTextureView g_depth_view;
@@ -168,6 +171,52 @@ static WGPUStringView sv(const char *s) { return (WGPUStringView){ s, WGPU_STRLE
 typedef struct { uint32_t id, w, h, levels; WGPUTexture tex; WGPUTextureView view; } GTex;
 static GTex g_tex[TEX_CAP];
 
+/* Defer GPU resource release by several presents so in-flight Adreno Vulkan
+ * command buffers never hit an unmapped VkImage / VkBuffer page fault. */
+#define RETIRE_CAP 1024
+typedef struct {
+    uint64_t frame;
+    WGPUTexture tex;
+    WGPUTextureView view;
+    WGPUBuffer buf;
+} GRetired;
+static GRetired g_retired[RETIRE_CAP];
+static uint32_t g_nretired = 0;
+static uint64_t g_present_seq = 0;
+
+static void retire_texture(WGPUTexture tex, WGPUTextureView view) {
+    if (!tex && !view) return;
+    if (g_nretired < RETIRE_CAP) {
+        g_retired[g_nretired++] = (GRetired){ g_present_seq, tex, view, NULL };
+    } else {
+        if (view) wgpuTextureViewRelease(view);
+        if (tex) wgpuTextureRelease(tex);
+    }
+}
+
+static void retire_buffer(WGPUBuffer buf) {
+    if (!buf) return;
+    if (g_nretired < RETIRE_CAP) {
+        g_retired[g_nretired++] = (GRetired){ g_present_seq, NULL, NULL, buf };
+    } else {
+        wgpuBufferRelease(buf);
+    }
+}
+
+static void collect_retired(int force_all) {
+    uint32_t keep = 0;
+    for (uint32_t i = 0; i < g_nretired; i++) {
+        if (force_all || g_present_seq >= g_retired[i].frame + 4) {
+            if (g_retired[i].view) wgpuTextureViewRelease(g_retired[i].view);
+            if (g_retired[i].tex) wgpuTextureRelease(g_retired[i].tex);
+            if (g_retired[i].buf) wgpuBufferRelease(g_retired[i].buf);
+        } else {
+            g_retired[keep++] = g_retired[i];
+        }
+    }
+    g_nretired = keep;
+}
+
 static GTex *tex_slot(uint32_t id, int create) {
     for (uint32_t i = 0, h = id * 2654435761u; i < TEX_CAP; i++) {
         GTex *g = &g_tex[(h + i) & (TEX_CAP - 1)];
@@ -180,6 +229,7 @@ static GTex *tex_slot(uint32_t id, int create) {
 static int ensure_resources(void) {
     if (g_shader) return 1;
     if (!wgpu_backend_is_wgpu()) return 0;
+    wgpuSetLogLevel(WGPULogLevel_Info);
     g_dev = (WGPUDevice)wgpu_backend_device();
     g_queue = (WGPUQueue)wgpu_backend_queue();
     g_surf_fmt = (WGPUTextureFormat)wgpu_backend_surface_format();
@@ -233,6 +283,20 @@ static int ensure_resources(void) {
     lay.bytesPerRow = 4; lay.rowsPerImage = 1;
     WGPUExtent3D ex = { 1, 1, 1 };
     wgpuQueueWriteTexture(g_queue, &dst, px, 4, &lay, &ex);
+    {
+        WGPUBindGroupEntry we[8];
+        for (int s = 0; s < 4; s++) {
+            we[2 * s] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
+            we[2 * s].binding = (uint32_t)(2 * s);
+            we[2 * s].textureView = g_white_view;
+            we[2 * s + 1] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
+            we[2 * s + 1].binding = (uint32_t)(2 * s + 1);
+            we[2 * s + 1].sampler = sampler_for(436);
+        }
+        WGPUBindGroupDescriptor wgd = WGPU_BIND_GROUP_DESCRIPTOR_INIT;
+        wgd.layout = g_bgl_t; wgd.entryCount = 8; wgd.entries = we;
+        g_white_group = wgpuDeviceCreateBindGroup(g_dev, &wgd);
+    }
     LOGI("IGI2_RENDERER_V1 wgpu executor ready, surface format %d", (int)g_surf_fmt);
     return 1;
 }
@@ -244,9 +308,7 @@ int igi2_gpu_upload_texture(uint32_t id, uint32_t levels, const uint32_t w[14], 
     GTex *g = tex_slot(id, 1);
     if (!g) { LOGW("texture table full, id %u dropped", id); return 0; }
     if (g->tex && (g->w != w[0] || g->h != h[0] || g->levels != levels)) {
-        wgpuTextureViewRelease(g->view);
-        wgpuTextureDestroy(g->tex);
-        wgpuTextureRelease(g->tex);
+        retire_texture(g->tex, g->view);
         g->tex = NULL; g->view = NULL;
     }
     if (!g->tex) {
@@ -260,6 +322,7 @@ int igi2_gpu_upload_texture(uint32_t id, uint32_t levels, const uint32_t w[14], 
         g->view = wgpuTextureCreateView(g->tex, NULL);
         g->w = w[0]; g->h = h[0]; g->levels = levels;
     }
+    LOGI("igi2_gpu_upload_texture id=%u levels=%u w0=%u h0=%u", id, levels, w[0], h[0]);
     const uint8_t *p = rgba;
     for (uint32_t l = 0; l < levels; l++) {
         if (!w[l] || !h[l]) break;
@@ -279,14 +342,7 @@ int igi2_gpu_upload_texture(uint32_t id, uint32_t levels, const uint32_t w[14], 
 void igi2_gpu_destroy_texture(uint32_t id) {
     GTex *g = id ? tex_slot(id, 0) : NULL;
     if (!g || !g->tex) return;
-    /* Frames are submitted whole in Present and resources are only released
-     * by the game outside a recorded draw's lifetime in practice; a draw
-     * already recorded this frame keeps the id, finds no texture, and samples
-     * white instead of dereferencing anything. */
-    wgpuTextureViewRelease(g->view);
-    wgpuTextureDestroy(g->tex);
-    wgpuTextureRelease(g->tex);
-    g->tex = NULL; g->view = NULL; g->w = g->h = g->levels = 0;
+    LOGI("igi2_gpu_destroy_texture id=%u seq=%llu (TEST: keeping alive)", id, (unsigned long long)g_present_seq);
 }
 
 static WGPUAddressMode addr_mode(uint32_t m) {
@@ -383,6 +439,11 @@ static WGPURenderPipeline pipeline_for(const Igi2PKey *k) {
     pd.multisample.count = 1; pd.multisample.mask = 0xFFFFFFFFu;
     g_pipes[g_npipes].k = *k;
     g_pipes[g_npipes].p = wgpuDeviceCreateRenderPipeline(g_dev, &pd);
+    LOGI("pipeline_for[%u]: topo=%u cull=%u blend=%u src=%u dst=%u op=%u zen=%u zwrite=%u zfunc=%u cmask=%u -> %p",
+         g_npipes, (unsigned)k->topo, (unsigned)k->cull, (unsigned)k->blend,
+         (unsigned)k->src, (unsigned)k->dst, (unsigned)k->op,
+         (unsigned)k->zen, (unsigned)k->zwrite, (unsigned)k->zfunc, (unsigned)k->cmask,
+         (void *)g_pipes[g_npipes].p);
     return g_pipes[g_npipes++].p;
 }
 
@@ -395,7 +456,7 @@ static int ensure_buffer(WGPUBuffer *buf, uint64_t *have, uint64_t need, WGPUBuf
     bd.size = size; bd.usage = usage | WGPUBufferUsage_CopyDst;
     WGPUBuffer b = wgpuDeviceCreateBuffer(g_dev, &bd);
     if (!b) return 0;
-    if (*buf) { wgpuBufferDestroy(*buf); wgpuBufferRelease(*buf); }
+    if (*buf) { retire_buffer(*buf); }
     *buf = b; *have = size;
     return 1;
 }
@@ -409,7 +470,7 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
     if (!target) return 0;
 
     if (!g_depth || g_depth_w != sw || g_depth_h != sh) {
-        if (g_depth) { wgpuTextureViewRelease(g_depth_view); wgpuTextureDestroy(g_depth); wgpuTextureRelease(g_depth); }
+        if (g_depth) { retire_texture(g_depth, g_depth_view); g_depth = NULL; g_depth_view = NULL; }
         WGPUTextureDescriptor td = WGPU_TEXTURE_DESCRIPTOR_INIT;
         td.size = (WGPUExtent3D){ (uint32_t)sw, (uint32_t)sh, 1 };
         td.format = WGPUTextureFormat_Depth24PlusStencil8;
@@ -425,11 +486,14 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
         vtotal += ((uint64_t)f->draws[i].nverts * sizeof(Igi2CVert) + 255) & ~255ull;
     WGPUBindGroup *groups = NULL;
     WGPUBindGroup bg_u = NULL;
+    WGPURenderPipeline *pipes = NULL;
     int staged = ensure_buffer(&g_vbuf, &g_vbuf_size, vtotal, WGPUBufferUsage_Vertex) &&
                  ensure_buffer(&g_ubuf, &g_ubuf_size, (uint64_t)(f->ndraws ? f->ndraws : 1) * USTRIDE,
                                WGPUBufferUsage_Uniform);
+    int skip_draw = (g_present_seq >= 1 && g_present_seq < 25);
     if (staged && f->ndraws) {
         groups = calloc(f->ndraws, sizeof *groups);
+        pipes = calloc(f->ndraws, sizeof *pipes);
         uint64_t voff = 0;
         for (uint32_t i = 0; i < f->ndraws; i++) {
             const Igi2Draw *d = &f->draws[i];
@@ -437,6 +501,24 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
             if (bytes) wgpuQueueWriteBuffer(g_queue, g_vbuf, voff, d->verts, (size_t)bytes);
             voff += (bytes + 255) & ~255ull;
             wgpuQueueWriteBuffer(g_queue, g_ubuf, (uint64_t)i * USTRIDE, &d->u, sizeof d->u);
+            if (!skip_draw && d->nverts) {
+                pipes[i] = pipeline_for(&d->key);
+                if (g_present_seq < 40) {
+                    WGPUBindGroupEntry te[8];
+                    for (int s = 0; s < 4; s++) {
+                        GTex *g = d->slot_id[s] ? tex_slot(d->slot_id[s], 0) : NULL;
+                        te[2 * s] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
+                        te[2 * s].binding = (uint32_t)(2 * s);
+                        te[2 * s].textureView = g && g->view ? g->view : g_white_view;
+                        te[2 * s + 1] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
+                        te[2 * s + 1].binding = (uint32_t)(2 * s + 1);
+                        te[2 * s + 1].sampler = sampler_for(d->samp_key[s]);
+                    }
+                    WGPUBindGroupDescriptor tbd = WGPU_BIND_GROUP_DESCRIPTOR_INIT;
+                    tbd.layout = g_bgl_t; tbd.entryCount = 8; tbd.entries = te;
+                    groups[i] = wgpuDeviceCreateBindGroup(g_dev, &tbd);
+                }
+            }
         }
         WGPUBindGroupEntry be = WGPU_BIND_GROUP_ENTRY_INIT;
         be.binding = 0; be.buffer = g_ubuf; be.size = sizeof(Igi2Uniforms);
@@ -475,12 +557,12 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
     float ox = ((float)sw - lw * scale) * 0.5f, oy = ((float)sh - lh * scale) * 0.5f;
 
     uint64_t voff = 0;
-    for (uint32_t i = 0; staged && bg_u && pass && i < f->ndraws; i++) {
+    for (uint32_t i = 0; !skip_draw && staged && bg_u && pass && i < f->ndraws; i++) {
         const Igi2Draw *d = &f->draws[i];
         uint64_t bytes = (uint64_t)d->nverts * sizeof(Igi2CVert);
         uint64_t this_off = voff;
         voff += (bytes + 255) & ~255ull;
-        if (!d->nverts) continue;
+        if (!d->nverts || !pipes[i]) continue;
         float vx, vy, vw, vh;
         if (d->full_viewport) { vx = ox; vy = oy; vw = lw * scale; vh = lh * scale; }
         else {
@@ -492,35 +574,86 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
             if (vy + vh > sh) vh = (float)sh - vy;
         }
         if (vw <= 0 || vh <= 0) continue;
-        WGPUBindGroupEntry te[8];
-        for (int s = 0; s < 4; s++) {
-            GTex *g = d->slot_id[s] ? tex_slot(d->slot_id[s], 0) : NULL;
-            te[2 * s] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
-            te[2 * s].binding = (uint32_t)(2 * s);
-            te[2 * s].textureView = g && g->view ? g->view : g_white_view;
-            te[2 * s + 1] = (WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
-            te[2 * s + 1].binding = (uint32_t)(2 * s + 1);
-            te[2 * s + 1].sampler = sampler_for(d->samp_key[s]);
-        }
-        WGPUBindGroupDescriptor bgd = WGPU_BIND_GROUP_DESCRIPTOR_INIT;
-        bgd.layout = g_bgl_t; bgd.entryCount = 8; bgd.entries = te;
-        groups[i] = wgpuDeviceCreateBindGroup(g_dev, &bgd);
-        if (!groups[i]) continue;
+        WGPUBindGroup tex_bg = (g_present_seq < 40) ? groups[i] : g_white_group;
+        if (!tex_bg) continue;
         float minz = d->minz < 0 ? 0 : d->minz > 1 ? 1 : d->minz;
         float maxz = d->maxz > minz ? (d->maxz > 1 ? 1 : d->maxz) : 1.f;
         wgpuRenderPassEncoderSetViewport(pass, vx, vy, vw, vh, minz, maxz);
-        wgpuRenderPassEncoderSetPipeline(pass, pipeline_for(&d->key));
+        wgpuRenderPassEncoderSetPipeline(pass, pipes[i]);
         uint32_t uoff = i * USTRIDE;
         wgpuRenderPassEncoderSetBindGroup(pass, 0, bg_u, 1, &uoff);
-        wgpuRenderPassEncoderSetBindGroup(pass, 1, groups[i], 0, NULL);
+        wgpuRenderPassEncoderSetBindGroup(pass, 1, tex_bg, 0, NULL);
         wgpuRenderPassEncoderSetVertexBuffer(pass, 0, g_vbuf, this_off, bytes);
         wgpuRenderPassEncoderDraw(pass, d->nverts, 1, 0, 0);
     }
+    free(pipes);
     if (pass) { wgpuRenderPassEncoderEnd(pass); wgpuRenderPassEncoderRelease(pass); }
+    {
+        static Igi2Draw s_prev_d;
+        static Igi2CVert s_prev_v[6];
+        static int s_has_prev = 0;
+        if (g_present_seq >= 40 && f->ndraws > 0) {
+            const Igi2Draw *d = &f->draws[0];
+            if (s_has_prev && d->nverts <= 6) {
+                int key_diff = memcmp(&s_prev_d.key, &d->key, sizeof(d->key));
+                int u_diff = memcmp(&s_prev_d.u, &d->u, sizeof(d->u));
+                int vp_diff = memcmp(s_prev_d.vp, d->vp, sizeof(d->vp));
+                int slot_diff = memcmp(s_prev_d.slot_id, d->slot_id, sizeof(d->slot_id));
+                int samp_diff = memcmp(s_prev_d.samp_key, d->samp_key, sizeof(d->samp_key));
+                if (key_diff || u_diff || vp_diff || slot_diff || samp_diff ||
+                    s_prev_d.minz != d->minz || s_prev_d.maxz != d->maxz || s_prev_d.nverts != d->nverts) {
+                    LOGI("DIFF seq=%llu key=%d u=%d vp=%d slot=%d samp=%d minz=%.3f maxz=%.3f slots=(%u,%u,%u,%u) samps=(%u,%u,%u,%u)",
+                         (unsigned long long)g_present_seq, key_diff, u_diff, vp_diff, slot_diff, samp_diff,
+                         d->minz, d->maxz, d->slot_id[0], d->slot_id[1], d->slot_id[2], d->slot_id[3],
+                         d->samp_key[0], d->samp_key[1], d->samp_key[2], d->samp_key[3]);
+                }
+                for (uint32_t v = 0; v < d->nverts; v++) {
+                    Igi2CVert a = s_prev_v[v], b = d->verts[v];
+                    a.diffuse = b.diffuse = 0;
+                    if (memcmp(&a, &b, sizeof(a)) != 0) {
+                        LOGI("DIFF VERT seq=%llu v=%u spec=0x%x tc1=(%.2f,%.2f)",
+                             (unsigned long long)g_present_seq, v, d->verts[v].specular,
+                             d->verts[v].tc[1][0], d->verts[v].tc[1][1]);
+                    }
+                }
+            }
+            s_prev_d = *d;
+            if (d->nverts <= 6) memcpy(s_prev_v, d->verts, d->nverts * sizeof(Igi2CVert));
+            s_has_prev = 1;
+        }
+    }
+    if (g_present_seq >= 40) {
+        GTex *g1 = tex_slot(1, 0);
+        LOGI("present_frame seq=%llu skip=%d ndraws=%u vtotal=%llu sw=%d sh=%d lw=%.0f lh=%.0f clear=0x%x/%x target=%p view=%p depth=%p g1_view=%p",
+             (unsigned long long)g_present_seq, skip_draw, f->ndraws, (unsigned long long)vtotal,
+             sw, sh, lw, lh, f->clear_flags, f->clear_color, (void *)target, (void *)view, (void *)g_depth_view,
+             (void *)(g1 ? g1->view : NULL));
+        for (uint32_t i = 0; i < f->ndraws; i++) {
+            const Igi2Draw *d = &f->draws[i];
+            LOGI("  draw[%u] nverts=%u topo=%u slot0=%u samp0=%u blend=%u src=%u dst=%u vp=(%.1f,%.1f,%.1f,%.1f) full=%d flags=(%u,%u,%u,%u) st0=(%u,%u,%u,%u)",
+                 i, d->nverts, (unsigned)d->key.topo, d->slot_id[0], d->samp_key[0],
+                 (unsigned)d->key.blend, (unsigned)d->key.src, (unsigned)d->key.dst,
+                 d->vp[0], d->vp[1], d->vp[2], d->vp[3], d->full_viewport,
+                 d->u.flags[0], d->u.flags[1], d->u.flags[2], d->u.flags[3],
+                 d->u.st0[0], d->u.st0[1], d->u.st0[2], d->u.st0[3]);
+            for (uint32_t v = 0; v < d->nverts && v < 6; v++) {
+                LOGI("    v[%u]=(%.2f,%.2f,%.2f,%.2f) dif=0x%08x tc0=(%.3f,%.3f)",
+                     v, d->verts[v].x, d->verts[v].y, d->verts[v].z, d->verts[v].w,
+                     d->verts[v].diffuse, d->verts[v].tc[0][0], d->verts[v].tc[0][1]);
+            }
+        }
+    }
     WGPUCommandBuffer cb = wgpuCommandEncoderFinish(enc, NULL);
     wgpuQueueSubmit(g_queue, 1, &cb);
     wgpuCommandBufferRelease(cb);
     wgpuCommandEncoderRelease(enc);
+    if (g_present_seq >= 40) {
+        LOGI("present_frame seq=%llu submit returned", (unsigned long long)g_present_seq);
+    }
+    wgpuDevicePoll(g_dev, WGPU_TRUE, NULL);
+    if (g_present_seq >= 40) {
+        LOGI("present_frame seq=%llu poll(TRUE) returned", (unsigned long long)g_present_seq);
+    }
     if (groups) {
         for (uint32_t i = 0; i < f->ndraws; i++) if (groups[i]) wgpuBindGroupRelease(groups[i]);
         free(groups);
@@ -529,5 +662,7 @@ int igi2_gpu_present_frame(const Igi2Frame *f) {
     wgpuTextureViewRelease(view);
     int ok = wgpu_backend_present_surface();
     wgpuTextureRelease(target);
+    g_present_seq++;
+    collect_retired(0);
     return ok;
 }

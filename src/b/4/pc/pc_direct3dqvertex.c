@@ -819,6 +819,7 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
       v9 = v1->nStripLength;
       if ( v9 <= 2 )
       {
+        int nOffset = 0;
         Batch_GetLockedVertex(
           BATCH_XYZRHWDIFFUSETEX1,
           BATCH_INDEX16,
@@ -831,19 +832,13 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
           Direct3DQVertex_UnsetStates,
           v2,
           (unsigned __int8 **)&igi2_frame.ptVertices,
-          (int *)&ptStrip,
+          &nOffset,
           (unsigned int *)&dword_834D9A8);
-        v19 = &igi2_frame.ptVertices[(_DWORD)ptStrip];
-        if ( dword_834D9A8 )
-        {
-          v20 = *((_DWORD *)dword_834D9A8 + 2);
-          v21 = *(_DWORD *)(v20 + 8);
-          v3 = *(_DWORD *)(v20 + 16);
-        }
-        else
-        {
-          v21 = 0;
-        }
+        v19 = &igi2_frame.ptVertices[nOffset];
+        uint16_t *pIdx = nullptr;
+        struct Batch_VertexBuffer_t *vb = Batch_ResolveHandle((unsigned int)(uintptr_t)dword_834D9A8);
+        if ( vb && vb->ptIndexBuffer )
+          pIdx = (uint16_t *)vb->ptIndexBuffer->pxLockedIndices + vb->ptIndexBuffer->nOffset;
         qmemcpy(v19, v1->ptDirect3DQVertex, sizeof(struct Direct3DQVertex_s));
         qmemcpy(&v19[1], v1->ptDirect3DQVertex, sizeof(struct Direct3DQVertex_s));
         v19[1].vX = v1->ptDirect3DQVertex[1].vX;
@@ -852,17 +847,17 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
         v19[2].vY = v1->ptDirect3DQVertex[1].vY;
         v19[2].vV = v1->ptDirect3DQVertex[1].vV;
         qmemcpy(&v19[3], &v1->ptDirect3DQVertex[1], sizeof(struct Direct3DQVertex_s));
-        v22 = (__int16)ptStrip;
-        *(_WORD *)(v21 + 2 * v3) = (_WORD)ptStrip;
-        *(_WORD *)(v21 + 2 * v3 + 2) = v22 + 1;
-        *(_WORD *)(v21 + 2 * v3 + 4) = v22 + 2;
-        *(_WORD *)(v21 + 2 * v3 + 6) = v22 + 1;
-        v23 = (_WORD *)(v21 + 2 * v3 + 8);
-        *v23 = v22 + 3;
-        v23[1] = v22 + 2;
+        v22 = (__int16)nOffset;
+        pIdx[0] = v22;
+        pIdx[1] = v22 + 1;
+        pIdx[2] = v22 + 2;
+        pIdx[3] = v22 + 1;
+        pIdx[4] = v22 + 3;
+        pIdx[5] = v22 + 2;
       }
       else
       {
+        int nOffset = 0;
         Batch_GetLockedVertex(
           BATCH_XYZRHWDIFFUSETEX1,
           BATCH_INDEX16,
@@ -875,22 +870,14 @@ void __cdecl Direct3DQVertex_DrawStrip(struct Direct3DQVertexStrip_s *ptStrip)
           Direct3DQVertex_UnsetStates,
           v2,
           (unsigned __int8 **)&igi2_frame.ptVertices,
-          (int *)&ptStrip,
+          &nOffset,
           (unsigned int *)&dword_834D9A8);
-        v10 = (__int16)ptStrip;
-        if ( dword_834D9A8 )
-        {
-          v11 = *((_DWORD *)dword_834D9A8 + 2);
-          v12 = *(_DWORD *)(v11 + 8);
-          v13 = *(_DWORD *)(v11 + 16);
-        }
-        else
-        {
-          v12 = 0;
-          v13 = 0;
-        }
-        v14 = (_WORD *)(v12 + 2 * v13);
-        qmemcpy(&igi2_frame.ptVertices[(_DWORD)ptStrip], v1->ptDirect3DQVertex, 28 * v1->nStripLength);
+        v10 = (__int16)nOffset;
+        v14 = nullptr;
+        struct Batch_VertexBuffer_t *vb = Batch_ResolveHandle((unsigned int)(uintptr_t)dword_834D9A8);
+        if ( vb && vb->ptIndexBuffer )
+          v14 = (_WORD *)((uint16_t *)vb->ptIndexBuffer->pxLockedIndices + vb->ptIndexBuffer->nOffset);
+        qmemcpy(&igi2_frame.ptVertices[nOffset], v1->ptDirect3DQVertex, sizeof(struct Direct3DQVertex_s) * v1->nStripLength);
         v15 = 0;
         if ( v1->nStripLength - 2 > 0 )
         {
@@ -922,37 +909,28 @@ void __cdecl Direct3DQVertex_ClipLineCallback(struct QVertexTransformedVertex_t 
 {
   if ( !*(_DWORD *)pxContext )
   {
+    struct QVertex_s *dst = ((struct QVertexStripContext_s *)pxContext)->atQVertex;
     *(_DWORD *)pxContext = 1;
-    **((_DWORD **)pxContext + 4) = LODWORD((*atVertex)->tViewVertex.vX);
-    *(float *)(*((_DWORD *)pxContext + 4) + 4) = (*atVertex)->tViewVertex.vY;
-    *(float *)(*((_DWORD *)pxContext + 4) + 8) = 1.0 / (*atVertex)->tViewVertex.vZ;
-    *(float *)(*((_DWORD *)pxContext + 4) + 12) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vU;
-    *(float *)(*((_DWORD *)pxContext + 4) + 16) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vV;
-    *(float *)(*((_DWORD *)pxContext + 4) + 20) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vA;
-    *(float *)(*((_DWORD *)pxContext + 4) + 24) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vR;
-    *(float *)(*((_DWORD *)pxContext + 4) + 28) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vG;
-    *(float *)(*((_DWORD *)pxContext + 4) + 32) = *(float *)(*((_DWORD *)pxContext + 4) + 8)
-                                                * (*atVertex)->tViewVertex.vB;
-    *(float *)(*((_DWORD *)pxContext + 4) + 36) = atVertex[1]->tViewVertex.vX;
-    *(float *)(*((_DWORD *)pxContext + 4) + 40) = atVertex[1]->tViewVertex.vY;
-    *(float *)(*((_DWORD *)pxContext + 4) + 44) = 1.0 / atVertex[1]->tViewVertex.vZ;
-    *(float *)(*((_DWORD *)pxContext + 4) + 48) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vU;
-    *(float *)(*((_DWORD *)pxContext + 4) + 52) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vV;
-    *(float *)(*((_DWORD *)pxContext + 4) + 56) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vA;
-    *(float *)(*((_DWORD *)pxContext + 4) + 60) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vR;
-    *(float *)(*((_DWORD *)pxContext + 4) + 64) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vG;
-    *(float *)(*((_DWORD *)pxContext + 4) + 68) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                                * atVertex[1]->tViewVertex.vB;
+    float invZ0 = 1.0f / atVertex[0]->tViewVertex.vZ;
+    dst[0].vX = atVertex[0]->tViewVertex.vX;
+    dst[0].vY = atVertex[0]->tViewVertex.vY;
+    dst[0].vZ = invZ0;
+    dst[0].vU = invZ0 * atVertex[0]->tViewVertex.vU;
+    dst[0].vV = invZ0 * atVertex[0]->tViewVertex.vV;
+    dst[0].vA = invZ0 * atVertex[0]->tViewVertex.vA;
+    dst[0].vR = invZ0 * atVertex[0]->tViewVertex.vR;
+    dst[0].vG = invZ0 * atVertex[0]->tViewVertex.vG;
+    dst[0].vB = invZ0 * atVertex[0]->tViewVertex.vB;
+    float invZ1 = 1.0f / atVertex[1]->tViewVertex.vZ;
+    dst[1].vX = atVertex[1]->tViewVertex.vX;
+    dst[1].vY = atVertex[1]->tViewVertex.vY;
+    dst[1].vZ = invZ1;
+    dst[1].vU = invZ1 * atVertex[1]->tViewVertex.vU;
+    dst[1].vV = invZ1 * atVertex[1]->tViewVertex.vV;
+    dst[1].vA = invZ1 * atVertex[1]->tViewVertex.vA;
+    dst[1].vR = invZ1 * atVertex[1]->tViewVertex.vR;
+    dst[1].vG = invZ1 * atVertex[1]->tViewVertex.vG;
+    dst[1].vB = invZ1 * atVertex[1]->tViewVertex.vB;
     Direct3DQVertex_RegisterClippedStrip((struct QVertexStripContext_s *)pxContext);
   }
 }
@@ -1072,45 +1050,20 @@ void __cdecl Direct3DQVertex_ClipLine(struct QVertexStripContext_s *ptStripConte
 // source: b/4/pc/pc_direct3dqvertex.c:1509  [size]
 void __cdecl Direct3DQVertex_ClipStripCallback(struct QVertexTransformedVertex_t **atVertex, void *pxContext)
 {
-  **((_DWORD **)pxContext + 4) = LODWORD((*atVertex)->tViewVertex.vX);
-  *(float *)(*((_DWORD *)pxContext + 4) + 4) = (*atVertex)->tViewVertex.vY;
-  *(float *)(*((_DWORD *)pxContext + 4) + 8) = 1.0 / (*atVertex)->tViewVertex.vZ;
-  *(float *)(*((_DWORD *)pxContext + 4) + 12) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vU;
-  *(float *)(*((_DWORD *)pxContext + 4) + 16) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vV;
-  *(float *)(*((_DWORD *)pxContext + 4) + 20) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vA;
-  *(float *)(*((_DWORD *)pxContext + 4) + 24) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vR;
-  *(float *)(*((_DWORD *)pxContext + 4) + 28) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vG;
-  *(float *)(*((_DWORD *)pxContext + 4) + 32) = *(float *)(*((_DWORD *)pxContext + 4) + 8) * (*atVertex)->tViewVertex.vB;
-  *(float *)(*((_DWORD *)pxContext + 4) + 36) = atVertex[1]->tViewVertex.vX;
-  *(float *)(*((_DWORD *)pxContext + 4) + 40) = atVertex[1]->tViewVertex.vY;
-  *(float *)(*((_DWORD *)pxContext + 4) + 44) = 1.0 / atVertex[1]->tViewVertex.vZ;
-  *(float *)(*((_DWORD *)pxContext + 4) + 48) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vU;
-  *(float *)(*((_DWORD *)pxContext + 4) + 52) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vV;
-  *(float *)(*((_DWORD *)pxContext + 4) + 56) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vA;
-  *(float *)(*((_DWORD *)pxContext + 4) + 60) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vR;
-  *(float *)(*((_DWORD *)pxContext + 4) + 64) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vG;
-  *(float *)(*((_DWORD *)pxContext + 4) + 68) = *(float *)(*((_DWORD *)pxContext + 4) + 44)
-                                              * atVertex[1]->tViewVertex.vB;
-  *(float *)(*((_DWORD *)pxContext + 4) + 72) = atVertex[2]->tViewVertex.vX;
-  *(float *)(*((_DWORD *)pxContext + 4) + 76) = atVertex[2]->tViewVertex.vY;
-  *(float *)(*((_DWORD *)pxContext + 4) + 80) = 1.0 / atVertex[2]->tViewVertex.vZ;
-  *(float *)(*((_DWORD *)pxContext + 4) + 84) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                              * atVertex[2]->tViewVertex.vU;
-  *(float *)(*((_DWORD *)pxContext + 4) + 88) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                              * atVertex[2]->tViewVertex.vV;
-  *(float *)(*((_DWORD *)pxContext + 4) + 92) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                              * atVertex[2]->tViewVertex.vA;
-  *(float *)(*((_DWORD *)pxContext + 4) + 96) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                              * atVertex[2]->tViewVertex.vR;
-  *(float *)(*((_DWORD *)pxContext + 4) + 100) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                               * atVertex[2]->tViewVertex.vG;
-  *(float *)(*((_DWORD *)pxContext + 4) + 104) = *(float *)(*((_DWORD *)pxContext + 4) + 80)
-                                               * atVertex[2]->tViewVertex.vB;
+  struct QVertex_s *dst = ((struct QVertexStripContext_s *)pxContext)->atQVertex;
+  for ( int i = 0; i < 3; ++i )
+  {
+    float invZ = 1.0f / atVertex[i]->tViewVertex.vZ;
+    dst[i].vX = atVertex[i]->tViewVertex.vX;
+    dst[i].vY = atVertex[i]->tViewVertex.vY;
+    dst[i].vZ = invZ;
+    dst[i].vU = invZ * atVertex[i]->tViewVertex.vU;
+    dst[i].vV = invZ * atVertex[i]->tViewVertex.vV;
+    dst[i].vA = invZ * atVertex[i]->tViewVertex.vA;
+    dst[i].vR = invZ * atVertex[i]->tViewVertex.vR;
+    dst[i].vG = invZ * atVertex[i]->tViewVertex.vG;
+    dst[i].vB = invZ * atVertex[i]->tViewVertex.vB;
+  }
   Direct3DQVertex_RegisterClippedStrip((struct QVertexStripContext_s *)pxContext);
 }
 
@@ -1380,12 +1333,12 @@ void __cdecl Direct3DQVertex_RegisterClippedStrip(struct QVertexStripContext_s *
   int v32; // [esp+24h] [ebp-4h]
 
   bFlags = ptStripContext->bFlags;
+  v5 = (int)((sizeof(struct Direct3DQVertexStrip_s) + sizeof(struct Direct3DQVertex_s) * ptStripContext->nStripLength + 7) & ~7);
   if ( (bFlags & 0x60000) != 0 && SortRender_isActive && (bFlags & 0x40000000) == 0 )
   {
     vZ = ptStripContext->atQVertex->vZ;
     v3 = SortRender_ptActiveList;
     nNumItems = SortRender_ptActiveList->nNumItems;
-    v5 = 28 * ptStripContext->nStripLength + 40;
     ++SortRender_ptActiveList->nNumItems;
     struct SortRenderItem_t *item = &v3->atItem[nNumItems];
     v7 = &SortRender_anSortBuffer[SortRender_nBufferPos];
@@ -1401,19 +1354,24 @@ void __cdecl Direct3DQVertex_RegisterClippedStrip(struct QVertexStripContext_s *
   if ( ptStripContext->nDepth >= 0 )
   {
     v7 = (unsigned __int8 *)Primitive_ptNextFreePrimitive;
-    Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 28 * ptStripContext->nStripLength + 40;
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+    Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + v5;
+    uintptr_t primUsage = (uintptr_t)((char *)Primitive_ptNextFreePrimitive - (char *)(uintptr_t)Primitive_asPrimitive[0]);
+    if ( primUsage > (uintptr_t)Primitive_nMaxPrimitiveUsage )
     {
-      Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-      if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
+      Primitive_nMaxPrimitiveUsage = (unsigned int)primUsage;
+      if ( primUsage > (uintptr_t)(unsigned int)dword_6B9E3C )
       {
         v7 = nullptr;
+        strip = nullptr;
         goto LABEL_32;
       }
     }
 LABEL_5:
     if ( !v7 )
+    {
+      strip = nullptr;
       goto LABEL_31;
+    }
     goto LABEL_6;
   }
   v7 = Direct3DQVertex_anTempPrimitive;
@@ -1429,21 +1387,20 @@ LABEL_6:
   strip->isLine = ptStripContext->isLine;
   v11 = strip->nStripLength;
   v12 = ptStripContext->atQVertex->vA * 255.0;
-  strip->ptDirect3DQVertex = (struct Direct3DQVertex_s *)(v7 + 40);
+  strip->ptDirect3DQVertex = (struct Direct3DQVertex_s *)(v7 + sizeof(struct Direct3DQVertexStrip_s));
   strip->nAlpha = (unsigned char)v12;
   v31 = 0;
   if ( v11 > 0 )
   {
-    v30 = 0;
     v29 = 0;
     do
     {
       atQVertex = ptStripContext->atQVertex;
       v14 = atQVertex[v29].vX - 0.5;
       p_vX = &atQVertex[v29].vX;
-      v16 = v30 + (uintptr_t)strip->ptDirect3DQVertex;
-      *(float *)v16 = v14;
-      *(float *)(v16 + 4) = p_vX[1] - 0.5;
+      struct Direct3DQVertex_s *dst = &strip->ptDirect3DQVertex[v29];
+      dst->vX = (float)v14;
+      dst->vY = p_vX[1] - 0.5f;
       if ( p_vX[2] > 0.0 && TransContext_isValid )
       {
         v17 = Direct3D_vD3DMinZ * 1.0099999904632568;
@@ -1456,17 +1413,17 @@ LABEL_6:
             v17 = Direct3D_vD3DMaxZ;
         }
         v18 = 1.0 / v17;
-        *(float *)(v16 + 12) = v18;
-        *(float *)(v16 + 8) = (1.0 - v18 * Direct3D_vD3DMinZ)
-                            * (Direct3D_vMaxZ - Direct3D_vMinZ)
-                            * TransContext_tActiveTransContext.tProjection._33
-                            + Direct3D_vMinZ;
+        dst->vRHW = (float)v18;
+        dst->vZ = (float)((1.0 - v18 * Direct3D_vD3DMinZ)
+                          * (Direct3D_vMaxZ - Direct3D_vMinZ)
+                          * TransContext_tActiveTransContext.tProjection._33
+                          + Direct3D_vMinZ);
       }
       else
       {
         v19 = Direct3D_vD3DMaxZ;
-        *(_DWORD *)(v16 + 8) = 1056964608;
-        *(float *)(v16 + 12) = 1.0 / ((v19 - Direct3D_vD3DMinZ) * 0.5);
+        dst->vZ = 0.5f;
+        dst->vRHW = (float)(1.0 / ((v19 - Direct3D_vD3DMinZ) * 0.5));
       }
       v20 = strip->bFlags;
       v21 = p_vX[5];
@@ -1489,16 +1446,14 @@ LABEL_6:
         v23 = (((65280 - (unsigned int)(__int64)(p_vX[6] * -255.0)) << 8) - (unsigned int)(__int64)(p_vX[7] * -255.0)) << 8;
         v22 = (__int64)(p_vX[8] * -255.0);
       }
-      *(_DWORD *)(v16 + 16) = v23 - v22;
-      v24 = (uintptr_t)strip->ptTexInfo;
-      if ( v24 )
+      dst->nDiffuse = v23 - v22;
+      if ( strip->ptTexInfo )
       {
-        *(float *)(v16 + 20) = *(float *)(v24 + 16) * p_vX[3];
-        *(float *)(v16 + 24) = *(float *)(v24 + 20) * p_vX[4];
+        dst->vU = strip->ptTexInfo->tUVScale.vX * p_vX[3];
+        dst->vV = strip->ptTexInfo->tUVScale.vY * p_vX[4];
       }
       ++v29;
       v25 = ++v31 < strip->nStripLength;
-      v30 += 28;
     }
     while ( v25 );
   }

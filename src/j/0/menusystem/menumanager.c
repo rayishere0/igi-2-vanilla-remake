@@ -8,29 +8,31 @@ void __cdecl MenuManager_PlayMusic(struct QTask_s *ptQTask)
   unsigned int v2; // eax
   unsigned int v3; // eax
 
-  if ( !ptQTask[253].ptPrev )
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+
+  if ( !ptMenu->tSoundSysRequest.nSoundID )
   {
     v1 = Sound_ptSampleHashTable;
     v2 = Sound_ptSampleHashTable->tPrivate.pfHashFunction(
            Sound_ptSampleHashTable->tPrivate.nHashTableSize,
            &g_zFileName.aptSelectableItems[25]);
-    ptQTask[253].ptNext = (struct QTask_s *)((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Sound_ptSampleHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)(&g_zFileName.aptSelectableItems[25]));
-    ptQTask[253].tQTaskChildren.ptHead = (struct QTask_s *)48;
-    Sound_DefaultSoundModify((struct SoundModify_t *)&ptQTask[253].tQTaskChildren.ptTail);
+    ptMenu->tSoundSysRequest.ptSample = (struct Sample_s *)((void *(__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Sound_ptSampleHashTable->tPrivate.pfFindElement)(v1, v2, (const void *)(&g_zFileName.aptSelectableItems[25]));
+    ptMenu->tSoundSysRequest.bFlags = 48;
+    Sound_DefaultSoundModify(&ptMenu->tSoundSysRequest.tModify);
   }
   if ( !SoundSys_isSoundDisabled )
   {
-    if ( !ptQTask[253].ptPrev )
+    if ( !ptMenu->tSoundSysRequest.nSoundID )
     {
       v3 = SoundSys_nCurrentID;
-      ptQTask[253].ptPrev = (struct QTask_s *)SoundSys_nCurrentID;
+      ptMenu->tSoundSysRequest.nSoundID = SoundSys_nCurrentID;
       SoundSys_nCurrentID = v3 + 1;
     }
     SoundSys_AddSoundToRequestlist(
-      (unsigned int)ptQTask[253].ptPrev,
-      (struct Sample_s *)ptQTask[253].ptNext,
-      (unsigned int)ptQTask[253].tQTaskChildren.ptHead,
-      (struct SoundModify_t *)&ptQTask[253].tQTaskChildren.ptTail);
+      ptMenu->tSoundSysRequest.nSoundID,
+      ptMenu->tSoundSysRequest.ptSample,
+      ptMenu->tSoundSysRequest.bFlags,
+      &ptMenu->tSoundSysRequest.tModify);
   }
 }
 
@@ -78,7 +80,7 @@ int __cdecl MenuManager_UpdateLanguage(struct MenuManager_s *ptMenuManager, int 
           pfHandler(ptHead);
           v7 = QTask_nProtectedQTaskStackOffset;
         }
-        ptHead = (struct QTask_s *)dword_849C7DC[v7];
+        ptHead = QTask_atProtectedQTaskStack[v7 - 1].ptQTask;
         v3 = v7 - 1;
         QTask_nProtectedQTaskStackOffset = v3;
       }
@@ -91,10 +93,9 @@ int __cdecl MenuManager_UpdateLanguage(struct MenuManager_s *ptMenuManager, int 
     if ( v8 )
       v8(ptMenuManager->ptActiveMenuScreen);
   }
-  result = (int)ptMenuManager->ptActiveMenuScreen;
-  if ( result )
-    return ((int (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][*(unsigned __int16 *)(result + 36)].pfHandler)(ptMenuManager->ptActiveMenuScreen);
-  return result;
+  if ( ptMenuManager->ptActiveMenuScreen )
+    return ((int (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][ptMenuManager->ptActiveMenuScreen->eQTaskType].pfHandler)(ptMenuManager->ptActiveMenuScreen);
+  return 0;
 }
 
 // source: j/0/menusystem/menumanager.c:328  [anchor-caller]
@@ -150,7 +151,7 @@ void __cdecl MenuManager_WalkTaskTree(struct MenuManager_s *ptMenuManager, struc
 {
   struct QTask_s *ptHead; // esi
 
-  if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, MenuWindow_eQTaskType) && LOBYTE(ptQTask[2].ptPrev) )
+  if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, MenuWindow_eQTaskType) && ((struct MenuWindow_t *)ptQTask)->isSelectableByKeyboard )
   {
     ptMenuManager->aptSelectableItems[ptMenuManager->nNumKeyboardItems++] = (struct MenuWindow_t *)ptQTask;
   }
@@ -175,10 +176,10 @@ void __cdecl MenuManager_WalkTaskTreeTAB(struct MenuManager_s *ptMenuManager, st
   struct QTask_s *ptHead; // edx
   struct QTask_s *v3; // esi
 
-  if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, MenuWindow_eQTaskType) && BYTE2(ptQTask[2].ptPrev) )
+  if ( QTask_IsQTaskTypeDerived(ptQTask->eQTaskType, MenuWindow_eQTaskType) && ((struct MenuWindow_t *)ptQTask)->isSelectableByTAB )
   {
     ptMenuManager->aptSelectableTABItems[ptMenuManager->nNumTABItems] = (struct MenuWindow_t *)ptQTask;
-    HIBYTE(ptQTask[2].ptPrev) = 0;
+    ((struct MenuWindow_t *)ptQTask)->isSelectedByTAB = 0;
     ++ptMenuManager->nNumTABItems;
   }
   ptHead = ptQTask->tQTaskChildren.ptHead;
@@ -309,7 +310,7 @@ void __cdecl MenuManager_HandleKeyboard(struct MenuManager_s *ptMenuManager)
       if ( ptMenuManager->isEnableNavigation || v4 == -8 )
       {
         ptActivePopupScreen = ptMenuManager->ptActivePopupScreen;
-        if ( ptActivePopupScreen && BYTE1(ptActivePopupScreen[2].tQTaskChildren.ptTail) )
+        if ( ptActivePopupScreen && ((struct DialogWindow_t *)ptActivePopupScreen)->isUseLeftRight )
         {
           switch ( v4 )
           {
@@ -377,29 +378,30 @@ int __cdecl MenuManager_ActivateScreen(
         int nActiveMenuScreenID,
         enum bool isDataExchange)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   struct QReference_s *v4; // eax
-  int result; // eax
-  struct QReference_s *ptHead; // eax
+  struct QTask_s *ptScreen; // eax
+  int result = 0;
 
-  ptQTask[1].ptNext = (struct QTask_s *)nActiveMenuScreenID;
+  ptMenu->nActiveMenuScreenID = nActiveMenuScreenID;
   if ( (unsigned int)nActiveMenuScreenID < 0x1000 && (v4 = Level_atLevelQTaskID[nActiveMenuScreenID]) != nullptr )
-    result = (int)v4->pxObject;
+    ptScreen = (struct QTask_s *)v4->pxObject;
   else
-    result = 0;
-  ptQTask[1].tQTaskRefList.ptHead = (struct QReference_s *)result;
-  if ( result )
+    ptScreen = nullptr;
+  ptMenu->ptActiveMenuScreen = ptScreen;
+  if ( ptScreen )
   {
-    ((void (__cdecl *)(int))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][*(unsigned __int16 *)(result + 36)].pfHandler)(result);
+    ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][ptScreen->eQTaskType].pfHandler)(ptScreen);
     if ( isDataExchange )
-      MenuManager_WriteDataToActiveWindow((struct MenuManager_s *)ptQTask);
-    MenuManager_InitKeyboardHandling((struct MenuManager_s *)ptQTask, (struct QTask_s *)ptQTask[1].tQTaskRefList.ptHead);
-    ptHead = ptQTask[1].tQTaskRefList.ptHead;
-    BYTE1(ptQTask[250].tQTaskRefList.ptHead) = 0;
-    BYTE2(ptQTask[250].tQTaskRefList.ptHead) = 0;
-    LOBYTE(ptQTask[250].tQTaskRefList.ptHead) = 0;
-    HIBYTE(ptQTask[250].tQTaskRefList.ptHead) = 1;
-    result = ((int (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[1][LOWORD(ptHead[3].ptNext)].pfHandler)(ptHead);
-    HIBYTE(ptQTask[250].tQTaskRefList.ptHead) = 0;
+      MenuManager_WriteDataToActiveWindow(ptMenu);
+    MenuManager_InitKeyboardHandling(ptMenu, ptMenu->ptActiveMenuScreen);
+    ptScreen = ptMenu->ptActiveMenuScreen;
+    ptMenu->tMenuInputContext.isPressed = 0;
+    ptMenu->tMenuInputContext.isReleased = 0;
+    ptMenu->tMenuInputContext.isButtonDown = 0;
+    ptMenu->tMenuInputContext.isFirstFrame = 1;
+    result = ((int (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptScreen->eQTaskType].pfHandler)(ptScreen);
+    ptMenu->tMenuInputContext.isFirstFrame = 0;
   }
   return result;
 }
@@ -510,9 +512,9 @@ struct Result_s *__cdecl MenuManager_RequestScreenCB(
   {
     v5 = (struct ArgList_s *)Expression_EvalInt(*v3->aptExpression);
   }
-  *((_DWORD *)pxData + 10) = (int)(uintptr_t)v5;
-  *((_DWORD *)pxData + 13) = 7;
-  *((_DWORD *)pxData + 14) = 0;
+  ((struct MenuManager_s *)pxData)->nActiveMenuScreenID = (long)(intptr_t)v5;
+  ((struct MenuManager_s *)pxData)->eStatus = 7;
+  ((struct MenuManager_s *)pxData)->eNextStatus = 0;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -523,14 +525,12 @@ struct Result_s *__cdecl MenuManager_RequestScreenCB(
 // source: j/0/menusystem/menumanager.c:790  [anchor-mhash]
 void __cdecl MenuManager_PushScreen(int nActiveMenuScreenID, int eStatus, int eNextStatus)
 {
-  struct QTask_s *v3; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)MenuManager_ptQTask;
 
-  v3 = MenuManager_ptQTask;
-  *((_DWORD *)&MenuManager_ptQTask[251].tQTaskChildren.ptMiddle + (int)(uintptr_t)MenuManager_ptQTask[251].tQTaskChildren.ptHead) = (uint32_t)(uintptr_t)MenuManager_ptQTask[1].ptNext;
-  ++*(int *)&v3[251].tQTaskChildren.ptHead;
-  v3[1].ptNext = (struct QTask_s *)(uintptr_t)nActiveMenuScreenID;
-  v3[1].tQTaskChildren.ptMiddle = (struct QTask_s *)eStatus;
-  v3[1].tQTaskChildren.ptTail = (struct QTask_s *)eNextStatus;
+  ptMenu->anMenuStack[ptMenu->iMenuStack++] = ptMenu->nActiveMenuScreenID;
+  ptMenu->nActiveMenuScreenID = nActiveMenuScreenID;
+  ptMenu->eStatus = eStatus;
+  ptMenu->eNextStatus = eNextStatus;
 }
 
 // source: j/0/menusystem/menumanager.c:816  [anchor-mhash]
@@ -541,8 +541,7 @@ struct Result_s *__cdecl MenuManager_PushScreenCB(
 {
   struct ArgList_s *v3; // edi
   struct ArgList_s *v4; // eax
-  struct QTask_s *v5; // ecx
-  struct QTask_s *ptHead; // edx
+  struct MenuManager_s *ptMenu;
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
   v3 = ptArgList;
@@ -556,13 +555,11 @@ struct Result_s *__cdecl MenuManager_PushScreenCB(
   {
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
-  v5 = MenuManager_ptQTask;
-  *((_DWORD *)&MenuManager_ptQTask[251].tQTaskChildren.ptMiddle + (int)(uintptr_t)MenuManager_ptQTask[251].tQTaskChildren.ptHead) = (uint32_t)(uintptr_t)MenuManager_ptQTask[1].ptNext;
-  ptHead = v5[251].tQTaskChildren.ptHead;
-  v5[1].ptNext = (struct QTask_s *)v4;
-  v5[1].tQTaskChildren.ptTail = nullptr;
-  v5[251].tQTaskChildren.ptHead = (struct QTask_s *)((char *)&ptHead->ptNext + 1);
-  v5[1].tQTaskChildren.ptMiddle = (struct QTask_s *)7;
+  ptMenu = (struct MenuManager_s *)MenuManager_ptQTask;
+  ptMenu->anMenuStack[ptMenu->iMenuStack++] = ptMenu->nActiveMenuScreenID;
+  ptMenu->nActiveMenuScreenID = (long)(intptr_t)v4;
+  ptMenu->eNextStatus = 0;
+  ptMenu->eStatus = 7;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -578,7 +575,7 @@ struct Result_s *__cdecl MenuManager_PopScreenCB(
 {
   struct ArgList_s *v3; // edi
   struct ArgList_s *v4; // eax
-  int v5; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)pxData;
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
   v3 = ptArgList;
@@ -593,12 +590,10 @@ struct Result_s *__cdecl MenuManager_PopScreenCB(
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
   if ( v4 )
-    MenuManager_ReadDataFromActiveWindow((struct MenuManager_s *)pxData);
-  v5 = *((_DWORD *)pxData + 2512) - 1;
-  *((_DWORD *)pxData + 2512) = v5;
-  *((_DWORD *)pxData + 10) = *((_DWORD *)pxData + v5 + 2513);
-  *((_DWORD *)pxData + 13) = 7;
-  *((_DWORD *)pxData + 14) = 1;
+    MenuManager_ReadDataFromActiveWindow(ptMenu);
+  ptMenu->nActiveMenuScreenID = ptMenu->anMenuStack[--ptMenu->iMenuStack];
+  ptMenu->eStatus = 7;
+  ptMenu->eNextStatus = 1;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -614,7 +609,7 @@ struct Result_s *__cdecl MenuManager_ClearStackCB(
 {
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
-  *((_DWORD *)pxData + 2512) = 0;
+  ((struct MenuManager_s *)pxData)->iMenuStack = 0;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -628,42 +623,31 @@ enum bool __cdecl MenuManager_LeaveMenues(
         int eNextStatus,
         enum bool isDoDataExchange)
 {
-  struct QTask_s *v3; // eax
-  struct QTask_s *v4; // esi
-  int ptHead; // ecx
-  char eQTaskType_high; // cl
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)MenuManager_ptQTask;
 
-  v3 = MenuManager_ptQTask;
-  v4 = MenuManager_ptQTask;
   if ( isDoDataExchange )
+    MenuManager_ReadDataFromActiveWindow(ptMenu);
+  if ( ptMenu->iMenuStack > 0 )
   {
-    MenuManager_ReadDataFromActiveWindow((struct MenuManager_s *)MenuManager_ptQTask);
-    v3 = MenuManager_ptQTask;
-  }
-  ptHead = (int)v4[251].tQTaskChildren.ptHead;
-  if ( ptHead > 0 )
-  {
-    v4[251].tQTaskChildren.ptHead = (struct QTask_s *)(ptHead - 1);
-    v4[1].ptNext = *(&v4[251].tQTaskChildren.ptHead + ptHead);
-    v4[1].tQTaskChildren.ptMiddle = (struct QTask_s *)7;
-    v4[1].tQTaskChildren.ptTail = (struct QTask_s *)1;
+    ptMenu->nActiveMenuScreenID = ptMenu->anMenuStack[--ptMenu->iMenuStack];
+    ptMenu->eStatus = 7;
+    ptMenu->eNextStatus = 1;
     return true;
   }
   if ( !LevelFlow_ptLevelFlow || !LevelFlow_ptLevelFlow->isFailed || eNextStatus != 10 || Game_eGameMode )
   {
-    v4[1].ptNext = (struct QTask_s *)nActiveMenuScreenID;
-    eQTaskType_high = HIBYTE(v4[243].eQTaskType);
-    v4[1].tQTaskChildren.ptTail = (struct QTask_s *)eNextStatus;
-    if ( eQTaskType_high )
+    ptMenu->nActiveMenuScreenID = nActiveMenuScreenID;
+    ptMenu->eNextStatus = eNextStatus;
+    if ( ptMenu->isDisableFading )
     {
-      v4[1].tQTaskChildren.ptMiddle = (struct QTask_s *)10;
-      v4[8].ptParent = nullptr;
-      HIBYTE(v4[243].eQTaskType) = 0;
-      LOBYTE(v3[243].eQTaskType) = 0;
+      ptMenu->eStatus = 10;
+      ptMenu->nFadeCount = 0;
+      ptMenu->isDisableFading = 0;
+      ptMenu->isEnableNavigation = 0;
       return true;
     }
-    v4[1].tQTaskChildren.ptMiddle = (struct QTask_s *)7;
-    LOBYTE(v3[243].eQTaskType) = 0;
+    ptMenu->eStatus = 7;
+    ptMenu->isEnableNavigation = 0;
   }
   return true;
 }
@@ -724,15 +708,13 @@ struct Result_s *__cdecl MenuManager_SetLanguageCB(
         void *pxData,
         struct ArgList_s *ptArgList)
 {
-  _DWORD *v3; // esi
-  struct ArgList_s *v4; // edi
-  void *v5; // eax
-  struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)pxData;
+  struct ArgList_s *v4 = ptArgList;
+  void *v5;
+  struct Result_s Rs;
 
-  v3 = pxData;
-  v4 = ptArgList;
-  *((_DWORD *)pxData + 13) = 7;
-  v3[14] = 5;
+  ptMenu->eStatus = 7;
+  ptMenu->eNextStatus = 5;
   if ( v4->isQVM )
   {
     pxData = nullptr;
@@ -743,7 +725,7 @@ struct Result_s *__cdecl MenuManager_SetLanguageCB(
   {
     v5 = (void *)Expression_EvalInt(*v4->aptExpression);
   }
-  v3[2511] = (uint32_t)(uintptr_t)v5;
+  ptMenu->eGameLanguage = (enum GameLanguage_e)(int)(intptr_t)v5;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -761,7 +743,7 @@ struct Result_s *__cdecl MenuManager_ForceUpdateWindowCB(
   struct ArgList_s *v4; // eax
   struct QReference_s *v5; // eax
   unsigned __int16 *pxObject; // eax
-  void (__cdecl *pfHandler)(unsigned __int16 *); // ecx
+  void (__cdecl *pfHandler)(struct QTask_s *); // ecx
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
   v3 = ptArgList;
@@ -780,10 +762,10 @@ struct Result_s *__cdecl MenuManager_ForceUpdateWindowCB(
     v5 = Level_atLevelQTaskID[(uint32_t)(uintptr_t)v4];
     if ( v5 )
     {
-      pxObject = (unsigned __int16 *)v5->pxObject;
+      struct QTask_s *pxObject = (struct QTask_s *)v5->pxObject;
       if ( pxObject )
       {
-        pfHandler = (void (__cdecl *)(unsigned __int16 *))QTask_aatQTaskFinalEvent[MenuWindow_eInitDataEvent][pxObject[18]].pfHandler;
+        pfHandler = (void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eInitDataEvent][pxObject->eQTaskType].pfHandler;
         if ( pfHandler )
           pfHandler(pxObject);
       }
@@ -817,8 +799,8 @@ struct Result_s *__cdecl MenuManager_ActivatePopupScreenCB(
   {
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
-  *((_DWORD *)pxData + 11) = (int)(uintptr_t)v4;
-  *((_DWORD *)pxData + 13) = 16;
+  ((struct MenuManager_s *)pxData)->nActivePopupScreenID = (long)(intptr_t)v4;
+  ((struct MenuManager_s *)pxData)->eStatus = 16;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -834,8 +816,8 @@ struct Result_s *__cdecl MenuManager_DeactivatePopupScreenCB(
 {
   struct Result_s Rs; // [esp+8h] [ebp-18h] BYREF
 
-  *((_DWORD *)pxData + 13) = 9;
-  *((_DWORD *)pxData + 14) = 17;
+  ((struct MenuManager_s *)pxData)->eStatus = 9;
+  ((struct MenuManager_s *)pxData)->eNextStatus = 17;
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -864,7 +846,7 @@ struct Result_s *__cdecl MenuManager_EnableCB(
   {
     v4 = (struct ArgList_s *)Expression_EvalInt(*ptArgList->aptExpression);
   }
-  *((_DWORD *)pxData + 13) = 19 - (v4 != (struct ArgList_s *)1);
+  ((struct MenuManager_s *)pxData)->eStatus = 19 - (v4 != (struct ArgList_s *)1);
   Rs.nResult = 1;
   Rs.vResult = 1.0;
   Rs.zResult = (char *)&g_zInitialValue;
@@ -1032,20 +1014,16 @@ void __cdecl MenuManager_ResourceCallbackHandler(
         struct FileDirListCallbackContext_s *ptDirListCallbackContext,
         void *pxContext)
 {
-  char *zFilename; // edi
-  char *v4; // ebp
-  char *v5; // ebx
-  int v6; // ebx
-  signed int i; // eax
-  char v8; // cl
-  struct PictureResource_s *ptCurrentPictureResource; // [esp+10h] [ebp-4h]
-  char *pxContexta = *(char * *)&pxContext; // [esp+1Ch] [ebp+8h] ARGSLOT
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)pxContext;
+  char *zFilename = ptDirListCallbackContext->zFilename;
+  struct SpriteResource_s *ptSpriteRes = &ptMenu->atSpriteResources[ptMenu->nSpriteResources];
+  char *v5 = &ptDirListCallbackContext->zFilename[strlen(ptDirListCallbackContext->zFilename) - 3];
+  struct PictureResource_s *ptCurrentPictureResource = &ptMenu->atPictureResources[ptMenu->nPictureResources];
+  struct FontResource_s *ptFontRes = &ptMenu->atFontResources[ptMenu->nFontResources];
+  int v6;
+  signed int i;
+  char v8;
 
-  zFilename = ptDirListCallbackContext->zFilename;
-  v4 = (char *)pxContext + 88 * *((__int16 *)pxContext + 4830) + 1852;
-  v5 = &ptDirListCallbackContext->zFilename[strlen(ptDirListCallbackContext->zFilename) - 3];
-  ptCurrentPictureResource = (struct PictureResource_s *)((char *)pxContext + 68 * *((__int16 *)pxContext + 4832) + 7484);
-  pxContexta = (char *)pxContext + 68 * *((__int16 *)pxContext + 4831) + 764;
   if ( !_stricmp(v5, (char *)&g_zFileName.aptSelectableItems[12]) )
   {
     v6 = 0;
@@ -1077,20 +1055,20 @@ void __cdecl MenuManager_ResourceCallbackHandler(
     {
       strcpy(ptCurrentPictureResource->zResourceFilename, &ptDirListCallbackContext->zFilename[i]);
       ptCurrentPictureResource->ptPicture = Picture_Load(zFilename);
-      ++*((_WORD *)pxContext + 4832);
+      ++ptMenu->nPictureResources;
     }
     else
     {
-      strcpy(pxContexta, &ptDirListCallbackContext->zFilename[i]);
-      *(struct QSprite_s **)(pxContexta + 64) = FontManager_LoadFont(zFilename);
-      ++*((_WORD *)pxContext + 4831);
+      strcpy(ptFontRes->zResourceFilename, &ptDirListCallbackContext->zFilename[i]);
+      ptFontRes->ptFont = FontManager_LoadFont(zFilename);
+      ++ptMenu->nFontResources;
     }
   }
   else
   {
-    strcpy(v4, &ptDirListCallbackContext->zFilename[i]);
-    QSprite_Load((struct QSprite_s *)(v4 + 64), zFilename);
-    ++*((_WORD *)pxContext + 4830);
+    strcpy(ptSpriteRes->zResourceFilename, &ptDirListCallbackContext->zFilename[i]);
+    QSprite_Load(&ptSpriteRes->tSprite, zFilename);
+    ++ptMenu->nSpriteResources;
   }
 }
 
@@ -1393,82 +1371,81 @@ void __cdecl MenuManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   tKeyboardBuffer.isKeyboardActive = 1;
   tKeyboardBuffer.isFreezeEscape = 0;
   Main_RegisterWinProcCallback(KeyInterface_WinProcHandler);
-  BYTE2(ptQTask[243].tQTaskRefList.ptTail) = 1;
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+
+  ptMenu->isCloseKeyboard = 1;
   tClippingRect.vWidth = (float)Display_tActiveMode.nWidth;
   tClippingRect.vX = 0.0;
   tClippingRect.vY = 0.0;
   tClippingRect.vHeight = (float)Display_tActiveMode.nHeight;
-  RenderContext_Alloc((struct RenderContext_s *)&ptQTask[241].tQTaskRefList.ptTail, 1);
-  RenderContext_SetClippingRect((struct RenderContext_s *)&ptQTask[241].tQTaskRefList.ptTail, &tClippingRect);
+  RenderContext_Alloc(&ptMenu->tRenderContext, 1);
+  RenderContext_SetClippingRect(&ptMenu->tRenderContext, &tClippingRect);
   v3 = Cursor_eQTaskType;
-  ptQTask[1].ptNext = (struct QTask_s *)-1;
-  ptQTask[1].ptPrev = (struct QTask_s *)-1;
-  ptQTask[9].ptPrev = nullptr;
-  ptQTask[1].tQTaskRefList.ptHead = nullptr;
-  ptQTask[1].tQTaskRefList.ptMiddle = nullptr;
-  LOBYTE(ptQTask[243].tQTaskRefList.ptTail) = 0;
-  BYTE1(ptQTask[243].tQTaskRefList.ptTail) = 0;
-  LOBYTE(ptQTask[250].tQTaskRefList.ptHead) = 0;
-  LOBYTE(ptQTask[9].tQTaskChildren.ptHead) = 0;
-  ptQTask[15].tQTaskRefList.ptMiddle = nullptr;
-  ptQTask[15].tQTaskRefList.ptTail = nullptr;
-  ptQTask[19].ptNext = nullptr;
-  LOWORD(ptQTask[241].tQTaskRefList.ptHead) = 0;
-  HIWORD(ptQTask[241].tQTaskRefList.ptHead) = 0;
-  HIBYTE(ptQTask[243].tQTaskRefList.ptTail) = 0;
-  ptQTask[1].tQTaskRefList.ptTail = nullptr;
-  LOWORD(ptQTask[241].tQTaskRefList.ptMiddle) = 0;
+  ptMenu->nActiveMenuScreenID = -1;
+  ptMenu->nActivePopupScreenID = -1;
+  ptMenu->zDefaultMenuExpression = nullptr;
+  ptMenu->ptActiveMenuScreen = nullptr;
+  ptMenu->ptActivePopupScreen = nullptr;
+  ptMenu->isSave = 0;
+  ptMenu->isSymbolsCreated = 0;
+  ptMenu->tMenuInputContext.isButtonDown = 0;
+  ptMenu->zMenuResourcePath[0] = 0;
+  ptMenu->pxMenusResource = nullptr;
+  ptMenu->pxMenusResource2 = nullptr;
+  ptMenu->nLanguageResource = 0;
+  ptMenu->nSpriteResources = 0;
+  ptMenu->nFontResources = 0;
+  ptMenu->isSoundLoaded = 0;
+  ptMenu->ptActiveKeyboardItem = nullptr;
+  ptMenu->nPictureResources = 0;
   v4 = QTask_NewFn(nullptr, v3, ptQTask);
-  ptQTask[251].ptNext = nullptr;
-  ptQTask[251].tQTaskChildren.ptHead = nullptr;
-  ptQTask[9].ptNext = nullptr;
-  *(_DWORD *)&ptQTask[255].eQTaskType = 0;
-  ptQTask[255].ptParent = nullptr;
-  ptQTask[1].tQTaskChildren.ptHead = (struct QTask_s *)-1;
-  HIBYTE(ptQTask[243].eQTaskType) = 0;
-  ptQTask[250].tQTaskChildren.ptTail = v4;
-  LOBYTE(ptQTask[243].eQTaskType) = 1;
+  ptMenu->ptBackgroundFX = nullptr;
+  ptMenu->iMenuStack = 0;
+  ptMenu->zEnableDemoExpression = nullptr;
+  ptMenu->ptCaptureMouseWheelQTaskRef = nullptr;
+  ptMenu->ptCaptureKeyboardQTaskRef = nullptr;
+  ptMenu->eHideTempStatus = -1;
+  ptMenu->isDisableFading = 0;
+  ptMenu->ptCursor = v4;
+  ptMenu->isEnableNavigation = 1;
 }
 
 // source: j/0/menusystem/menumanager.c:1523  [anchor-caller]
 void __cdecl MenuManager_DeleteHandler(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptParent; // eax
-  struct QReference_s *v2; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct QReference_s *ptParent;
+  struct QReference_s *v2;
   int v3; // ecx
   struct QReference_s *v4; // eax
   void (__cdecl *pfHandler)(struct QTask_s *); // eax
-  struct QTask_s *ptPrev; // eax
-  int v7; // esi
-  struct QTask_s *ptNext; // eax
-  int v9; // esi
   unsigned __int8 tOldBackgroundColor; // [esp+10h] [ebp-Ch]
   unsigned __int8 tOldBackgroundColor_4; // [esp+14h] [ebp-8h]
   unsigned __int8 tOldBackgroundColor_8; // [esp+18h] [ebp-4h]
 
-  ptParent = ptQTask[255].ptParent;
+  ptParent = ptMenu->ptCaptureKeyboardQTaskRef;
   if ( ptParent )
   {
-    QReference_Delete((struct QReference_s *)ptParent, &QTask_tQTaskRefPool);
-    ptQTask[255].ptParent = nullptr;
+    QReference_Delete(ptParent, &QTask_tQTaskRefPool);
+    ptMenu->ptCaptureKeyboardQTaskRef = nullptr;
   }
-  v2 = *(struct QReference_s **)&ptQTask[255].eQTaskType;
+  v2 = ptMenu->ptCaptureMouseWheelQTaskRef;
   if ( v2 )
   {
     QReference_Delete(v2, &QTask_tQTaskRefPool);
-    *(_DWORD *)&ptQTask[255].eQTaskType = 0;
+    ptMenu->ptCaptureMouseWheelQTaskRef = nullptr;
   }
-  if ( LOBYTE(ptQTask[252].eQTaskType) )
+  if ( ptMenu->isPlayMusic )
     SoundSys_ClearPlayList();
-  if ( BYTE2(ptQTask[243].tQTaskRefList.ptTail) )
+  if ( ptMenu->isCloseKeyboard )
   {
     KeyInterface_Close();
-    BYTE2(ptQTask[243].tQTaskRefList.ptTail) = 0;
+    ptMenu->isCloseKeyboard = 0;
   }
-  QTask_Delete(ptQTask[250].tQTaskChildren.ptTail);
-  MenuManager_FreeResources((struct MenuManager_s *)ptQTask);
-  RenderContext_DeAlloc((struct RenderContext_s *)&ptQTask[241].tQTaskRefList.ptTail);
-  if ( (int)ptQTask[243].tQTaskRefList.ptMiddle > -1 )
+  QTask_Delete(ptMenu->ptCursor);
+  MenuManager_FreeResources(ptMenu);
+  RenderContext_DeAlloc(&ptMenu->tRenderContext);
+  if ( ptMenu->nOldFlowFrequency > -1 )
   {
     tOldBackgroundColor_8 = Display_tBackgroundColor.nZ;
     tOldBackgroundColor = Display_tBackgroundColor.nX;
@@ -1481,7 +1458,7 @@ void __cdecl MenuManager_DeleteHandler(struct QTask_s *ptQTask)
     Display_tBackgroundColor.nX = tOldBackgroundColor;
     Display_tBackgroundColor.nY = tOldBackgroundColor_4;
     Display_tBackgroundColor.nZ = tOldBackgroundColor_8;
-    Flow_SetFrequency((int)ptQTask[243].tQTaskRefList.ptMiddle);
+    Flow_SetFrequency(ptMenu->nOldFlowFrequency);
   }
   v3 = 0;
   while ( 1 )
@@ -1502,25 +1479,15 @@ void __cdecl MenuManager_DeleteHandler(struct QTask_s *ptQTask)
       pfHandler(ptQTask);
   }
 LABEL_21:
-  ptPrev = ptQTask[9].ptPrev;
-  if ( ptPrev )
+  if ( ptMenu->zDefaultMenuExpression )
   {
-    v7 = *(_DWORD *)((unsigned int)&ptPrev[-1].eQTaskType & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v7);
-    memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-    free((void *)v7);
-    ptQTask[9].ptPrev = nullptr;
+    Mem_DeAllocFn(ptMenu->zDefaultMenuExpression);
+    ptMenu->zDefaultMenuExpression = nullptr;
   }
-  ptNext = ptQTask[9].ptNext;
-  if ( ptNext )
+  if ( ptMenu->zEnableDemoExpression )
   {
-    v9 = *(_DWORD *)((unsigned int)&ptNext[-1].eQTaskType & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v9);
-    memset(*(void **)(v9 + 8), 0xCDu, *(_DWORD *)(v9 + 16));
-    free((void *)v9);
-    ptQTask[9].ptNext = nullptr;
+    Mem_DeAllocFn(ptMenu->zEnableDemoExpression);
+    ptMenu->zEnableDemoExpression = nullptr;
   }
   Symbol_Remove("MenuManager_RequestScreen");
   Symbol_Remove("MenuManager_LeaveMenus");
@@ -1544,43 +1511,39 @@ LABEL_21:
 // source: j/0/menusystem/menumanager.c:1617  [anchor-caller]
 void __cdecl MenuManager_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *ptNext; // eax
-  struct QReference_s *v3; // eax
-  struct QReference_s *pxObject; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct QReference_s *v3;
+  struct QTask_s *pxObject;
 
-  ptNext = ptQTask[1].ptNext;
-  if ( (unsigned int)ptNext < 0x1000 && (v3 = Level_atLevelQTaskID[(_DWORD)ptNext]) != nullptr )
-    pxObject = (struct QReference_s *)v3->pxObject;
+  if ( (unsigned int)ptMenu->nActiveMenuScreenID < 0x1000 && (v3 = Level_atLevelQTaskID[ptMenu->nActiveMenuScreenID]) != nullptr )
+    pxObject = (struct QTask_s *)v3->pxObject;
   else
     pxObject = nullptr;
-  ptQTask[1].tQTaskRefList.ptHead = pxObject;
+  ptMenu->ptActiveMenuScreen = pxObject;
   if ( pxContext && *(_DWORD *)pxContext )
   {
-    MenuManager_LoadResources((struct MenuManager_s *)ptQTask);
+    MenuManager_LoadResources(ptMenu);
   }
   else if ( pxObject )
   {
-    ((void (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][LOWORD(pxObject[3].ptNext)].pfHandler)(pxObject);
+    ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][pxObject->eQTaskType].pfHandler)(pxObject);
   }
-  ptQTask[250].tQTaskChildren.ptTail[1].tQTaskRefList.ptHead = (struct QReference_s *)MenuManager_GetSprite(
-                                                                                        ptQTask,
-                                                                                        (char *)&g_zSpriteName);
-  ptQTask[251].ptPrev = (struct QTask_s *)Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage;
+  ((struct Cursor_t *)ptMenu->ptCursor)->ptQSprite = MenuManager_GetSprite(ptQTask, (char *)&g_zSpriteName);
+  ptMenu->eGameLanguage = Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage;
 }
 
 // source: j/0/menusystem/menumanager.c:1666  [anchor-callee]
 int __cdecl MenuManager_GetDefaultMenuID(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptPrev; // edx
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   int result; // eax
   struct QReference_s *v3; // ecx
 
-  ptPrev = ptQTask[9].ptPrev;
-  if ( !ptPrev )
+  if ( !ptMenu->zDefaultMenuExpression )
     return -1;
-  if ( !strlen((char *)ptQTask[9].ptPrev) )
+  if ( !strlen(ptMenu->zDefaultMenuExpression) )
     return -1;
-  result = Script_ParseLineInt32((char *)ptPrev);
+  result = Script_ParseLineInt32(ptMenu->zDefaultMenuExpression);
   if ( (unsigned int)result >= 0x1000 )
     return -1;
   v3 = Level_atLevelQTaskID[result];
@@ -1592,17 +1555,18 @@ int __cdecl MenuManager_GetDefaultMenuID(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menumanager.c:1690  [anchor-caller]
 void __cdecl MenuManager_UpdateInternalDataAfterLoadHandler(struct QTask_s *ptQTask)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   int DefaultMenuID; // eax
   struct QReference_s *v2; // eax
 
   DefaultMenuID = MenuManager_GetDefaultMenuID(ptQTask);
   if ( DefaultMenuID >= 0 )
   {
-    ptQTask[1].ptNext = (struct QTask_s *)DefaultMenuID;
+    ptMenu->nActiveMenuScreenID = DefaultMenuID;
     if ( DefaultMenuID < 4096 && (v2 = Level_atLevelQTaskID[DefaultMenuID]) != nullptr )
-      ptQTask[1].tQTaskRefList.ptHead = (struct QReference_s *)v2->pxObject;
+      ptMenu->ptActiveMenuScreen = (struct QTask_s *)v2->pxObject;
     else
-      ptQTask[1].tQTaskRefList.ptHead = nullptr;
+      ptMenu->ptActiveMenuScreen = nullptr;
   }
 }
 
@@ -1618,14 +1582,14 @@ struct Result_s *__cdecl MenuManager_GetActiveMenuScreen(
         void *pxContext,
         struct ArgList_s *ptArgList)
 {
-  struct QReference_s *ptHead; // edx
+  struct QTask_s *ptHead;
   int v4; // ecx
   struct QReference_s *v5; // eax
   int v6; // ecx
   struct QReference_s *v7; // eax
   struct Result_s Rs; // [esp+Ch] [ebp-18h] BYREF
 
-  if ( MenuManager_ptQTask && (ptHead = MenuManager_ptQTask[1].tQTaskRefList.ptHead) != nullptr )
+  if ( MenuManager_ptQTask && (ptHead = ((struct MenuManager_s *)MenuManager_ptQTask)->ptActiveMenuScreen) != nullptr )
   {
     v4 = 0;
     while ( 1 )
@@ -1675,47 +1639,37 @@ LABEL_16:
 // source: j/0/menusystem/menumanager.c:1750  [anchor-caller]
 void __cdecl MenuManager_RunHandler(struct QTask_s *ptQTask)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  static struct MenuInputContext_t s_tPrevDemoInput;
+  static void *s_ptPrevDemoScreen = nullptr;
+  static void *s_ptPrevDemoSelected = nullptr;
   struct QTask_s *ptNext; // eax
-  struct QTask_s *v2; // edx
-  struct QReference_s *ptHead; // edx
-  struct QTask_s *ptMiddle; // eax
   BOOL v5; // edx
-  struct QTask_s *v6; // eax
-  struct QTask_s *DefaultMenuID; // eax
-  struct QTask_s *v8; // ecx
-  struct QTask_s *ptParent; // eax
-  struct QTask_s *v10; // eax
-  struct QTask_s *ptTail; // eax
-  struct QReference_s *v12; // ecx
-  int v13; // ecx
-  struct QReference_s *v14; // eax
-  struct QReference_s *v15; // eax
 
-  if ( AppContext_tAppContext.isDebugged && ptQTask[1].tQTaskChildren.ptMiddle != (struct QTask_s *)20 )
+  if ( AppContext_tAppContext.isDebugged && ptMenu->eStatus != 20 )
   {
-    if ( ptQTask[1].tQTaskRefList.ptHead )
-      MenuManager_UpdateKeyboardHandling((struct MenuManager_s *)ptQTask);
-    if ( LOBYTE(ptQTask[252].eQTaskType) && HIBYTE(ptQTask[243].tQTaskRefList.ptTail) )
+    if ( ptMenu->ptActiveMenuScreen )
+      MenuManager_UpdateKeyboardHandling(ptMenu);
+    if ( ptMenu->isPlayMusic && ptMenu->isSoundLoaded )
       MenuManager_PlayMusic(ptQTask);
-    ptNext = ptQTask[251].ptNext;
+    ptNext = ptMenu->ptBackgroundFX;
     if ( ptNext )
-      ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptNext->eQTaskType].pfHandler)(ptQTask[251].ptNext);
-    ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptQTask[250].tQTaskChildren.ptTail->eQTaskType].pfHandler)(ptQTask[250].tQTaskChildren.ptTail);
-    if ( BYTE2(ptQTask[243].ptParent) )
+      ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptNext->eQTaskType].pfHandler)(ptNext);
+    ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptMenu->ptCursor->eQTaskType].pfHandler)(ptMenu->ptCursor);
+    if ( ptMenu->isDemoMode )
     {
-      if ( memcmp(&ptQTask[250].tQTaskRefList, &unk_717CEC, 0x14u)
-        || ptQTask[1].tQTaskRefList.ptTail != (struct QReference_s *)dword_717CE8
-        || ptQTask[1].tQTaskRefList.ptHead != (struct QReference_s *)dword_717CE0
+      if ( memcmp(&ptMenu->tMenuInputContext, &s_tPrevDemoInput, sizeof(struct MenuInputContext_t))
+        || ptMenu->ptActiveKeyboardItem != s_ptPrevDemoSelected
+        || ptMenu->ptActiveMenuScreen != s_ptPrevDemoScreen
         || tKeyboardBuffer.nBuffer
-        || HIBYTE(ptQTask[243].ptParent)
-        || ptQTask[251].tQTaskChildren.ptHead )
+        || ptMenu->isResetDemoModeTimer
+        || ptMenu->iMenuStack )
       {
         dword_717CDC = 0;
       }
       else
       {
-        v2 = ptQTask[9].ptNext;
-        if ( v2 && Script_ParseLineInt32((char *)v2) && dword_717CDC > 3600 )
+        if ( ptMenu->zEnableDemoExpression && Script_ParseLineInt32(ptMenu->zEnableDemoExpression) && dword_717CDC > 3600 )
         {
           QTask_Delete(ptQTask);
           Flow_ptFlow->eRequestedEvent = 9;
@@ -1724,84 +1678,76 @@ void __cdecl MenuManager_RunHandler(struct QTask_s *ptQTask)
         }
         ++dword_717CDC;
       }
-      qmemcpy(&unk_717CEC, &ptQTask[250].tQTaskRefList, 0x14u);
-      ptHead = ptQTask[1].tQTaskRefList.ptHead;
-      dword_717CE8 = (int)ptQTask[1].tQTaskRefList.ptTail;
-      dword_717CE0 = (int)ptHead;
-      HIBYTE(ptQTask[243].ptParent) = 0;
+      qmemcpy(&s_tPrevDemoInput, &ptMenu->tMenuInputContext, sizeof(struct MenuInputContext_t));
+      s_ptPrevDemoScreen = ptMenu->ptActiveMenuScreen;
+      s_ptPrevDemoSelected = ptMenu->ptActiveKeyboardItem;
+      ptMenu->isResetDemoModeTimer = 0;
     }
-    ptMiddle = ptQTask[1].tQTaskChildren.ptMiddle;
-    if ( ptMiddle != (struct QTask_s *)10 )
+    if ( ptMenu->eStatus != 10 )
       dword_717D00 = 0;
-    switch ( (unsigned int)ptMiddle )
+    switch ( (unsigned int)ptMenu->eStatus )
     {
       case 0u:
       case 1u:
-        MenuManager_ActivateScreen(ptQTask, (int)ptQTask[1].ptNext, (enum bool)(ptMiddle == nullptr));
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)6;
-        ptQTask[8].ptParent = nullptr;
-        ptQTask[8].tQTaskRefList.ptMiddle = nullptr;
-        ptQTask[8].tQTaskRefList.ptTail = nullptr;
+        MenuManager_ActivateScreen(ptQTask, ptMenu->nActiveMenuScreenID, (enum bool)(ptMenu->eStatus == 0));
+        ptMenu->eStatus = 6;
+        ptMenu->nFadeCount = 0;
+        ptMenu->nRenderFadeCount = 0;
+        ptMenu->nPrevRenderFadeCount = 0;
         return;
       case 2u:
-        MenuManager_ActivateScreen(ptQTask, (int)ptQTask[1].ptNext, true);
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)6;
-        ptQTask[8].ptParent = (struct QTask_s *)16;
-        ptQTask[8].tQTaskRefList.ptMiddle = (struct QReference_s *)16;
-        ptQTask[8].tQTaskRefList.ptTail = (struct QReference_s *)16;
+        MenuManager_ActivateScreen(ptQTask, ptMenu->nActiveMenuScreenID, true);
+        ptMenu->eStatus = 6;
+        ptMenu->nFadeCount = 16;
+        ptMenu->nRenderFadeCount = 16;
+        ptMenu->nPrevRenderFadeCount = 16;
         return;
       case 3u:
-        MenuManager_HandleKeyboard((struct MenuManager_s *)ptQTask);
-        if ( LOBYTE(ptQTask[243].eQTaskType) )
+        MenuManager_HandleKeyboard(ptMenu);
+        if ( ptMenu->isEnableNavigation )
         {
-          ptTail = ptQTask[250].tQTaskChildren.ptTail;
-          ptQTask[250].ptParent = ptTail[1].ptPrev;
-          *(_DWORD *)&ptQTask[250].eQTaskType = (uint32_t)(uintptr_t)ptTail[1].tQTaskChildren.ptHead;
-          v12 = ptTail[1].tQTaskRefList.ptTail;
-          LOBYTE(ptTail) = v12 != ptTail[1].tQTaskRefList.ptMiddle;
-          BYTE1(ptQTask[250].tQTaskRefList.ptHead) = (unsigned __int8)v12 & (unsigned __int8)ptTail;
-          LOBYTE(ptQTask[250].tQTaskRefList.ptHead) = (_BYTE)v12;
-          BYTE2(ptQTask[250].tQTaskRefList.ptHead) = (unsigned __int8)ptTail & (v12 == nullptr);
-          v13 = *(_DWORD *)&ptQTask[250].eQTaskType;
-          ptQTask[250].ptParent = (struct QTask_s *)((char *)ptQTask[250].ptParent
-                                                   + 320
-                                                   - (Display_tActiveMode.nWidth >> 1));
-          *(_DWORD *)&ptQTask[250].eQTaskType = 240 - (Display_tActiveMode.nHeight >> 1) + v13;
+          struct Cursor_t *ptCursor = (struct Cursor_t *)ptMenu->ptCursor;
+          char isPrevDown = ptCursor->isPrevButtonDown;
+          char isDown = ptCursor->isButtonDown;
+          char isChanged = (isDown != isPrevDown);
+          ptMenu->tMenuInputContext.isPressed = (unsigned char)isDown & (unsigned char)isChanged;
+          ptMenu->tMenuInputContext.isButtonDown = isDown;
+          ptMenu->tMenuInputContext.isReleased = (unsigned char)isChanged & (isDown == 0);
+          ptMenu->tMenuInputContext.nX = ptCursor->nX + 320 - (Display_tActiveMode.nWidth >> 1);
+          ptMenu->tMenuInputContext.nY = 240 - (Display_tActiveMode.nHeight >> 1) + ptCursor->nY;
         }
         goto LABEL_63;
       case 4u:
-        BYTE1(ptQTask[250].tQTaskRefList.ptHead) = 0;
-        BYTE2(ptQTask[250].tQTaskRefList.ptHead) = 0;
-        LOBYTE(ptQTask[250].tQTaskRefList.ptHead) = 0;
+        ptMenu->tMenuInputContext.isPressed = 0;
+        ptMenu->tMenuInputContext.isReleased = 0;
+        ptMenu->tMenuInputContext.isButtonDown = 0;
         goto LABEL_63;
       case 5u:
-        MenuManager_UpdateLanguage((struct MenuManager_s *)ptQTask, 0);
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)6;
-        ptQTask[8].ptParent = nullptr;
-        ptQTask[8].tQTaskRefList.ptMiddle = nullptr;
-        ptQTask[8].tQTaskRefList.ptTail = nullptr;
+        MenuManager_UpdateLanguage(ptMenu, 0);
+        ptMenu->eStatus = 6;
+        ptMenu->nFadeCount = 0;
+        ptMenu->nRenderFadeCount = 0;
+        ptMenu->nPrevRenderFadeCount = 0;
         return;
       case 6u:
       case 8u:
-        ptParent = ptQTask[8].ptParent;
-        if ( ptParent != (struct QTask_s *)16 )
-          ptQTask[8].ptParent = (struct QTask_s *)((char *)&ptParent->ptNext + (BYTE1(ptQTask[243].ptParent) == 0) + 1);
-        if ( ptQTask[8].tQTaskRefList.ptTail == (struct QReference_s *)16 )
+        if ( ptMenu->nFadeCount != 16 )
+          ptMenu->nFadeCount += (ptMenu->isOwnDisplay == 0) + 1;
+        if ( ptMenu->nPrevRenderFadeCount == 16 )
         {
-          ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)3;
+          ptMenu->eStatus = 3;
           tKeyboardBuffer.iBufferIndex = 0;
           tKeyboardBuffer.nBuffer = 0;
         }
         return;
       case 7u:
       case 9u:
-        v10 = ptQTask[8].ptParent;
-        if ( v10 )
-          ptQTask[8].ptParent = (struct QTask_s *)((char *)v10 - (BYTE1(ptQTask[243].ptParent) == 0) - 1);
-        if ( !ptQTask[8].tQTaskRefList.ptTail )
+        if ( ptMenu->nFadeCount )
+          ptMenu->nFadeCount -= (ptMenu->isOwnDisplay == 0) + 1;
+        if ( !ptMenu->nPrevRenderFadeCount )
         {
-          ptQTask[1].tQTaskChildren.ptMiddle = ptQTask[1].tQTaskChildren.ptTail;
-          MenuManager_DeactivatePopupScreen((struct MenuManager_s *)ptQTask);
+          ptMenu->eStatus = ptMenu->eNextStatus;
+          MenuManager_DeactivatePopupScreen(ptMenu);
         }
         return;
       case 0xAu:
@@ -1812,13 +1758,10 @@ void __cdecl MenuManager_RunHandler(struct QTask_s *ptQTask)
         {
           dword_717D00 = 0;
 LABEL_38:
-          v6 = MenuManager_ptQTask;
-          ptQTask[1].tQTaskRefList.ptHead = nullptr;
-          LOBYTE(v6[243].eQTaskType) = 1;
-          DefaultMenuID = (struct QTask_s *)MenuManager_GetDefaultMenuID(ptQTask);
-          v8 = MenuManager_ptQTask;
-          MenuManager_ptQTask[1].ptNext = DefaultMenuID;
-          v8[1].tQTaskChildren.ptMiddle = nullptr;
+          ptMenu->ptActiveMenuScreen = nullptr;
+          ((struct MenuManager_s *)MenuManager_ptQTask)->isEnableNavigation = 1;
+          ((struct MenuManager_s *)MenuManager_ptQTask)->nActiveMenuScreenID = MenuManager_GetDefaultMenuID(ptQTask);
+          ((struct MenuManager_s *)MenuManager_ptQTask)->eStatus = 0;
           if ( Game_IsPaused() == false )
             Game_SetPaused(true);
           return;
@@ -1837,11 +1780,11 @@ LABEL_37:
       case 0xCu:
         NetManager_LeaveGame();
         NetManager_Quit();
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)10;
+        ptMenu->eStatus = 10;
         return;
       case 0xDu:
         Flow_ptFlow->eRequestedEvent = 5;
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)10;
+        ptMenu->eStatus = 10;
         return;
       case 0xEu:
         QTask_Delete(ptQTask);
@@ -1852,37 +1795,35 @@ LABEL_37:
         Flow_ptFlow->eRequestedEvent = 10;
         return;
       case 0x10u:
-        MenuManager_ActivatePopupScreen((struct MenuManager_s *)ptQTask);
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)8;
-        ptQTask[8].ptParent = nullptr;
-        ptQTask[8].tQTaskRefList.ptTail = nullptr;
-        ptQTask[8].tQTaskRefList.ptMiddle = nullptr;
+        MenuManager_ActivatePopupScreen(ptMenu);
+        ptMenu->eStatus = 8;
+        ptMenu->nFadeCount = 0;
+        ptMenu->nPrevRenderFadeCount = 0;
+        ptMenu->nRenderFadeCount = 0;
         return;
       case 0x11u:
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)3;
-        ptQTask[8].ptParent = (struct QTask_s *)16;
-        ptQTask[8].tQTaskRefList.ptTail = (struct QReference_s *)16;
-        ptQTask[8].tQTaskRefList.ptMiddle = (struct QReference_s *)16;
+        ptMenu->eStatus = 3;
+        ptMenu->nFadeCount = 16;
+        ptMenu->nPrevRenderFadeCount = 16;
+        ptMenu->nRenderFadeCount = 16;
         return;
       case 0x12u:
         return;
       case 0x13u:
-        ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)10;
+        ptMenu->eStatus = 10;
         return;
       default:
 LABEL_63:
-        v14 = ptQTask[1].tQTaskRefList.ptMiddle;
-        if ( v14 )
+        if ( ptMenu->ptActivePopupScreen )
         {
-          ((void (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[1][LOWORD(v14[3].ptNext)].pfHandler)(ptQTask[1].tQTaskRefList.ptMiddle);
-          ptQTask[250].tQTaskChildren.ptTail[1].ptParent = nullptr;
+          ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptMenu->ptActivePopupScreen->eQTaskType].pfHandler)(ptMenu->ptActivePopupScreen);
+          ((struct Cursor_t *)ptMenu->ptCursor)->isMoved = 0;
         }
         else
         {
-          v15 = ptQTask[1].tQTaskRefList.ptHead;
-          if ( v15 )
-            ((void (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[1][LOWORD(v15[3].ptNext)].pfHandler)(ptQTask[1].tQTaskRefList.ptHead);
-          ptQTask[250].tQTaskChildren.ptTail[1].ptParent = nullptr;
+          if ( ptMenu->ptActiveMenuScreen )
+            ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptMenu->ptActiveMenuScreen->eQTaskType].pfHandler)(ptMenu->ptActiveMenuScreen);
+          ((struct Cursor_t *)ptMenu->ptCursor)->isMoved = 0;
         }
         return;
     }
@@ -1892,62 +1833,55 @@ LABEL_63:
 // source: j/0/menusystem/menumanager.c:2071  [anchor-mhash]
 void __cdecl MenuManager_DrawHandler(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptMiddle; // eax
-  struct QReference_s *v2; // eax
-  struct QReference_s *ptHead; // ecx
-  struct QTask_s *v4; // eax
-  struct QTask_s *ptParent; // ecx
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
 
-  ptMiddle = ptQTask[1].tQTaskChildren.ptMiddle;
-  if ( ptMiddle != (struct QTask_s *)20 )
+  if ( ptMenu->eStatus != 20 )
   {
-    if ( ptQTask[1].tQTaskRefList.ptHead && ptMiddle != (struct QTask_s *)10 )
+    if ( ptMenu->ptActiveMenuScreen && ptMenu->eStatus != 10 )
     {
       qmemcpy(
         &RenderContext_tActiveRenderContext,
-        &ptQTask[241].tQTaskRefList.ptTail,
+        &ptMenu->tRenderContext,
         sizeof(RenderContext_tActiveRenderContext));
       ++RenderContext_nActiveRenderContextTimeStamp;
-      ptQTask[241].ptParent = nullptr;
-      ptQTask[241].tQTaskRefList.ptTail = nullptr;
-      List_AddTail(&ptQTask[241].tQTaskRefList.ptTail, (intptr_t)&RenderContext_tDrawList);
-      if ( ptQTask[1].tQTaskChildren.ptMiddle == (struct QTask_s *)3 && LOBYTE(ptQTask[243].eQTaskType) )
-        ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][ptQTask[250].tQTaskChildren.ptTail->eQTaskType].pfHandler)(ptQTask[250].tQTaskChildren.ptTail);
-      v2 = ptQTask[1].tQTaskRefList.ptMiddle;
-      if ( v2 )
+      ptMenu->tRenderContext.ptNext = nullptr;
+      ptMenu->tRenderContext.ptPrev = nullptr;
+      List_AddTail(&ptMenu->tRenderContext, (intptr_t)&RenderContext_tDrawList);
+      if ( ptMenu->eStatus == 3 && ptMenu->isEnableNavigation )
+        ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][ptMenu->ptCursor->eQTaskType].pfHandler)(ptMenu->ptCursor);
+      if ( ptMenu->ptActivePopupScreen )
       {
-        *(_DWORD *)&ptQTask[8].eQTaskType = (uint32_t)(uintptr_t)ptQTask[8].ptParent;
-        ((void (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][LOWORD(v2[3].ptNext)].pfHandler)(v2);
+        ptMenu->nRealFadeCount = ptMenu->nFadeCount;
+        ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][ptMenu->ptActivePopupScreen->eQTaskType].pfHandler)(ptMenu->ptActivePopupScreen);
       }
-      ptHead = ptQTask[1].tQTaskRefList.ptHead;
-      if ( ptHead )
+      if ( ptMenu->ptActiveMenuScreen )
       {
-        v4 = ptQTask[1].tQTaskChildren.ptMiddle;
-        if ( v4 == (struct QTask_s *)8 || v4 == (struct QTask_s *)9 || v4 == (struct QTask_s *)17 )
-          *(_DWORD *)&ptQTask[8].eQTaskType = 16;
+        if ( ptMenu->eStatus == 8 || ptMenu->eStatus == 9 || ptMenu->eStatus == 17 )
+          ptMenu->nRealFadeCount = 16;
         else
-          *(_DWORD *)&ptQTask[8].eQTaskType = (uint32_t)(uintptr_t)ptQTask[8].ptParent;
-        ((void (__cdecl *)(struct QReference_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][LOWORD(ptHead[3].ptNext)].pfHandler)(ptHead);
+          ptMenu->nRealFadeCount = ptMenu->nFadeCount;
+        ((void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[Screen_eDrawQTaskEvent][ptMenu->ptActiveMenuScreen->eQTaskType].pfHandler)(ptMenu->ptActiveMenuScreen);
       }
     }
-    ptParent = ptQTask[8].ptParent;
-    ptQTask[8].tQTaskRefList.ptTail = ptQTask[8].tQTaskRefList.ptMiddle;
-    ptQTask[8].tQTaskRefList.ptMiddle = (struct QReference_s *)ptParent;
+    ptMenu->nPrevRenderFadeCount = ptMenu->nRenderFadeCount;
+    ptMenu->nRenderFadeCount = ptMenu->nFadeCount;
   }
 }
 
 // source: j/0/menusystem/menumanager.c:2133  [size]
 void __cdecl MenuManager_RegisterScriptSymbolsHandler(struct QTask_s *ptQTask)
 {
-  if ( !BYTE1(ptQTask[243].tQTaskRefList.ptTail) )
-    BYTE1(ptQTask[243].tQTaskRefList.ptTail) = 1;
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  if ( !ptMenu->isSymbolsCreated )
+    ptMenu->isSymbolsCreated = 1;
 }
 
 // source: j/0/menusystem/menumanager.c:2152  [size]
 void __cdecl MenuManager_RemoveScriptSymbolsHandler(struct QTask_s *ptQTask)
 {
-  if ( BYTE1(ptQTask[243].tQTaskRefList.ptTail) )
-    BYTE1(ptQTask[243].tQTaskRefList.ptTail) = 0;
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  if ( ptMenu->isSymbolsCreated )
+    ptMenu->isSymbolsCreated = 0;
 }
 
 // source: j/0/menusystem/menumanager.c:2175  [size]
@@ -1961,113 +1895,102 @@ struct StaticTilemap_s *__cdecl MenuManager_GetPicture(
         struct QTask_s *ptQTask,
         char *zPictureName)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   int v2; // esi
-  char *i; // edi
 
-  v2 = 0;
-  if ( SLOWORD(ptQTask[241].tQTaskRefList.ptMiddle) <= 0 )
-    return nullptr;
-  for ( i = (char *)&ptQTask[187].ptPrev; _stricmp(zPictureName, i); i += 68 )
+  for ( v2 = 0; v2 < ptMenu->nPictureResources; ++v2 )
   {
-    if ( ++v2 >= SLOWORD(ptQTask[241].tQTaskRefList.ptMiddle) )
-      return nullptr;
+    if ( !_stricmp(zPictureName, ptMenu->atPictureResources[v2].zResourceFilename) )
+      return ptMenu->atPictureResources[v2].ptPicture;
   }
-  return *((struct StaticTilemap_s **)&ptQTask[188].tQTaskRefList.ptTail + 17 * v2);
+  return nullptr;
 }
 
 // source: j/0/menusystem/menumanager.c:2221  [anchor-callee]
 struct QSprite_s *__cdecl MenuManager_GetSprite(struct QTask_s *ptQTask, char *zSpriteName)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   int v2; // esi
-  char *i; // edi
 
-  v2 = 0;
-  if ( SLOWORD(ptQTask[241].tQTaskRefList.ptHead) <= 0 )
-    return nullptr;
-  for ( i = (char *)&ptQTask[46].tQTaskChildren.ptMiddle; _stricmp(zSpriteName, i); i += 88 )
+  for ( v2 = 0; v2 < ptMenu->nSpriteResources; ++v2 )
   {
-    if ( ++v2 >= SLOWORD(ptQTask[241].tQTaskRefList.ptHead) )
-      return nullptr;
+    if ( !_stricmp(zSpriteName, ptMenu->atSpriteResources[v2].zResourceFilename) )
+      return &ptMenu->atSpriteResources[v2].tSprite;
   }
-  return (struct QSprite_s *)(&ptQTask[47].eQTaskType + 44 * v2);
+  return nullptr;
 }
 
 // source: j/0/menusystem/menumanager.c:2253  [anchor-callee]
 struct QSprite_s *__cdecl MenuManager_GetFont(struct QTask_s *ptQTask, char *zFontName)
 {
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
   int v2; // esi
-  char *i; // edi
 
-  v2 = 0;
-  if ( SHIWORD(ptQTask[241].tQTaskRefList.ptHead) <= 0 )
-    return nullptr;
-  for ( i = (char *)&ptQTask[19].ptPrev; _stricmp(zFontName, i); i += 68 )
+  for ( v2 = 0; v2 < ptMenu->nFontResources; ++v2 )
   {
-    if ( ++v2 >= SHIWORD(ptQTask[241].tQTaskRefList.ptHead) )
-      return nullptr;
+    if ( !_stricmp(zFontName, ptMenu->atFontResources[v2].zResourceFilename) )
+      return ptMenu->atFontResources[v2].ptFont;
   }
-  return *((struct QSprite_s **)&ptQTask[20].tQTaskRefList.ptTail + 17 * v2);
+  return nullptr;
 }
 
 // source: j/0/menusystem/menumanager.c:2285  [size]
 struct MenuInputContext_t *__cdecl MenuManager_GetInputContext(struct QTask_s *ptQTask)
 {
-  return (struct MenuInputContext_t *)&ptQTask[250].tQTaskRefList;
+  return &((struct MenuManager_s *)ptQTask)->tMenuInputContext;
 }
 
 // source: j/0/menusystem/menumanager.c:2301  [size]
 struct QTask_s *__cdecl MenuManager_Pause(struct QTask_s *ptQTask)
 {
-  ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)4;
+  ((struct MenuManager_s *)ptQTask)->eStatus = 4;
   return ptQTask;
 }
 
 // source: j/0/menusystem/menumanager.c:2317  [size]
 struct QTask_s *__cdecl MenuManager_Unpause(struct QTask_s *ptQTask)
 {
-  ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)3;
+  ((struct MenuManager_s *)ptQTask)->eStatus = 3;
   return ptQTask;
 }
 
 // source: j/0/menusystem/menumanager.c:2333  [size]
 void __cdecl MenuManager_SetSelectedWindow(struct QTask_s *ptQTask, struct QTask_s *ptSelectedWindow)
 {
-  struct QTask_s *v3; // ecx
-  struct QTask_s **i; // edx
-  struct QReference_s *ptTail; // edx
-  int v6; // ecx
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct MenuWindow_t *ptSel = (struct MenuWindow_t *)ptSelectedWindow;
+  int v3; // ecx
+  struct MenuWindow_t *ptTail; // edx
   struct QHashTable_s *v7; // esi
   unsigned int v8; // eax
   struct Sample_s *v9; // edx
   unsigned int v10; // ecx
   struct SoundModify_t ptModify; // [esp+8h] [ebp-64h] BYREF
 
-  v3 = nullptr;
-  if ( (int)ptQTask[8].tQTaskChildren.ptHead > 0 )
+  v3 = 0;
+  if ( ptMenu->nNumKeyboardItems > 0 )
   {
-    for ( i = &ptQTask[1].ptParent; *i != ptSelectedWindow; ++i )
+    for ( ; ptMenu->aptSelectableItems[v3] != ptSel; )
     {
-      v3 = (struct QTask_s *)((char *)v3 + 1);
-      if ( (int)v3 >= (int)ptQTask[8].tQTaskChildren.ptHead )
+      if ( ++v3 >= ptMenu->nNumKeyboardItems )
         return;
     }
-    ptTail = ptQTask[1].tQTaskRefList.ptTail;
-    if ( ptTail != (struct QReference_s *)ptSelectedWindow )
+    ptTail = ptMenu->ptActiveKeyboardItem;
+    if ( ptTail != ptSel )
     {
       if ( ptTail )
-        BYTE1(ptTail[7].ptNext) = 0;
-      ptQTask[8].tQTaskChildren.ptTail = v3;
-      v6 = *((_DWORD *)&ptQTask[1].ptParent + (_DWORD)v3);
-      ptQTask[1].tQTaskRefList.ptTail = (struct QReference_s *)v6;
-      if ( v6 )
-        *(_BYTE *)(v6 + 85) = 1;
+        ptTail->isSelectedByKeyboard = 0;
+      ptMenu->iActiveKeyboardItem = v3;
+      ptMenu->ptActiveKeyboardItem = ptMenu->aptSelectableItems[v3];
+      if ( ptMenu->ptActiveKeyboardItem )
+        ptMenu->ptActiveKeyboardItem->isSelectedByKeyboard = 1;
       if ( !SoundSys_isSoundDisabled )
       {
         v7 = Sound_ptSampleHashTable;
         v8 = Sound_ptSampleHashTable->tPrivate.pfHashFunction(
                Sound_ptSampleHashTable->tPrivate.nHashTableSize,
                &g_zFileName.aptSelectableItems[22]);
-        v9 = (struct Sample_s *)((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Sound_ptSampleHashTable->tPrivate.pfFindElement)(v7, v8, (const void *)(&g_zFileName.aptSelectableItems[22]));
+        v9 = (struct Sample_s *)((void *(__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Sound_ptSampleHashTable->tPrivate.pfFindElement)(v7, v8, (const void *)(&g_zFileName.aptSelectableItems[22]));
         Sound_DefaultSoundModify(&ptModify);
         v10 = SoundSys_nCurrentID++;
         SoundSys_AddSoundToRequestlist(v10, v9, 1u, &ptModify);
@@ -2079,13 +2002,13 @@ void __cdecl MenuManager_SetSelectedWindow(struct QTask_s *ptQTask, struct QTask
 // source: j/0/menusystem/menumanager.c:2364  [size]
 int __cdecl MenuManager_GetFadeCount(struct QTask_s *ptQTask)
 {
-  return *(_DWORD *)&ptQTask[8].eQTaskType;
+  return ((struct MenuManager_s *)ptQTask)->nRealFadeCount;
 }
 
 // source: j/0/menusystem/menumanager.c:2377  [size]
 struct QTask_s *__cdecl MenuManager_GetBackgroundFXTask(struct QTask_s *ptQTask)
 {
-  return ptQTask[251].ptNext;
+  return ((struct MenuManager_s *)ptQTask)->ptBackgroundFX;
 }
 
 // source: j/0/menusystem/menumanager.c:2392  [size]
@@ -2093,33 +2016,31 @@ void __cdecl MenuManager_SetActiveMenuAndState(
         int nMenuID,
         enum MenuManagerStatus_e eState)
 {
-  struct QTask_s *v2; // eax
+  struct MenuManager_s *v2 = (struct MenuManager_s *)MenuManager_ptQTask;
 
-  v2 = MenuManager_ptQTask;
-  MenuManager_ptQTask[1].ptNext = (struct QTask_s *)nMenuID;
-  v2[1].tQTaskChildren.ptMiddle = (struct QTask_s *)eState;
+  v2->nActiveMenuScreenID = nMenuID;
+  v2->eStatus = eState;
 }
 
 // source: j/0/menusystem/menumanager.c:2415  [size]
 void __cdecl MenuManager_SetActiveMenu(int nMenuID)
 {
-  struct QTask_s *v1; // eax
+  struct MenuManager_s *v1 = (struct MenuManager_s *)MenuManager_ptQTask;
 
-  v1 = MenuManager_ptQTask;
-  MenuManager_ptQTask[1].ptNext = (struct QTask_s *)nMenuID;
-  v1[1].tQTaskChildren.ptMiddle = nullptr;
+  v1->nActiveMenuScreenID = nMenuID;
+  v1->eStatus = 0;
 }
 
 // source: j/0/menusystem/menumanager.c:2428  [size]
 int __cdecl MenuManager_GetActiveMenu()
 {
-  return (int)MenuManager_ptQTask[1].ptNext;
+  return ((struct MenuManager_s *)MenuManager_ptQTask)->nActiveMenuScreenID;
 }
 
 // source: j/0/menusystem/menumanager.c:2446  [anchor-hash]
 enum bool __cdecl MenuManager_IsInGameMenuEnabled()
 {
-  return MenuManager_ptQTask && MenuManager_ptQTask[1].tQTaskChildren.ptMiddle != (struct QTask_s *)10;
+  return MenuManager_ptQTask && ((struct MenuManager_s *)MenuManager_ptQTask)->eStatus != 10;
 }
 
 // source: j/0/menusystem/menumanager.c:2473  [size]
@@ -2142,7 +2063,7 @@ struct QTask_s *__cdecl MenuManager_FormatActiveScreen(struct QTask_s *ptQTask)
 {
   struct QTask_s *result; // eax
 
-  result = (struct QTask_s *)ptQTask[1].tQTaskRefList.ptHead;
+  result = ((struct MenuManager_s *)ptQTask)->ptActiveMenuScreen;
   if ( result )
     return (struct QTask_s *)((int (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[MenuWindow_eFormatEvent][result->eQTaskType].pfHandler)(result);
   return result;
@@ -2151,11 +2072,10 @@ struct QTask_s *__cdecl MenuManager_FormatActiveScreen(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menumanager.c:2515  [size]
 struct QTask_s *__cdecl MenuManager_GetCaptureKeyboardQTask(struct QTask_s *ptQTask)
 {
-  struct QTask_s *ptParent; // eax
+  struct QReference_s *ptParent = ((struct MenuManager_s *)ptQTask)->ptCaptureKeyboardQTaskRef;
 
-  ptParent = ptQTask[255].ptParent;
   if ( ptParent )
-    return ptParent->tQTaskChildren.ptHead;
+    return (struct QTask_s *)ptParent->pxObject;
   else
     return nullptr;
 }
@@ -2165,29 +2085,29 @@ void __cdecl MenuManager_SetCaptureKeyboardQTask(
         struct QTask_s *ptQTask,
         struct QTask_s *ptCaptureQTask)
 {
-  struct QTask_s *ptParent; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct QReference_s *ptParent = ptMenu->ptCaptureKeyboardQTaskRef;
 
-  ptParent = ptQTask[255].ptParent;
   if ( ptParent )
   {
-    QReference_Delete((struct QReference_s *)ptParent, &QTask_tQTaskRefPool);
-    ptQTask[255].ptParent = nullptr;
+    QReference_Delete(ptParent, &QTask_tQTaskRefPool);
+    ptMenu->ptCaptureKeyboardQTaskRef = nullptr;
   }
   if ( ptCaptureQTask )
-    ptQTask[255].ptParent = (struct QTask_s *)QTask_NewQTaskRef(ptCaptureQTask);
+    ptMenu->ptCaptureKeyboardQTaskRef = QTask_NewQTaskRef(ptCaptureQTask);
 }
 
 // source: j/0/menusystem/menumanager.c:2555  [size]
 struct QTask_s *__cdecl MenuManager_ResetDemoModeTimer(struct QTask_s *ptQTask)
 {
-  HIBYTE(ptQTask[243].ptParent) = 1;
+  ((struct MenuManager_s *)ptQTask)->isResetDemoModeTimer = 1;
   return ptQTask;
 }
 
 // source: j/0/menusystem/menumanager.c:2571  [size]
 void __cdecl MenuManager_EnableNavigation(enum bool isEnable)
 {
-  LOBYTE(MenuManager_ptQTask[243].eQTaskType) = isEnable;
+  ((struct MenuManager_s *)MenuManager_ptQTask)->isEnableNavigation = isEnable;
 }
 
 // source: j/0/menusystem/menumanager.c:2587  [size]
@@ -2267,67 +2187,69 @@ struct QTask_s *__cdecl MenuManager_New(
   Script_Execute(v8);
   Script_Delete(v8);
   FirstChildOfType = QTask_GetFirstChildOfType(ptParent, MenuManager_eQTaskType);
-  strcpy(&FirstChildOfType[243].isInMemPool, zMenuTaskPath);
-  igi2_frame.tUpdateInternalDataContext.isFirstFrame = true;
-  QTask_TriggerQTaskEventRecursively(ptParent, ParameterList_eUpdateInternalDataQTaskEvent, &igi2_frame.tUpdateInternalDataContext);
-  igi2_frame.tUpdateInternalDataContext.isFirstFrame = false;
-  QTask_TriggerQTaskEventRecursivelyNoContext(FirstChildOfType, Level_eUpdateInternalDataAfterLoadEvent);
-  FirstChildOfType[1].tQTaskChildren.ptMiddle = isRunning != false ? nullptr : (struct QTask_s *)0xA;
-  if ( isSetScreenResolution )
   {
-    FirstChildOfType[243].tQTaskRefList.ptMiddle = (struct QReference_s *)Flow_ptFlow->nFrequency;
-    Flow_SetFrequency(60);
-    LOBYTE(FirstChildOfType[252].eQTaskType) = 1;
+    struct MenuManager_s *ptMenu = (struct MenuManager_s *)FirstChildOfType;
+    strcpy(ptMenu->zMenuTaskPath, zMenuTaskPath);
+    igi2_frame.tUpdateInternalDataContext.isFirstFrame = true;
+    QTask_TriggerQTaskEventRecursively(ptParent, ParameterList_eUpdateInternalDataQTaskEvent, &igi2_frame.tUpdateInternalDataContext);
+    igi2_frame.tUpdateInternalDataContext.isFirstFrame = false;
+    QTask_TriggerQTaskEventRecursivelyNoContext(FirstChildOfType, Level_eUpdateInternalDataAfterLoadEvent);
+    ptMenu->eStatus = isRunning != false ? 0 : 10;
+    if ( isSetScreenResolution )
+    {
+      ptMenu->nOldFlowFrequency = Flow_ptFlow->nFrequency;
+      Flow_SetFrequency(60);
+      ptMenu->isPlayMusic = 1;
+    }
+    else
+    {
+      ptMenu->nOldFlowFrequency = -1;
+      ptMenu->isPlayMusic = 0;
+    }
+    ptMenu->isDemoMode = isDemoMode;
+    ptMenu->tSoundSysRequest.nSoundID = 0;
   }
-  else
-  {
-    FirstChildOfType[243].tQTaskRefList.ptMiddle = (struct QReference_s *)-1;
-    LOBYTE(FirstChildOfType[252].eQTaskType) = 0;
-  }
-  BYTE2(FirstChildOfType[243].ptParent) = isDemoMode;
-  FirstChildOfType[253].ptPrev = nullptr;
   return FirstChildOfType;
 }
 
 // source: j/0/menusystem/menumanager.c:2726  [size]
 enum bool __cdecl MenuManager_IsCursorMoved(struct QTask_s *ptQTask)
 {
-  return (enum bool)ptQTask[250].tQTaskChildren.ptTail[1].ptParent;
+  return (enum bool)((struct Cursor_t *)((struct MenuManager_s *)ptQTask)->ptCursor)->isMoved;
 }
 
 // source: j/0/menusystem/menumanager.c:2744  [size]
 struct QTask_s *__cdecl MenuManager_ResetCursorMoved(struct QTask_s *ptQTask)
 {
-  ptQTask[250].tQTaskChildren.ptTail[1].ptParent = nullptr;
+  ((struct Cursor_t *)((struct MenuManager_s *)ptQTask)->ptCursor)->isMoved = 0;
   return ptQTask;
 }
 
 // source: j/0/menusystem/menumanager.c:2762  [size]
 enum MenuManagerStatus_e __cdecl MenuManager_GetStatus()
 {
-  return (enum MenuManagerStatus_e)MenuManager_ptQTask[1].tQTaskChildren.ptMiddle;
+  return ((struct MenuManager_s *)MenuManager_ptQTask)->eStatus;
 }
 
 // source: j/0/menusystem/menumanager.c:2779  [size]
 enum bool __cdecl MenuManager_IsNavigationEnabled()
 {
-  return SLOBYTE(MenuManager_ptQTask[243].eQTaskType);
+  return ((struct MenuManager_s *)MenuManager_ptQTask)->isEnableNavigation;
 }
 
 // source: j/0/menusystem/menumanager.c:2797  [size]
 int __cdecl MenuManager_GetActiveGameLanguage(struct QTask_s *ptQTask)
 {
-  return (int)ptQTask[251].ptPrev;
+  return ((struct MenuManager_s *)ptQTask)->eGameLanguage;
 }
 
 // source: j/0/menusystem/menumanager.c:2815  [size]
 struct QTask_s *__cdecl MenuManager_GetCaptureMouseWheelQTask(struct QTask_s *ptQTask)
 {
-  int v1; // eax
+  struct QReference_s *ptRef = ((struct MenuManager_s *)ptQTask)->ptCaptureMouseWheelQTaskRef;
 
-  v1 = *(_DWORD *)&ptQTask[255].eQTaskType;
-  if ( v1 )
-    return *(struct QTask_s **)(v1 + 8);
+  if ( ptRef )
+    return (struct QTask_s *)ptRef->pxObject;
   else
     return nullptr;
 }
@@ -2337,88 +2259,76 @@ void __cdecl MenuManager_SetCaptureMouseWheelQTask(
         struct QTask_s *ptQTask,
         struct QTask_s *ptCaptureQTask)
 {
-  struct QReference_s *v2; // eax
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct QReference_s *v2 = ptMenu->ptCaptureMouseWheelQTaskRef;
 
-  v2 = *(struct QReference_s **)&ptQTask[255].eQTaskType;
   if ( v2 )
   {
     QReference_Delete(v2, &QTask_tQTaskRefPool);
-    *(struct QReference_s **)&ptQTask[255].eQTaskType = nullptr;
+    ptMenu->ptCaptureMouseWheelQTaskRef = nullptr;
   }
   if ( ptCaptureQTask )
-    *(struct QReference_s **)&ptQTask[255].eQTaskType = QTask_NewQTaskRef(ptCaptureQTask);
+    ptMenu->ptCaptureMouseWheelQTaskRef = QTask_NewQTaskRef(ptCaptureQTask);
 }
 
 // source: j/0/menusystem/menumanager.c:2855  [anchor-hash]
 struct QTask_s *__cdecl MenuManager_GotoNextTAB(struct QTask_s *ptQTask)
 {
-  struct QReference_s *ptTail; // ecx
-  struct QTask_s *ptMiddle; // edx
-  struct QReference_s *v3; // ecx
-  struct QReference_s *v4; // edx
-  struct QTask_s *v5; // ecx
-  int v6; // ecx
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct MenuWindow_t *ptTail;
+  struct QTask_s *ptRet = ptQTask;
 
-  if ( ptQTask[8].tQTaskChildren.ptMiddle )
+  if ( ptMenu->nNumTABItems )
   {
-    ptTail = ptQTask[1].tQTaskRefList.ptTail;
+    ptTail = ptMenu->ptActiveKeyboardItem;
     if ( ptTail )
     {
-      BYTE1(ptTail[7].ptNext) = 0;
-      ptQTask[1].tQTaskRefList.ptTail = nullptr;
-      ptQTask[8].tQTaskRefList.ptHead = nullptr;
-      ptQTask = ptQTask[5].ptNext;
-      HIBYTE(ptQTask[2].ptPrev) = 1;
+      ptTail->isSelectedByKeyboard = 0;
+      ptMenu->ptActiveKeyboardItem = nullptr;
+      ptMenu->iActiveTABItem = 0;
+      ptRet = (struct QTask_s *)ptMenu->aptSelectableTABItems[0];
+      ptMenu->aptSelectableTABItems[0]->isSelectedByTAB = 1;
     }
     else
     {
-      *(_BYTE *)(*((_DWORD *)&ptQTask[5].ptNext + (int)ptQTask[8].tQTaskRefList.ptHead) + 87) = 0;
-      ptMiddle = ptQTask[8].tQTaskChildren.ptMiddle;
-      v3 = (struct QReference_s *)((char *)&ptQTask[8].tQTaskRefList.ptHead->ptNext + 1);
-      ptQTask[8].tQTaskRefList.ptHead = v3;
-      if ( (int)v3 >= (int)ptMiddle )
+      ptMenu->aptSelectableTABItems[ptMenu->iActiveTABItem]->isSelectedByTAB = 0;
+      ++ptMenu->iActiveTABItem;
+      if ( ptMenu->iActiveTABItem >= ptMenu->nNumTABItems )
       {
-        v4 = ptQTask[1].tQTaskRefList.ptTail;
-        v5 = ptQTask[8].tQTaskChildren.ptTail;
-        if ( v4 )
-          BYTE1(v4[7].ptNext) = 0;
-        ptQTask[8].tQTaskChildren.ptTail = v5;
-        v6 = *((_DWORD *)&ptQTask[1].ptParent + (_DWORD)v5);
-        ptQTask[1].tQTaskRefList.ptTail = (struct QReference_s *)v6;
-        if ( v6 )
-          *(_BYTE *)(v6 + 85) = 1;
-        ptQTask[8].tQTaskRefList.ptHead = nullptr;
+        ptTail = ptMenu->ptActiveKeyboardItem;
+        if ( ptTail )
+          ptTail->isSelectedByKeyboard = 0;
+        ptMenu->ptActiveKeyboardItem = ptMenu->aptSelectableItems[ptMenu->iActiveKeyboardItem];
+        if ( ptMenu->ptActiveKeyboardItem )
+          ptMenu->ptActiveKeyboardItem->isSelectedByKeyboard = 1;
+        ptMenu->iActiveTABItem = 0;
       }
       else
       {
-        ptQTask = *(&ptQTask[5].ptNext + (_DWORD)v3);
-        HIBYTE(ptQTask[2].ptPrev) = 1;
+        ptRet = (struct QTask_s *)ptMenu->aptSelectableTABItems[ptMenu->iActiveTABItem];
+        ptMenu->aptSelectableTABItems[ptMenu->iActiveTABItem]->isSelectedByTAB = 1;
       }
     }
   }
-  return ptQTask;
+  return ptRet;
 }
 
 // source: j/0/menusystem/menumanager.c:2896  [anchor-hash]
 struct QTask_s *__cdecl MenuManager_ExitTAB(struct QTask_s *ptQTask)
 {
-  struct QReference_s *ptTail; // edx
-  struct QTask_s *v2; // ecx
-  int v3; // ecx
+  struct MenuManager_s *ptMenu = (struct MenuManager_s *)ptQTask;
+  struct MenuWindow_t *ptTail;
 
-  if ( ptQTask[8].tQTaskChildren.ptMiddle )
+  if ( ptMenu->nNumTABItems )
   {
-    *(_BYTE *)(*((_DWORD *)&ptQTask[5].ptNext + (int)ptQTask[8].tQTaskRefList.ptHead) + 87) = 0;
-    ptTail = ptQTask[1].tQTaskRefList.ptTail;
-    v2 = ptQTask[8].tQTaskChildren.ptTail;
+    ptMenu->aptSelectableTABItems[ptMenu->iActiveTABItem]->isSelectedByTAB = 0;
+    ptTail = ptMenu->ptActiveKeyboardItem;
     if ( ptTail )
-      BYTE1(ptTail[7].ptNext) = 0;
-    ptQTask[8].tQTaskChildren.ptTail = v2;
-    v3 = *((_DWORD *)&ptQTask[1].ptParent + (_DWORD)v2);
-    ptQTask[1].tQTaskRefList.ptTail = (struct QReference_s *)v3;
-    if ( v3 )
-      *(_BYTE *)(v3 + 85) = 1;
-    ptQTask[8].tQTaskRefList.ptHead = nullptr;
+      ptTail->isSelectedByKeyboard = 0;
+    ptMenu->ptActiveKeyboardItem = ptMenu->aptSelectableItems[ptMenu->iActiveKeyboardItem];
+    if ( ptMenu->ptActiveKeyboardItem )
+      ptMenu->ptActiveKeyboardItem->isSelectedByKeyboard = 1;
+    ptMenu->iActiveTABItem = 0;
   }
   return ptQTask;
 }
@@ -2426,24 +2336,21 @@ struct QTask_s *__cdecl MenuManager_ExitTAB(struct QTask_s *ptQTask)
 // source: j/0/menusystem/menumanager.c:2919  [anchor-mhash]
 void __cdecl MenuManager_Hide(enum bool isHide)
 {
-  struct QTask_s *v1; // eax
-  struct QTask_s *ptMiddle; // ecx
+  struct MenuManager_s *v1 = (struct MenuManager_s *)MenuManager_ptQTask;
 
-  v1 = MenuManager_ptQTask;
-  if ( MenuManager_ptQTask )
+  if ( v1 )
   {
     if ( isHide )
     {
-      ptMiddle = MenuManager_ptQTask[1].tQTaskChildren.ptMiddle;
-      if ( ptMiddle != (struct QTask_s *)20 )
+      if ( v1->eStatus != 20 )
       {
-        MenuManager_ptQTask[1].tQTaskChildren.ptHead = ptMiddle;
-        v1[1].tQTaskChildren.ptMiddle = (struct QTask_s *)20;
+        v1->eHideTempStatus = v1->eStatus;
+        v1->eStatus = 20;
       }
     }
-    else if ( MenuManager_ptQTask[1].tQTaskChildren.ptMiddle == (struct QTask_s *)20 )
+    else if ( v1->eStatus == 20 )
     {
-      MenuManager_ptQTask[1].tQTaskChildren.ptMiddle = MenuManager_ptQTask[1].tQTaskChildren.ptHead;
+      v1->eStatus = v1->eHideTempStatus;
     }
   }
 }
@@ -2452,7 +2359,7 @@ void __cdecl MenuManager_Hide(enum bool isHide)
 void __cdecl MenuManager_DisableFading(enum bool isDisable)
 {
   if ( MenuManager_ptQTask )
-    HIBYTE(MenuManager_ptQTask[243].eQTaskType) = isDisable;
+    ((struct MenuManager_s *)MenuManager_ptQTask)->isDisableFading = isDisable;
 }
 
 // source: j/0/menusystem/menumanager.c:2971  [anchor-caller]
@@ -2465,7 +2372,7 @@ void __cdecl MenuManager_Open()
 
   File_RegisterAlias("MENUSYS:", "LOCAL:menusystem/");
   BaseQTaskType = QTask_GetBaseQTaskType();
-  v1 = QTask_NewQTaskType("MenuManager", 10240, BaseQTaskType, 0, 0);
+  v1 = QTask_NewQTaskType("MenuManager", sizeof(struct MenuManager_s), BaseQTaskType, 0, 0);
   MenuManager_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(
     v1,
@@ -2498,45 +2405,45 @@ void __cdecl MenuManager_Open()
   v2->nParameters = 0;
   v2->nMaxParameters = 7;
   MenuManager_ptParameterList = v2;
-  ParameterList_AddParameter(v2, 0x2614u, v3, "Save", 6u, nullptr);
+  ParameterList_AddParameter(v2, (unsigned int)offsetof(struct MenuManager_s, isSave), v3, "Save", 6u, nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x16Cu,
+    (unsigned int)offsetof(struct MenuManager_s, zDefaultMenuExpression),
     Level_eParameterTypeVarString,
     "Default menuscreen expression",
     7u,
     nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x28u,
+    (unsigned int)offsetof(struct MenuManager_s, nActiveMenuScreenID),
     Level_eParameterTypeInt32,
     "Current menuscreen",
     7u,
     nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x170u,
+    (unsigned int)offsetof(struct MenuManager_s, zMenuResourcePath),
     Level_eParameterTypeString256,
     "Resource path",
     7u,
     nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x261Eu,
+    (unsigned int)offsetof(struct MenuManager_s, zMenuTaskPath),
     Level_eParameterTypeString256,
     "Task path",
     6u,
     nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x2619u,
+    (unsigned int)offsetof(struct MenuManager_s, isOwnDisplay),
     Level_eParameterTypebool8,
     "isOwnDisplay",
     7u,
     nullptr);
   ParameterList_AddParameter(
     MenuManager_ptParameterList,
-    0x168u,
+    (unsigned int)offsetof(struct MenuManager_s, zEnableDemoExpression),
     Level_eParameterTypeVarString,
     "Enable demo expression",
     7u,
@@ -2560,11 +2467,8 @@ void __cdecl MenuManager_Close()
   Symbol_Remove("MenuManager_GetActiveMenuScreen");
   if ( MenuManager_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&MenuManager_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    Mem_DeAllocFn(MenuManager_ptParameterList);
+    MenuManager_ptParameterList = nullptr;
   }
   QTask_DeleteQTaskType(MenuManager_eQTaskType);
   MenuManager_eQTaskType = 512;

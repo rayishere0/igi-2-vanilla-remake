@@ -4,15 +4,17 @@
 // source: j/0/menusystem/cursor.c:76  [anchor-mhash]
 void __cdecl Cursor_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  ptQTask[1].ptNext = (struct QTask_s *)pxContext;
-  ptQTask[1].tQTaskRefList.ptHead = nullptr;
-  ptQTask[1].ptPrev = (struct QTask_s *)320;
-  ptQTask[1].tQTaskChildren.ptHead = (struct QTask_s *)240;
-  ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)-2;
-  ptQTask[1].tQTaskChildren.ptTail = nullptr;
-  ptQTask[1].tQTaskRefList.ptMiddle = nullptr;
-  ptQTask[1].tQTaskRefList.ptTail = nullptr;
-  ptQTask[1].ptParent = nullptr;
+  struct Cursor_t *c = (struct Cursor_t *)ptQTask;
+
+  c->ptMenuManager = (struct QTask_s *)pxContext;
+  c->ptQSprite = nullptr;
+  c->nX = 320;
+  c->nY = 240;
+  c->nXOffset = -2;
+  c->nYOffset = 0;
+  c->isPrevButtonDown = false;
+  c->isButtonDown = false;
+  c->isMoved = false;
   QTaskList_Register(Flow_ptDrawInterpolateQTaskList, (struct QTaskList_s *)ptQTask);
 }
 
@@ -25,16 +27,17 @@ void __cdecl Cursor_DeleteHandler(struct QTask_s *ptQTask)
 // source: j/0/menusystem/cursor.c:122  [anchor-mhash]
 void __cdecl Cursor_DrawHandler(struct QTask_s *ptQTask)
 {
-  struct QReference_s *ptHead; // ecx
-  float ptQSprite; // [esp+0h] [ebp-20h]
-  float vX; // [esp+4h] [ebp-1Ch]
+  struct Cursor_t *c = (struct Cursor_t *)ptQTask;
+  struct QSprite_s *ptSprite;
+  float vX;
+  float vY;
 
-  ptHead = ptQTask[1].tQTaskRefList.ptHead;
-  if ( ptHead )
+  ptSprite = c->ptQSprite;
+  if ( ptSprite )
   {
-    vX = (float)((unsigned int)ptQTask[1].tQTaskChildren.ptHead + (unsigned int)ptQTask[1].tQTaskChildren.ptTail);
-    ptQSprite = (float)((unsigned int)ptQTask[1].ptPrev + (unsigned int)ptQTask[1].tQTaskChildren.ptMiddle);
-    QSprite_Register((struct QSprite_s *)ptHead, ptQSprite, vX, 128.0, 128.0, 128.0, 0, 0, 0);
+    vY = (float)(c->nY + c->nYOffset);
+    vX = (float)(c->nX + c->nXOffset);
+    QSprite_Register(ptSprite, vX, vY, 128.0, 128.0, 128.0, 0, 0, 0);
   }
 }
 
@@ -122,9 +125,11 @@ LABEL_11:
 // source: j/0/menusystem/cursor.c:207  [anchor-caller]
 void __cdecl Cursor_RunHandler(struct QTask_s *ptQTask)
 {
-  Cursor_UpdatePosition((struct Cursor_t *)ptQTask);
-  ptQTask[1].tQTaskRefList.ptMiddle = ptQTask[1].tQTaskRefList.ptTail;
-  ptQTask[1].tQTaskRefList.ptTail = (struct QReference_s *)(Mouse_tMouse.bButton & 1);
+  struct Cursor_t *c = (struct Cursor_t *)ptQTask;
+
+  Cursor_UpdatePosition(c);
+  c->isPrevButtonDown = c->isButtonDown;
+  c->isButtonDown = (enum bool)(Mouse_tMouse.bButton & 1);
 }
 
 // source: j/0/menusystem/cursor.c:228  [size]
@@ -140,7 +145,7 @@ void __cdecl Cursor_Open()
   unsigned __int16 v1; // si
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  v1 = QTask_NewQTaskType("Cursor", 76, BaseQTaskType, 0, 0);
+  v1 = QTask_NewQTaskType("Cursor", sizeof(struct Cursor_t), BaseQTaskType, 0, 0);
   Cursor_eQTaskType = v1;
   QTask_LinkQTaskEventHandlerFn(v1, 0, Cursor_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v1, 1, Cursor_RunHandler);
@@ -173,7 +178,7 @@ struct QSprite_s *__cdecl Cursor_SetSprite(
         struct QTask_s *ptQTask,
         struct QSprite_s *ptQSprite)
 {
-  ptQTask[1].tQTaskRefList.ptHead = (struct QReference_s *)ptQSprite;
+  ((struct Cursor_t *)ptQTask)->ptQSprite = ptQSprite;
   return ptQSprite;
 }
 
@@ -185,25 +190,24 @@ struct QTask_s *__cdecl Cursor_GetPos(
         int *isButtonDown,
         int *isPrevButtonDown)
 {
-  struct QTask_s *result; // eax
+  struct Cursor_t *ptCursor = (struct Cursor_t *)ptQTask;
 
-  *pnX = (int)ptQTask[1].ptPrev;
-  *pnY = (int)ptQTask[1].tQTaskChildren.ptHead;
-  *isButtonDown = (int)ptQTask[1].tQTaskRefList.ptTail;
-  result = (struct QTask_s *)ptQTask[1].tQTaskRefList.ptMiddle;
-  *isPrevButtonDown = (int)result;
-  return result;
+  *pnX = ptCursor->nX;
+  *pnY = ptCursor->nY;
+  *isButtonDown = ptCursor->isButtonDown;
+  *isPrevButtonDown = ptCursor->isPrevButtonDown;
+  return (struct QTask_s *)(intptr_t)ptCursor->isPrevButtonDown;
 }
 
 // source: j/0/menusystem/cursor.c:359  [size]
 enum bool __cdecl Cursor_IsMoved(struct QTask_s *ptQTask)
 {
-  return (enum bool)ptQTask[1].ptParent;
+  return ((struct Cursor_t *)ptQTask)->isMoved;
 }
 
 // source: j/0/menusystem/cursor.c:378  [size]
 struct QTask_s *__cdecl Cursor_ResetMoved(struct QTask_s *ptQTask)
 {
-  ptQTask[1].ptParent = nullptr;
+  ((struct Cursor_t *)ptQTask)->isMoved = 0;
   return ptQTask;
 }

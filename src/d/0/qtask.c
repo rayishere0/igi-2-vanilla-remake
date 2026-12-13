@@ -384,11 +384,7 @@ LABEL_10:
     }
     else
     {
-      v12 = *(_DWORD *)((unsigned int)&ptQTask[-1].eQTaskType & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v12);
-      memset(*(void **)(v12 + 8), 0xCDu, *(_DWORD *)(v12 + 16));
-      free((void *)v12);
+      Mem_DeAllocFn(ptQTask);
     }
   }
 }
@@ -604,6 +600,12 @@ unsigned __int16 __cdecl QTask_NewQTaskType(
   }
 
   int v8 = v6;
+#if defined(__ANDROID__) || defined(ANDROID)
+  if (nSize <= 40)
+    nSize = (int)sizeof(struct QTask_s);
+  else if (nSize < (int)sizeof(struct QTask_s) * 2)
+    nSize = (int)sizeof(struct QTask_s) + (nSize - 40) * 2;
+#endif
   QTask_atQTaskType[v8].zName = zName;
   unsigned __int16 v9 = eBaseQTaskType;
   QTask_atQTaskType[v8].isUsed = 1;
@@ -621,8 +623,8 @@ unsigned __int16 __cdecl QTask_NewQTaskType(
       v11 = 4;
     p_tMemPool->nBlocks = 0;
     p_tMemPool->nAllocatedBlocks = 0;
-    p_tMemPool->nAlignment = 4;
-    p_tMemPool->nBlockSize = (v11 + 3) & 0xFFFFFFFC;
+    p_tMemPool->nAlignment = (int)sizeof(void *);
+    p_tMemPool->nBlockSize = (v11 + (int)sizeof(void *) - 1) & ~((int)sizeof(void *) - 1);
     p_tMemPool->nReAllocBlocks = 0;
     p_tMemPool->tMemPoolFreeList.ptHead = nullptr;
     p_tMemPool->tMemPoolSegmentList.ptHead = nullptr;
@@ -1313,12 +1315,12 @@ void __cdecl QTask_Open()
   memset(QTask_aatQTaskFinalEvent, 0, sizeof(QTask_aatQTaskFinalEvent));
   QTask_tQTaskRefPool.nBlocks = 0;
   QTask_tQTaskRefPool.nAllocatedBlocks = 0;
-  QTask_tQTaskRefPool.nAlignment = 4;
-  QTask_tQTaskRefPool.nBlockSize = 12;
+  QTask_tQTaskRefPool.nAlignment = _Alignof(struct QReference_s);
+  QTask_tQTaskRefPool.nBlockSize = sizeof(struct QReference_s);
   QTask_tQTaskRefPool.nReAllocBlocks = 0;
   QTask_tQTaskRefPool.tMemPoolFreeList.ptHead = nullptr;
   QTask_tQTaskRefPool.tMemPoolSegmentList.ptHead = nullptr;
-  v5 = (struct MemPoolSegment_s *)Mem_AllocFn(12, 4);
+  v5 = (struct MemPoolSegment_s *)Mem_AllocFn(sizeof(struct MemPoolSegment_s), _Alignof(struct MemPoolSegment_s));
   v6 = 8064 * QTask_tQTaskRefPool.nBlockSize;
   v5->nByteSize = 8064 * QTask_tQTaskRefPool.nBlockSize;
   v5->pxData = Mem_AllocFn(v6, QTask_tQTaskRefPool.nAlignment);

@@ -237,14 +237,17 @@ void __cdecl RenderContext_RegisterClippingWindow(
   struct RenderPrimitive_s *v3; // ecx
 
   v2 = (struct RenderPrimitive_s *)Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 36;
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + ((sizeof(*ptClippingWindowContext) + 7) & ~7);
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
-      v2 = nullptr;
+    uintptr_t primUsage = (uintptr_t)((char *)Primitive_ptNextFreePrimitive - (char *)(uintptr_t)Primitive_asPrimitive[0]);
+    if ( primUsage > (uintptr_t)Primitive_nMaxPrimitiveUsage )
+    {
+      Primitive_nMaxPrimitiveUsage = (unsigned int)primUsage;
+      if ( primUsage > (uintptr_t)(unsigned int)dword_6B9E3C )
+        v2 = nullptr;
+    }
   }
-  qmemcpy(v2, ptClippingWindowContext, 0x24u);
+  qmemcpy(v2, ptClippingWindowContext, sizeof(*ptClippingWindowContext));
   v2->ePrimType = Display_eClipWindowPrim;
   v3 = &RenderContext_tActiveRenderContext.ptRenderPrimitive_[nDepth];
   v2->ptNext = v3->ptNext;
@@ -258,14 +261,17 @@ void __cdecl RenderContext_RegisterBlit(struct DisplayBlitContext_s *ptDisplayBl
   struct RenderPrimitive_s *v3; // ecx
 
   v2 = (struct RenderPrimitive_s *)Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + 40;
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  Primitive_ptNextFreePrimitive = (char *)Primitive_ptNextFreePrimitive + ((sizeof(*ptDisplayBlitContext) + 7) & ~7);
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
-      v2 = nullptr;
+    uintptr_t primUsage = (uintptr_t)((char *)Primitive_ptNextFreePrimitive - (char *)(uintptr_t)Primitive_asPrimitive[0]);
+    if ( primUsage > (uintptr_t)Primitive_nMaxPrimitiveUsage )
+    {
+      Primitive_nMaxPrimitiveUsage = (unsigned int)primUsage;
+      if ( primUsage > (uintptr_t)(unsigned int)dword_6B9E3C )
+        v2 = nullptr;
+    }
   }
-  qmemcpy(v2, ptDisplayBlitContext, 0x28u);
+  qmemcpy(v2, ptDisplayBlitContext, sizeof(*ptDisplayBlitContext));
   v2->ePrimType = Display_eBlitPrim;
   v3 = &RenderContext_tActiveRenderContext.ptRenderPrimitive_[nDepth];
   v2->ptNext = v3->ptNext;

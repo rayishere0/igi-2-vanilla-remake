@@ -1,12 +1,20 @@
 /* j/0/weapons/pullpin.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
 
+struct PullPin_s {
+  struct FireType_s tFireType;
+  char z1stFireAnim[32];
+  char z3rdFireAnim[32];
+  float vExplodeTime;
+};
+
 // source: j/0/weapons/pullpin.c:58  [size]
 void __cdecl PullPin_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  LOBYTE(ptQTask[1].ptNext) = 0;
-  LOBYTE(ptQTask[1].ptParent) = 0;
-  ptQTask[2].tQTaskRefList.ptMiddle = (struct QReference_s *)1082130432;
+  struct PullPin_s *p = (struct PullPin_s *)ptQTask;
+  p->z1stFireAnim[0] = 0;
+  p->z3rdFireAnim[0] = 0;
+  p->vExplodeTime = 4.0f;
 }
 
 // source: j/0/weapons/pullpin.c:76  [size]
@@ -42,42 +50,23 @@ void __cdecl PullPin_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, 
 // source: j/0/weapons/pullpin.c:159  [size]
 void __cdecl PullPin_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // ecx
-  int v3; // eax
-  int v4; // edi
-  struct QHashTable_s *v5; // esi
-  unsigned int v6; // eax
-  int v7; // eax
-  int v8; // esi
-  int v9; // eax
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
+  struct PullPin_s *p = (struct PullPin_s *)ctx->tIn.pxFireTypeParameters;
 
-  v2 = *((_DWORD *)pxContext + 3);
-  v3 = *((_DWORD *)pxContext + 5);
-  if ( v2 == 4 )
-  {
-    v4 = v3 + 40;
-    v5 = Hierarchy_ptHashTable;
-    v6 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(
-           Hierarchy_ptHashTable->tPrivate.nHashTableSize,
-           *(void **)pxContext);
-    v7 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v5, v6, (const void *)(*(void **)pxContext));
-    v8 = *(_DWORD *)v7;
-    v9 = (*(int (__cdecl **)(_DWORD, int))(*(_DWORD *)v7 + 12))(*(_DWORD *)(*(_DWORD *)v7 + 4), v4);
-    *((_DWORD *)pxContext + 6) = (*(int (__cdecl **)(int, int, const void *))(v8 + 28))(v8, v9, (const void *)(v4));
-  }
-  else if ( v2 == 17 )
-  {
-    ((struct AnimHeader_s **)pxContext)[6] = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 72));
-  }
+  if ( ctx->tIn.eAnimType == 4 )
+    ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, p->z1stFireAnim);
+  else if ( ctx->tIn.eAnimType == 17 )
+    ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, p->z3rdFireAnim);
 }
 
 // source: j/0/weapons/pullpin.c:195  [size]
 void __cdecl PullPin_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = 0;
-  *((_DWORD *)pxContext + 3) = 0;
-  *((_DWORD *)pxContext + 4) = 1;
-  *((_DWORD *)pxContext + 1) = 0;
+  struct WeaponTypeFireTypeAmmoItem_s *item = (struct WeaponTypeFireTypeAmmoItem_s *)pxContext;
+  item->tOut.nRoundsToFire = 0;
+  item->tOut.nBulletsPerRound = 0;
+  item->tOut.nRoundsPerClip = 1;
+  item->tOut.ptAmmoType = nullptr;
 }
 
 // source: j/0/weapons/pullpin.c:216  [anchor-mhash]
@@ -110,7 +99,7 @@ void __cdecl PullPin_Open()
   struct ParameterList_s *v1; // eax
   int v2; // edx
 
-  v0 = QTask_NewQTaskType("PullPin", 108, FireType_eQTaskType, 0, 0);
+  v0 = QTask_NewQTaskType("PullPin", sizeof(struct PullPin_s), FireType_eQTaskType, 0, 0);
   PullPin_eQTaskType = v0;
   QTask_LinkQTaskEventHandlerFn(v0, 0, (void (__cdecl *)(struct QTask_s *, void *))PullPin_CreateHandler);
   QTask_LinkQTaskEventHandlerNoContextFn(v0, 2, (void (__cdecl *)(struct QTask_s *))PullPin_DeleteHandler);
@@ -140,11 +129,11 @@ void __cdecl PullPin_Open()
   v1->nParameters = 0;
   v1->nMaxParameters = 3;
   PullPin_ptParameterList = v1;
-  ParameterList_AddParameter(v1, 0x28u, v2, "1st Fire Anim", 7u, nullptr);
-  ParameterList_AddParameter(PullPin_ptParameterList, 0x48u, Level_eParameterTypeString32, "3rd Fire Anim", 7u, nullptr);
+  ParameterList_AddParameter(v1, (unsigned int)offsetof(struct PullPin_s, z1stFireAnim), v2, "1st Fire Anim", 7u, nullptr);
+  ParameterList_AddParameter(PullPin_ptParameterList, (unsigned int)offsetof(struct PullPin_s, z3rdFireAnim), Level_eParameterTypeString32, "3rd Fire Anim", 7u, nullptr);
   ParameterList_AddParameter(
     PullPin_ptParameterList,
-    0x68u,
+    (unsigned int)offsetof(struct PullPin_s, vExplodeTime),
     Level_eParameterTypeReal32,
     "Explode Time (seconds)",
     7u,

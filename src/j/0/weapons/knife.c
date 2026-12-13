@@ -110,42 +110,32 @@ LABEL_12:
 // source: j/0/weapons/knife.c:198  [anchor-strings]
 void __cdecl Knife_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int i; // esi
-  char *v3; // eax
+  struct Knife_s *ptKnife = (struct Knife_s *)ptQTask;
+  int i;
 
-  ptQTask[1].ptNext = (struct QTask_s *)3;
-  ptQTask[1].ptPrev = (struct QTask_s *)1106247680;
-  ptQTask[1].tQTaskChildren.ptHead = (struct QTask_s *)1050253722;
-  ptQTask[1].tQTaskChildren.ptMiddle = (struct QTask_s *)1056964608;
+  ptKnife->nTraceLines = 3;
+  ptKnife->vTraceFOV = 30.0f;
+  ptKnife->vDamageFactor = 0.3f;
+  ptKnife->vDelay = 0.5f;
   for ( i = 0; i < 3; ++i )
   {
-    v3 = "fire_knife_1st";
-    if ( i )
-      v3 = "fire_knife%d_1st";
-    sprintf((char *const)&ptQTask[1].tQTaskRefList + 32 * i, v3, i);
+    const char *fmt = i ? "fire_knife%d_1st" : "fire_knife_1st";
+    sprintf(ptKnife->az1stFire[i], fmt, i);
   }
-  ptQTask[1].tQTaskChildren.ptTail = (struct QTask_s *)i;
-  LOBYTE(ptQTask[3].eQTaskType) = 0;
-  LOBYTE(ptQTask[4].tQTaskRefList.ptTail) = 0;
+  ptKnife->n1stFireAnims = i;
+  ptKnife->z3rdFire[0] = 0;
+  ptKnife->zFireSound[0] = 0;
 }
 
 // source: j/0/weapons/knife.c:227  [anchor-mhash]
 void __cdecl Knife_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  struct QReferenceList_s *p_tQTaskRefList; // ecx
+  struct Knife_s *ptKnife = (struct Knife_s *)ptQTask;
+  int v2 = 0;
 
-  v2 = 0;
-  p_tQTaskRefList = &ptQTask[1].tQTaskRefList;
-  do
-  {
-    if ( !LOBYTE(p_tQTaskRefList->ptHead) )
-      break;
+  while ( v2 < 3 && ptKnife->az1stFire[v2][0] )
     ++v2;
-    p_tQTaskRefList = (struct QReferenceList_s *)((char *)p_tQTaskRefList + 32);
-  }
-  while ( v2 < 3 );
-  ptQTask[1].tQTaskChildren.ptTail = (struct QTask_s *)v2;
+  ptKnife->n1stFireAnims = v2;
 }
 
 // source: j/0/weapons/knife.c:253  [size]
@@ -157,56 +147,37 @@ void __cdecl Knife_GetParameterListHandler(struct QTask_s *ptQTask, void *pxCont
 // source: j/0/weapons/knife.c:271  [size]
 void __cdecl Knife_CreateWeaponTypeParametersHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((struct QTask_s **)pxContext + 2) = QTask_NewFn(*((struct QTask_s **)pxContext + 1), Knife_eQTaskType, nullptr);
+  struct WeaponTypeCreateParameterContext_s *ctx = (struct WeaponTypeCreateParameterContext_s *)pxContext;
+  ctx->ptParametersQTask = QTask_NewFn(ctx->ptParent, Knife_eQTaskType, nullptr);
 }
 
 // source: j/0/weapons/knife.c:290  [anchor-mhash]
 void __cdecl Knife_GetAnimHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // eax
-  int v3; // ecx
-  int v4; // eax
-  int v5; // edi
-  struct QHashTable_s *v6; // esi
-  unsigned int v7; // eax
-  int v8; // eax
-  int v9; // esi
-  int v10; // eax
+  struct WeaponTypeGetAnimContext_s *ctx = (struct WeaponTypeGetAnimContext_s *)pxContext;
+  struct Knife_s *ptKnife = (struct Knife_s *)ctx->tIn.pxFireTypeParameters;
 
-  v2 = *((_DWORD *)pxContext + 3);
-  v3 = *((_DWORD *)pxContext + 5);
-  if ( v2 == 4 )
+  if ( ctx->tIn.eAnimType == 4 )
   {
-    v4 = dword_752A68;
-    if ( dword_752A68 < 0 || dword_752A68 >= (int)(*(_DWORD *)(v3 + 56)) )
-    {
-      v4 = 0;
+    if ( dword_752A68 < 0 || dword_752A68 >= ptKnife->n1stFireAnims )
       dword_752A68 = 0;
-    }
-    v5 = 32 * v4 + v3 + 60;
-    v6 = Hierarchy_ptHashTable;
-    v7 = Hierarchy_ptHashTable->tPrivate.pfHashFunction(
-           Hierarchy_ptHashTable->tPrivate.nHashTableSize,
-           *(void **)pxContext);
-    v8 = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Hierarchy_ptHashTable->tPrivate.pfFindElement)(v6, v7, (const void *)(*(void **)pxContext));
-    v9 = *(_DWORD *)v8;
-    v10 = (*(int (__cdecl **)(_DWORD, int))(*(_DWORD *)v8 + 12))(*(_DWORD *)(*(_DWORD *)v8 + 4), v5);
-    *((_DWORD *)pxContext + 6) = (*(int (__cdecl **)(int, int, const void *))(v9 + 28))(v9, v10, (const void *)(v5));
+    ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, ptKnife->az1stFire[dword_752A68]);
     ++dword_752A68;
   }
-  else if ( v2 == 17 )
+  else if ( ctx->tIn.eAnimType == 17 )
   {
-    *((struct AnimHeader_s **)pxContext + 6) = Hierarchy_GetAnim(*(unsigned __int8 **)pxContext, (char *)(v3 + 156));
+    ctx->tOut.ptAnim = Hierarchy_GetAnim(ctx->tIn.ptHierarchy, ptKnife->z3rdFire);
   }
 }
 
 // source: j/0/weapons/knife.c:334  [size]
 void __cdecl Knife_GetAmmoInfoHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  *((_DWORD *)pxContext + 2) = 0;
-  *((_DWORD *)pxContext + 3) = 0;
-  *((_DWORD *)pxContext + 4) = 1;
-  *((_DWORD *)pxContext + 1) = 0;
+  struct WeaponTypeFireTypeAmmoItem_s *item = (struct WeaponTypeFireTypeAmmoItem_s *)pxContext;
+  item->tOut.nRoundsToFire = 0;
+  item->tOut.nBulletsPerRound = 0;
+  item->tOut.nRoundsPerClip = 1;
+  item->tOut.ptAmmoType = nullptr;
 }
 
 // source: j/0/weapons/knife.c:355  [anchor-caller]
@@ -261,7 +232,7 @@ void __cdecl Knife_Open()
   struct ParameterList_s *v1; // eax
   int v2; // [esp-1Ch] [ebp-28h]
 
-  v0 = QTask_NewQTaskType("Knife", 220, FireType_eQTaskType, 0, 0);
+  v0 = QTask_NewQTaskType("Knife", sizeof(struct Knife_s), FireType_eQTaskType, 0, 0);
   Knife_eQTaskType = v0;
   QTask_LinkQTaskEventHandlerFn(
     v0,
@@ -286,19 +257,19 @@ void __cdecl Knife_Open()
   v1->nMaxParameters = 9;
   v1->ptParameterListItem = (struct ParameterListItem_s *)&v1[1];
   Knife_ptParameterList = v1;
-  ParameterList_AddParameterMinMax(v1, 0x28u, v2, "Traces", 7u, 1.0, 10.0);
+  ParameterList_AddParameterMinMax(v1, (unsigned int)offsetof(struct Knife_s, nTraceLines), v2, "Traces", 7u, 1.0, 10.0);
   ParameterList_AddParameterMinMax(
     Knife_ptParameterList,
-    0x2Cu,
+    (unsigned int)offsetof(struct Knife_s, vTraceFOV),
     Level_eParameterTypeDegrees,
     "Trace FOV",
     7u,
     0.0,
     180.0);
-  ParameterList_AddParameter(Knife_ptParameterList, 0x34u, Level_eParameterTypeReal32, "Delay (seconds)", 7u, nullptr);
+  ParameterList_AddParameter(Knife_ptParameterList, (unsigned int)offsetof(struct Knife_s, vDelay), Level_eParameterTypeReal32, "Delay (seconds)", 7u, nullptr);
   ParameterList_AddParameterMinMax(
     Knife_ptParameterList,
-    0x30u,
+    (unsigned int)offsetof(struct Knife_s, vDamageFactor),
     Level_eParameterTypeDegrees,
     (char *)&stru_691BB8.tQTaskRefList,
     7u,
@@ -306,15 +277,15 @@ void __cdecl Knife_Open()
     10.0);
   ParameterList_AddParameterArray(
     Knife_ptParameterList,
-    0x3Cu,
+    (unsigned int)offsetof(struct Knife_s, az1stFire),
     Level_eParameterTypeString32,
     "1st Fire Anim",
     7u,
     nullptr,
     0x20u,
     3u);
-  ParameterList_AddParameter(Knife_ptParameterList, 0x9Cu, Level_eParameterTypeString32, "3rd Fire Anim", 7u, nullptr);
-  ParameterList_AddParameter(Knife_ptParameterList, 0xBCu, Level_eParameterTypeString32, "Fire Sound", 7u, nullptr);
+  ParameterList_AddParameter(Knife_ptParameterList, (unsigned int)offsetof(struct Knife_s, z3rdFire), Level_eParameterTypeString32, "3rd Fire Anim", 7u, nullptr);
+  ParameterList_AddParameter(Knife_ptParameterList, (unsigned int)offsetof(struct Knife_s, zFireSound), Level_eParameterTypeString32, "Fire Sound", 7u, nullptr);
   Symbol_Register(
     "TASKTYPE_KNIFE",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,

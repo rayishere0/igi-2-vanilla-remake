@@ -535,6 +535,36 @@ extern uintptr_t g_android_dword_7B778E8;
 #define dword_7B778E4 g_android_dword_7B778E4
 #define dword_7B778E8 g_android_dword_7B778E8
 
+#undef Primitive_asPrimitive
+extern uintptr_t g_android_Primitive_asPrimitive[2];
+#define Primitive_asPrimitive g_android_Primitive_asPrimitive
+
+#undef dword_8344B38
+#undef dword_8344014
+extern uintptr_t g_android_dword_8344B38;
+extern uintptr_t g_android_dword_8344014;
+#define dword_8344B38 g_android_dword_8344B38
+#define dword_8344014 g_android_dword_8344014
+
+#undef Direct3DQVertex_anTempPrimitive
+extern uint8_t g_android_Direct3DQVertex_anTempPrimitive[4096];
+#define Direct3DQVertex_anTempPrimitive g_android_Direct3DQVertex_anTempPrimitive
+
+/* Config_tConfig (0x70cb40) grows past 0x717768 on LP64 and clobbers
+ * Screen_eQTaskType; move Screen_* globals out of that overlap zone. */
+#undef Screen_eQTaskType
+extern igi2_g_Screen_eQTaskType Screen_eQTaskType;
+#undef Screen_atScreenManualRedrawQTask
+extern igi2_g_Screen_atScreenManualRedrawQTask Screen_atScreenManualRedrawQTask;
+#undef Screen_nScreenManualRedrawQTask
+extern igi2_g_Screen_nScreenManualRedrawQTask Screen_nScreenManualRedrawQTask;
+#undef Screen_tCurrentDisplayMode
+extern igi2_g_Screen_tCurrentDisplayMode Screen_tCurrentDisplayMode;
+#undef Screen_tRequestedDisplayMode
+extern igi2_g_Screen_tRequestedDisplayMode Screen_tRequestedDisplayMode;
+
+struct Batch_VertexBuffer_t *Batch_ResolveHandle(unsigned int hHandle);
+
 #define String_GetWordEx String_GetWordEx_Widened
 int __cdecl String_GetWordEx_Widened(const char *a1, _BYTE *a2, void *a3, int a4, int a5);
 

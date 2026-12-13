@@ -1,10 +1,13 @@
 /* f/0/screen.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 // source: f/0/screen.c:79  [anchor-mhash]
 int __cdecl Screen_SortManualRedrawListCallback(void **ppx1, void **ppx2)
 {
-  return *((_DWORD *)*ppx1 + 1) - *((_DWORD *)*ppx2 + 1);
+  return ((struct ScreenManualRedrawQTask_s *)*ppx1)->nPriority - ((struct ScreenManualRedrawQTask_s *)*ppx2)->nPriority;
 }
 
 // source: f/0/screen.c:96  [anchor-hash]
@@ -13,7 +16,7 @@ void __cdecl Screen_SortManualRedrawList()
   qsort(
     Screen_aptScreenManualRedrawQTaskSortVector,
     Screen_nScreenManualRedrawQTask,
-    4,
+    sizeof(void *),
     (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
 }
 
@@ -31,6 +34,11 @@ void __cdecl Screen_RunHandler(struct QTask_s *ptQTask)
   struct QTask_s *v3; // eax
   void (__cdecl *pfHandler)(struct QTask_s *); // eax
   int v5; // edx
+#ifdef __ANDROID__
+  static int s_logged = 0;
+  int doLog = s_logged < 3;
+  if (doLog) s_logged++;
+#endif
 
   ptHead = ptQTask->tQTaskChildren.ptHead;
   if ( ptHead->ptNext && ptHead )
@@ -44,6 +52,14 @@ void __cdecl Screen_RunHandler(struct QTask_s *ptQTask)
         v3 = nullptr;
       QTask_atProtectedQTaskStack[v2].ptQTask = v3;
       pfHandler = (void (__cdecl *)(struct QTask_s *))QTask_aatQTaskFinalEvent[1][ptHead->eQTaskType].pfHandler;
+#ifdef __ANDROID__
+      if (doLog) {
+        __android_log_print(ANDROID_LOG_INFO, "IGI2", "Screen_RunHandler child=%p type=%u(%s) handler=%p",
+                            (void *)ptHead, (unsigned)ptHead->eQTaskType,
+                            QTask_atQTaskType[ptHead->eQTaskType].zName ? QTask_atQTaskType[ptHead->eQTaskType].zName : "?",
+                            (void *)pfHandler);
+      }
+#endif
       v5 = v2 + 1;
       QTask_nProtectedQTaskStackOffset = v5;
       if ( pfHandler )
@@ -260,12 +276,12 @@ void __cdecl Screen_RegisterRedrawQTask(struct QTask_s *ptQTask, int nPriority)
   struct ScreenManualRedrawQTask_s *v3; // ecx
 
   v2 = Screen_nScreenManualRedrawQTask;
-  v3 = (struct ScreenManualRedrawQTask_s *)(8 * Screen_nScreenManualRedrawQTask + 7436400);
+  v3 = &Screen_atScreenManualRedrawQTask[v2];
   v3->ptQTask = ptQTask;
-  Screen_atScreenManualRedrawQTask[v2].nPriority = nPriority;
+  v3->nPriority = nPriority;
   Screen_aptScreenManualRedrawQTaskSortVector[v2] = v3;
   Screen_nScreenManualRedrawQTask = v2 + 1;
-  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 + 1, 4,
+  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 + 1, sizeof(void *),
         (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
 }
 
@@ -288,10 +304,11 @@ LABEL_4:
     if ( ++v3 >= Screen_nScreenManualRedrawQTask )
       goto LABEL_4;
   }
-  Screen_atScreenManualRedrawQTask[v3].ptQTask = (struct QTask_s *)Screen_aptScreenManualRedrawQTaskSortVector[2 * Screen_nScreenManualRedrawQTask + 62];
-  Screen_atScreenManualRedrawQTask[v3].nPriority = (int)Screen_aptScreenManualRedrawQTaskSortVector[2 * v2 + 63];
+  Screen_atScreenManualRedrawQTask[v3] = Screen_atScreenManualRedrawQTask[v2 - 1];
+  for ( int i = 0; i < v2 - 1; ++i )
+    Screen_aptScreenManualRedrawQTaskSortVector[i] = &Screen_atScreenManualRedrawQTask[i];
   Screen_nScreenManualRedrawQTask = v2 - 1;
-  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 - 1, 4,
+  qsort(Screen_aptScreenManualRedrawQTaskSortVector, v2 - 1, sizeof(void *),
         (int (*)(const void *, const void *))Screen_SortManualRedrawListCallback);
   return 0;
 }

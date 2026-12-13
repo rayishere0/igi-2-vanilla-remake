@@ -1640,79 +1640,77 @@ void __cdecl WeaponType_Open()
   v20->nParameters = 0;
   v20->nMaxParameters = 62;
   WeaponType_ptParameterList = v20;
-  ParameterList_AddParameter(v20, 0x54u, v21, "Weapon ID", 7u, nullptr);
+  ParameterList_AddParameter(v20, (unsigned int)offsetof(struct WeaponType_s, zWeaponScriptID), v21, "Weapon ID", 7u, nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x9Cu,
+    (unsigned int)offsetof(struct WeaponType_s, zName),
     Level_eParameterTypeString256,
     "Weapon Name",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x19Cu,
+    (unsigned int)offsetof(struct WeaponType_s, zAnimName),
     Level_eParameterTypeString256,
     "Weapon Animation Name",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x53Cu,
+    (unsigned int)offsetof(struct WeaponType_s, zWeaponSprite),
     Level_eParameterTypeString256,
     "Weapon Sprite",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x29Cu,
+    (unsigned int)offsetof(struct WeaponType_s, eWeaponType),
     ParameterEnumList_eParameterTypeInt32,
     "Weapon Type",
     7u,
     &WeaponType_tWeaponTypeEnumList);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x2A0u,
+    (unsigned int)offsetof(struct WeaponType_s, eWeaponCategory),
     ParameterEnumList_eParameterTypeInt32,
     "Weapon Category",
     7u,
     &WeaponType_tWeaponCategoryEnumList);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x2C4u,
+    (unsigned int)offsetof(struct WeaponType_s, eSightDisplayType),
     ParameterEnumList_eParameterTypeInt32,
     "Sight Display Type",
     7u,
     &WeaponType_tSightDisplayTypeEnumList);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x2A4u,
+    (unsigned int)offsetof(struct WeaponType_s, zFixedModel),
     Level_eParameterTypeString32,
     "Fixed Model (Used by GunPickup)",
     7u,
     nullptr);
   ParameterList_AddParameterMinMax(
     WeaponType_ptParameterList,
-    0x340u,
+    (unsigned int)offsetof(struct WeaponType_s, nAvailableFireModes),
     Level_eParameterTypeInt32,
     "Available FireModes",
     7u,
     0.0,
     3.0);
-  v22 = Level_eParameterTypeInt32;
-  v23 = WeaponType_ptParameterList;
-  v24 = Mem_AllocFn(24, 4);
-  v25 = v24 + 2;
-  v24[1] = 0;
-  *v24 = 0;
-  v24[2] = 0;
-  v24[3] = 0;
-  v24[4] = 0;
-  v24[5] = 1090021888;
-  List_AddTail(v24, (intptr_t)&ParameterList_tParameterScalarContextList);
-  ParameterList_AddParameterArray(v23, 0x2C8u, v22, "Firemode Rounds In Succession", 7u, v25, 4u, 3u);
+  ParameterList_AddParameterArrayMinMax(
+    WeaponType_ptParameterList,
+    (unsigned int)offsetof(struct WeaponType_s, anRoundsInSuccession),
+    Level_eParameterTypeInt32,
+    "Firemode Rounds In Succession",
+    7u,
+    0.0,
+    100000.0,
+    sizeof(long),
+    3u);
   ParameterList_AddParameterArray(
     WeaponType_ptParameterList,
-    0x2D4u,
+    (unsigned int)offsetof(struct WeaponType_s, azFireModeName),
     Level_eParameterTypeString32,
     "Firemode Name",
     7u,
@@ -1721,7 +1719,7 @@ void __cdecl WeaponType_Open()
     3u);
   ParameterList_AddParameterArray(
     WeaponType_ptParameterList,
-    0x334u,
+    (unsigned int)offsetof(struct WeaponType_s, avFireModeSoundStopTime),
     Level_eParameterTypeReal32,
     "Firemode Firesound Stop Time",
     7u,
@@ -1730,56 +1728,56 @@ void __cdecl WeaponType_Open()
     3u);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x348u,
+    (unsigned int)offsetof(struct WeaponType_s, vStandingPrecision),
     Level_eParameterTypeDegrees,
     "Standing Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x34Cu,
+    (unsigned int)offsetof(struct WeaponType_s, vRunningPrecision),
     Level_eParameterTypeDegrees,
     "Running Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x350u,
+    (unsigned int)offsetof(struct WeaponType_s, vWalkingPrecision),
     Level_eParameterTypeDegrees,
     "Walking Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x354u,
+    (unsigned int)offsetof(struct WeaponType_s, vCrouchingPrecision),
     Level_eParameterTypeDegrees,
     "Crouching Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x358u,
+    (unsigned int)offsetof(struct WeaponType_s, vCrouchWalkingPrecision),
     Level_eParameterTypeDegrees,
     "Crouch Walking Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x35Cu,
+    (unsigned int)offsetof(struct WeaponType_s, vLyingFlatPrecision),
     Level_eParameterTypeDegrees,
     "Lying Flat Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x360u,
+    (unsigned int)offsetof(struct WeaponType_s, vCrawlingPrecision),
     Level_eParameterTypeDegrees,
     "Crawling Precision (Degrees)",
     7u,
     nullptr);
   ParameterList_AddParameterMinMax(
     WeaponType_ptParameterList,
-    0x364u,
+    (unsigned int)offsetof(struct WeaponType_s, vJumpingPrecisionModifier),
     Level_eParameterTypeReal32,
     "Jumping Precision Modifier",
     7u,
@@ -1787,7 +1785,7 @@ void __cdecl WeaponType_Open()
     5.0);
   ParameterList_AddParameterMinMax(
     WeaponType_ptParameterList,
-    0x368u,
+    (unsigned int)offsetof(struct WeaponType_s, vTurningPrecisionModifier),
     Level_eParameterTypeReal32,
     "Turning Precision Modifier",
     7u,
@@ -1795,7 +1793,7 @@ void __cdecl WeaponType_Open()
     5.0);
   ParameterList_AddParameterMinMax(
     WeaponType_ptParameterList,
-    0x36Cu,
+    (unsigned int)offsetof(struct WeaponType_s, vMovementSpeedModifier),
     Level_eParameterTypeReal32,
     "Movement Speed Modifier",
     7u,
@@ -1803,7 +1801,7 @@ void __cdecl WeaponType_Open()
     1.0);
   ParameterList_AddParameterMinMax(
     WeaponType_ptParameterList,
-    0x370u,
+    (unsigned int)offsetof(struct WeaponType_s, vActivateDeactivateTime),
     Level_eParameterTypeReal32,
     "(De)Activate Time",
     7u,
@@ -1811,105 +1809,105 @@ void __cdecl WeaponType_Open()
     30.0);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x374u,
+    (unsigned int)offsetof(struct WeaponType_s, z1stStandAnim),
     Level_eParameterTypeString32,
     "1st Person Stand Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x394u,
+    (unsigned int)offsetof(struct WeaponType_s, z1stMoveAnim),
     Level_eParameterTypeString32,
     "1st Person Move Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x3B4u,
+    (unsigned int)offsetof(struct WeaponType_s, z1stActivateAnim),
     Level_eParameterTypeString32,
     "1st Person Activate Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x3D4u,
+    (unsigned int)offsetof(struct WeaponType_s, z1stDeActivateAnim),
     Level_eParameterTypeString32,
     "1st Person DeActivate Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x3F4u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdStandAnim),
     Level_eParameterTypeString32,
     "3rd Person Stand Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x414u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdWalkAnim),
     Level_eParameterTypeString32,
     "3rd Person Walk Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x434u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdRunAnim),
     Level_eParameterTypeString32,
     "3rd Person Run Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x454u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdCrouchStandAnim),
     Level_eParameterTypeString32,
     "3rd Person Crouch Stand Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x474u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdCrouchWalkAnim),
     Level_eParameterTypeString32,
     "3rd Person Crouch Walk Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x494u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdActivateAnim),
     Level_eParameterTypeString32,
     "3rd Person Activate Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x4B4u,
+    (unsigned int)offsetof(struct WeaponType_s, z3rdDeActivateAnim),
     Level_eParameterTypeString32,
     "3rd Person DeActivate Anim",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x4D4u,
+    (unsigned int)offsetof(struct WeaponType_s, zActivateSound),
     Level_eParameterTypeString32,
     "Activate Sound",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x4F4u,
+    (unsigned int)offsetof(struct WeaponType_s, zDeActivateSound),
     Level_eParameterTypeString32,
     "DeActivate Sound",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x28u,
+    (unsigned int)offsetof(struct WeaponType_s, tTracerInfo.zTracerTexture),
     Level_eParameterTypeString16,
     "TracerTexture",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x48u,
+    (unsigned int)offsetof(struct WeaponType_s, tTracerInfo.vVelocity),
     Level_eParameterTypeReal32,
     "TracerVelocity(m/s)",
     7u,
@@ -1918,86 +1916,94 @@ void __cdecl WeaponType_Open()
   {
     ParameterList_AddParameter(
       WeaponType_ptParameterList,
-      1300 + i * 20,
+      (unsigned int)(offsetof(struct WeaponType_s, atFireTypes) + i * sizeof(struct WeaponTypeFireType_s) + offsetof(struct WeaponTypeFireType_s, eQTaskType)),
       ParameterEnumList_eParameterTypeInt32,
       WeaponType_apzFireTypeParameterNames[i][0],
       7u,
       &WeaponType_tTaskTypeEnumList);
-    ParameterList_AddParameter(WeaponType_ptParameterList, 1308 + i * 20, Level_eParameterTypebool8, WeaponType_apzFireTypeParameterNames[i][1], 7u, nullptr);
-    ParameterList_AddParameter(WeaponType_ptParameterList, 1309 + i * 20, Level_eParameterTypebool8, WeaponType_apzFireTypeParameterNames[i][2], 7u, nullptr);
+    ParameterList_AddParameter(
+      WeaponType_ptParameterList,
+      (unsigned int)(offsetof(struct WeaponType_s, atFireTypes) + i * sizeof(struct WeaponTypeFireType_s) + offsetof(struct WeaponTypeFireType_s, isForceReload)),
+      Level_eParameterTypebool8,
+      WeaponType_apzFireTypeParameterNames[i][1],
+      7u,
+      nullptr);
+    ParameterList_AddParameter(
+      WeaponType_ptParameterList,
+      (unsigned int)(offsetof(struct WeaponType_s, atFireTypes) + i * sizeof(struct WeaponTypeFireType_s) + offsetof(struct WeaponTypeFireType_s, isReloadRoundsIndividually)),
+      Level_eParameterTypebool8,
+      WeaponType_apzFireTypeParameterNames[i][2],
+      7u,
+      nullptr);
   }
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x344u,
+    (unsigned int)offsetof(struct WeaponType_s, isSelectableWhenEmpty),
     Level_eParameterTypebool8,
     "Selectable When Empty",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x658u,
+    (unsigned int)offsetof(struct WeaponType_s, zWeaponPickupSprite),
     Level_eParameterTypeString256,
     "Pickup sprite",
     7u,
     nullptr);
-  ParameterList_AddParameter(WeaponType_ptParameterList, 0x790u, Level_eParameterTypebool8, "Laser Dot", 7u, nullptr);
+  ParameterList_AddParameter(WeaponType_ptParameterList, (unsigned int)offsetof(struct WeaponType_s, isLaserDot), Level_eParameterTypebool8, "Laser Dot", 7u, nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x791u,
+    (unsigned int)offsetof(struct WeaponType_s, isLaserDotAlwaysOn),
     Level_eParameterTypebool8,
     "Laser Dot Always On",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x770u,
+    (unsigned int)offsetof(struct WeaponType_s, nCost),
     Level_eParameterTypeInt32,
     "Netshop price",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x775u,
+    (unsigned int)offsetof(struct WeaponType_s, isBadGuysBuyable),
     Level_eParameterTypebool8,
     "Bad Guys can buy",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x774u,
+    (unsigned int)offsetof(struct WeaponType_s, isGoodGuysBuyable),
     Level_eParameterTypebool8,
     "Good Guys can buy",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x778u,
+    (unsigned int)offsetof(struct WeaponType_s, nShopCategory),
     Level_eParameterTypeInt32,
     "Netshop category",
     7u,
     nullptr);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x77Cu,
+    (unsigned int)offsetof(struct WeaponType_s, nSlot),
     Level_eParameterTypeInt32,
     "Netshop slot position",
     7u,
     nullptr);
-  v28 = Level_eParameterTypeReal32;
-  v29 = WeaponType_ptParameterList;
-  v30 = Mem_AllocFn(24, 4);
-  v30[1] = 0;
-  *v30 = 0;
-  v31 = v30 + 2;
-  v30[2] = 0x40000000;
-  v30[3] = 1067743969;
-  v30[4] = 0;
-  v30[5] = 1076101120;
-  List_AddTail(v30, (intptr_t)&ParameterList_tParameterScalarContextList);
-  ParameterList_AddParameter(v29, 0x794u, v28, "Smoke Particle Size", 7u, v31);
+  ParameterList_AddParameterMinMax(
+    WeaponType_ptParameterList,
+    (unsigned int)offsetof(struct WeaponType_s, vSmokeParticleSize),
+    Level_eParameterTypeReal32,
+    "Smoke Particle Size",
+    7u,
+    (double)0.04f,
+    10.0);
   ParameterList_AddParameter(
     WeaponType_ptParameterList,
-    0x798u,
+    (unsigned int)offsetof(struct WeaponType_s, isDropWeaponInSinglePlayer),
     Level_eParameterTypebool8,
     "Can weapon be dropped in 1P game",
     7u,
@@ -2008,14 +2014,14 @@ void __cdecl WeaponType_Open()
   v32->nParameters = 0;
   v32->nMaxParameters = 1;
   WeaponTypeContainer_ptParameterList = v32;
-  ParameterList_AddParameter(v32, 0x28u, v33, "Save", 6u, nullptr);
+  ParameterList_AddParameter(v32, (unsigned int)sizeof(struct QTask_s), v33, "Save", 6u, nullptr);
   v34 = ParameterList_New(1);
   v34->ptParameterListItem = (struct ParameterListItem_s *)&v34[1];
   v35 = Level_eParameterTypeInt32;
   v34->nParameters = 0;
   v34->nMaxParameters = 1;
   WeaponTypeParameterContainer_ptParameterList = v34;
-  ParameterList_AddParameter(v34, 0x28u, v35, "Parameter ID", 5u, nullptr);
+  ParameterList_AddParameter(v34, (unsigned int)sizeof(struct QTask_s), v35, "Parameter ID", 5u, nullptr);
   Symbol_Register(
     "WEAPON_ID_UNDEFINED",
     (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,

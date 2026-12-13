@@ -625,11 +625,7 @@ void __cdecl Flow_RunHandler(struct QTask_s *ptQTask)
         goto LABEL_114;
       case 2:
       case 9:
-        ptScreenQTask = v4->ptScreenQTask;
-        igi2_frame.ptParent.ptPrev = (struct QTask_s *)IntroScreen_azIntroMoviesToPlay;
-        igi2_frame.ptParent.ptNext = (struct QTask_s *)2;
-        igi2_frame.ptParent.tQTaskChildren.ptHead = nullptr;
-        QTask_NewFn(ptScreenQTask, IntroScreen_eQTaskType, &igi2_frame.ptParent);
+        IntroScreen_New(v4->ptScreenQTask, INTROSCREENMODE_INTRO, 0);
         goto LABEL_229;
       case 3:
         goto LABEL_121;
@@ -1032,11 +1028,7 @@ LABEL_121:
         }
         goto LABEL_229;
       case 8:
-        v90 = v4->ptScreenQTask;
-        igi2_frame.ptParent.ptPrev = (struct QTask_s *)IntroScreen_azOutroMoviesToPlay;
-        igi2_frame.ptParent.ptNext = (struct QTask_s *)1;
-        igi2_frame.ptParent.tQTaskChildren.ptHead = (struct QTask_s *)1;
-        QTask_NewFn(v90, IntroScreen_eQTaskType, &igi2_frame.ptParent);
+        IntroScreen_New(v4->ptScreenQTask, INTROSCREENMODE_OUTRO, 1);
         dword_6C02F8 = 1;
         goto LABEL_229;
       case 10:

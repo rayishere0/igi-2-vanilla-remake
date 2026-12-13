@@ -777,5 +777,15 @@ struct ProtectedQTaskStackElement_s g_android_ProtectedQTaskStackStorage[66];
 
 uintptr_t g_android_dword_7B778E4 = 0;
 uintptr_t g_android_dword_7B778E8 = 0;
+uintptr_t g_android_Primitive_asPrimitive[2] = {0, 0};
+uintptr_t g_android_dword_8344B38 = 0;
+uintptr_t g_android_dword_8344014 = 0;
+uint8_t g_android_Direct3DQVertex_anTempPrimitive[4096] = {0};
+
+igi2_g_Screen_eQTaskType Screen_eQTaskType = 0;
+igi2_g_Screen_atScreenManualRedrawQTask Screen_atScreenManualRedrawQTask;
+igi2_g_Screen_nScreenManualRedrawQTask Screen_nScreenManualRedrawQTask = 0;
+igi2_g_Screen_tCurrentDisplayMode Screen_tCurrentDisplayMode;
+igi2_g_Screen_tRequestedDisplayMode Screen_tRequestedDisplayMode;
 
 #endif /* __ANDROID__ */

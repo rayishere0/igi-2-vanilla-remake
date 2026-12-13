@@ -4,27 +4,25 @@
 // source: j/0/weapons/ammotype.c:137  [anchor-mhash]
 void __cdecl AmmoType_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  int v2; // ecx
+  struct AmmoType_s *ammo = (struct AmmoType_s *)ptQTask;
 
-  v2 = AmmoType_eID;
-  ptQTask[2].tQTaskRefList.ptMiddle = (struct QReference_s *)AmmoType_eID;
-  AmmoType_eID = v2 + 1;
-  ptQTask[2].tQTaskRefList.ptTail = nullptr;
-  strcpy((char *)&ptQTask[1], "AMMO_ID_UNDEFINED");
-  LOBYTE(ptQTask[1].ptParent) = 0;
-  LOBYTE(ptQTask[3].tQTaskRefList.ptMiddle) = 0;
-  LOBYTE(ptQTask[2].ptParent) = 0;
-  LOBYTE(ptQTask[4].tQTaskChildren.ptTail) = 0;
-  BYTE1(ptQTask[4].tQTaskChildren.ptTail) = 1;
-  ptQTask[4].tQTaskRefList.ptTail = (struct QReference_s *)255;
-  ptQTask[4].ptParent = (struct QTask_s *)128;
-  *(_DWORD *)&ptQTask[4].eQTaskType = 0;
-  ptQTask[5].ptNext = (struct QTask_s *)255;
-  ptQTask[5].ptPrev = (struct QTask_s *)255;
-  ptQTask[5].tQTaskChildren.ptHead = nullptr;
-  ptQTask[4].tQTaskRefList.ptHead = (struct QReference_s *)40;
-  ptQTask[4].tQTaskRefList.ptMiddle = (struct QReference_s *)10;
-  LOBYTE(ptQTask[5].tQTaskChildren.ptMiddle) = 0;
+  ammo->eAmmoTypeID = AmmoType_eID++;
+  ammo->isRegistered = false;
+  strcpy(ammo->zAmmoTypeScriptID, "AMMO_ID_UNDEFINED");
+  ammo->zRegisteredScriptSymbol[0] = 0;
+  ammo->zCasingModel[0] = 0;
+  ammo->zModel[0] = 0;
+  ammo->isTracer = 0;
+  ammo->isCountsOnAccuracy = 1;
+  ammo->nTracerStartR = 255;
+  ammo->nTracerStartG = 128;
+  ammo->nTracerStartB = 0;
+  ammo->nTracerEndR = 255;
+  ammo->nTracerEndG = 255;
+  ammo->nTracerEndB = 0;
+  ammo->nCost = 40;
+  ammo->nShopAmount = 10;
+  ammo->zShopNameResource[0] = 0;
 }
 
 // source: j/0/weapons/ammotype.c:185  [size]
@@ -36,41 +34,35 @@ void __cdecl AmmoType_RunHandler(struct QTask_s *ptQTask)
 // source: j/0/weapons/ammotype.c:198  [anchor-mhash]
 void __cdecl AmmoType_DeleteHandler(struct QTask_s *ptQTask)
 {
-  AmmoType_aptAmmoTypeFromIDTable[(int)ptQTask[2].tQTaskRefList.ptMiddle] = nullptr;
-  if ( ptQTask[2].tQTaskRefList.ptTail )
-    Symbol_Remove((char *)&ptQTask[1].ptParent);
+  struct AmmoType_s *ammo = (struct AmmoType_s *)ptQTask;
+
+  AmmoType_aptAmmoTypeFromIDTable[ammo->eAmmoTypeID] = nullptr;
+  if ( ammo->isRegistered )
+    Symbol_Remove(ammo->zRegisteredScriptSymbol);
 }
 
 // source: j/0/weapons/ammotype.c:221  [anchor-mhash]
 void __cdecl AmmoType_UpdateInternalDataHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  struct QTask_s *v2; // eax
-  char ptNext; // cl
+  struct AmmoType_s *ammo = (struct AmmoType_s *)ptQTask;
 
-  if ( ptQTask[2].tQTaskRefList.ptTail )
+  if ( ammo->isRegistered )
   {
-    Symbol_Remove((char *)&ptQTask[1].ptParent);
-    ptQTask[2].tQTaskRefList.ptTail = nullptr;
+    Symbol_Remove(ammo->zRegisteredScriptSymbol);
+    ammo->isRegistered = false;
   }
-  if ( strcmp((char *)&ptQTask[1], "AMMO_ID_UNDEFINED") )
+  if ( strcmp(ammo->zAmmoTypeScriptID, "AMMO_ID_UNDEFINED") )
   {
     Symbol_Register(
-      (char *)&ptQTask[1],
+      ammo->zAmmoTypeScriptID,
       (struct Result_s *(__cdecl *)(struct Result_s *__struct_ptr, void *, struct ArgList_s *))Script_ConstInt,
-      ptQTask[2].tQTaskRefList.ptMiddle,
+      (void *)(intptr_t)ammo->eAmmoTypeID,
       4,
       QSCRIPT_SYMBOLCLASS_CONSTANT,
       QSCRIPT_SYMBOLTYPE_INT,
       QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-    v2 = ptQTask + 1;
-    do
-    {
-      ptNext = (char)v2->ptNext;
-      LOBYTE(v2->ptParent) = ptNext;
-      v2 = (struct QTask_s *)((char *)v2 + 1);
-    }
-    while ( ptNext );
-    ptQTask[2].tQTaskRefList.ptTail = (struct QReference_s *)1;
+    strcpy(ammo->zRegisteredScriptSymbol, ammo->zAmmoTypeScriptID);
+    ammo->isRegistered = true;
   }
 }
 
@@ -84,31 +76,35 @@ void __cdecl AmmoType_GetParameterListHandler(struct QTask_s *ptQTask, void *pxC
 void __cdecl AmmoType_GetAmmoTypeFromIDHandler(struct QTask_s *ptQTask, void *pxContext)
 {
   struct AmmoTypeGetAmmoTypeFromIDContext_s *ctx = (struct AmmoTypeGetAmmoTypeFromIDContext_s *)pxContext;
-  if ( !ctx->ptAmmoType && ctx->eAmmoTypeID == (intptr_t)ptQTask[2].tQTaskRefList.ptMiddle )
-    ctx->ptAmmoType = (struct AmmoType_s *)ptQTask;
+  struct AmmoType_s *ammo = (struct AmmoType_s *)ptQTask;
+  if ( !ctx->ptAmmoType && ctx->eAmmoTypeID == ammo->eAmmoTypeID )
+    ctx->ptAmmoType = ammo;
 }
 
 // source: j/0/weapons/ammotype.c:314  [anchor-mhash]
 void __cdecl AmmoType_CheckForDuplicateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  if ( *(struct QTask_s **)pxContext != ptQTask
-    && !*((_DWORD *)pxContext + 1)
-    && !strcmp((char *)&ptQTask[1], (char *)(*(_DWORD *)pxContext + 40)) )
+  struct AmmoType_s *ammo = (struct AmmoType_s *)ptQTask;
+  struct { struct AmmoType_s *ptTarget; int isDuplicate; } *ctx = pxContext;
+  if ( ctx->ptTarget != ammo
+    && !ctx->isDuplicate
+    && !strcmp(ammo->zAmmoTypeScriptID, ctx->ptTarget->zAmmoTypeScriptID) )
   {
-    *((_DWORD *)pxContext + 1) = 1;
+    ctx->isDuplicate = 1;
   }
 }
 
 // source: j/0/weapons/ammotype.c:344  [size]
 void __cdecl AmmoType_EnumerateAmmoTypesHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  (*(void (__cdecl **)(struct QTask_s *, _DWORD))pxContext)(ptQTask, *((_DWORD *)pxContext + 1));
+  struct AmmoTypeEnumerateAmmoTypesContext_s *ctx = (struct AmmoTypeEnumerateAmmoTypesContext_s *)pxContext;
+  ctx->pfCallback((struct AmmoType_s *)ptQTask, ctx->pxContext);
 }
 
 // source: j/0/weapons/ammotype.c:366  [size]
 void __cdecl AmmoTypeContainer_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
 {
-  ptQTask[1].ptNext = nullptr;
+  ((int *)ptQTask)[sizeof(struct QTask_s) / sizeof(int)] = 0;
 }
 
 // source: j/0/weapons/ammotype.c:382  [size]
@@ -153,9 +149,9 @@ void __cdecl AmmoType_Open()
   struct ParameterEnumItem_s *v12; // esi
 
   BaseQTaskType = QTask_GetBaseQTaskType();
-  AmmoType_eQTaskType = QTask_NewQTaskType("AmmoType", 244, BaseQTaskType, 0, 0);
+  AmmoType_eQTaskType = QTask_NewQTaskType("AmmoType", sizeof(struct AmmoType_s), BaseQTaskType, 0, 0);
   v1 = QTask_GetBaseQTaskType();
-  AmmoTypeContainer_eQTaskType = QTask_NewQTaskType("AmmoTypeContainer", 44, v1, 0, 0);
+  AmmoTypeContainer_eQTaskType = QTask_NewQTaskType("AmmoTypeContainer", sizeof(struct QTask_s) + 8, v1, 0, 0);
   AmmoType_eGetAmmoTypeFromIDQTaskEvent = QTask_NewQTaskEventFn(0, "GetAmmoTypeFromID");
   AmmoType_eCheckForDuplicateQTaskEvent = QTask_NewQTaskEventFn(0, "CheckForDuplicate");
   v2 = QTask_NewQTaskEventFn(0, "EnumerateAmmoTypes");
@@ -200,34 +196,34 @@ void __cdecl AmmoType_Open()
   v8->nParameters = 0;
   v8->nMaxParameters = 14;
   AmmoType_ptParameterList = v8;
-  ParameterList_AddParameter(v8, 0x28u, v9, "Ammo ID", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0x70u, Level_eParameterTypeString32, "Casing Model", 7u, nullptr);
+  ParameterList_AddParameter(v8, (unsigned int)offsetof(struct AmmoType_s, zAmmoTypeScriptID), v9, "Ammo ID", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, zCasingModel), Level_eParameterTypeString32, "Casing Model", 7u, nullptr);
   ParameterList_AddParameter(
     AmmoType_ptParameterList,
-    0x90u,
+    (unsigned int)offsetof(struct AmmoType_s, zModel),
     Level_eParameterTypeString32,
     "Model (Used for ammopickup)",
     7u,
     nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xB0u, Level_eParameterTypebool8, "Enable Tracer", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, isTracer), Level_eParameterTypebool8, "Enable Tracer", 7u, nullptr);
   ParameterList_AddParameter(
     AmmoType_ptParameterList,
-    0xB1u,
+    (unsigned int)offsetof(struct AmmoType_s, isCountsOnAccuracy),
     Level_eParameterTypebool8,
     "Used for Accuracy-Score",
     7u,
     nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xBCu, Level_eParameterTypeInt32, "Tracer Start R", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xC0u, Level_eParameterTypeInt32, "Tracer Start G", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xC4u, Level_eParameterTypeInt32, "Tracer Start B", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xC8u, Level_eParameterTypeInt32, "Tracer End R", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xCCu, Level_eParameterTypeInt32, "Tracer End G", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xD0u, Level_eParameterTypeInt32, "Tracer End B", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xB4u, Level_eParameterTypeInt32, "Shop price", 7u, nullptr);
-  ParameterList_AddParameter(AmmoType_ptParameterList, 0xB8u, Level_eParameterTypeInt32, "Shop amount", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerStartR), Level_eParameterTypeInt32, "Tracer Start R", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerStartG), Level_eParameterTypeInt32, "Tracer Start G", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerStartB), Level_eParameterTypeInt32, "Tracer Start B", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerEndR), Level_eParameterTypeInt32, "Tracer End R", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerEndG), Level_eParameterTypeInt32, "Tracer End G", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nTracerEndB), Level_eParameterTypeInt32, "Tracer End B", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nCost), Level_eParameterTypeInt32, "Shop price", 7u, nullptr);
+  ParameterList_AddParameter(AmmoType_ptParameterList, (unsigned int)offsetof(struct AmmoType_s, nShopAmount), Level_eParameterTypeInt32, "Shop amount", 7u, nullptr);
   ParameterList_AddParameter(
     AmmoType_ptParameterList,
-    0xD4u,
+    (unsigned int)offsetof(struct AmmoType_s, zShopNameResource),
     Level_eParameterTypeString32,
     "Shop Name Resource",
     7u,
@@ -238,7 +234,7 @@ void __cdecl AmmoType_Open()
   v10->ptParameterListItem = (struct ParameterListItem_s *)&v10[1];
   v10->nMaxParameters = 1;
   AmmoTypeContainer_ptParameterList = v10;
-  ParameterList_AddParameter(v10, 0x28u, v11, "Save", 6u, nullptr);
+  ParameterList_AddParameter(v10, (unsigned int)sizeof(struct QTask_s), v11, "Save", 6u, nullptr);
   AmmoType_tEnumList.pfEnumItemsCallback = ParameterEnumList_EnumerateItemsCallback;
   AmmoType_tEnumList.ptHead = (struct ParameterEnumItem_s *)&AmmoType_tEnumList.ptMiddle;
   AmmoType_tEnumList.ptTail = (struct ParameterEnumItem_s *)&AmmoType_tEnumList;
@@ -269,19 +265,13 @@ void __cdecl AmmoType_Close()
   ParameterEnumList_DeAlloc(&AmmoType_tEnumList);
   if ( AmmoTypeContainer_ptParameterList )
   {
-    v0 = *(_DWORD *)((unsigned int)&AmmoTypeContainer_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v0);
-    memset(*(void **)(v0 + 8), 0xCDu, *(_DWORD *)(v0 + 16));
-    free((void *)v0);
+    Mem_DeAllocFn(AmmoTypeContainer_ptParameterList);
+    AmmoTypeContainer_ptParameterList = nullptr;
   }
   if ( AmmoType_ptParameterList )
   {
-    v1 = *(_DWORD *)((unsigned int)&AmmoType_ptParameterList[-1].ptParameterListItem & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v1);
-    memset(*(void **)(v1 + 8), 0xCDu, *(_DWORD *)(v1 + 16));
-    free((void *)v1);
+    Mem_DeAllocFn(AmmoType_ptParameterList);
+    AmmoType_ptParameterList = nullptr;
   }
   QTask_DeleteQTaskEvent(AmmoType_eGetAmmoTypeFromIDQTaskEvent);
   QTask_DeleteQTaskEvent(AmmoType_eCheckForDuplicateQTaskEvent);
@@ -347,7 +337,7 @@ struct AmmoType_s *__cdecl AmmoType_GetAmmoTypeFromID(int eAmmoTypeID)
         ((void (__cdecl *)(struct QTask_s *, struct AmmoTypeGetAmmoTypeFromIDContext_s *))QTask_aatQTaskFinalEvent[AmmoType_eGetAmmoTypeFromIDQTaskEvent][eQTaskType].pfHandler)(
           ptHead,
           &tContext);
-        ptHead = (struct QTask_s *)dword_849C7DC[QTask_nProtectedQTaskStackOffset];
+        ptHead = QTask_atProtectedQTaskStack[v3 + 1].ptQTask;
         v3 = --QTask_nProtectedQTaskStackOffset;
       }
       while ( ptHead );

@@ -181,12 +181,15 @@ void __cdecl SortRender_DrawList(void *pxSortRenderList)
   int v2; // eax
 
   v1 = (struct SortRenderPrimitive_t *)Primitive_ptNextFreePrimitive;
-  Primitive_ptNextFreePrimitive = (struct RenderPrimitive_s *)((char *)Primitive_ptNextFreePrimitive + sizeof(*v1));
-  if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)Primitive_nMaxPrimitiveUsage )
+  Primitive_ptNextFreePrimitive = (struct RenderPrimitive_s *)((char *)Primitive_ptNextFreePrimitive + ((sizeof(*v1) + 7) & ~7));
   {
-    Primitive_nMaxPrimitiveUsage = (unsigned int)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0];
-    if ( (char *)Primitive_ptNextFreePrimitive - Primitive_asPrimitive[0] > (char *)dword_6B9E3C )
-      v1 = nullptr;
+    uintptr_t primUsage = (uintptr_t)((char *)Primitive_ptNextFreePrimitive - (char *)(uintptr_t)Primitive_asPrimitive[0]);
+    if ( primUsage > (uintptr_t)Primitive_nMaxPrimitiveUsage )
+    {
+      Primitive_nMaxPrimitiveUsage = (unsigned int)primUsage;
+      if ( primUsage > (uintptr_t)(unsigned int)dword_6B9E3C )
+        v1 = nullptr;
+    }
   }
   v2 = SortRender_ePrimType;
   v1->tRenderPrimitive.ePrimType = SortRender_ePrimType;
