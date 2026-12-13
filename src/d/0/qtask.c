@@ -3,6 +3,9 @@
 #if defined(__ANDROID__) || defined(ANDROID)
 #include <android/log.h>
 #endif
+/* V15 diagnostic, defined in runtime/qtask_asm.c. */
+void IGI2_V15_CheckQTaskListPointer(struct QTask_s *ptQTask, int eQTaskEvent,
+                                    const void *pxListPointer, const char *zField);
 
 // source: d/0/qtask.c:537  [size]
 int __cdecl QTask_isProtectedQTaskStackEmpty()
@@ -1117,12 +1120,18 @@ struct QTask_s *__cdecl QTask_TriggerQTaskEventChildrenRecursivelyNoContext(
   struct QTask_s *ptHead; // esi
 
   ptHead = ptQTask->tQTaskChildren.ptHead;
+  IGI2_V15_CheckQTaskListPointer(ptQTask, eQTaskEventNoContext, ptHead, "children_head");
+  if ( ptHead )
+    IGI2_V15_CheckQTaskListPointer(ptQTask, eQTaskEventNoContext, ptHead->ptNext, "child_next");
   if ( ptHead->ptNext && ptHead )
   {
     do
     {
       QTask_TriggerQTaskEventRecursivelyNoContext(ptHead, eQTaskEventNoContext);
       ptHead = ptHead->ptNext;
+      IGI2_V15_CheckQTaskListPointer(ptQTask, eQTaskEventNoContext, ptHead, "child");
+      if ( ptHead )
+        IGI2_V15_CheckQTaskListPointer(ptQTask, eQTaskEventNoContext, ptHead->ptNext, "child_next");
     }
     while ( ptHead && ptHead->ptNext );
   }
