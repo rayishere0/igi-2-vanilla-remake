@@ -305,7 +305,7 @@ void __cdecl File_Close()
   if ( v5 )
     v6 = File_eDefaultDevice;
   File_atDevice[v6].pfDeleteDevice(v6);
-  v5 = File_IsValidDevicename(&peDeviceID, (char *)&g_zFileName.atPictureResources[13].ptPicture) == 0;
+  v5 = File_IsValidDevicename(&peDeviceID, (char *)IGI2_ADDR(0x6A0F5C)) == 0;
   v7 = peDeviceID;
   if ( v5 )
     v7 = File_eDefaultDevice;
@@ -377,6 +377,9 @@ LABEL_7:
   strcpy(File_atAlias[v7].zAliasPath, zPath);
   v8 = File_nAliases;
   File_atAlias[v7].eDeviceID = v4;
+#ifdef __ANDROID__
+  __android_log_print(ANDROID_LOG_INFO, "IGI2-D3D8", "IGI2_RENDERER_V9 alias %s -> %s device=%d", zAlias, zPath, v4);
+#endif
   result = (char *)(v8 + 1);
   File_nAliases = (int)result;
   return result;
@@ -456,7 +459,7 @@ LABEL_16:
     }
     if ( File_atDevice[v6].isInitialised == false )
     {
-      LDebug_Error("Device not present: %s", (char *)(144 * v6 + 7358424));
+      LDebug_Error("Device not present: %s", File_atDevice[v6].zDevicename);
       goto LABEL_16;
     }
     if ( File_IsValidDevicename(nullptr, igi2_frame.zSubstPath) && (v7 = igi2_frame.zSubstPath[0], v8 = 0, igi2_frame.zSubstPath[0]) )
@@ -518,7 +521,7 @@ LABEL_18:
     }
     if ( File_atDevice[v4].isInitialised == false )
     {
-      LDebug_Error("Device not present: %s", (char *)(144 * v4 + 7358424));
+      LDebug_Error("Device not present: %s", File_atDevice[v4].zDevicename);
       goto LABEL_18;
     }
     if ( File_IsValidDevicename(nullptr, &byte_704420) && (v5 = byte_704420, v6 = 0, byte_704420) )
@@ -540,6 +543,8 @@ LABEL_11:
     /* LOCAL: resolves to the app's current files directory on Android. */
     if (!strncmp(v7, "LOCAL:", 6))
       v7 += 6;
+    if (!strncmp(zFile, "LANGUAGE:", 9))
+      __android_log_print(ANDROID_LOG_INFO, "IGI2-D3D8", "IGI2_RENDERER_V9 File_New request=\"%s\" resolved=\"%s\" device=%d", zFile, v7, v4);
     if (strstr(zFile, ".qvm") || strstr(zFile, ".qsc"))
       __android_log_print(ANDROID_LOG_INFO, "IGI2", "File_New request=\"%s\" resolved=\"%s\" device=%d default=%d name=\"%s\"", zFile, v7, v4, File_eDefaultDevice, File_atDevice[v4].zDevicename);
 #endif
@@ -891,7 +896,7 @@ LABEL_18:
     }
     if ( File_atDevice[v3].isInitialised == false )
     {
-      LDebug_Error("Device not present: %s", (char *)(144 * v3 + 7358424));
+      LDebug_Error("Device not present: %s", File_atDevice[v3].zDevicename);
       goto LABEL_18;
     }
     if ( File_IsValidDevicename(nullptr, &byte_704318) && (v4 = byte_704318, v5 = 0, byte_704318) )
@@ -1204,7 +1209,7 @@ int __cdecl File_SetDevicePrintfCallback(
 // source: b/1/file.c:1640  [anchor-hash]
 char *__cdecl File_GetDeviceName(int eDeviceID)
 {
-  return (char *)(144 * eDeviceID + 7358424);
+  return File_atDevice[eDeviceID].zDevicename;
 }
 
 // source: b/1/file.c:1653  [anchor-mhash]

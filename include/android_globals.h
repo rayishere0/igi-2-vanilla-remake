@@ -137,6 +137,12 @@
 #undef QTask_atQTaskEventType
 #undef QTask_aatQTaskFinalEvent
 #undef File_tLoadInfoList
+/* LP64-larger than their retail image slots: File_atDevice[5] 1160 B vs
+ * 720 B at 0x704758 (memset stomped NetManager globals), devSTD_atFile[16]
+ * 5120 B vs 4864 B, File_tDummyAsyncFile 296 B vs 284 B. */
+#undef File_atDevice
+#undef File_tDummyAsyncFile
+#undef devSTD_atFile
 #undef BreakPoint_tBreakPointLinkNodeList
 #undef ExceptionHandler_tExceptionCallbackList
 #undef QTask_tQTaskRefPool
@@ -276,6 +282,9 @@ extern igi2_g_QTask_atQTaskType QTask_androidAtQTaskType;
 extern igi2_g_QTask_atQTaskEventType QTask_androidAtQTaskEventType;
 extern igi2_g_QTask_aatQTaskFinalEvent QTask_androidFinalEvent;
 extern igi2_g_File_tLoadInfoList File_tLoadInfoList;
+extern igi2_g_File_atDevice File_atDevice;
+extern igi2_g_File_tDummyAsyncFile File_tDummyAsyncFile;
+extern igi2_g_devSTD_atFile devSTD_atFile;
 extern igi2_g_BreakPoint_tBreakPointLinkNodeList BreakPoint_tBreakPointLinkNodeList;
 extern igi2_g_ExceptionHandler_tExceptionCallbackList ExceptionHandler_tExceptionCallbackList;
 extern igi2_g_QTask_tQTaskRefPool QTask_tQTaskRefPool;

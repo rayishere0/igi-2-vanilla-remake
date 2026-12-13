@@ -9,7 +9,7 @@ void __cdecl File_RegisterDevices()
   bool v2; // zf
   int v3; // eax
 
-  v0 = devSTD_NewDevice((char *)&g_zFileName.atPictureResources[13].ptPicture);
+  v0 = devSTD_NewDevice((char *)IGI2_ADDR(0x6A0F5C));
   if ( v0 )
     File_atDevice[v0].isInitialised = true;
   File_eDefaultDevice = v0;
