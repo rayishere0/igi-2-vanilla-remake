@@ -8,6 +8,68 @@ static struct ParameterListReference_s Level_androidParameterListReferences[511]
 #else
 #define LEVEL_PARAMETER_LIST_REFERENCE(index) (&Level_atQTaskTypeParameterListReference[(index)])
 #endif
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <android/log.h>
+#endif
+
+/* V15 diagnostic only. A healthy sentinel list has ptMiddle null, plausible
+ * head/tail, and is empty exactly when head is the sentinel (&ptMiddle) and
+ * tail is the list itself. Nothing suspect is dereferenced, healthy tasks
+ * log nothing, and at most 32 corrupt tasks are reported (first bad stage
+ * per task). This names corruption; it does not repair it. */
+static int Level_V15CheckQTask(const char *zStage, unsigned int nRequestedType,
+                               const char *zName, int iID,
+                               struct QTask_s *ptQTask, const void *pxParent)
+{
+#if defined(__ANDROID__) || defined(ANDROID)
+  static int nLines;
+  static int isArmed;
+  const void *pxHead = ptQTask->tQTaskChildren.ptHead;
+  const void *pxMiddle = ptQTask->tQTaskChildren.ptMiddle;
+  const void *pxTail = ptQTask->tQTaskChildren.ptTail;
+  const void *pxRefHead = ptQTask->tQTaskRefList.ptHead;
+  const void *pxRefMiddle = ptQTask->tQTaskRefList.ptMiddle;
+  const void *pxRefTail = ptQTask->tQTaskRefList.ptTail;
+  int isChildrenBad = pxMiddle != nullptr
+      || (uintptr_t)pxHead < 4096 || (uintptr_t)pxTail < 4096
+      || (pxHead == (const void *)&ptQTask->tQTaskChildren.ptMiddle)
+             != (pxTail == (const void *)&ptQTask->tQTaskChildren);
+  int isRefsBad = pxRefMiddle != nullptr
+      || (uintptr_t)pxRefHead < 4096 || (uintptr_t)pxRefTail < 4096
+      || (pxRefHead == (const void *)&ptQTask->tQTaskRefList.ptMiddle)
+             != (pxRefTail == (const void *)&ptQTask->tQTaskRefList);
+  int isBad = ptQTask->eQTaskType != nRequestedType
+      || (const void *)ptQTask->ptParent != pxParent
+      || isChildrenBad || isRefsBad
+      || (ptQTask->ptNext && (uintptr_t)ptQTask->ptNext < 4096)
+      || (ptQTask->ptPrev && (uintptr_t)ptQTask->ptPrev < 4096);
+  if ( !isArmed )
+  {
+    isArmed = 1;
+    __android_log_print(ANDROID_LOG_INFO, "IGI2-D3D8",
+                        "IGI2_RENDERER_V15 qtask diagnostic armed");
+  }
+  if ( !isBad )
+    return 0;
+  if ( nLines < 32 )
+  {
+    ++nLines;
+    __android_log_print(ANDROID_LOG_ERROR, "IGI2-D3D8",
+        "IGI2_RENDERER_V15 qtask-corrupt stage=%s type=%u name=%.64s id=%d file=%.96s task=%p parent=%p stored_parent=%p stored_type=%u head=%p middle=%p tail=%p next=%p prev=%p ref_head=%p ref_middle=%p ref_tail=%p",
+        zStage, nRequestedType, zName, iID,
+        (uintptr_t)Level_zScriptfile >= 4096 ? Level_zScriptfile : "unknown",
+        (void *)ptQTask, pxParent, (void *)ptQTask->ptParent,
+        (unsigned int)ptQTask->eQTaskType, pxHead, pxMiddle, pxTail,
+        (void *)ptQTask->ptNext, (void *)ptQTask->ptPrev,
+        pxRefHead, pxRefMiddle, pxRefTail);
+  }
+  return 1;
+#else
+  (void)zStage; (void)nRequestedType; (void)zName; (void)iID;
+  (void)ptQTask; (void)pxParent;
+  return 0;
+#endif
+}
 
 // source: h/1/level.c:275  [anchor-mhash]
 enum bool __cdecl Level_IsQTaskIDFree(int nQTaskID)
@@ -2644,6 +2706,8 @@ struct Result_s *__cdecl Level_QTaskNew(
   struct CallQueueItem_s *v33; // eax
   struct CallQueueItem_s *v34; // edx
   int v35; // ecx
+  unsigned int nV15RequestedType = 0;
+  int isV15Reported = 0;
 
   if ( !Level_isLegalTask )
   {
@@ -2694,6 +2758,7 @@ struct Result_s *__cdecl Level_QTaskNew(
   if ( Level_isFirstChild )
   {
     QTaskType = QTask_GetQTaskType(igi2_frame.zQTaskType);
+    nV15RequestedType = QTaskType;
     ChildFn = QTask_NewFirstChildFn((struct QTask_s *)pxData, QTaskType, nullptr);
     igi2_frame.ptQTask = ChildFn;
     Level_isFirstChild = 0;
@@ -2701,9 +2766,12 @@ struct Result_s *__cdecl Level_QTaskNew(
   else
   {
     v10 = QTask_GetQTaskType(igi2_frame.zQTaskType);
+    nV15RequestedType = v10;
     igi2_frame.ptQTask = QTask_NewFn((struct QTask_s *)pxData, v10, nullptr);
     ChildFn = igi2_frame.ptQTask;
   }
+  isV15Reported = Level_V15CheckQTask("created", nV15RequestedType,
+      igi2_frame.zQTaskType, igi2_frame.iID, ChildFn, pxData);
   if ( !Level_ptRootQTask )
     Level_ptRootQTask = ChildFn;
   v11 = igi2_frame.iID;
@@ -2801,6 +2869,9 @@ LABEL_34:
       v7 = igi2_frame.iArg;
     }
   }
+  if ( !isV15Reported )
+    isV15Reported = Level_V15CheckQTask("parsed", nV15RequestedType,
+        igi2_frame.zQTaskType, igi2_frame.iID, ChildFn, pxData);
   Level_isLegalTask = 1;
   if ( igi2_frame.iID >= 0 )
   {
@@ -2811,6 +2882,9 @@ LABEL_34:
   v24 = (void (__cdecl *)(struct QTask_s *, void *))QTask_aatQTaskFinalEvent[ParameterList_eUpdateInternalDataQTaskEvent][ChildFn->eQTaskType].pfHandler;
   if ( v24 )
     v24(ChildFn, &unk_6B65C4);
+  if ( !isV15Reported )
+    isV15Reported = Level_V15CheckQTask("updated", nV15RequestedType,
+        igi2_frame.zQTaskType, igi2_frame.iID, ChildFn, pxData);
   Script_SetSymbolContext("Task_New", ChildFn);
   if ( v7 < v3->nArguments )
   {
@@ -2830,6 +2904,9 @@ LABEL_34:
     while ( v7 < v3->nArguments );
     igi2_frame.iArg = v7;
   }
+  if ( !isV15Reported )
+    isV15Reported = Level_V15CheckQTask("children", nV15RequestedType,
+        igi2_frame.zQTaskType, igi2_frame.iID, ChildFn, pxData);
   Script_SetSymbolContext("Task_New", pxData);
   if ( !--dword_834DD2C )
   {
