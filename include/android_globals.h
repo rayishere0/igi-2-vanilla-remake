@@ -152,6 +152,152 @@
 #undef MissionScoreSettings_azItemRequirementDesc
 #undef MissionScoreSettings_azRank
 
+/* IDA typed blocks of retail string constants as ordinary structs, so
+ * hundreds of string addresses are written as field addresses.  Those
+ * structs grow on LP64: for g_zFileName (0x69EE6C) atSpriteResources moves
+ * 1852 -> 2376 and SpriteResource_s 88 -> 104, so the load-font prefix at
+ * retail 0x6A0418 was read 1196 bytes late, inside an unrelated string.
+ * None of these globals is real object state -- every use takes an address
+ * (or a char array) -- so on Android they keep retail 32-bit layouts, with
+ * pointer fields as 32-bit slots.  Offsets are the generated retail
+ * _Static_asserts in igi2_types.h. */
+#include <stddef.h>
+#pragma pack(push, 1)
+struct Igi2RetailQTask_s {
+    char igi2_pad0[8];
+    struct { char igi2_pad0[4]; unsigned int ptMiddle; unsigned int ptTail; } tQTaskChildren;
+    char tQTaskRefList[12];
+    char igi2_pad1[8];
+};
+struct Igi2RetailStaticTilemap_s {
+    char igi2_pad0[16];
+    float vA, vR, vG, vB;
+    int nPri;
+    char igi2_pad1[4];
+};
+struct Igi2RetailMenuManager_s {
+    struct Igi2RetailQTask_s tQTask;                    /* 0 */
+    char igi2_pad0[8];
+    int eHideTempStatus;                                /* 48 */
+    char igi2_pad1[20];
+    unsigned int aptSelectableItems[32];                /* 72 */
+    unsigned int aptSelectableTABItems[32];             /* 200 */
+    char igi2_pad2[12];
+    int iActiveTABItem;                                 /* 340 */
+    char igi2_pad3[12];
+    int nRealFadeCount;                                 /* 356 */
+    char igi2_pad4[8];
+    char zMenuResourcePath[256];                        /* 368 */
+    char igi2_pad5[8];
+    unsigned int apxLanguageResource[32];               /* 632 */
+    char igi2_pad6[4];
+    struct { char zResourceFilename[64]; unsigned int ptFont; } atFontResources[16]; /* 764 */
+    struct {
+        char zResourceFilename[64];
+        struct {
+            char igi2_pad0[4];
+            unsigned int atTexInfo, atQAnimframe, ptQTilemap;
+            int nTextures;
+            short nQAnimframes;
+            char igi2_pad1[2];
+        } tSprite;
+    } atSpriteResources[64];                            /* 1852 */
+    struct { char zResourceFilename[64]; unsigned int ptPicture; } atPictureResources[32]; /* 7484 */
+    char igi2_pad7[8];
+    struct {
+        char igi2_pad0[4];
+        unsigned int ptPrev;
+        char igi2_pad1[4];
+        struct {
+            struct { char igi2_pad0[8]; float vZ; } tRenderPrimitive;
+            struct { char igi2_pad0[16]; float vHalfWidth; char igi2_pad1[4]; } tClippingRect;
+        } tClippingWindow;
+        char igi2_pad2[8];
+        struct { float vX, vY; } tDisplayAreaMax;
+        char igi2_pad3[12];
+    } tRenderContext;                                   /* 9668 */
+    char igi2_pad8[8];
+    char isPlaySounds;                                  /* 9752 */
+    char igi2_pad9[5];
+    char zMenuTaskPath[256];                            /* 9758 */
+    char igi2_pad10[6];
+    struct { char igi2_pad0[8]; int nWheelMouseStatus; char igi2_pad1[8]; } tMenuInputContext; /* 10020 */
+    char igi2_pad11[8];
+    int iMenuStack;                                     /* 10048 */
+    int anMenuStack[16];                                /* 10052 */
+    char igi2_pad12[4];
+    struct {
+        char igi2_pad0[4];
+        unsigned int nSoundID;
+        char igi2_pad1[8];
+        struct {
+            struct { char igi2_pad0[4]; float vPitch; char igi2_pad1[16]; double vFalloffEnd; char igi2_pad2[8]; } tAttr;
+            struct { double vX, vY, vZ; } tPos;
+            struct { double vX, vY, vZ; } tSpeed;
+            char igi2_pad0[8];
+        } tModify;
+    } tSoundSysRequest;                                 /* 10120 */
+    char igi2_pad13[8];
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct Igi2RetailQTask_s) == 40, "retail QTask");
+_Static_assert(sizeof(struct Igi2RetailStaticTilemap_s) == 40, "retail StaticTilemap");
+_Static_assert(sizeof(struct Igi2RetailMenuManager_s) == 10240, "retail MenuManager");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, aptSelectableItems) == 72, "aptSelectableItems");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, zMenuResourcePath) == 368, "zMenuResourcePath");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, atFontResources) == 764, "atFontResources");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, atSpriteResources) == 1852, "atSpriteResources");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, atPictureResources) == 7484, "atPictureResources");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, tRenderContext) == 9668, "tRenderContext");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, zMenuTaskPath) == 9758, "zMenuTaskPath");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, tSoundSysRequest) == 10120, "tSoundSysRequest");
+_Static_assert(offsetof(struct Igi2RetailMenuManager_s, atSpriteResources[42].zResourceFilename) == 5548, "load font prefix 0x6A0418");
+
+#undef g_zFileName
+#define g_zFileName (*(struct Igi2RetailMenuManager_s *)IGI2_ADDR(0x69ee6c))
+#undef g_ptParentQTask
+#define g_ptParentQTask (*(struct Igi2RetailQTask_s *)IGI2_ADDR(0x6a5420))
+#undef g_zSpriteName
+#define g_zSpriteName (*(struct Igi2RetailQTask_s *)IGI2_ADDR(0x69ecc0))
+#undef g_zSpriteName_0
+#define g_zSpriteName_0 (*(struct Igi2RetailQTask_s *)IGI2_ADDR(0x699d14))
+#undef g_ptQText
+#define g_ptQText (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5d80))
+#undef stru_6A5458
+#define stru_6A5458 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5458))
+#undef stru_6A5798
+#define stru_6A5798 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5798))
+#undef stru_6A5810
+#define stru_6A5810 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5810))
+#undef stru_6A58AC
+#define stru_6A58AC (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a58ac))
+#undef stru_6A5910
+#define stru_6A5910 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5910))
+#undef stru_6A5974
+#define stru_6A5974 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5974))
+#undef stru_6A5A54
+#define stru_6A5A54 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5a54))
+#undef stru_6A5AB4
+#define stru_6A5AB4 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5ab4))
+#undef stru_6A5B20
+#define stru_6A5B20 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5b20))
+#undef stru_6A5B48
+#define stru_6A5B48 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5b48))
+#undef stru_6A5B74
+#define stru_6A5B74 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5b74))
+#undef stru_6A5BA4
+#define stru_6A5BA4 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5ba4))
+#undef stru_6A5BF4
+#define stru_6A5BF4 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5bf4))
+#undef stru_6A5C2C
+#define stru_6A5C2C (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5c2c))
+#undef stru_6A5C64
+#define stru_6A5C64 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5c64))
+#undef stru_6A5C9C
+#define stru_6A5C9C (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5c9c))
+#undef stru_6A5CC4
+#define stru_6A5CC4 (*(struct Igi2RetailStaticTilemap_s *)IGI2_ADDR(0x6a5cc4))
+
 extern igi2_g_DebugConsole_atActiveConsoleStack DebugConsole_atActiveConsoleStack;
 extern igi2_g_DebugConsole_nAllocID DebugConsole_nAllocID;
 extern igi2_g_DebugConsole_nStackPointer DebugConsole_nStackPointer;

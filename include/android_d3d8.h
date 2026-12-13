@@ -22,3 +22,6 @@ void Igi2_RendererBreadcrumbV7(const char *stage);
 void Igi2_RendererBreadcrumbV8(const char *stage);
 void Igi2_RendererBreadcrumbV9(const char *stage);
 void Igi2_RendererBreadcrumbV10(const char *stage);
+void Igi2_RendererBreadcrumbV11(const char *stage);
+void Igi2_RendererLogV11Font(const char *path, const char *prefix, int width);
+void Igi2_RendererLogV11Loading(int mission, int items);

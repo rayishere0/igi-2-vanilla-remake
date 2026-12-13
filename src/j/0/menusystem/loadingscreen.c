@@ -1,5 +1,6 @@
 /* j/0/menusystem/loadingscreen.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#include "android_d3d8.h"
 
 // source: j/0/menusystem/loadingscreen.c:84  [anchor-callee]
 void __cdecl LoadingScreen_ClearScreen()
@@ -72,6 +73,9 @@ void *__cdecl LoadingScreen_New(int nItems, int iMissionID, enum bool isDisplayH
   struct QSprite_s *v20; // eax
   struct StaticTilemap_s *v21; // eax
 
+#ifdef __ANDROID__
+  Igi2_RendererLogV11Loading(iMissionID, nItems);
+#endif
   v3 = (struct LoadingScreen_s *)Mem_AllocFn(116, 4);
   ptHead = Mission_tMissions.ptHead;
   v5 = v3;
@@ -192,6 +196,9 @@ LABEL_32:
   Game_GetLoadFont(igi2_frame.zName, g_zFileName.atSpriteResources[42].zResourceFilename);
   v20 = FontManager_LoadFont(igi2_frame.zName);
   v5->ptStateFont = v20;
+#ifdef __ANDROID__
+  Igi2_RendererBreadcrumbV11(v20 ? "state font loaded" : "state font NULL");
+#endif
   igi2_frame.vYb = (double)Display_tActiveMode.nHeight * 0.9200000166893005;
   v21 = Text_New(v20, 20.0, igi2_frame.vYb, (char *)&g_zInitialValue);
   v5->ptStateText = v21;
@@ -201,6 +208,9 @@ LABEL_32:
   LoadingScreen_UpdateScreen(v5);
   LoadingScreen_UpdateScreen(v5);
   LoadingScreen_UpdateScreen(v5);
+#ifdef __ANDROID__
+  Igi2_RendererBreadcrumbV11("LoadingScreen_New returning");
+#endif
   return v5;
 }
 
