@@ -3,8 +3,10 @@
 #if defined(__ANDROID__) || defined(ANDROID)
 #include "android_d3d8.h"
 #define IGI2_RDR_BC(stage) Igi2_RendererBreadcrumb(stage)
+#define IGI2_RDR_BC10(stage) Igi2_RendererBreadcrumbV10(stage)
 #else
 #define IGI2_RDR_BC(stage) ((void)0)
+#define IGI2_RDR_BC10(stage) ((void)0)
 #endif
 
 // source: b/b.c:42  [anchor-caller]
@@ -47,6 +49,7 @@ void __cdecl B_Open()
   RenderMode_nSP = 8;
   RenderMode_eActiveRenderMode = -1;
   Primitive_asPrimitive[0] = (unsigned int)Mem_AllocFn(0x80000, 4);
+  IGI2_RDR_BC10("B_Open: entering Display_Open");
   Display_Open();
   IGI2_RDR_BC("B_Open: Display_Open returned");
   Resource_Open();

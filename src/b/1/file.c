@@ -271,6 +271,9 @@ void __cdecl File_Open()
   File_tLoadInfoList.ptHead = (struct FileLoaded_s *)&File_tLoadInfoList.ptMiddle;
   File_tLoadInfoList.ptTail = (struct FileLoaded_s *)&File_tLoadInfoList;
   File_tLoadInfoList.ptMiddle = nullptr;
+#ifdef __ANDROID__
+  __android_log_print(ANDROID_LOG_INFO, "IGI2-D3D8", "IGI2_RENDERER_V10 File_Open returned");
+#endif
 }
 
 // source: b/1/pc/pc_file.c:44  [layout]
@@ -927,7 +930,7 @@ int __cdecl File_NewDevice(char *zDevicename, int (__cdecl *pfNewDevice)(char *)
   int result; // eax
 
   result = pfNewDevice(zDevicename);
-  if ( result )
+  if ( result > 0 ) /* -1 is a failed constructor, see File_RegisterDevices */
   {
     File_atDevice[result].isInitialised = true;
     if ( !File_eDefaultDevice )
