@@ -115,6 +115,41 @@ void Igi2_RendererLogV12SpriteDone(const char *path, int frames, int textures, i
     LOGI("IGI2_RENDERER_V12 QSprite_Load returned path=\"%.96s\" frames=%d textures=%d tilemap=%d",
          path ? path : "(null)", frames, textures, tilemap);
 }
+void Igi2_RendererLogV13Container(const char *path, unsigned int file_size,
+                                  unsigned int size, unsigned int alignment,
+                                  unsigned int next_offset) {
+    LOGI("IGI2_RENDERER_V13 ILFF path=\"%.96s\" file_size=%u container_size=%u alignment=%u next=%u",
+         path ? path : "(null)", file_size, size, alignment, next_offset);
+}
+void Igi2_RendererLogV13Chunk(const char *path, int index, unsigned int id,
+                              unsigned int offset, unsigned int data_size,
+                              unsigned int alignment, unsigned int next_offset) {
+    char name[5];
+    for (int i = 0; i < 4; i++) {
+        unsigned int c = (id >> (i * 8)) & 0xffu;
+        name[i] = (c >= 32u && c < 127u) ? (char)c : '?';
+    }
+    name[4] = 0;
+    LOGI("IGI2_RENDERER_V13 chunk path=\"%.96s\" index=%d id=%s (%08x) offset=%u data_size=%u alignment=%u next=%u",
+         path ? path : "(null)", index, name, id, offset, data_size, alignment, next_offset);
+}
+void Igi2_RendererLogV13ChunkWalkStop(const char *path, int chunks, const char *reason) {
+    LOGI("IGI2_RENDERER_V13 chunk walk path=\"%.96s\" chunks=%d stop=%s",
+         path ? path : "(null)", chunks, reason ? reason : "(null)");
+}
+void Igi2_RendererLogV13Font(const char *path, int fnth, int fnth_data,
+                             int tran, int tran_data, int trn2, int trn2_data,
+                             int anmf, int anmf_data, int textures) {
+    LOGI("IGI2_RENDERER_V13 FONT path=\"%.96s\" FNTH=%d/%d TRAN=%d/%d TRN2=%d/%d ANMF=%d/%d textures=%d",
+         path ? path : "(null)", fnth, fnth_data, tran, tran_data,
+         trn2, trn2_data, anmf, anmf_data, textures);
+}
+void Igi2_RendererLogV13Map(const char *path, const char *chunk,
+                            unsigned int glyphs, unsigned int entries,
+                            unsigned int mapped) {
+    LOGI("IGI2_RENDERER_V13 character map path=\"%.96s\" chunk=%s glyphs=%u entries=%u mapped=%u",
+         path ? path : "(null)", chunk ? chunk : "(null)", glyphs, entries, mapped);
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];
