@@ -68,15 +68,15 @@ void __cdecl Game_UnloadFontsDirListCallback(
 // source: j/0/game.c:179  [anchor-strings]
 void __cdecl Game_UnloadFontResource()
 {
-  int v0; // eax
-  char zFilename[4]; // [esp+4h] [ebp-4h] BYREF
+  int v0;
+  struct Resource_s *ptResource;
 
   Resource_DirList("LOCAL:common/fonts", Game_UnloadFontsDirListCallback, nullptr);
-  if ( Resource_IsLoadedInternal(Game_pzFontResource, (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal(Game_pzFontResource, &ptResource) )
   {
-    v0 = *(_DWORD *)(*(_DWORD *)zFilename + 36);
+    v0 = ptResource->nType;
     if ( v0 != 3 && v0 != 1 )
-      Resource_Remove(*(struct Resource_s **)zFilename);
+      Resource_Remove(ptResource);
   }
 }
 
@@ -86,7 +86,8 @@ void __cdecl Game_LoadFontResource(char *pzFontResource)
   char *v1; // ebx
   char *v2; // ecx
   void *v3; // eax
-  char zFilename[4]; // [esp+8h] [ebp-4h] BYREF
+  unsigned int nSize;
+  struct Resource_s *ptResource;
 
   v1 = pzFontResource;
   if ( !pzFontResource )
@@ -103,20 +104,20 @@ void __cdecl Game_LoadFontResource(char *pzFontResource)
     }
   }
   Game_pzFontResource = v1;
-  if ( Resource_IsLoadedInternal(v1, (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal(v1, &ptResource) )
   {
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
+    ptResource->isReferenced = 1;
   }
   else
   {
-    Game_MPRunNetwork(v2);
-    v3 = File_Load(v1, (unsigned int *)zFilename);
+    Game_MPRunNetwork(v1);
+    v3 = File_Load(v1, &nSize);
     if ( !v3 )
     {
       LDebug_Error("Failed to load resource: '%s'", v1);
       abort();
     }
-    Resource_ParseFile(File_zLastSubstitutedPath, v3, *(unsigned int *)zFilename);
+    Resource_ParseFile(File_zLastSubstitutedPath, v3, nSize);
   }
   Resource_DirList("LOCAL:common/fonts", Game_LoadFontsDirListCallback, nullptr);
 }
@@ -817,6 +818,7 @@ void __cdecl Game_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     char igi2_extent[524];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   DWORD PerformanceCounter; // eax
   DWORD v3; // eax
   struct Mission_s *ptHead; // ecx
@@ -885,7 +887,7 @@ void __cdecl Game_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   *(_DWORD *)&ptQTask[9].eQTaskType = 0;
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Setting 3D Sound provider...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Setting 3D Sound provider...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -894,7 +896,7 @@ void __cdecl Game_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
   Flow_SetFrequency(30);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&g_ptQText.vR);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&g_ptQText.vR);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -914,7 +916,7 @@ void __cdecl Game_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     Game_ptGame[1].tQTask.ptNext = (struct QTask_s *)(v3 - Timer_nStartTime);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&g_ptQText);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&g_ptQText);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -959,7 +961,7 @@ LABEL_19:
   Game_ptGame->eGameStatus = GAME_GAMESTATUS_INPROGRESS;
   if ( v9 )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Initiating camera...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Initiating camera...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -987,7 +989,7 @@ LABEL_19:
   Config_SetGameToCurrentPerformanceLevel();
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Initiating weapon handlers...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Initiating weapon handlers...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -995,7 +997,7 @@ LABEL_19:
   Weapon_InitHandlers();
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5CC4.nPri);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5CC4.nPri);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1007,7 +1009,7 @@ LABEL_19:
   v12->pxTexturesResource = nullptr;
   if ( v9 )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5CC4);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5CC4);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1018,7 +1020,7 @@ LABEL_19:
   World_ptActiveWorld = v12->ptWorld;
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5C9C);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5C9C);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1027,7 +1029,7 @@ LABEL_19:
   Game_MPRunNetwork((char *)MTP_nLODVirModelInOpen);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5C64);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5C64);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1036,7 +1038,7 @@ LABEL_19:
   Game_MPRunNetwork(v15);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5C2C);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5C2C);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1047,7 +1049,7 @@ LABEL_19:
   Game_MPRunNetwork(v16);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5BF4);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5BF4);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1066,7 +1068,7 @@ LABEL_19:
   Game_MPRunNetwork(v19);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5BA4.vB);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5BA4.vB);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1090,7 +1092,7 @@ LABEL_19:
     Game_MPRunNetwork(v22);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5BA4);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5BA4);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1101,7 +1103,7 @@ LABEL_19:
     Game_MPRunNetwork(v25);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5B74);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5B74);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1113,7 +1115,7 @@ LABEL_19:
     Game_MPRunNetwork(v27);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5B48);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5B48);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1127,27 +1129,26 @@ LABEL_19:
   Game_MPRunNetwork(v29);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5B20);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5B20);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
   }
-  if ( Resource_IsLoadedInternal("LOCAL:common/sprites/sprites.res", (struct Resource_s **)igi2_frame.zFilename) )
+  if ( Resource_IsLoadedInternal("LOCAL:common/sprites/sprites.res", &ptResourceV12) )
   {
-    v31 = *(_DWORD *)igi2_frame.zFilename;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-    v32 = *(struct Sample_s **)(v31 + 52);
+        ptResourceV12->isReferenced = 1;
+    v32 = (struct Sample_s *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v30);
-    v33 = File_Load("LOCAL:common/sprites/sprites.res", (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork("LOCAL:common/sprites/sprites.res");
+    v33 = File_Load("LOCAL:common/sprites/sprites.res", &nResourceSizeV12);
     if ( !v33 )
     {
       LDebug_Error("Failed to load resource: '%s'", "LOCAL:common/sprites/sprites.res");
       goto LABEL_22;
     }
-    v32 = (struct Sample_s *)Resource_ParseFile(File_zLastSubstitutedPath, v33, *(unsigned int *)igi2_frame.zFilename);
+    v32 = (struct Sample_s *)Resource_ParseFile(File_zLastSubstitutedPath, v33, nResourceSizeV12);
   }
   Game_ptGame->tMusicRequest.ptSample = v32;
   GameFunctions_LoadGameSprites();
@@ -1158,34 +1159,33 @@ LABEL_19:
     Game_MPRunNetwork(v34);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5AB4);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5AB4);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     }
-    if ( Resource_IsLoadedInternal("LOCAL:common/textures/textures.res", (struct Resource_s **)igi2_frame.zFilename) )
+    if ( Resource_IsLoadedInternal("LOCAL:common/textures/textures.res", &ptResourceV12) )
     {
-      v36 = *(_DWORD *)igi2_frame.zFilename;
-      *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-      v37 = *(void **)(v36 + 52);
+            ptResourceV12->isReferenced = 1;
+      v37 = (void *)ptResourceV12->pxData;
     }
     else
     {
-      Game_MPRunNetwork(v35);
-      v38 = File_Load("LOCAL:common/textures/textures.res", (unsigned int *)igi2_frame.zFilename);
+      Game_MPRunNetwork("LOCAL:common/textures/textures.res");
+      v38 = File_Load("LOCAL:common/textures/textures.res", &nResourceSizeV12);
       if ( !v38 )
       {
         LDebug_Error("Failed to load resource: '%s'", "LOCAL:common/textures/textures.res");
         goto LABEL_22;
       }
-      v37 = Resource_ParseFile(File_zLastSubstitutedPath, v38, *(unsigned int *)igi2_frame.zFilename);
+      v37 = Resource_ParseFile(File_zLastSubstitutedPath, v38, nResourceSizeV12);
     }
     v39 = Game_ptGame;
     Game_ptGame->tMusicRequest.nSoundID = (unsigned int)v37;
     Game_MPRunNetwork((char *)v39);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5A54.nPri);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5A54.nPri);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1194,7 +1194,7 @@ LABEL_19:
     Game_MPRunNetwork(v40);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5A54);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5A54);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1203,7 +1203,7 @@ LABEL_19:
     Game_MPRunNetwork(v41);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading game textures...");
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading game textures...");
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1215,7 +1215,7 @@ LABEL_19:
   Game_MPRunNetwork(v34);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading fonts...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading fonts...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1224,7 +1224,7 @@ LABEL_19:
   Game_MPRunNetwork(v42);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading computer menu resource...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading computer menu resource...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1237,7 +1237,7 @@ LABEL_19:
   Game_MPRunNetwork(v43);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Starting game screen task...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Starting game screen task...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1248,7 +1248,7 @@ LABEL_19:
   Game_MPRunNetwork((char *)v45);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Starting level task...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Starting level task...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1262,7 +1262,7 @@ LABEL_19:
     Game_MPRunNetwork(v46);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5974.vB);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5974.vB);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1271,7 +1271,7 @@ LABEL_19:
     Game_MPRunNetwork(v47);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5974);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5974);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1281,7 +1281,7 @@ LABEL_19:
     Game_MPRunNetwork(v48);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5910);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5910);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1290,7 +1290,7 @@ LABEL_19:
     Game_MPRunNetwork(v49);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A58AC.nPri);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A58AC.nPri);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1299,7 +1299,7 @@ LABEL_19:
   }
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A58AC);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A58AC);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1308,20 +1308,20 @@ LABEL_19:
   if ( Resource_IsLoadedInternal("MISSION:heightmaps/heightmaps.res", nullptr)
     || File_Exists("MISSION:heightmaps/heightmaps.res") )
   {
-    if ( Resource_IsLoadedInternal("MISSION:heightmaps/heightmaps.res", (struct Resource_s **)igi2_frame.zFilename) )
+    if ( Resource_IsLoadedInternal("MISSION:heightmaps/heightmaps.res", &ptResourceV12) )
     {
-      *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
+      ptResourceV12->isReferenced = 1;
       goto LABEL_108;
     }
-    Game_MPRunNetwork(v50);
-    v51 = File_Load("MISSION:heightmaps/heightmaps.res", (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork("MISSION:heightmaps/heightmaps.res");
+    v51 = File_Load("MISSION:heightmaps/heightmaps.res", &nResourceSizeV12);
     if ( !v51 )
     {
       LDebug_Error("Failed to load resource: '%s'", "MISSION:heightmaps/heightmaps.res");
 LABEL_22:
       abort();
     }
-    Resource_ParseFile(File_zLastSubstitutedPath, v51, *(unsigned int *)igi2_frame.zFilename);
+    Resource_ParseFile(File_zLastSubstitutedPath, v51, nResourceSizeV12);
   }
 LABEL_108:
   v52 = Game_ptGame;
@@ -1355,7 +1355,7 @@ LABEL_108:
   Game_MPRunNetwork((char *)v53);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Updating LOD settings...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Updating LOD settings...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1378,7 +1378,7 @@ LABEL_108:
   Game_MPRunNetwork(v55);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading objects...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading objects...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1387,7 +1387,7 @@ LABEL_108:
   Game_MPRunNetwork(v56);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5810.vR);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5810.vR);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1401,7 +1401,7 @@ LABEL_108:
     Game_MPRunNetwork(v57);
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5810);
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5810);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1419,7 +1419,7 @@ LABEL_108:
   Game_MPRunNetwork(v57);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading debugconsole task...");
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading debugconsole task...");
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1443,7 +1443,7 @@ LABEL_108:
   {
     if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
     {
-      Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), "Loading savegame...");
+      Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, "Loading savegame...");
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
       LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1453,7 +1453,7 @@ LABEL_108:
   }
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5798.vB);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5798.vB);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1474,7 +1474,7 @@ LABEL_108:
   Flow_ResumeTiming();
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxContext + 7), (char *)&stru_6A5798);
+    Text_SetString(((struct LoadingScreen_s *)pxContext)->ptStateText, (char *)&stru_6A5798);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxContext);
@@ -1670,6 +1670,7 @@ void __cdecl Game_DeleteHandler(struct QTask_s *ptQTask)
     char igi2_extent[260];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   struct QTask_s *v1; // ecx
   DWORD PerformanceCounter; // eax
   struct Flow_t *v3; // edx
@@ -1740,12 +1741,12 @@ void __cdecl Game_DeleteHandler(struct QTask_s *ptQTask)
   memset(Level_aisLevelQTaskAllocated, 0, sizeof(Level_aisLevelQTaskAllocated));
   if ( Game_ptGame->ptQEditorQTask )
     QTask_Delete(Game_ptGame->ptQEditorQTask);
-  if ( Resource_IsLoadedInternal("MISSION:heightmaps/heightmaps.res", (struct Resource_s **)igi2_frame.zFilename) )
+  if ( Resource_IsLoadedInternal("MISSION:heightmaps/heightmaps.res", &ptResourceV12) )
   {
-    v8 = *(char **)igi2_frame.zFilename;
-    v9 = *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 36);
+    v8 = (char *)ptResourceV12;
+    v9 = ptResourceV12->nType;
     if ( v9 != 3 && v9 != 1 )
-      Resource_Remove(*(struct Resource_s **)igi2_frame.zFilename);
+      Resource_Remove(ptResourceV12);
   }
   Game_MPRunNetwork(v8);
   LightmapInfo_FreeResource();

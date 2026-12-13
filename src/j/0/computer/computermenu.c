@@ -577,60 +577,57 @@ void __cdecl ComputerMenu_LoadComputerMenuResource()
   void *v11; // eax
   struct QSprite_s *atQSpriteHilight; // edi
   int v13; // esi
-  char zFilename[4]; // [esp+8h] [ebp-4h] BYREF
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
 
-  if ( Resource_IsLoadedInternal("COMPUTER:computer.res", (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal("COMPUTER:computer.res", &ptResourceV12) )
   {
-    v1 = *(_DWORD *)zFilename;
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
-    v2 = *(void **)(v1 + 52);
+        ptResourceV12->isReferenced = 1;
+    v2 = (void *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v0);
-    v3 = File_Load("COMPUTER:computer.res", (unsigned int *)zFilename);
+    Game_MPRunNetwork("COMPUTER:computer.res");
+    v3 = File_Load("COMPUTER:computer.res", &nResourceSizeV12);
     if ( !v3 )
     {
       LDebug_Error("Failed to load resource: '%s'", "COMPUTER:computer.res");
       goto LABEL_5;
     }
-    v2 = Resource_ParseFile(File_zLastSubstitutedPath, v3, *(unsigned int *)zFilename);
+    v2 = Resource_ParseFile(File_zLastSubstitutedPath, v3, nResourceSizeV12);
   }
   ComputerMenu_tComputerMenuResource.pxMenusResource = v2;
-  if ( Resource_IsLoadedInternal("LANGUAGE:computer.res", (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal("LANGUAGE:computer.res", &ptResourceV12) )
   {
-    v5 = *(_DWORD *)zFilename;
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
-    v6 = *(void **)(v5 + 52);
+        ptResourceV12->isReferenced = 1;
+    v6 = (void *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v4);
-    v7 = File_Load("LANGUAGE:computer.res", (unsigned int *)zFilename);
+    Game_MPRunNetwork("LANGUAGE:computer.res");
+    v7 = File_Load("LANGUAGE:computer.res", &nResourceSizeV12);
     if ( !v7 )
     {
       LDebug_Error("Failed to load resource: '%s'", "LANGUAGE:computer.res");
       goto LABEL_5;
     }
-    v6 = Resource_ParseFile(File_zLastSubstitutedPath, v7, *(unsigned int *)zFilename);
+    v6 = Resource_ParseFile(File_zLastSubstitutedPath, v7, nResourceSizeV12);
   }
   ComputerMenu_tComputerMenuResource.pxLanguageResource = v6;
-  if ( Resource_IsLoadedInternal("LANGUAGE:objectives.res", (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal("LANGUAGE:objectives.res", &ptResourceV12) )
   {
-    v9 = *(_DWORD *)zFilename;
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
-    v10 = *(void **)(v9 + 52);
+        ptResourceV12->isReferenced = 1;
+    v10 = (void *)ptResourceV12->pxData;
     goto LABEL_17;
   }
-  Game_MPRunNetwork(v8);
-  v11 = File_Load("LANGUAGE:objectives.res", (unsigned int *)zFilename);
+  Game_MPRunNetwork("LANGUAGE:objectives.res");
+  v11 = File_Load("LANGUAGE:objectives.res", &nResourceSizeV12);
   if ( !v11 )
   {
     LDebug_Error("Failed to load resource: '%s'", "LANGUAGE:objectives.res");
 LABEL_5:
     abort();
   }
-  v10 = Resource_ParseFile(File_zLastSubstitutedPath, v11, *(unsigned int *)zFilename);
+  v10 = Resource_ParseFile(File_zLastSubstitutedPath, v11, nResourceSizeV12);
 LABEL_17:
   ComputerMenu_tComputerMenuResource.pxObjectivesResource = v10;
   if ( Game_ptGame->ptMission->iID == 17 )

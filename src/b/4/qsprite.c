@@ -1,5 +1,11 @@
 /* b/4/qsprite.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#ifdef __ANDROID__
+#include "android_d3d8.h"
+#define IGI2_V12_SPRITE_DONE(path, sprite) Igi2_RendererLogV12SpriteDone((path), (sprite)->nQAnimframes, (sprite)->nTextures, (sprite)->ptQTilemap != nullptr)
+#else
+#define IGI2_V12_SPRITE_DONE(path, sprite) ((void)0)
+#endif
 
 // source: b/4/qsprite.c:69  [size]
 unsigned int __cdecl QSprite_AllocTexture(
@@ -13,8 +19,6 @@ unsigned int __cdecl QSprite_AllocTexture(
         int nTextureScaleFactor,
         unsigned int bQGraphicFlags)
 {
-  unsigned int result; // eax
-
   Texture_AllocAndDownload(
     &ptQSprite->atTexInfo[iTexture],
     ptQSprite->ptPalInfo,
@@ -25,7 +29,7 @@ unsigned int __cdecl QSprite_AllocTexture(
     nTextureScaleFactor,
     bQGraphicFlags | 1,
     pxData);
-  return result;
+  return 0; /* ignored by all callers */
 }
 
 // source: b/4/qsprite.c:106  [anchor-mhash]
@@ -58,7 +62,7 @@ int __cdecl QSprite_InitFrame(
   ptQSprite->atQAnimframe[result].vV0 = vV0;
   ptQSprite->atQAnimframe[result].vU1 = vU1;
   ptQSprite->atQAnimframe[result].vV1 = vV1;
-  return result * 36;
+  return result * (int)sizeof(struct QAnimframe_s);
 }
 
 // source: b/4/qsprite.c:145  [size]
@@ -82,11 +86,11 @@ int __cdecl QSprite_Alloc(
 
   v11 = nFrames;
   ptQSprite->nQAnimframes = nFrames;
-  v12 = 36 * nFrames + 36;
+  v12 = sizeof(struct QAnimframe_s) * (nFrames + 1); /* retail 36; LP64 40 */
   ptQSprite->ptPalInfo = ptPalInfo;
   ptQSprite->ptQTilemap = nullptr;
   ptQSprite->nType = nType;
-  v13 = (struct QAnimframe_s *)Mem_AllocFn(v12 + 44 * nTextures, 4);
+  v13 = (struct QAnimframe_s *)Mem_AllocFn(v12 + sizeof(struct TexInfo_s) * nTextures, 4); /* retail TexInfo 44; LP64 64 */
   ptQSprite->atQAnimframe = v13;
   ptQSprite->nTextures = nTextures;
   ptQSprite->atTexInfo = (struct TexInfo_s *)((char *)v13 + v12);
@@ -94,9 +98,10 @@ int __cdecl QSprite_Alloc(
   ptQSprite->atQAnimframe[v11].bFlags = bQGraphicFlags;
   ptQSprite->atQAnimframe[v11].nX = nXOffset;
   ptQSprite->atQAnimframe[v11].nY = nYOffset;
-  result = (int)ptQSprite->atQAnimframe;
-  *(_WORD *)(result + v11 * 36 + 12) = nMaxWidth;
-  LOWORD(result) = nMaxHeight;
+  /* Was a store through (int)atQAnimframe at the retail 36-byte stride:
+   * an unconditional truncated-pointer fault on every sprite load. */
+  ptQSprite->atQAnimframe[v11].nWidth = nMaxWidth;
+  result = 0;
   ptQSprite->atQAnimframe[v11].nHeight = nMaxHeight;
   ptQSprite->atQAnimframe[v11].nSpace = nDefaultSpace;
   return result;
@@ -122,11 +127,7 @@ void __cdecl QSprite_DeAlloc(struct QSprite_s *ptQSprite)
       RenderMode_atRenderMode[ptPalInfo->eRenderMode].apfRenderModeMethod[Palette_eDeAllocPaletteMethod](ptQSprite->ptPalInfo);
     if ( ptQSprite->ptPalInfo )
     {
-      v2 = *(_DWORD *)((int)&ptQSprite->ptPalInfo[-1].pxPalette & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v2);
-      memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-      free((void *)v2);
+      Mem_DeAllocFn(ptQSprite->ptPalInfo);
     }
     ptQSprite->ptPalInfo = nullptr;
   }
@@ -155,11 +156,7 @@ void __cdecl QSprite_DeAlloc(struct QSprite_s *ptQSprite)
   atQAnimframe = ptQSprite->atQAnimframe;
   if ( atQAnimframe )
   {
-    v9 = *(_DWORD *)((unsigned int)&atQAnimframe[-1].vV1 & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v9);
-    memset(*(void **)(v9 + 8), 0xCDu, *(_DWORD *)(v9 + 16));
-    free((void *)v9);
+    Mem_DeAllocFn(atQAnimframe);
   }
   ptQSprite->atQAnimframe = nullptr;
 }
@@ -167,19 +164,23 @@ void __cdecl QSprite_DeAlloc(struct QSprite_s *ptQSprite)
 // source: b/4/qsprite.c:227  [anchor-callee]
 struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilename)
 {
-  #pragma pack(push, 1)
-  union
+  /* LP64: the retail packed frame put 8-byte chunk pointers at +20 and
+   * nSize at +24, so storing ANMF overwrote nSize with the pointer's high
+   * half and TRAN was discarded; the LOOP offsets/types and the Resource
+   * out-pointer shared the same 4 bytes. Separate typed locals. */
+  struct
   {
-    struct { int NumberOfILFTextureChunks; };
-    struct { char igi2_o1[20]; struct QSprite_s *nType; };
-    struct { char igi2_o2[20]; void *nTypea; };
-    struct { char igi2_o3[20]; int nTypeb; };
-    struct { char igi2_o4[20]; unsigned int nTypec; };
-    struct { char igi2_o5[20]; unsigned int nTyped; };
-    struct { char igi2_o6[24]; unsigned int nSize; };
-    char igi2_extent[28];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int NumberOfILFTextureChunks;
+    struct QSprite_s *nType;
+    void *pxTranChunk;
+    void *pxTranData;
+    void *pxAnmfChunk;
+    char *pxAnmfData;
+    unsigned int nTypec;
+    unsigned int nTyped;
+    unsigned int nSize;
+    struct Resource_s *ptResource;
+  } igi2_frame;
   struct PalInfo *v2; // edi
   _DWORD *v3; // eax
   _DWORD *v4; // ebx
@@ -192,7 +193,7 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
   int nTextures; // eax
   int i; // eax
   int v13; // edi
-  int v14; // esi
+  char *v14; /* ANMF record cursor; 40-byte on-disk records */
   struct PalInfo *v16; // eax
   int v17; // esi
   struct PalInfo *v18; // eax
@@ -215,10 +216,15 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
   {
     v2 = nullptr;
     igi2_frame.nType = nullptr;
-    v3 = Resource_Load(zFilename, nullptr);
+    v3 = Resource_Load(zFilename, &igi2_frame.nSize);
     v4 = v3;
     if ( !v3 )
       return igi2_frame.nType;
+#ifdef __ANDROID__
+    Igi2_RendererLogV12Sprite(zFilename, igi2_frame.nSize >= 4 ? *v3 : 0,
+                              igi2_frame.nSize >= 8 ? v3[1] : 0,
+                              igi2_frame.nSize >= 20 ? v3[4] : 0);
+#endif
     if ( *v3 == 1179012169 && v3[4] == 1414418246 )
     {
       FirstChunk = ILF_GetFirstChunk(v3);
@@ -226,22 +232,22 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
       if ( FirstChunk )
       {
         Chunk = ILF_FindChunk(FirstChunk, 0x48544E46u);
-        igi2_frame.nSize = (unsigned int)ILF_FindChunk(v6, 0x4E415254u);
+        igi2_frame.pxTranChunk = ILF_FindChunk(v6, 0x4E415254u);
         v8 = ILF_FindChunk(v6, 0x464D4E41u);
-        igi2_frame.nTypea = v8;
+        igi2_frame.pxAnmfChunk = v8;
         if ( Chunk )
         {
-          if ( igi2_frame.nSize )
+          if ( igi2_frame.pxTranChunk )
           {
             if ( v8 )
             {
               ChunkData = ILF_GetChunkData(Chunk, v4);
-              igi2_frame.nSize = (unsigned int)ILF_GetChunkData((void *)igi2_frame.nSize, v4);
-              v10 = ILF_GetChunkData(igi2_frame.nTypea, v4);
-              igi2_frame.nTypeb = (int)v10;
+              igi2_frame.pxTranData = ILF_GetChunkData(igi2_frame.pxTranChunk, v4);
+              v10 = ILF_GetChunkData(igi2_frame.pxAnmfChunk, v4);
+              igi2_frame.pxAnmfData = (char *)v10;
               if ( ChunkData )
               {
-                if ( igi2_frame.nSize )
+                if ( igi2_frame.pxTranData )
                 {
                   if ( v10 )
                   {
@@ -264,11 +270,11 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
                       Texture_AllocILFTextureChunks(v4, ptQSprite->atTexInfo, nTextures, nullptr);
                       ptQSprite->ptQTilemap = QTilemap_New(256, 1, ptQSprite);
                       for ( i = 0; i < 256; ++i )
-                        ptQSprite->ptQTilemap->anID[i] = *(_BYTE *)(igi2_frame.nSize + 2 * i);
+                        ptQSprite->ptQTilemap->anID[i] = ((unsigned char *)igi2_frame.pxTranData)[2 * i];
                       v13 = 0;
                       if ( ptQSprite->nQAnimframes )
                       {
-                        v14 = igi2_frame.nTypeb + 12;
+                        v14 = igi2_frame.pxAnmfData + 12;
                         do
                         {
                           QSprite_InitFrame(
@@ -289,6 +295,7 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
                         }
                         while ( v13 < ptQSprite->nQAnimframes );
                       }
+                      IGI2_V12_SPRITE_DONE(zFilename, ptQSprite);
                       return ptQSprite;
                     }
                   }
@@ -309,7 +316,7 @@ LABEL_10:
         igi2_frame.nSize = v3[3];
         if ( igi2_frame.nSize )
         {
-          v16 = (struct PalInfo *)Mem_AllocFn(12, 4);
+          v16 = (struct PalInfo *)Mem_AllocFn(sizeof(struct PalInfo), 4);
           v17 = *(_DWORD *)((char *)v4 + igi2_frame.nSize + 12);
           v2 = v16;
           igi2_frame.nTypec = v17;
@@ -357,6 +364,7 @@ LABEL_10:
           1.0,
           1.0);
 LABEL_56:
+        IGI2_V12_SPRITE_DONE(zFilename, ptQSprite);
         igi2_frame.nType = ptQSprite;
         Resource_Unload(zFilename);
         return igi2_frame.nType;
@@ -366,7 +374,7 @@ LABEL_56:
         igi2_frame.nSize = v3[6];
         if ( igi2_frame.nSize )
         {
-          v18 = (struct PalInfo *)Mem_AllocFn(12, 4);
+          v18 = (struct PalInfo *)Mem_AllocFn(sizeof(struct PalInfo), 4);
           v19 = *(_DWORD *)((char *)v4 + igi2_frame.nSize + 12);
           v2 = v18;
           igi2_frame.nTyped = v19;
@@ -411,7 +419,7 @@ LABEL_54:
         igi2_frame.nSize = v3[6];
         if ( igi2_frame.nSize )
         {
-          v22 = (struct PalInfo *)Mem_AllocFn(12, 4);
+          v22 = (struct PalInfo *)Mem_AllocFn(sizeof(struct PalInfo), 4);
           v23 = *(_DWORD *)((char *)v4 + igi2_frame.nSize + 12);
           v2 = v22;
           Palette_Alloc(v22, (char *)v4 + igi2_frame.nSize + 16, v23);
@@ -489,12 +497,13 @@ LABEL_54:
   ptQSprite->ptQTilemap = v28;
   v28->anID[0] = 1;
   QTilemap_UpdateGraphicWidth(ptQSprite->ptQTilemap, 0);
-  if ( Resource_IsLoadedInternal(zFilename, (struct Resource_s **)&igi2_frame.nSize) )
+  if ( Resource_IsLoadedInternal(zFilename, &igi2_frame.ptResource) )
   {
-    v29 = *(_DWORD *)(igi2_frame.nSize + 36);
+    v29 = igi2_frame.ptResource->nType;
     if ( v29 != 3 && v29 != 1 )
-      Resource_Remove((struct Resource_s *)igi2_frame.nSize);
+      Resource_Remove(igi2_frame.ptResource);
   }
+  IGI2_V12_SPRITE_DONE(zFilename, ptQSprite);
   return ptQSprite;
 }
 
@@ -525,16 +534,11 @@ int __cdecl QSprite_isOneSize(struct QSprite_s *ptQSprite)
 // source: b/4/qsprite.c:908  [anchor-mhash]
 struct QSprite_s *__cdecl QSprite_SetOneSize(struct QSprite_s *ptQSprite, int isOneSize)
 {
-  bool v2; // zf
-  struct QSprite_s *result; // eax
-  struct PalInfo *ptPalInfo; // ecx
-
-  v2 = isOneSize == 0;
-  result = (struct QSprite_s *)&ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].bFlags;
-  ptPalInfo = result->ptPalInfo;
-  if ( v2 )
-    result->ptPalInfo = (struct PalInfo *)((unsigned int)ptPalInfo & 0xFFFEFFFF);
+  /* Retail did a 4-byte read/write at &bFlags; through a QSprite pointer
+   * that became an 8-byte access zeroing nX/nY. No callers in tree. */
+  if ( isOneSize == 0 )
+    ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].bFlags &= ~0x10000u;
   else
-    result->ptPalInfo = (struct PalInfo *)((unsigned int)ptPalInfo | 0x10000);
-  return result;
+    ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].bFlags |= 0x10000u;
+  return ptQSprite;
 }

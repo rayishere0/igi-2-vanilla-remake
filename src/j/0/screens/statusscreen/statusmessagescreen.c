@@ -815,18 +815,17 @@ void __cdecl StatusMessageScreen_LoadResource()
   char *v0; // ecx
   int v1; // eax
   void *v2; // eax
-  char zFilename[4]; // [esp+4h] [ebp-4h] BYREF
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
 
-  if ( Resource_IsLoadedInternal("LANGUAGE:messages.res", (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal("LANGUAGE:messages.res", &ptResourceV12) )
   {
-    v1 = *(_DWORD *)zFilename;
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
-    StatusMessageScreen_tResource.pxLanguageResource = *(void **)(v1 + 52);
+        ptResourceV12->isReferenced = 1;
+    StatusMessageScreen_tResource.pxLanguageResource = (void *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v0);
-    v2 = File_Load("LANGUAGE:messages.res", (unsigned int *)zFilename);
+    Game_MPRunNetwork("LANGUAGE:messages.res");
+    v2 = File_Load("LANGUAGE:messages.res", &nResourceSizeV12);
     if ( !v2 )
     {
       LDebug_Error("Failed to load resource: '%s'", "LANGUAGE:messages.res");
@@ -835,7 +834,7 @@ void __cdecl StatusMessageScreen_LoadResource()
     StatusMessageScreen_tResource.pxLanguageResource = Resource_ParseFile(
                                                          File_zLastSubstitutedPath,
                                                          v2,
-                                                         *(unsigned int *)zFilename);
+                                                         nResourceSizeV12);
   }
 }
 

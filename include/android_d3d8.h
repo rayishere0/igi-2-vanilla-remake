@@ -25,3 +25,6 @@ void Igi2_RendererBreadcrumbV10(const char *stage);
 void Igi2_RendererBreadcrumbV11(const char *stage);
 void Igi2_RendererLogV11Font(const char *path, const char *prefix, int width);
 void Igi2_RendererLogV11Loading(int mission, int items);
+void Igi2_RendererBreadcrumbV12(const char *stage);
+void Igi2_RendererLogV12Sprite(const char *path, unsigned int magic, unsigned int word1, unsigned int word4);
+void Igi2_RendererLogV12SpriteDone(const char *path, int frames, int textures, int tilemap);

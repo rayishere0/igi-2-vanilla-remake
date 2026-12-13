@@ -417,14 +417,8 @@ LABEL_5:
   v32 = Texture_eSetLODMethod + v11;
   RenderMode_atRenderMode[0].apfRenderModeMethod[v31] = (void (__cdecl *)(void *))Direct3DTexture_GetTMUs;
   RenderMode_atRenderMode[0].apfRenderModeMethod[v32] = (void (__cdecl *)(void *))Direct3DTexture_SetLOD;
-  v33 = (void **)Mem_AllocFn(4000, 4);
-  v34 = (struct QVector_s *)Mem_AllocFn(24, 4);
-  v34->tPrivate.papxElement = v33;
-  v34->tPrivate.nArraySize = 1000;
-  v34->tPrivate.nReallocSize = 0;
-  v34->tPrivate.nElements = 0;
-  v34->tPrivate.isPrivateMem = false;
-  v34->tPrivate.isStrictOrder = false;
+  (void)v33; /* retail 1000 4-byte pointers in a 24-byte QVector */
+  v34 = QVector_New(1000, 0, false);
   Direct3DTexture_ptPalettedTextureContainer = v34;
 }
 
@@ -484,16 +478,8 @@ void __cdecl Texture_AllocAndDownloadFromFile(
         unsigned int nSize,
         unsigned int bFlags)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { unsigned int *pbData; };
-    struct { char igi2_o1[4]; int nHeight; };
-    struct { char igi2_o2[8]; int nWidth; };
-    struct { char igi2_o3[12]; struct AllocTextureContext_s tAllocTextureContext; };
-    char igi2_extent[68];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* nHeight at retail +4 was the high half of pbData. */
+  struct { unsigned int *pbData; int nHeight; int nWidth; struct AllocTextureContext_s tAllocTextureContext; } igi2_frame;
   unsigned int *v7; // edi
   int v8; // esi
 
@@ -510,15 +496,11 @@ void __cdecl Texture_AllocAndDownloadFromFile(
         igi2_frame.nHeight,
         3,
         0,
-        (unsigned int)&TerrainRender_atEdge[4623].iSplitVertex,
+        0x8000000u /* mipmap flag, not a rebased address */,
         igi2_frame.pbData);
       if ( v7 )
       {
-        v8 = *(_DWORD *)((unsigned int)(v7 - 1) & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v8);
-        memset(*(void **)(v8 + 8), 0xCDu, *(_DWORD *)(v8 + 16));
-        free((void *)v8);
+        Mem_DeAllocFn(v7);
       }
     }
   }
@@ -659,21 +641,21 @@ char *__cdecl Texture_Load(
   _DWORD *v6; // eax
   void *v7; // eax
   char *result; // eax
-  unsigned int nSize; // [esp+Ch] [ebp-4h] BYREF
+  unsigned int nSize;
+  struct Resource_s *ptResource;
 
   if ( strstr(zFilename, ".tex") )
   {
     if ( ptPalInfo )
       ptPalInfo->eRenderMode = -1;
-    if ( Resource_IsLoadedInternal(zFilename, (struct Resource_s **)&nSize) )
+    if ( Resource_IsLoadedInternal(zFilename, &ptResource) )
     {
-      v5 = nSize;
-      *(_DWORD *)(nSize + 44) = 1;
-      v6 = *(_DWORD **)(v5 + 52);
+      ptResource->isReferenced = 1;
+      v6 = (_DWORD *)ptResource->pxData;
     }
     else
     {
-      Game_MPRunNetwork(v4);
+      Game_MPRunNetwork(zFilename);
       v7 = File_Load(zFilename, &nSize);
       if ( !v7 )
       {
@@ -694,7 +676,7 @@ char *__cdecl Texture_Load(
           *((unsigned __int16 *)v6 + 10),
           *((unsigned __int16 *)v6 + 11),
           *((unsigned __int16 *)v6 + 4),
-          (unsigned int)&TerrainRender_atEdge[4623].iSplitVertex,
+          0x8000000u /* mipmap flag, not a rebased address */,
           v6 + 6);
       }
       else if ( *((_BYTE *)v6 + 2) == 79 && *((_BYTE *)v6 + 3) == 80 && v6[1] == 11 )
@@ -711,7 +693,7 @@ char *__cdecl Texture_Load(
           v6 + 8);
       }
     }
-    result = (char *)Resource_IsLoadedInternal(zFilename, (struct Resource_s **)&nSize);
+    result = (char *)Resource_IsLoadedInternal(zFilename, &ptResource);
     goto LABEL_26;
   }
   if ( strstr(zFilename, ".tga")
@@ -728,14 +710,14 @@ char *__cdecl Texture_Load(
         zFilename,
         result,
         nSize,
-        (unsigned int)&TerrainRender_atEdge[4623].iSplitVertex);
-      result = (char *)Resource_IsLoadedInternal(zFilename, (struct Resource_s **)&nSize);
+        0x8000000u /* mipmap flag, not a rebased address */);
+      result = (char *)Resource_IsLoadedInternal(zFilename, &ptResource);
 LABEL_26:
       if ( result )
       {
-        result = *(char **)(nSize + 36);
+        result = (char *)(uintptr_t)ptResource->nType;
         if ( result != (char *)3 && result != (char *)1 )
-          Resource_Remove((struct Resource_s *)nSize);
+          Resource_Remove(ptResource);
       }
     }
   }
@@ -749,11 +731,10 @@ int __cdecl Texture_BeginTextureList(float vMaxVRAMFraction, int nMinVRAMLeft)
   struct BeginTextureListContext_s tBeginTextureListContext; // [esp+0h] [ebp-8h] BYREF
 
   tBeginTextureListContext.nMinVRAMLeft = nMinVRAMLeft;
-  result = (int)RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eBeginTextureListMethod];
   tBeginTextureListContext.vMaxVRAMFraction = vMaxVRAMFraction;
-  if ( result )
-    return ((int (__cdecl *)(struct BeginTextureListContext_s *))result)(&tBeginTextureListContext);
-  return result;
+  if ( RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eBeginTextureListMethod] )
+    return ((int (__cdecl *)(struct BeginTextureListContext_s *))RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eBeginTextureListMethod])(&tBeginTextureListContext);
+  return 0;
 }
 
 // source: b/4/texture.c:705  [size]
@@ -773,10 +754,9 @@ int __cdecl Texture_SetActiveTMU(int iTMU)
   struct SetActiveTMUContext_s tContext; // [esp+0h] [ebp-4h] BYREF
 
   tContext.eTMU = iTMU;
-  result = (int)RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eSetActiveTMUMethod];
-  if ( result )
-    return ((int (__cdecl *)(struct SetActiveTMUContext_s *))result)(&tContext);
-  return result;
+  if ( RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eSetActiveTMUMethod] )
+    return ((int (__cdecl *)(struct SetActiveTMUContext_s *))RenderMode_tActiveRenderMode.apfRenderModeMethod[Texture_eSetActiveTMUMethod])(&tContext);
+  return 0;
 }
 
 // source: b/4/texture.c:735  [anchor-mhash]
@@ -909,11 +889,10 @@ enum TextureCategory_e __cdecl Texture_AddToTextureStats(
 
   Texture_anTextureNum[eCategory] += nNumTextures;
   v3 = Texture_anTextureFootprint[eCategory];
-  result = 4 * eCategory + 128714392;
-  *(_DWORD *)result = nFootPrint + v3;
+  Texture_anTextureFootprint[eCategory] = nFootPrint + v3; /* was an unrebased retail VA */
   Texture_anTextureNum[2] += nNumTextures;
   Texture_anTextureFootprint[2] += nFootPrint;
-  return result;
+  return eCategory;
 }
 
 // source: b/4/texture.c:1034  [size]

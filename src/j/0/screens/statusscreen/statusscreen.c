@@ -57,6 +57,7 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
     char igi2_extent[576];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   char *v2; // ecx
   int v3; // eax
   struct QTask_s *v4; // eax
@@ -148,22 +149,21 @@ void __cdecl StatusScreen_CreateHandler(struct QTask_s *ptQTask, void *pxContext
   *(float *)&igi2_frame.ptParent.tQTaskChildren.ptMiddle = (float)igi2_frame.nX;
   RenderContext_Alloc((struct RenderContext_s *)&ptQTask[1], 6);
   RenderContext_SetClippingRect((struct RenderContext_s *)&ptQTask[1], (struct ClippingRect_s *)&igi2_frame.ptParent);
-  if ( Resource_IsLoadedInternal("STATUSSCREEN:status.res", (struct Resource_s **)igi2_frame.zFilename) )
+  if ( Resource_IsLoadedInternal("STATUSSCREEN:status.res", &ptResourceV12) )
   {
-    v3 = *(_DWORD *)igi2_frame.zFilename;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-    v4 = *(struct QTask_s **)(v3 + 52);
+        ptResourceV12->isReferenced = 1;
+    v4 = (struct QTask_s *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v2);
-    v5 = File_Load("STATUSSCREEN:status.res", (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork("STATUSSCREEN:status.res");
+    v5 = File_Load("STATUSSCREEN:status.res", &nResourceSizeV12);
     if ( !v5 )
     {
       LDebug_Error("Failed to load resource: '%s'", "STATUSSCREEN:status.res");
       abort();
     }
-    v4 = (struct QTask_s *)Resource_ParseFile(File_zLastSubstitutedPath, v5, *(unsigned int *)igi2_frame.zFilename);
+    v4 = (struct QTask_s *)Resource_ParseFile(File_zLastSubstitutedPath, v5, nResourceSizeV12);
   }
   ptQTask[3].ptNext = v4;
   QSprite_Load((struct QSprite_s *)&ptQTask[3].ptPrev, "STATUSSCREEN:stance_crouching.spr");

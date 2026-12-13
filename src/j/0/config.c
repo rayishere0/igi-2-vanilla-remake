@@ -157,7 +157,7 @@ int __cdecl Config_AllocatePlayerProfileResources(int iPlayerProfile)
     QHashTable_Delete(*p_ptMissionStatsHashTable);
     *p_ptMissionStatsHashTable = nullptr;
   }
-  v3 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v3 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   v3->tPrivate.nHashTableSize = 512;
   v3->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
   v3->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
@@ -168,28 +168,13 @@ int __cdecl Config_AllocatePlayerProfileResources(int iPlayerProfile)
   v3->tPrivate.pfMap = (void (*)(struct QHashTable_s *, void (*)(struct QHashTable_s *, const void *, void *, void *), void *))QHashTable_MapChained;
   v3->tPrivate.nEntries = 0;
   {
-    /* LP64: 8 hash-bucket sentinel nodes per bucket, 3 pointer-sized slots each. */
+    /* Chained table: one zeroed 3-pointer bucket per hash value. */
     const unsigned int nBuckets = 512;
-    const unsigned int nNodes = 8;
-    const unsigned int nStride = nNodes * (unsigned int)(3 * sizeof(void *));
-    const unsigned int nBytes = nBuckets * nStride;
+    const unsigned int nBytes = nBuckets * (unsigned int)(3 * sizeof(void *));
     v4 = Mem_AllocFn(nBytes, 4);
     v3->tPrivate.papxElement = v4;
-    result = 0;
+    result = nBytes;
     memset(v4, 0, nBytes);
-    do
-    {
-      char *b = (char *)v3->tPrivate.papxElement + result;
-      for (unsigned int ni = 0; ni < nNodes; ++ni)
-      {
-        char *n = b + ni * 3 * sizeof(void *);
-        *(void **)n = n + sizeof(void *);
-        *(void **)(n + 2 * sizeof(void *)) = n;
-        *(void **)(n + sizeof(void *)) = 0;
-      }
-      result += nStride;
-    }
-    while ( result < nBytes );
   }
   *p_ptMissionStatsHashTable = v3;
   return result;
@@ -4185,6 +4170,7 @@ char *__cdecl Config_GetLocalizedStringForLanguage(
     char igi2_extent[260];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   unsigned int v3; // eax
   char *v4; // edi
   char *v6; // ecx
@@ -4201,18 +4187,17 @@ char *__cdecl Config_GetLocalizedStringForLanguage(
   qmemcpy(v4, zResourceName, v3);
   if ( Resource_IsLoadedInternal(igi2_frame.Source, nullptr) )
   {
-    if ( Resource_IsLoadedInternal(igi2_frame.Source, (struct Resource_s **)igi2_frame.zFilename) == false )
+    if ( Resource_IsLoadedInternal(igi2_frame.Source, &ptResourceV12) == false )
     {
-      Game_MPRunNetwork(v6);
-      v7 = File_Load(igi2_frame.Source, (unsigned int *)igi2_frame.zFilename);
+      Game_MPRunNetwork(igi2_frame.Source);
+      v7 = File_Load(igi2_frame.Source, &nResourceSizeV12);
       if ( !v7 )
         goto LABEL_6;
-      return (char *)Resource_ParseFile(File_zLastSubstitutedPath, v7, *(unsigned int *)igi2_frame.zFilename);
+      return (char *)Resource_ParseFile(File_zLastSubstitutedPath, v7, nResourceSizeV12);
     }
 LABEL_10:
-    v10 = *(_DWORD *)igi2_frame.zFilename;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-    return *(char **)(v10 + 52);
+        ptResourceV12->isReferenced = 1;
+    return (char *)ptResourceV12->pxData;
   }
   strcpy(igi2_frame.Source, "LOCAL:");
   strncat(igi2_frame.Source, (char *)(16 * eGameLanguage + 6828784), 0x100u);
@@ -4220,17 +4205,17 @@ LABEL_10:
   strncat(igi2_frame.Source, zResourceName, 0x100u);
   if ( Resource_IsLoadedInternal(igi2_frame.Source, nullptr) )
   {
-    if ( Resource_IsLoadedInternal(igi2_frame.Source, (struct Resource_s **)igi2_frame.zFilename) == false )
+    if ( Resource_IsLoadedInternal(igi2_frame.Source, &ptResourceV12) == false )
     {
-      Game_MPRunNetwork(v9);
-      v7 = File_Load(igi2_frame.Source, (unsigned int *)igi2_frame.zFilename);
+      Game_MPRunNetwork(igi2_frame.Source);
+      v7 = File_Load(igi2_frame.Source, &nResourceSizeV12);
       if ( !v7 )
       {
 LABEL_6:
         LDebug_Error("Failed to load resource: '%s'", igi2_frame.Source);
         abort();
       }
-      return (char *)Resource_ParseFile(File_zLastSubstitutedPath, v7, *(unsigned int *)igi2_frame.zFilename);
+      return (char *)Resource_ParseFile(File_zLastSubstitutedPath, v7, nResourceSizeV12);
     }
     goto LABEL_10;
   }

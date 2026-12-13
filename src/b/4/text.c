@@ -32,7 +32,7 @@ struct StaticTilemap_s *__cdecl Text_New(struct QSprite_s *ptQSprite, float nX, 
 {
   struct StaticTilemap_s *v4; // esi
 
-  v4 = (struct StaticTilemap_s *)Mem_AllocFn(40, 4);
+  v4 = (struct StaticTilemap_s *)Mem_AllocFn(sizeof(struct StaticTilemap_s), 4);
   memset(v4, 0, sizeof(struct StaticTilemap_s));
   v4->ptQTilemap = QTilemap_New(256, 1, ptQSprite);
   v4->vR = 128.0;
@@ -53,11 +53,7 @@ void __cdecl Text_Delete(struct StaticTilemap_s *ptQText)
   int v2; // esi
 
   QTilemap_Delete(ptQText->ptQTilemap);
-  v2 = *(_DWORD *)((unsigned int)&ptQText[-1].bQGraphicFlags & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v2);
-  memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-  free((void *)v2);
+  Mem_DeAllocFn(ptQText);
 }
 
 // source: b/4/text.c:123  [anchor-hash]

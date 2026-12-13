@@ -27,33 +27,31 @@ void *__cdecl LoadingScreen_SetTextColour(void *pxLoadingScreen, float vR, float
 {
   void *result; // eax
 
-  *(float *)(*((_DWORD *)pxLoadingScreen + 7) + 20) = vR * 128.0;
-  *(float *)(*((_DWORD *)pxLoadingScreen + 7) + 24) = vG * 128.0;
-  result = *((void **)pxLoadingScreen + 7);
-  *((float *)result + 7) = vB * 128.0;
+  /* Retail DWORD 7 / pointer 7 / +20.. are not ptStateText or its colours on LP64. */
+  ((struct LoadingScreen_s *)pxLoadingScreen)->ptStateText->vR = vR * 128.0;
+  ((struct LoadingScreen_s *)pxLoadingScreen)->ptStateText->vG = vG * 128.0;
+  result = ((struct LoadingScreen_s *)pxLoadingScreen)->ptStateText;
+  ((struct StaticTilemap_s *)result)->vB = vB * 128.0;
   return result;
 }
 
 // source: j/0/menusystem/loadingscreen.c:134  [anchor-caller]
 void *__cdecl LoadingScreen_New(int nItems, int iMissionID, enum bool isDisplayHint)
 {
-  #pragma pack(push, 1)
-  union
+  /* Scalar aliases are genuine; retail +28 4-byte Resource slot, +32
+   * pointer and +36 clipping rect overlapped on LP64. */
+  struct
   {
-    struct { float vX; };
-    struct { float vXa; };
-    struct { char igi2_o2[4]; float vY; };
-    struct { char igi2_o3[4]; float vYa; };
-    struct { char igi2_o4[4]; float vYb; };
-    struct { char igi2_o5[28]; char zFilename[4]; };
-    struct { char igi2_o6[32]; struct Node_s *v29; };
-    struct { char igi2_o7[36]; struct ClippingRect_s ptClippingRect; };
-    struct { char igi2_o8[60]; char zName[260]; };
-    struct { char igi2_o9[320]; char Buffer[260]; };
-    struct { char igi2_o10[580]; char zString[256]; };
-    char igi2_extent[836];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    union { float vX; float vXa; };
+    union { float vY; float vYa; float vYb; };
+    unsigned int nSize;
+    struct Resource_s *ptResource;
+    struct Node_s *v29;
+    struct ClippingRect_s ptClippingRect;
+    char zName[260];
+    char Buffer[260];
+    char zString[256];
+  } igi2_frame;
   struct LoadingScreen_s *v3; // eax
   struct Node_s *ptHead; // ecx
   struct LoadingScreen_s *v5; // esi
@@ -76,7 +74,7 @@ void *__cdecl LoadingScreen_New(int nItems, int iMissionID, enum bool isDisplayH
 #ifdef __ANDROID__
   Igi2_RendererLogV11Loading(iMissionID, nItems);
 #endif
-  v3 = (struct LoadingScreen_s *)Mem_AllocFn(116, 4);
+  v3 = (struct LoadingScreen_s *)Mem_AllocFn(sizeof(struct LoadingScreen_s), 4); /* retail 116; LP64 168 */
   ptHead = Mission_tMissions.ptHead;
   v5 = v3;
   ptNext = Mission_tMissions.ptHead->ptNext;
@@ -114,22 +112,21 @@ LABEL_4:
   }
   if ( Resource_IsLoadedInternal(
          &g_zFileName.atSpriteResources[43].zResourceFilename[12],
-         (struct Resource_s **)igi2_frame.zFilename) )
+         &igi2_frame.ptResource) )
   {
-    v8 = *(_DWORD *)igi2_frame.zFilename;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-    v9 = *(void **)(v8 + 52);
+    igi2_frame.ptResource->isReferenced = 1;
+    v9 = igi2_frame.ptResource->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v7);
-    v10 = File_Load(&g_zFileName.atSpriteResources[43].zResourceFilename[12], (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork(&g_zFileName.atSpriteResources[43].zResourceFilename[12]);
+    v10 = File_Load(&g_zFileName.atSpriteResources[43].zResourceFilename[12], &igi2_frame.nSize);
     if ( !v10 )
     {
       LDebug_Error("Failed to load resource: '%s'", &g_zFileName.atSpriteResources[43].zResourceFilename[12]);
       goto LABEL_11;
     }
-    v9 = Resource_ParseFile(File_zLastSubstitutedPath, v10, *(unsigned int *)igi2_frame.zFilename);
+    v9 = Resource_ParseFile(File_zLastSubstitutedPath, v10, igi2_frame.nSize);
   }
   sprintf(igi2_frame.Buffer, (char *const)&g_zFileName.atSpriteResources[42].tSprite, iMissionID);
   if ( Resource_IsLoadedInternal(igi2_frame.Buffer, nullptr) || File_Exists(igi2_frame.Buffer) )
@@ -143,16 +140,16 @@ LABEL_4:
     v12 = Resource_IsLoadedInternal(&g_zFileName.atSpriteResources[42].zResourceFilename[8], nullptr);
     if ( Resource_IsLoadedInternal(
            &g_zFileName.atSpriteResources[42].zResourceFilename[8],
-           (struct Resource_s **)igi2_frame.zFilename) )
+           &igi2_frame.ptResource) )
     {
-      *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
+      igi2_frame.ptResource->isReferenced = 1;
       goto LABEL_23;
     }
-    Game_MPRunNetwork(v13);
-    v14 = File_Load(&g_zFileName.atSpriteResources[42].zResourceFilename[8], (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork(&g_zFileName.atSpriteResources[42].zResourceFilename[8]);
+    v14 = File_Load(&g_zFileName.atSpriteResources[42].zResourceFilename[8], &igi2_frame.nSize);
     if ( v14 )
     {
-      Resource_ParseFile(File_zLastSubstitutedPath, v14, *(unsigned int *)igi2_frame.zFilename);
+      Resource_ParseFile(File_zLastSubstitutedPath, v14, igi2_frame.nSize);
 LABEL_23:
       Game_GetLoadFont(igi2_frame.zName, g_zFileName.atSpriteResources[42].zResourceFilename);
       igi2_frame.vY = (double)Display_tActiveMode.nHeight * 0.75;
@@ -205,10 +202,17 @@ LABEL_32:
   v21->vR = 128.0;
   v5->ptStateText->vG = 128.0;
   v5->ptStateText->vB = 128.0;
+#ifdef __ANDROID__
+  Igi2_RendererBreadcrumbV12("state text created; entering LoadingScreen_UpdateScreen");
+#endif
   LoadingScreen_UpdateScreen(v5);
+#ifdef __ANDROID__
+  Igi2_RendererBreadcrumbV12("LoadingScreen_UpdateScreen 1 returned");
+#endif
   LoadingScreen_UpdateScreen(v5);
   LoadingScreen_UpdateScreen(v5);
 #ifdef __ANDROID__
+  Igi2_RendererBreadcrumbV12("LoadingScreen_New returning");
   Igi2_RendererBreadcrumbV11("LoadingScreen_New returning");
 #endif
   return v5;
@@ -220,27 +224,24 @@ void __cdecl LoadingScreen_Delete(void *pxLoadingScreen)
   struct StaticTilemap_s *v2; // eax
   int v3; // esi
 
-  RenderContext_DeAlloc((struct RenderContext_s *)((char *)pxLoadingScreen + 36));
-  if ( *((_DWORD *)pxLoadingScreen + 4) )
-    Picture_Delete(*((struct StaticTilemap_s **)pxLoadingScreen + 4));
-  Text_Delete(*((struct StaticTilemap_s **)pxLoadingScreen + 7));
-  FontManager_DeleteFont(*((struct QSprite_s **)pxLoadingScreen + 5));
+  struct LoadingScreen_s *ptLoadingScreen = (struct LoadingScreen_s *)pxLoadingScreen;
+  RenderContext_DeAlloc(&ptLoadingScreen->tRenderContext);
+  if ( ptLoadingScreen->ptQPicture )
+    Picture_Delete(ptLoadingScreen->ptQPicture);
+  Text_Delete(ptLoadingScreen->ptStateText);
+  FontManager_DeleteFont(ptLoadingScreen->ptStateFont);
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    v2 = *((struct StaticTilemap_s **)pxLoadingScreen + 8);
+    v2 = ptLoadingScreen->ptMapText;
     if ( v2 )
     {
       Text_Delete(v2);
-      FontManager_DeleteFont(*((struct QSprite_s **)pxLoadingScreen + 6));
+      FontManager_DeleteFont(ptLoadingScreen->ptMapFont);
     }
   }
-  if ( *((_DWORD *)pxLoadingScreen + 28) )
-    QTask_Delete(*((struct QTask_s **)pxLoadingScreen + 28));
-  v3 = *(_DWORD *)(((int)pxLoadingScreen - 4) & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v3);
-  memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-  free((void *)v3);
+  if ( ptLoadingScreen->ptHintScreen )
+    QTask_Delete(ptLoadingScreen->ptHintScreen);
+  Mem_DeAllocFn(ptLoadingScreen);
 }
 
 // source: j/0/menusystem/loadingscreen.c:285  [anchor-callee]
@@ -494,11 +495,9 @@ LABEL_34:
 // source: j/0/menusystem/loadingscreen.c:430  [anchor-caller]
 void *__cdecl LoadingScreen_UpdateProgress(void *pxLoadingScreen, int nItem)
 {
-  void *result; // eax
-
-  *((_DWORD *)pxLoadingScreen + 1) += (int)(nItem);
+  ((struct LoadingScreen_s *)pxLoadingScreen)->nActiveProgress += nItem;
   LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxLoadingScreen);
-  return result;
+  return pxLoadingScreen;
 }
 
 // source: j/0/menusystem/loadingscreen.c:451  [anchor-mhash]
@@ -506,7 +505,7 @@ void __cdecl LoadingScreen_UpdateText(void *pxLoadingScreen, char *zText)
 {
   if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
   {
-    Text_SetString(*((struct StaticTilemap_s **)pxLoadingScreen + 7), zText);
+    Text_SetString(((struct LoadingScreen_s *)pxLoadingScreen)->ptStateText, zText);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxLoadingScreen);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxLoadingScreen);
     LoadingScreen_UpdateScreen((struct LoadingScreen_s *)pxLoadingScreen);

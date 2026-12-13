@@ -1106,6 +1106,7 @@ void __cdecl MenuManager_LoadLanguageResourceFile(struct MenuManager_s *ptMenuMa
     char igi2_extent[264];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   char *v2; // ebp
   unsigned int i; // edi
   char *v4; // ecx
@@ -1117,22 +1118,21 @@ void __cdecl MenuManager_LoadLanguageResourceFile(struct MenuManager_s *ptMenuMa
   for ( i = 0; i < 0x60; i += 16 )
   {
     sprintf(igi2_frame.zTemp, (char *const)&g_zFileName.aptSelectableItems[3], v2, zFileName);
-    if ( Resource_IsLoadedInternal(igi2_frame.zTemp, (struct Resource_s **)igi2_frame.zFilename) )
+    if ( Resource_IsLoadedInternal(igi2_frame.zTemp, &ptResourceV12) )
     {
-      v5 = *(_DWORD *)igi2_frame.zFilename;
-      *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-      v6 = *(void **)(v5 + 52);
+            ptResourceV12->isReferenced = 1;
+      v6 = (void *)ptResourceV12->pxData;
     }
     else
     {
-      Game_MPRunNetwork(v4);
-      v7 = File_Load(igi2_frame.zTemp, (unsigned int *)igi2_frame.v8);
+      Game_MPRunNetwork(igi2_frame.zTemp);
+      v7 = File_Load(igi2_frame.zTemp, &nResourceSizeV12);
       if ( !v7 )
       {
         LDebug_Error("Failed to load resource: '%s'", igi2_frame.zTemp);
         abort();
       }
-      v6 = Resource_ParseFile(File_zLastSubstitutedPath, v7, *(unsigned int *)igi2_frame.v8);
+      v6 = Resource_ParseFile(File_zLastSubstitutedPath, v7, nResourceSizeV12);
     }
     ptMenuManager->apxLanguageResource[ptMenuManager->nLanguageResource] = v6;
     v2 += 16;
@@ -1151,6 +1151,7 @@ struct MenuManager_s *__cdecl MenuManager_LoadResources(struct MenuManager_s *pt
     char igi2_extent[260];
   } igi2_frame; // the original stack frame: every local at its own offset
   #pragma pack(pop)
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
   char *zMenuResourcePath; // ebx
   char *v3; // eax
   char v4; // cl
@@ -1177,44 +1178,42 @@ struct MenuManager_s *__cdecl MenuManager_LoadResources(struct MenuManager_s *pt
     SoundSys_LoadSoundResource((char *)&g_zFileName.aptSelectableItems[13]);
     ptMenuManager->isSoundLoaded = 1;
   }
-  if ( Resource_IsLoadedInternal(zMenuResourcePath, (struct Resource_s **)igi2_frame.zFilename) )
+  if ( Resource_IsLoadedInternal(zMenuResourcePath, &ptResourceV12) )
   {
-    v7 = *(_DWORD *)igi2_frame.zFilename;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-    v8 = *(void **)(v7 + 52);
+        ptResourceV12->isReferenced = 1;
+    v8 = (void *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v6);
-    v9 = File_Load(zMenuResourcePath, (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork(zMenuResourcePath);
+    v9 = File_Load(zMenuResourcePath, &nResourceSizeV12);
     if ( !v9 )
     {
       LDebug_Error("Failed to load resource: '%s'", zMenuResourcePath);
       goto LABEL_11;
     }
-    v8 = Resource_ParseFile(File_zLastSubstitutedPath, v9, *(unsigned int *)igi2_frame.zFilename);
+    v8 = Resource_ParseFile(File_zLastSubstitutedPath, v9, nResourceSizeV12);
   }
   ptMenuManager->pxMenusResource = v8;
   Resource_DirList(igi2_frame.zMenuResourceDir, MenuManager_ResourceCallbackHandler, ptMenuManager);
   FontManager_EnumerateFonts(
     (void (__cdecl *)(struct EnumFontsContext_s *, void *))MenuManager_EnumerateFontsCallback,
     ptMenuManager);
-  if ( Resource_IsLoadedInternal((char *)&g_zFileName.eHideTempStatus, (struct Resource_s **)igi2_frame.zFilename) == false )
+  if ( Resource_IsLoadedInternal((char *)&g_zFileName.eHideTempStatus, &ptResourceV12) == false )
   {
-    Game_MPRunNetwork(v10);
-    v13 = File_Load((char *)&g_zFileName.eHideTempStatus, (unsigned int *)igi2_frame.zFilename);
+    Game_MPRunNetwork((char *)&g_zFileName.eHideTempStatus);
+    v13 = File_Load((char *)&g_zFileName.eHideTempStatus, &nResourceSizeV12);
     if ( v13 )
     {
-      v12 = Resource_ParseFile(File_zLastSubstitutedPath, v13, *(unsigned int *)igi2_frame.zFilename);
+      v12 = Resource_ParseFile(File_zLastSubstitutedPath, v13, nResourceSizeV12);
       goto LABEL_18;
     }
     LDebug_Error("Failed to load resource: '%s'", (char *)&g_zFileName.eHideTempStatus);
 LABEL_11:
     abort();
   }
-  v11 = *(_DWORD *)igi2_frame.zFilename;
-  *(_DWORD *)(*(_DWORD *)igi2_frame.zFilename + 44) = 1;
-  v12 = *(void **)(v11 + 52);
+    ptResourceV12->isReferenced = 1;
+  v12 = (void *)ptResourceV12->pxData;
 LABEL_18:
   ptMenuManager->pxMenusResource2 = v12;
   v14 = &igi2_frame.zFilename[3];

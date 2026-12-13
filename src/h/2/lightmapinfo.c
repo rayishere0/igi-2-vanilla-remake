@@ -1093,46 +1093,34 @@ void __cdecl LightmapInfo_LoadResource()
   struct QHashTable_s *v3; // esi
   void *v4; // edi
   unsigned int v5; // eax
-  char zFilename[4]; // [esp+8h] [ebp-4h] BYREF
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
 
   sprintf(LightmapInfo_zResource, "MISSION:%s/%s", "lightmaps", "lightmaps.res");
   if ( Resource_IsLoadedInternal(LightmapInfo_zResource, nullptr) || File_Exists(LightmapInfo_zResource) )
   {
     sprintf(LightmapInfo_zResource, "MISSION:%s/%s", "lightmaps", "lightmaps.res");
-    if ( Resource_IsLoadedInternal(LightmapInfo_zResource, (struct Resource_s **)zFilename) )
+    if ( Resource_IsLoadedInternal(LightmapInfo_zResource, &ptResourceV12) )
     {
-      *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
+      ptResourceV12->isReferenced = 1;
     }
     else
     {
-      Game_MPRunNetwork(v0);
-      v1 = File_Load(LightmapInfo_zResource, (unsigned int *)zFilename);
+      Game_MPRunNetwork(LightmapInfo_zResource);
+      v1 = File_Load(LightmapInfo_zResource, &nResourceSizeV12);
       if ( !v1 )
       {
         LDebug_Error("Failed to load resource: '%s'", LightmapInfo_zResource);
         abort();
       }
-      Resource_ParseFile(File_zLastSubstitutedPath, v1, *(unsigned int *)zFilename);
+      Resource_ParseFile(File_zLastSubstitutedPath, v1, nResourceSizeV12);
     }
   }
-  v2 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
-  v2->isStrictOrder = false;
-  v2->nSize = 0;
-  v2->nAllocated = 0;
-  v2->nReallocSize = 10;
-  v2->papxElement = nullptr;
-  v2->nElementSize = 56;
-  v2->tMemPool.nBlocks = 0;
-  v2->tMemPool.nAllocatedBlocks = 0;
-  v2->tMemPool.nAlignment = 4;
-  v2->tMemPool.nBlockSize = 56;
-  v2->tMemPool.nReAllocBlocks = 10;
-  v2->tMemPool.tMemPoolFreeList.ptHead = nullptr;
-  v2->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
-  MemPool_ReAlloc(&v2->tMemPool, 0xAu);
-  QObjectVector_Realloc(v2, 0xAu);
+  /* Inlined retail QObjectVector_New: 52 bytes for a 72-byte vector and
+   * 56-byte elements for the 72-byte LP64 lightmap model plus trailer. */
+  v2 = QObjectVector_New(sizeof(struct Mesh3D_LightmapVirModel_t),
+                         _Alignof(struct Mesh3D_LightmapVirModel_t), 10, 10, false);
   LightmapInfo_ptLightmapVirModelVector = v2;
-  v3 = (struct QHashTable_s *)Mem_AllocFn(40, 4);
+  v3 = (struct QHashTable_s *)Mem_AllocFn(sizeof(struct QHashTable_s), 4);
   v3->tPrivate.nHashTableSize = 256;
   v3->tPrivate.pfHashFunction = (unsigned int (*)(unsigned int, const void *))QHashTable_StringHashFunction;
   v3->tPrivate.pfCompareKey = (int (*)(const void *, const void *))QHashTable_StringCompareKeyFunction;
@@ -1148,13 +1136,7 @@ void __cdecl LightmapInfo_LoadResource()
     v4 = Mem_AllocFn(nBytes, 4);
     v3->tPrivate.papxElement = v4;
     memset(v4, 0, nBytes);
-    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
-    {
-      char *n = (char *)v3->tPrivate.papxElement + bi * 3 * sizeof(void *);
-      *(void **)n = n + sizeof(void *);
-      *(void **)(n + sizeof(void *)) = nullptr;
-      *(void **)(n + 2 * sizeof(void *)) = n;
-    }
+    /* Chained table expects zeroed buckets, not retail sentinels. */
   }
   LightmapInfo_ptLightmapVirModelHashTable = v3;
 }
@@ -1168,17 +1150,17 @@ void __cdecl LightmapInfo_FreeResource()
   struct Mesh3D_LightmapList_s **v3; // edi
   struct QHashTable_s *v4; // esi
   int v5; // esi
-  char zFilename[4]; // [esp+Ch] [ebp-4h] BYREF
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
 
   sprintf(LightmapInfo_zResource, "MISSION:%s/%s", "lightmaps", "lightmaps.res");
   if ( Resource_IsLoadedInternal(LightmapInfo_zResource, nullptr) )
   {
     sprintf(LightmapInfo_zResource, "MISSION:%s/%s", "lightmaps", "lightmaps.res");
-    if ( Resource_IsLoadedInternal(LightmapInfo_zResource, (struct Resource_s **)zFilename) )
+    if ( Resource_IsLoadedInternal(LightmapInfo_zResource, &ptResourceV12) )
     {
-      v0 = *(_DWORD *)(*(_DWORD *)zFilename + 36);
+      v0 = ptResourceV12->nType;
       if ( v0 != 3 && v0 != 1 )
-        Resource_Remove(*(struct Resource_s **)zFilename);
+        Resource_Remove(ptResourceV12);
     }
   }
   v1 = LightmapInfo_ptLightmapVirModelVector;
@@ -1195,11 +1177,7 @@ void __cdecl LightmapInfo_FreeResource()
   QHashTable_DeAlloc(LightmapInfo_ptLightmapVirModelHashTable);
   if ( v4 )
   {
-    v5 = *(_DWORD *)((unsigned int)&v4[-1].tPrivate.pfMap & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v5);
-    memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-    free((void *)v5);
+    Mem_DeAllocFn(v4);
   }
   LightmapInfo_ptLightmapVirModelHashTable = nullptr;
 }

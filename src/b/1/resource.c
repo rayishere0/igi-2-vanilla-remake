@@ -25,7 +25,7 @@ enum bool __cdecl Resource_IsLoadedInternal(char *zFilename, struct Resource_s *
   int v2; // esi
   struct QHashTable_s *v3; // edi
   unsigned int v4; // eax
-  enum bool result; // eax
+  struct Resource_s *result; /* pfFindElement returns the Resource pointer, not a 32-bit bool */
   char zTempFilename[260]; // [esp+Ch] [ebp-104h] BYREF
 
   v2 = 0;
@@ -34,14 +34,14 @@ enum bool __cdecl Resource_IsLoadedInternal(char *zFilename, struct Resource_s *
     v2 = File_SubstituteAlias(zTempFilename, zFilename, v2, true);
     v3 = Resource_ptHashTable;
     v4 = Resource_ptHashTable->tPrivate.pfHashFunction(Resource_ptHashTable->tPrivate.nHashTableSize, zTempFilename);
-    result = ((int  (__cdecl *)(struct QHashTable_s *, unsigned int, const void *))Resource_ptHashTable->tPrivate.pfFindElement)(v3, v4, (const void *)(zTempFilename));
+    result = (struct Resource_s *)Resource_ptHashTable->tPrivate.pfFindElement(v3, v4, (const void *)(zTempFilename));
     if ( result )
       break;
     if ( !v2 )
-      return result;
+      return false;
   }
   if ( pptResource )
-    *pptResource = (struct Resource_s *)result;
+    *pptResource = result;
   return true;
 }
 
@@ -380,15 +380,13 @@ void __cdecl Resource_DirList(
         void (__cdecl *pfCallback)(struct FileDirListCallbackContext_s *, void *),
         void *pxContext)
 {
-  #pragma pack(push, 1)
-  union
+  /* LP64: retail offsets made ptResource overlap tContext and zName. */
+  struct
   {
-    struct { struct Resource_s *ptResource; };
-    struct { char igi2_o1[4]; struct FileDirListCallbackContext_s tContext; };
-    struct { char igi2_o2[16]; char zName[512]; };
-    char igi2_extent[528];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    struct Resource_s *ptResource;
+    struct FileDirListCallbackContext_s tContext;
+    char zName[512];
+  } igi2_frame;
   char *pxData; // ebp
   char i; // al
   int v6; // esi
@@ -436,15 +434,12 @@ void __cdecl Resource_DirList(
 // source: b/1/resource.c:587  [anchor-strings]
 void *__cdecl Resource_ParseFile(char *zFilename, void *pxBuffer, unsigned int nSize)
 {
-  #pragma pack(push, 1)
-  union
+  struct
   {
-    struct { int v15; };
-    struct { char igi2_o1[4]; int a2; };
-    struct { char igi2_o2[8]; struct FileTime_s tFileTime; };
-    char igi2_extent[16];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int v15;
+    void *a2; /* &Resource_s::sResourceList; retail held it in an int */
+    struct FileTime_s tFileTime;
+  } igi2_frame;
   void *v3; // esi
   struct Resource_s *v6; // eax
   struct Resource_s *v7; // ebx
@@ -479,7 +474,7 @@ void *__cdecl Resource_ParseFile(char *zFilename, void *pxBuffer, unsigned int n
     v10 = (char *)pxBuffer + 32;
     if ( *((_DWORD *)pxBuffer + 2) )
     {
-      igi2_frame.a2 = (int)&v9->sResourceList;
+      igi2_frame.a2 = &v9->sResourceList;
       igi2_frame.v15 = *((_DWORD *)pxBuffer + 2);
       do
       {
@@ -490,7 +485,8 @@ void *__cdecl Resource_ParseFile(char *zFilename, void *pxBuffer, unsigned int n
         v13 = &v10[(v11 + 43) & 0xFFFFFFE0];
         v10 = &v13[(v12 + 31) & 0xFFFFFFE0];
         v14 = Resource_Register(&byte_6C0330, nullptr, v13, v12, 1u, &igi2_frame.tFileTime);
-        List_AddTail(&v14->tRefNode.ptNext, igi2_frame.a2);
+        if ( v14 )
+          List_AddTail(&v14->tRefNode.ptNext, (intptr_t)igi2_frame.a2);
         --igi2_frame.v15;
       }
       while ( igi2_frame.v15 );
@@ -500,7 +496,9 @@ void *__cdecl Resource_ParseFile(char *zFilename, void *pxBuffer, unsigned int n
   }
   else
   {
-    Resource_Register(zFilename, nullptr, pxBuffer, nSize, 2u, &igi2_frame.tFileTime)->isReferenced = 1;
+    v6 = Resource_Register(zFilename, nullptr, pxBuffer, nSize, 2u, &igi2_frame.tFileTime);
+    if ( v6 )
+      v6->isReferenced = 1;
     return pxBuffer;
   }
 }
@@ -562,14 +560,9 @@ void __cdecl Resource_Open()
     const unsigned int nBytes = nBuckets * (unsigned int)(3 * sizeof(void *));
     v6 = Mem_AllocFn(nBytes, 4);
     v5->tPrivate.papxElement = v6;
+    /* QHashTable_*Chained expects zeroed buckets. Retail sentinel links
+     * made every empty bucket look like a node whose key was bucket memory. */
     memset(v6, 0, nBytes);
-    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
-    {
-      char *n = (char *)v5->tPrivate.papxElement + bi * 3 * sizeof(void *);
-      *(void **)n = n + sizeof(void *);
-      *(void **)(n + sizeof(void *)) = nullptr;
-      *(void **)(n + 2 * sizeof(void *)) = n;
-    }
   }
   Resource_ptHashTable = v5;
 }
@@ -593,11 +586,10 @@ void __cdecl Resource_Clean()
 // source: b/1/resource.c:780  [anchor-callee]
 void *__cdecl Resource_Load(char *zFilename, unsigned int *pnSize)
 {
-  char *v3; // ecx
   struct Resource_s *v4; // eax
   void *v6; // eax
-  struct Resource_s *v7; // ecx
-  struct Resource_s *ptResource; // [esp+4h] [ebp-4h] BYREF
+  unsigned int nSize;
+  struct Resource_s *ptResource;
 
   if ( Resource_IsLoadedInternal(zFilename, &ptResource) )
   {
@@ -609,28 +601,25 @@ void *__cdecl Resource_Load(char *zFilename, unsigned int *pnSize)
   }
   else
   {
-    Game_MPRunNetwork(v3);
-    v6 = File_Load(zFilename, (unsigned int *)&ptResource);
+    Game_MPRunNetwork(zFilename);
+    v6 = File_Load(zFilename, &nSize);
     if ( !v6 )
     {
       LDebug_Error("Failed to load resource: '%s'", zFilename);
       abort();
     }
-    v7 = ptResource;
     if ( pnSize )
-      *pnSize = (unsigned int)ptResource;
-    return Resource_ParseFile(File_zLastSubstitutedPath, v6, (unsigned int)v7);
+      *pnSize = nSize;
+    return Resource_ParseFile(File_zLastSubstitutedPath, v6, nSize);
   }
 }
 
 // source: b/1/resource.c:824  [anchor-callee]
 void __cdecl Resource_Unload(char *zFilename)
 {
-  struct Resource_s *v1; // ecx
   unsigned int nType; // eax
   struct Resource_s *ptResource; // [esp+0h] [ebp-4h] BYREF
 
-  ptResource = v1;
   if ( Resource_IsLoadedInternal(zFilename, &ptResource) )
   {
     nType = ptResource->nType;
@@ -703,7 +692,7 @@ char *__cdecl Resource_GetOriginalFilename(char *zFilename)
 // source: b/1/resource.c:926  [anchor-caller]
 int __cdecl Resource_NewROMResource(char *zFilename, int nSize, void *pxData)
 {
-  return (int)Resource_Register(zFilename, nullptr, pxData, nSize, 3u, nullptr);
+  return Resource_Register(zFilename, nullptr, pxData, nSize, 3u, nullptr) != nullptr;
 }
 
 // source: b/1/resource.c:939  [size]
@@ -728,10 +717,8 @@ int __cdecl Resource_CompareFileTime(
 // source: b/1/resource.c:976  [size]
 void __cdecl Resource_DeleteROMResource(char *zFilename)
 {
-  struct Resource_s *v1; // ecx
   struct Resource_s *ptResource; // [esp+0h] [ebp-4h] BYREF
 
-  ptResource = v1;
   if ( Resource_IsLoadedInternal(zFilename, &ptResource) )
     Resource_Remove(ptResource);
 }

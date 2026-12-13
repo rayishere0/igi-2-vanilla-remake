@@ -4,14 +4,7 @@
 // source: b/4/multitex.c:34  [anchor-strings]
 struct MultiTex_s *__cdecl MultiTex_Load(char *zFilename)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { unsigned int nType; };
-    struct { char igi2_o1[4]; char zFilenamea[4]; };
-    char igi2_extent[8];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct { unsigned int nType; unsigned int nSize; struct Resource_s *ptResource; } igi2_frame;
   char *v1; // ecx
   int v2; // eax
   char *v3; // esi
@@ -32,22 +25,21 @@ struct MultiTex_s *__cdecl MultiTex_Load(char *zFilename)
   unsigned __int16 *v18; // edi
   unsigned int v19; // eax
 
-  if ( Resource_IsLoadedInternal(zFilename, (struct Resource_s **)igi2_frame.zFilenamea) )
+  if ( Resource_IsLoadedInternal(zFilename, &igi2_frame.ptResource) )
   {
-    v2 = *(_DWORD *)igi2_frame.zFilenamea;
-    *(_DWORD *)(*(_DWORD *)igi2_frame.zFilenamea + 44) = 1;
-    v3 = *(char **)(v2 + 52);
+    igi2_frame.ptResource->isReferenced = 1;
+    v3 = (char *)igi2_frame.ptResource->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v1);
-    v4 = File_Load(zFilename, (unsigned int *)igi2_frame.zFilenamea);
+    Game_MPRunNetwork(zFilename);
+    v4 = File_Load(zFilename, &igi2_frame.nSize);
     if ( !v4 )
     {
       LDebug_Error("Failed to load resource: '%s'", zFilename);
       goto LABEL_5;
     }
-    v3 = (char *)Resource_ParseFile(File_zLastSubstitutedPath, v4, *(unsigned int *)igi2_frame.zFilenamea);
+    v3 = (char *)Resource_ParseFile(File_zLastSubstitutedPath, v4, igi2_frame.nSize);
   }
   v5 = nullptr;
   if ( !v3 )
@@ -63,7 +55,7 @@ LABEL_5:
     v6 = *((_DWORD *)v3 + 6);
     if ( v6 )
     {
-      v5 = (struct PalInfo *)Mem_AllocFn(12, 4);
+      v5 = (struct PalInfo *)Mem_AllocFn(sizeof(struct PalInfo), 4);
       igi2_frame.nType = *(_DWORD *)&v3[v6 + 12];
       v7 = igi2_frame.nType;
       Palette_Alloc(v5, &v3[v6 + 16], igi2_frame.nType);
@@ -73,7 +65,7 @@ LABEL_5:
       igi2_frame.nType = 2;
       v7 = 2;
     }
-    v8 = (struct MultiTex_s *)Mem_AllocFn(44 * *((_DWORD *)v3 + 8) + 56, 4);
+    v8 = (struct MultiTex_s *)Mem_AllocFn(sizeof(struct MultiTex_s) + sizeof(struct TexInfo_s) * *((_DWORD *)v3 + 8), 4);
     v8->ptPalInfo = v5;
     v8->nType = v7;
     v8->nFrames = *((_DWORD *)v3 + 8);
@@ -92,7 +84,7 @@ LABEL_5:
           v10[1],
           igi2_frame.nType,
           *((__int16 *)v3 + 9),
-          (unsigned int)&TerrainRender_atEdge[4623].iSplitVertex,
+          0x8000000u /* decompiler-disguised mipmap flag; rebasing it made garbage flags */,
           &v3[*(v10 - 2)]);
         v11 = *((_DWORD *)v3 + 8);
         ++v9;
@@ -112,7 +104,7 @@ LABEL_34:
   v14 = *((_DWORD *)v3 + 6);
   if ( v14 )
   {
-    v15 = (struct PalInfo *)Mem_AllocFn(12, 4);
+    v15 = (struct PalInfo *)Mem_AllocFn(sizeof(struct PalInfo), 4);
     v16 = *(_DWORD *)&v3[v14 + 12];
     v5 = v15;
     Palette_Alloc(v15, &v3[v14 + 16], v16);
@@ -121,7 +113,7 @@ LABEL_34:
   {
     v16 = 2;
   }
-  v8 = (struct MultiTex_s *)Mem_AllocFn(44 * *((_DWORD *)v3 + 8) + 56, 4);
+  v8 = (struct MultiTex_s *)Mem_AllocFn(sizeof(struct MultiTex_s) + sizeof(struct TexInfo_s) * *((_DWORD *)v3 + 8), 4);
   v8->ptPalInfo = v5;
   v8->nType = v16;
   v8->nFrames = *((_DWORD *)v3 + 8);
@@ -140,7 +132,7 @@ LABEL_34:
         *v18,
         *((_DWORD *)v18 - 2),
         *((__int16 *)v3 + 9),
-        (unsigned int)&TerrainRender_atEdge[4623].iSplitVertex,
+        0x8000000u /* decompiler-disguised mipmap flag; rebasing it made garbage flags */,
         &v3[*((_DWORD *)v18 - 3)]);
       v19 = *((_DWORD *)v3 + 8);
       ++v17;
@@ -150,11 +142,11 @@ LABEL_34:
     while ( v17 < v19 );
   }
 LABEL_19:
-  if ( Resource_IsLoadedInternal(zFilename, (struct Resource_s **)igi2_frame.zFilenamea) )
+  if ( Resource_IsLoadedInternal(zFilename, &igi2_frame.ptResource) )
   {
-    v12 = *(_DWORD *)(*(_DWORD *)igi2_frame.zFilenamea + 36);
+    v12 = igi2_frame.ptResource->nType;
     if ( v12 != 3 && v12 != 1 )
-      Resource_Remove(*(struct Resource_s **)igi2_frame.zFilenamea);
+      Resource_Remove(igi2_frame.ptResource);
   }
   return v8;
 }
@@ -177,11 +169,7 @@ void __cdecl MultiTex_Delete(struct MultiTex_s *ptMultiTex)
     v3 = ptMultiTex->ptPalInfo;
     if ( v3 )
     {
-      v4 = *(_DWORD *)((unsigned int)&v3[-1].pxPalette & 0xFFFFFFFC);
-      --Mem_nCurrentAllocations;
-      Node_Remove((_DWORD **)v4);
-      memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-      free((void *)v4);
+      Mem_DeAllocFn(v3);
     }
     ptMultiTex->ptPalInfo = nullptr;
   }
@@ -199,11 +187,7 @@ void __cdecl MultiTex_Delete(struct MultiTex_s *ptMultiTex)
     }
     while ( v5 < ptMultiTex->nFrames );
   }
-  v7 = *(_DWORD *)((unsigned int)&ptMultiTex[-1].atTexInfo[0].eDirect3DFormat & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v7);
-  memset(*(void **)(v7 + 8), 0xCDu, *(_DWORD *)(v7 + 16));
-  free((void *)v7);
+  Mem_DeAllocFn(ptMultiTex);
 }
 
 // source: b/4/multitex.c:239  [size]
