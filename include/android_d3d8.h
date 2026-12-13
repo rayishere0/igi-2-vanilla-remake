@@ -28,3 +28,16 @@ void Igi2_RendererLogV11Loading(int mission, int items);
 void Igi2_RendererBreadcrumbV12(const char *stage);
 void Igi2_RendererLogV12Sprite(const char *path, unsigned int magic, unsigned int word1, unsigned int word4);
 void Igi2_RendererLogV12SpriteDone(const char *path, int frames, int textures, int tilemap);
+void Igi2_RendererLogV13Container(const char *path, unsigned int file_size,
+                                  unsigned int size, unsigned int alignment,
+                                  unsigned int next_offset);
+void Igi2_RendererLogV13Chunk(const char *path, int index, unsigned int id,
+                              unsigned int offset, unsigned int data_size,
+                              unsigned int alignment, unsigned int next_offset);
+void Igi2_RendererLogV13ChunkWalkStop(const char *path, int chunks, const char *reason);
+void Igi2_RendererLogV13Font(const char *path, int fnth, int fnth_data,
+                             int tran, int tran_data, int trn2, int trn2_data,
+                             int anmf, int anmf_data, int textures);
+void Igi2_RendererLogV13Map(const char *path, const char *chunk,
+                            unsigned int glyphs, unsigned int entries,
+                            unsigned int mapped);

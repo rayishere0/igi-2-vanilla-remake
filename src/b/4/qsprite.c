@@ -7,6 +7,59 @@
 #define IGI2_V12_SPRITE_DONE(path, sprite) ((void)0)
 #endif
 
+#ifdef __ANDROID__
+/* Read-only V13 chunk inventory. Unlike retail ILF_FindChunk this walk is
+ * bounded by both the loaded file and the container size, requires a whole
+ * 16-byte chunk header, only follows forward next offsets, and caps the
+ * chunk count, so the diagnostic cannot crash or loop on malformed data. */
+static void Igi2_V13LogChunks(const char *zFilename, const _DWORD *pxContainer,
+                              unsigned int nFileSize, const void *pxFirstChunk)
+{
+  unsigned int nLimit = pxContainer[1] < nFileSize ? pxContainer[1] : nFileSize;
+  unsigned int nOffset;
+  int nChunks = 0;
+
+  Igi2_RendererLogV13Container(zFilename, nFileSize, pxContainer[1],
+                               pxContainer[2], pxContainer[3]);
+  if ( !pxFirstChunk )
+  {
+    Igi2_RendererLogV13ChunkWalkStop(zFilename, 0, "no-first-chunk");
+    return;
+  }
+  if ( (const char *)pxFirstChunk < (const char *)pxContainer )
+  {
+    Igi2_RendererLogV13ChunkWalkStop(zFilename, 0, "first-before-container");
+    return;
+  }
+  nOffset = (unsigned int)((const char *)pxFirstChunk - (const char *)pxContainer);
+  while ( nChunks < 64 )
+  {
+    _DWORD atChunk[4];
+    if ( nOffset > nLimit || nLimit - nOffset < 16 )
+    {
+      Igi2_RendererLogV13ChunkWalkStop(zFilename, nChunks, "header-out-of-bounds");
+      return;
+    }
+    memcpy(atChunk, (const char *)pxContainer + nOffset, sizeof(atChunk));
+    Igi2_RendererLogV13Chunk(zFilename, nChunks, atChunk[0], nOffset,
+                             atChunk[1], atChunk[2], atChunk[3]);
+    ++nChunks;
+    if ( !atChunk[3] )
+    {
+      Igi2_RendererLogV13ChunkWalkStop(zFilename, nChunks, "end");
+      return;
+    }
+    if ( atChunk[3] > nLimit - nOffset )
+    {
+      Igi2_RendererLogV13ChunkWalkStop(zFilename, nChunks, "invalid-next");
+      return;
+    }
+    nOffset += atChunk[3];
+  }
+  Igi2_RendererLogV13ChunkWalkStop(zFilename, nChunks, "chunk-limit");
+}
+#endif
+
 // source: b/4/qsprite.c:69  [size]
 unsigned int __cdecl QSprite_AllocTexture(
         struct QSprite_s *ptQSprite,
@@ -174,6 +227,9 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
     struct QSprite_s *nType;
     void *pxTranChunk;
     void *pxTranData;
+    void *pxTrn2Chunk;
+    void *pxTrn2Data;
+    unsigned int nTrn2Entries;
     void *pxAnmfChunk;
     char *pxAnmfData;
     unsigned int nTypec;
@@ -229,82 +285,154 @@ struct QSprite_s *__cdecl QSprite_Load(struct QSprite_s *ptQSprite, char *zFilen
     {
       FirstChunk = ILF_GetFirstChunk(v3);
       v6 = FirstChunk;
+      Chunk = nullptr;
+      ChunkData = nullptr;
+      v8 = nullptr;
+      v10 = nullptr;
+      igi2_frame.pxTranChunk = nullptr;
+      igi2_frame.pxTranData = nullptr;
+      igi2_frame.pxTrn2Chunk = nullptr;
+      igi2_frame.pxTrn2Data = nullptr;
+      igi2_frame.nTrn2Entries = 0;
+      igi2_frame.pxAnmfChunk = nullptr;
+      igi2_frame.pxAnmfData = nullptr;
+      igi2_frame.NumberOfILFTextureChunks = -1;
+#ifdef __ANDROID__
+      Igi2_V13LogChunks(zFilename, v3, igi2_frame.nSize, FirstChunk);
+#endif
       if ( FirstChunk )
       {
-        Chunk = ILF_FindChunk(FirstChunk, 0x48544E46u);
-        igi2_frame.pxTranChunk = ILF_FindChunk(v6, 0x4E415254u);
-        v8 = ILF_FindChunk(v6, 0x464D4E41u);
+        /* The 2003 loader requires TRAN. The GOG/2018 fonts carry TRN2
+         * instead: one little-endian u16 character code per glyph, entry k
+         * naming glyph k + 1 (glyph 0 is the blank). This is the exact
+         * fallback proven in Ray's managed port PR #8; TRAN still wins and
+         * its 256-word, low-byte path below is unchanged. */
+        unsigned int nGlyphs = 0;
+        unsigned int nMapped = 0;
+        int isTrn2 = 0;
+        int isMapValid = 0;
+        Chunk = ILF_FindChunk(FirstChunk, 0x48544E46u); /* FNTH */
+        igi2_frame.pxTranChunk = ILF_FindChunk(v6, 0x4E415254u); /* TRAN */
+        igi2_frame.pxTrn2Chunk = ILF_FindChunk(v6, 0x324E5254u); /* TRN2 */
+        v8 = ILF_FindChunk(v6, 0x464D4E41u); /* ANMF */
         igi2_frame.pxAnmfChunk = v8;
-        if ( Chunk )
+        ChunkData = ILF_GetChunkData(Chunk, v4);
+        if ( Chunk && ((_DWORD *)Chunk)[1] < 24 )
+          ChunkData = nullptr; /* FNTH is six dwords */
+        igi2_frame.pxTranData = ILF_GetChunkData(igi2_frame.pxTranChunk, v4);
+        igi2_frame.pxTrn2Data = ILF_GetChunkData(igi2_frame.pxTrn2Chunk, v4);
+        v10 = ILF_GetChunkData(igi2_frame.pxAnmfChunk, v4);
+        igi2_frame.pxAnmfData = (char *)v10;
+        if ( ChunkData )
+          nGlyphs = ChunkData[1];
+        if ( igi2_frame.pxTrn2Data )
         {
-          if ( igi2_frame.pxTranChunk )
+          unsigned int nLimit = v3[1] < igi2_frame.nSize ? v3[1] : igi2_frame.nSize;
+          if ( (char *)igi2_frame.pxTrn2Data >= (char *)v3 )
           {
-            if ( v8 )
+            unsigned int nDataOffset =
+              (unsigned int)((char *)igi2_frame.pxTrn2Data - (char *)v3);
+            if ( nDataOffset <= nLimit )
             {
-              ChunkData = ILF_GetChunkData(Chunk, v4);
-              igi2_frame.pxTranData = ILF_GetChunkData(igi2_frame.pxTranChunk, v4);
-              v10 = ILF_GetChunkData(igi2_frame.pxAnmfChunk, v4);
-              igi2_frame.pxAnmfData = (char *)v10;
-              if ( ChunkData )
-              {
-                if ( igi2_frame.pxTranData )
-                {
-                  if ( v10 )
-                  {
-                    igi2_frame.NumberOfILFTextureChunks = Texture_GetNumberOfILFTextureChunks(v4);
-                    QSprite_Alloc(
-                      ptQSprite,
-                      0,
-                      0,
-                      0,
-                      ChunkData[4],
-                      ChunkData[5],
-                      ChunkData[3],
-                      *ChunkData != 0 ? 0 : 0x10000,
-                      nullptr,
-                      ChunkData[1],
-                      igi2_frame.NumberOfILFTextureChunks);
-                    nTextures = ptQSprite->nTextures;
-                    if ( nTextures > 0 )
-                    {
-                      Texture_AllocILFTextureChunks(v4, ptQSprite->atTexInfo, nTextures, nullptr);
-                      ptQSprite->ptQTilemap = QTilemap_New(256, 1, ptQSprite);
-                      for ( i = 0; i < 256; ++i )
-                        ptQSprite->ptQTilemap->anID[i] = ((unsigned char *)igi2_frame.pxTranData)[2 * i];
-                      v13 = 0;
-                      if ( ptQSprite->nQAnimframes )
-                      {
-                        v14 = igi2_frame.pxAnmfData + 12;
-                        do
-                        {
-                          QSprite_InitFrame(
-                            ptQSprite,
-                            v13++,
-                            *(__int16 *)(v14 + 8),
-                            *(__int16 *)(v14 + 10),
-                            *(__int16 *)(v14 + 12),
-                            *(__int16 *)(v14 + 22),
-                            *(__int16 *)(v14 + 24),
-                            *(__int16 *)(v14 + 14),
-                            *(_DWORD *)(v14 - 12),
-                            *(float *)(v14 - 8),
-                            *(float *)(v14 - 4),
-                            *(float *)v14,
-                            *(float *)(v14 + 4));
-                          v14 += 40;
-                        }
-                        while ( v13 < ptQSprite->nQAnimframes );
-                      }
-                      IGI2_V12_SPRITE_DONE(zFilename, ptQSprite);
-                      return ptQSprite;
-                    }
-                  }
-                }
-              }
+              unsigned int nAvailable = ((_DWORD *)igi2_frame.pxTrn2Chunk)[1];
+              if ( nAvailable > nLimit - nDataOffset )
+                nAvailable = nLimit - nDataOffset;
+              igi2_frame.nTrn2Entries = nAvailable / 2;
             }
           }
         }
+        if ( igi2_frame.pxTranChunk )
+          isMapValid = igi2_frame.pxTranData != nullptr;
+        else if ( igi2_frame.pxTrn2Data && igi2_frame.nTrn2Entries >= nGlyphs )
+        {
+          isTrn2 = 1;
+          isMapValid = 1;
+        }
+        if ( ChunkData && isMapValid && v10 )
+          igi2_frame.NumberOfILFTextureChunks = Texture_GetNumberOfILFTextureChunks(v4);
+#ifdef __ANDROID__
+        Igi2_RendererLogV13Font(
+          zFilename, Chunk != nullptr, ChunkData != nullptr,
+          igi2_frame.pxTranChunk != nullptr, igi2_frame.pxTranData != nullptr,
+          igi2_frame.pxTrn2Chunk != nullptr, igi2_frame.pxTrn2Data != nullptr,
+          v8 != nullptr, v10 != nullptr,
+          igi2_frame.NumberOfILFTextureChunks);
+#endif
+        if ( ChunkData && isMapValid && v10 )
+        {
+          QSprite_Alloc(
+            ptQSprite,
+            0,
+            0,
+            0,
+            ChunkData[4],
+            ChunkData[5],
+            ChunkData[3],
+            *ChunkData != 0 ? 0 : 0x10000,
+            nullptr,
+            ChunkData[1],
+            igi2_frame.NumberOfILFTextureChunks);
+          nTextures = ptQSprite->nTextures;
+          if ( nTextures > 0 )
+          {
+            Texture_AllocILFTextureChunks(v4, ptQSprite->atTexInfo, nTextures, nullptr);
+            ptQSprite->ptQTilemap = QTilemap_New(256, 1, ptQSprite);
+            if ( isTrn2 )
+            {
+              const unsigned char *pxCodes = (const unsigned char *)igi2_frame.pxTrn2Data;
+              memset(ptQSprite->ptQTilemap->anID, 0, 256);
+              nMapped = nGlyphs < 255 ? nGlyphs : 255;
+              for ( i = 0; i < (int)nMapped; ++i )
+              {
+                unsigned int nCode = pxCodes[2 * i] | (pxCodes[2 * i + 1] << 8);
+                if ( nCode < 256 )
+                  ptQSprite->ptQTilemap->anID[nCode] = (unsigned char)(i + 1);
+              }
+            }
+            else
+            {
+              nMapped = 256;
+              for ( i = 0; i < 256; ++i )
+                ptQSprite->ptQTilemap->anID[i] = ((unsigned char *)igi2_frame.pxTranData)[2 * i];
+            }
+#ifdef __ANDROID__
+            Igi2_RendererLogV13Map(
+              zFilename, isTrn2 ? "TRN2" : "TRAN", nGlyphs,
+              isTrn2 ? igi2_frame.nTrn2Entries : 256, nMapped);
+#endif
+            v13 = 0;
+            if ( ptQSprite->nQAnimframes )
+            {
+              v14 = igi2_frame.pxAnmfData + 12;
+              do
+              {
+                QSprite_InitFrame(
+                  ptQSprite,
+                  v13++,
+                  *(__int16 *)(v14 + 8),
+                  *(__int16 *)(v14 + 10),
+                  *(__int16 *)(v14 + 12),
+                  *(__int16 *)(v14 + 22),
+                  *(__int16 *)(v14 + 24),
+                  *(__int16 *)(v14 + 14),
+                  *(_DWORD *)(v14 - 12),
+                  *(float *)(v14 - 8),
+                  *(float *)(v14 - 4),
+                  *(float *)v14,
+                  *(float *)(v14 + 4));
+                v14 += 40;
+              }
+              while ( v13 < ptQSprite->nQAnimframes );
+            }
+            IGI2_V12_SPRITE_DONE(zFilename, ptQSprite);
+            return ptQSprite;
+          }
+        }
       }
+#ifdef __ANDROID__
+      if ( !FirstChunk )
+        Igi2_RendererLogV13Font(zFilename, 0, 0, 0, 0, 0, 0, 0, 0, -1);
+#endif
       LDebug_Error("ILF file corrupt: %s", zFilename);
 LABEL_10:
       abort();
