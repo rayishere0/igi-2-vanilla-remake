@@ -1,5 +1,6 @@
 /* j/0/game.c -- decompiled from the retail exe; do not edit (see overrides/). */
 #include "igi2.h"
+#include "android_d3d8.h"
 
 // source: j/0/game.c:123  [anchor-callee]
 void __cdecl Game_KillSoundTasks(struct QTask_s *ptParent)
@@ -767,6 +768,9 @@ char *__cdecl Game_GetLoadFont(char *zName, char *zPrefix)
     *(_DWORD *)v3 = 3159094;
   }
   strcat(zName, ".fnt");
+#ifdef __ANDROID__
+  Igi2_RendererLogV11Font(zName, zPrefix, nWidth);
+#endif
   return (char *)1953392174;
 }
 

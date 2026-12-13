@@ -93,6 +93,16 @@ void Igi2_RendererBreadcrumbV9(const char *stage) {
 void Igi2_RendererBreadcrumbV10(const char *stage) {
     LOGI("IGI2_RENDERER_V10 %s", stage ? stage : "(null)");
 }
+void Igi2_RendererBreadcrumbV11(const char *stage) {
+    LOGI("IGI2_RENDERER_V11 %s", stage ? stage : "(null)");
+}
+void Igi2_RendererLogV11Font(const char *path, const char *prefix, int width) {
+    LOGI("IGI2_RENDERER_V11 load font width=%d prefix=\"%.16s\" path=\"%.96s\"",
+         width, prefix ? prefix : "(null)", path ? path : "(null)");
+}
+void Igi2_RendererLogV11Loading(int mission, int items) {
+    LOGI("IGI2_RENDERER_V11 LoadingScreen_New mission=%d items=%d", mission, items);
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];
