@@ -50,7 +50,8 @@ void *__cdecl ILF_GetChunkData(void *pxChunk, void *pxContainer)
     return nullptr;
   v2 = *((_DWORD *)pxContainer + 2);
   if ( (v2 & ~(v2 - 1)) != v2
-    || (unsigned int)((_BYTE *)pxChunk - (_BYTE *)pxContainer) >= *((_DWORD *)pxContainer + 1)
+    || (_BYTE *)pxChunk < (_BYTE *)pxContainer
+    || (uintptr_t)((_BYTE *)pxChunk - (_BYTE *)pxContainer) >= *((_DWORD *)pxContainer + 1)
     || (v3 = *((_DWORD *)pxChunk + 2), (v3 & ~(v3 - 1)) != v3)
     || v3 > v2 )
   {
@@ -74,8 +75,7 @@ void *__cdecl ILF_GetChunkAttributes(
       *pnSize = *((_DWORD *)pxChunk + 1);
     if ( pnAlignment )
     {
-      pxChunk = *((void **)pxChunk + 2);
-      *pnAlignment = (unsigned int)pxChunk;
+      *pnAlignment = *((_DWORD *)pxChunk + 2);
     }
   }
   return pxChunk;

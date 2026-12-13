@@ -1479,7 +1479,7 @@ void __cdecl WeaponType_Open()
   int v37; // eax
   void *v38; // eax
   void *v39; // eax
-  char zFilename[4]; // [esp+10h] [ebp-4h] BYREF
+  struct Resource_s *ptResourceV12; unsigned int nResourceSizeV12;
 
   BaseQTaskType = QTask_GetBaseQTaskType();
   WeaponType_eQTaskType = QTask_NewQTaskType("WeaponType", sizeof(struct WeaponType_s), BaseQTaskType, 0, 0);
@@ -2377,16 +2377,15 @@ void __cdecl WeaponType_Open()
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
   File_RegisterAlias("WEAPONS:", "LOCAL:weapons/");
-  if ( Resource_IsLoadedInternal("LOCAL:weapons/weapons.res", (struct Resource_s **)zFilename) )
+  if ( Resource_IsLoadedInternal("LOCAL:weapons/weapons.res", &ptResourceV12) )
   {
-    v37 = *(_DWORD *)zFilename;
-    *(_DWORD *)(*(_DWORD *)zFilename + 44) = 1;
-    v38 = *(void **)(v37 + 52);
+        ptResourceV12->isReferenced = 1;
+    v38 = (void *)ptResourceV12->pxData;
   }
   else
   {
-    Game_MPRunNetwork(v36);
-    v39 = File_Load("LOCAL:weapons/weapons.res", (unsigned int *)zFilename);
+    Game_MPRunNetwork("LOCAL:weapons/weapons.res");
+    v39 = File_Load("LOCAL:weapons/weapons.res", &nResourceSizeV12);
     if ( !v39 )
     {
       LDebug_Warning("Failed to load resource: '%s' (running in stub data mode)", "LOCAL:weapons/weapons.res");
@@ -2394,7 +2393,7 @@ void __cdecl WeaponType_Open()
     }
     else
     {
-      v38 = Resource_ParseFile(File_zLastSubstitutedPath, v39, *(unsigned int *)zFilename);
+      v38 = Resource_ParseFile(File_zLastSubstitutedPath, v39, nResourceSizeV12);
     }
   }
   WeaponType_pxWeaponResource = v38;

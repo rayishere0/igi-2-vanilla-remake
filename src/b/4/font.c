@@ -14,16 +14,12 @@ struct QSprite_s *__cdecl Font_ForceLoad(char *zFilename)
   struct QSprite_s *v1; // esi
   int v3; // esi
 
-  v1 = (struct QSprite_s *)Mem_AllocFn(24, 4);
+  v1 = (struct QSprite_s *)Mem_AllocFn(sizeof(struct QSprite_s), 4);
   if ( QSprite_Load(v1, zFilename) )
     return v1;
   if ( v1 )
   {
-    v3 = *(_DWORD *)((unsigned int)&v1[-1].nQAnimframes & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    Mem_DeAllocFn(v1);
   }
   return nullptr;
 }
@@ -43,11 +39,7 @@ void __cdecl Font_ForceDelete(struct QSprite_s *ptQSprite)
   QSprite_DeAlloc(ptQSprite);
   if ( ptQSprite )
   {
-    v2 = *(_DWORD *)((unsigned int)&ptQSprite[-1].nQAnimframes & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(ptQSprite);
   }
 }
 

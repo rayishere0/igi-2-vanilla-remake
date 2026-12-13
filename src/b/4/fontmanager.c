@@ -57,11 +57,7 @@ void __cdecl FontManager_ModeChangeCallback()
       if ( *v2 )
       {
         QSprite_DeAlloc(v3);
-        v4 = *(_DWORD *)((unsigned int)&v3[-1].nQAnimframes & 0xFFFFFFFC);
-        --Mem_nCurrentAllocations;
-        Node_Remove((_DWORD **)v4);
-        memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-        free((void *)v4);
+        Mem_DeAllocFn(v3);
         v1 = v5;
         nAllocated = v7;
         *v2 = nullptr;
@@ -267,8 +263,7 @@ int __cdecl FontManager_DeleteFont(struct QSprite_s *ptFont)
     while ( nAllocated );
     if ( v2 )
     {
-      result = (int)&v2[66][-1].nPad0;
-      v2[66] = (struct QSprite_s *)result;
+      result = --((struct ManagedFont_s *)v2)->nRefCount; /* v2[66] was retail offset 264; LP64 pointer index 66 is +528 */
       if ( result )
         return result;
       if ( *v2 )
@@ -315,7 +310,7 @@ int __cdecl FontManager_EnumerateFonts(
   unsigned int nAllocated; // edi
   int v3; // ebp
   unsigned int v4; // esi
-  _DWORD *v5; // eax
+  struct ManagedFont_s *v5;
   struct EnumFontsContext_s tContext;
 
   nAllocated = FontManager_ptQObjectVector->nAllocated;
@@ -327,8 +322,8 @@ int __cdecl FontManager_EnumerateFonts(
     do
     {
       v5 = (*papxElement)[v4];
-      tContext.ptFont = (struct QSprite_s *)*v5;
-      tContext.pzFilename = (const char *)(v5 + 1);
+      tContext.ptFont = v5->ptFont;
+      tContext.pzFilename = v5->zFilename;
       if ( pfEnumFontsCallback )
         pfEnumFontsCallback(&tContext, pxContext);
       ++v3;
@@ -345,22 +340,11 @@ void __cdecl FontManager_Open()
   struct QObjectVector_s *v0; // esi
 
   Display_RegisterCallback(FontManager_ModeChangeCallback, &Display_ptSetModeCallback);
-  v0 = (struct QObjectVector_s *)Mem_AllocFn(52, 4);
-  v0->isStrictOrder = true;
-  v0->nSize = 0;
-  v0->nAllocated = 0;
-  v0->nReallocSize = 16;
-  v0->papxElement = nullptr;
-  v0->nElementSize = 272;
-  v0->tMemPool.nBlocks = 0;
-  v0->tMemPool.nAllocatedBlocks = 0;
-  v0->tMemPool.nAlignment = 4;
-  v0->tMemPool.nBlockSize = 272;
-  v0->tMemPool.nReAllocBlocks = 16;
-  v0->tMemPool.tMemPoolFreeList.ptHead = nullptr;
-  v0->tMemPool.tMemPoolSegmentList.ptHead = nullptr;
-  MemPool_ReAlloc(&v0->tMemPool, 0x10u);
-  QObjectVector_Realloc(v0, 0x10u);
+  /* Inlined retail QObjectVector_New: 52 bytes for a 72-byte vector, and
+   * element 272 put the vector index trailer on ManagedFont::nRefCount
+   * (retail 272 was a 268-byte struct plus trailer). The host constructor
+   * gives element/block 280, trailer at 276, alignment 8. */
+  v0 = QObjectVector_New(sizeof(struct ManagedFont_s), _Alignof(struct ManagedFont_s), 16, 16, true);
   FontManager_ptQObjectVector = v0;
 }
 

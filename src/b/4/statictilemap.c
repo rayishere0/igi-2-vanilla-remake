@@ -41,8 +41,8 @@ struct StaticTilemap_s *__cdecl StaticTilemap_SetTile(
 {
   char *v4; // ecx
 
-  v4 = (char *)ptTilemap->ptQTilemap + nY * ptTilemap->ptQTilemap->nWidth;
-  v4[nX + 16] = nTile;
+  (void)v4;
+  ptTilemap->ptQTilemap->anID[nY * ptTilemap->ptQTilemap->nWidth + nX] = nTile; /* retail +16 is anGraphicWidth now */
   return (struct StaticTilemap_s *)nX;
 }
 
@@ -67,7 +67,7 @@ struct StaticTilemap_s *__cdecl StaticTilemap_New(
 {
   struct StaticTilemap_s *v3; // esi
 
-  v3 = (struct StaticTilemap_s *)Mem_AllocFn(40, 4);
+  v3 = (struct StaticTilemap_s *)Mem_AllocFn(sizeof(struct StaticTilemap_s), 4);
   memset(v3, 0, sizeof(struct StaticTilemap_s));
   v3->ptQTilemap = QTilemap_New(nWidth, nHeight, &ptQSpriteEx->tQSprite);
   v3->vR = 128.0;
@@ -82,11 +82,7 @@ void __cdecl StaticTilemap_Delete(struct StaticTilemap_s *ptTilemap)
   int v2; // esi
 
   QTilemap_Delete(ptTilemap->ptQTilemap);
-  v2 = *(_DWORD *)((unsigned int)&ptTilemap[-1].bQGraphicFlags & 0xFFFFFFFC);
-  --Mem_nCurrentAllocations;
-  Node_Remove((_DWORD **)v2);
-  memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-  free((void *)v2);
+  Mem_DeAllocFn(ptTilemap);
 }
 
 // source: b/4/statictilemap.c:137  [size]

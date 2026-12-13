@@ -82,14 +82,7 @@ void __cdecl Palette_DeAlloc(struct PalInfo *ptPalInfo)
 // source: b/4/palette.c:113  [anchor-strings]
 char *__cdecl Palette_Load(struct PalInfo *ptPalInfo, char *zFilename)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct Resource_s *ptResource; };
-    struct { char igi2_o1[4]; struct Resource_s *pptResource[3]; };
-    char igi2_extent[16];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  struct { struct Resource_s *ptResource; unsigned int nSize; struct AllocPaletteContext_s tContext; } igi2_frame;
   char *v3; // ecx
   struct Resource_s *v4; // eax
   char *pxData; // eax
@@ -106,14 +99,14 @@ char *__cdecl Palette_Load(struct PalInfo *ptPalInfo, char *zFilename)
   }
   else
   {
-    Game_MPRunNetwork(v3);
-    v6 = File_Load(zFilename, (unsigned int *)&igi2_frame.ptResource);
+    Game_MPRunNetwork(zFilename);
+    v6 = File_Load(zFilename, &igi2_frame.nSize);
     if ( !v6 )
     {
       LDebug_Error("Failed to load resource: '%s'", zFilename);
       goto LABEL_5;
     }
-    pxData = (char *)Resource_ParseFile(File_zLastSubstitutedPath, v6, (unsigned int)igi2_frame.ptResource);
+    pxData = (char *)Resource_ParseFile(File_zLastSubstitutedPath, v6, igi2_frame.nSize);
   }
   if ( *pxData != 76 || pxData[1] != 79 || pxData[2] != 79 || pxData[3] != 80 || *((_DWORD *)pxData + 1) != 3 )
   {
@@ -121,13 +114,13 @@ char *__cdecl Palette_Load(struct PalInfo *ptPalInfo, char *zFilename)
 LABEL_5:
     abort();
   }
-  v7 = *((struct Resource_s **)pxData + 3);
-  igi2_frame.pptResource[2] = (struct Resource_s *)(pxData + 16);
-  igi2_frame.pptResource[1] = v7;
+  /* Retail read the DWORD type at file+12; pointer index 3 read 8 bytes at +24. */
+  igi2_frame.tContext.pxData = pxData + 16;
+  igi2_frame.tContext.nType = *(_DWORD *)(pxData + 12);
   v8 = Palette_eAllocPaletteMethod;
   ptPalInfo->eRenderMode = RenderMode_eActiveRenderMode;
-  igi2_frame.pptResource[0] = (struct Resource_s *)ptPalInfo;
-  RenderMode_tActiveRenderMode.apfRenderModeMethod[v8](igi2_frame.pptResource);
+  igi2_frame.tContext.ptPalInfo = ptPalInfo;
+  RenderMode_tActiveRenderMode.apfRenderModeMethod[v8](&igi2_frame.tContext);
   result = (char *)Resource_IsLoadedInternal(zFilename, &igi2_frame.ptResource);
   if ( result )
   {

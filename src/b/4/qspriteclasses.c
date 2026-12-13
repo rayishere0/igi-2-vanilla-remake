@@ -13,14 +13,9 @@ void __cdecl QSprite_RegisterBlank(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
 
   igi2_frame.atQVertex[0].vX = vX;
   igi2_frame.atQVertex[0].vR = vR * 0.0078125;
@@ -63,14 +58,9 @@ void __cdecl QSprite_RegisterBlankZ(
         int nDepth,
         float vZ)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
 
   igi2_frame.atQVertex[0].vZ = vZ;
   igi2_frame.atQVertex[0].vR = vR * 0.0078125;
@@ -113,14 +103,9 @@ void __cdecl QSprite_RegisterBlankA(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
 
   igi2_frame.atQVertex[0].vA = vA;
   igi2_frame.atQVertex[0].vR = vR * 0.0078125;
@@ -164,14 +149,9 @@ void __cdecl QSprite_RegisterBlankAZ(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
 
   igi2_frame.atQVertex[0].vA = vA;
   igi2_frame.atQVertex[0].vR = vR * 0.0078125;
@@ -227,14 +207,9 @@ void __cdecl QSprite_RegisterBlank4RGBAZ(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[4]; };
-    char igi2_extent[164];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[4]; } igi2_frame;
 
   igi2_frame.atQVertex[0].vA = vA1;
   igi2_frame.atQVertex[0].vR = vR1 * 0.0078125;
@@ -294,14 +269,9 @@ int __cdecl QSprite_Register(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
   struct QAnimframe_s *atQAnimframe; // edx
   struct QAnimframe_s *v10; // eax
   float vV1; // edx
@@ -354,14 +324,9 @@ int __cdecl QSprite_RegisterZ(
         int nDepth,
         float vZ)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
   struct QAnimframe_s *atQAnimframe; // edx
   struct QAnimframe_s *v11; // eax
   float vV1; // edx
@@ -415,14 +380,9 @@ int __cdecl QSprite_RegisterAZ(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[2]; };
-    char igi2_extent[92];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[2]; } igi2_frame;
   struct QAnimframe_s *v11; // eax
   float vV1; // edx
   double nHeight; // st7
@@ -478,14 +438,9 @@ void __cdecl QSprite_Register4(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[4]; };
-    char igi2_extent[164];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[4]; } igi2_frame;
   struct QAnimframe_s *atQAnimframe; // edx
   struct QAnimframe_s *v16; // eax
   float vV1; // edx
@@ -561,14 +516,9 @@ void __cdecl QSprite_Register4AZ(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[4]; };
-    char igi2_extent[164];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[4]; } igi2_frame;
   struct QAnimframe_s *v17; // eax
   float vV1; // edx
   struct PalInfo *ptPalInfo; // ecx
@@ -650,14 +600,9 @@ void __cdecl QSprite_Register4AZUV(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[4]; };
-    char igi2_extent[164];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[4]; } igi2_frame;
   struct QAnimframe_s *atQAnimframe; // edx
   struct PalInfo *ptPalInfo; // ecx
 
@@ -741,14 +686,9 @@ void __cdecl QSprite_Register4RGBAZ(
         unsigned int bQGraphicFlags,
         int nDepth)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o1[20]; struct QVertex_s atQVertex[4]; };
-    char igi2_extent[164];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64 context is 24 bytes (atQVertex at +16), not retail 20: vertices
+   * at +20 were overwritten by the context pointer. */
+  struct { struct QVertexStripContext_s tQVertexStripContext; struct QVertex_s atQVertex[4]; } igi2_frame;
   struct QAnimframe_s *v29; // eax
   float vV1; // edx
   struct PalInfo *ptPalInfo; // ecx
@@ -838,12 +778,17 @@ void __cdecl QSprite_RegisterLine(
     struct { char igi2_o11[20]; float tEndPoint1_4; };
     struct { char igi2_o12[24]; float tEndPoint2; };
     struct { char igi2_o13[28]; float tEndPoint2_4; };
-    struct { char igi2_o14[32]; struct QVertexStripContext_s tQVertexStripContext; };
-    struct { char igi2_o15[52]; struct QVertex_s atQVertex[4]; };
-    struct { char igi2_o16[196]; struct real32x2_t atVertex[4]; };
-    char igi2_extent[232];
-  } igi2_frame; // the original stack frame: every local at its own offset
+    char igi2_extent[32];
+  } igi2_scalars;
   #pragma pack(pop)
+  /* Scalar aliases above are genuine; the 24-byte LP64 strip context and
+   * its vertices must not sit at retail +32/+52. */
+  struct
+  {
+    struct QVertexStripContext_s tQVertexStripContext;
+    struct QVertex_s atQVertex[4];
+    struct real32x2_t atVertex[4];
+  } igi2_frame;
   double v16; // st7
   double v17; // st6
   long double v18; // st3
@@ -884,46 +829,46 @@ void __cdecl QSprite_RegisterLine(
     v18 = sqrt(v16 * v16 + v17 * v17);
     if ( v18 == 0.0 )
     {
-      igi2_frame.tDelta = 1.0;
+      igi2_scalars.tDelta = 1.0;
       v19 = 0.0;
     }
     else
     {
       v20 = 1.0 / v18;
-      igi2_frame.tDelta = v16 * v20;
+      igi2_scalars.tDelta = v16 * v20;
       v19 = v17 * v20;
     }
-    igi2_frame.tNormal_4 = igi2_frame.tDelta;
+    igi2_scalars.tNormal_4 = igi2_scalars.tDelta;
     igi2_frame.atQVertex[0].vA = vAlpha;
     igi2_frame.atQVertex[0].vZ = vZ1;
     igi2_frame.atQVertex[0].vU = 0.0;
     igi2_frame.atQVertex[0].vV = 0.0;
-    igi2_frame.tDeltaa = igi2_frame.tDelta * vThickness * 0.5;
-    igi2_frame.tDelta_4 = v19 * vThickness * 0.5;
-    igi2_frame.tNormal = -v19 * vThickness * 0.5;
-    igi2_frame.tNormal_4a = igi2_frame.tNormal_4 * vThickness * 0.5;
-    igi2_frame.tEndPoint1 = vX1 - igi2_frame.tDeltaa;
-    igi2_frame.tEndPoint1_4 = vY1 - igi2_frame.tDelta_4;
-    igi2_frame.tEndPoint2 = igi2_frame.tDeltaa + vX2;
-    igi2_frame.tEndPoint2_4 = igi2_frame.tDelta_4 + vY2;
-    v21 = igi2_frame.tEndPoint1 - igi2_frame.tNormal;
-    igi2_frame.atVertex[1].vX = igi2_frame.tEndPoint1 + igi2_frame.tNormal;
-    igi2_frame.atVertex[1].vY = igi2_frame.tEndPoint1_4 + igi2_frame.tNormal_4a;
-    igi2_frame.atVertex[2].vX = igi2_frame.tEndPoint2 + igi2_frame.tNormal;
-    igi2_frame.atVertex[2].vY = igi2_frame.tEndPoint2_4 + igi2_frame.tNormal_4a;
-    igi2_frame.atVertex[3].vX = igi2_frame.tEndPoint2 - igi2_frame.tNormal;
-    igi2_frame.atVertex[3].vY = igi2_frame.tEndPoint2_4 - igi2_frame.tNormal_4a;
-    igi2_frame.tEndPoint1a = vR1 * 0.0078125;
-    igi2_frame.atQVertex[0].vR = igi2_frame.tEndPoint1a;
-    igi2_frame.atQVertex[1].vR = igi2_frame.tEndPoint1a;
-    igi2_frame.tDeltab = vG1 * 0.0078125;
-    igi2_frame.atQVertex[0].vG = igi2_frame.tDeltab;
-    igi2_frame.atQVertex[1].vG = igi2_frame.tDeltab;
-    igi2_frame.tNormala = vB1 * 0.0078125;
-    igi2_frame.atQVertex[0].vB = igi2_frame.tNormala;
-    igi2_frame.atQVertex[1].vB = igi2_frame.tNormala;
+    igi2_scalars.tDeltaa = igi2_scalars.tDelta * vThickness * 0.5;
+    igi2_scalars.tDelta_4 = v19 * vThickness * 0.5;
+    igi2_scalars.tNormal = -v19 * vThickness * 0.5;
+    igi2_scalars.tNormal_4a = igi2_scalars.tNormal_4 * vThickness * 0.5;
+    igi2_scalars.tEndPoint1 = vX1 - igi2_scalars.tDeltaa;
+    igi2_scalars.tEndPoint1_4 = vY1 - igi2_scalars.tDelta_4;
+    igi2_scalars.tEndPoint2 = igi2_scalars.tDeltaa + vX2;
+    igi2_scalars.tEndPoint2_4 = igi2_scalars.tDelta_4 + vY2;
+    v21 = igi2_scalars.tEndPoint1 - igi2_scalars.tNormal;
+    igi2_frame.atVertex[1].vX = igi2_scalars.tEndPoint1 + igi2_scalars.tNormal;
+    igi2_frame.atVertex[1].vY = igi2_scalars.tEndPoint1_4 + igi2_scalars.tNormal_4a;
+    igi2_frame.atVertex[2].vX = igi2_scalars.tEndPoint2 + igi2_scalars.tNormal;
+    igi2_frame.atVertex[2].vY = igi2_scalars.tEndPoint2_4 + igi2_scalars.tNormal_4a;
+    igi2_frame.atVertex[3].vX = igi2_scalars.tEndPoint2 - igi2_scalars.tNormal;
+    igi2_frame.atVertex[3].vY = igi2_scalars.tEndPoint2_4 - igi2_scalars.tNormal_4a;
+    igi2_scalars.tEndPoint1a = vR1 * 0.0078125;
+    igi2_frame.atQVertex[0].vR = igi2_scalars.tEndPoint1a;
+    igi2_frame.atQVertex[1].vR = igi2_scalars.tEndPoint1a;
+    igi2_scalars.tDeltab = vG1 * 0.0078125;
+    igi2_frame.atQVertex[0].vG = igi2_scalars.tDeltab;
+    igi2_frame.atQVertex[1].vG = igi2_scalars.tDeltab;
+    igi2_scalars.tNormala = vB1 * 0.0078125;
+    igi2_frame.atQVertex[0].vB = igi2_scalars.tNormala;
+    igi2_frame.atQVertex[1].vB = igi2_scalars.tNormala;
     igi2_frame.atQVertex[0].vX = v21;
-    igi2_frame.atQVertex[0].vY = igi2_frame.tEndPoint1_4 - igi2_frame.tNormal_4a;
+    igi2_frame.atQVertex[0].vY = igi2_scalars.tEndPoint1_4 - igi2_scalars.tNormal_4a;
     igi2_frame.atQVertex[1].vA = vAlpha;
     igi2_frame.atQVertex[1].vX = igi2_frame.atVertex[1].vX;
     igi2_frame.atQVertex[2].vR = vR2 * 0.0078125;
@@ -933,10 +878,10 @@ void __cdecl QSprite_RegisterLine(
     igi2_frame.atQVertex[2].vA = vAlpha;
     igi2_frame.atQVertex[2].vX = igi2_frame.atVertex[3].vX;
     igi2_frame.atQVertex[2].vY = igi2_frame.atVertex[3].vY;
-    igi2_frame.tNormalb = vB2 * 0.0078125;
+    igi2_scalars.tNormalb = vB2 * 0.0078125;
     igi2_frame.atQVertex[2].vZ = vZ2;
-    igi2_frame.atQVertex[2].vB = igi2_frame.tNormalb;
-    igi2_frame.atQVertex[3].vB = igi2_frame.tNormalb;
+    igi2_frame.atQVertex[2].vB = igi2_scalars.tNormalb;
+    igi2_frame.atQVertex[3].vB = igi2_scalars.tNormalb;
     igi2_frame.atQVertex[3].vR = igi2_frame.atQVertex[2].vR;
     igi2_frame.atQVertex[3].vA = vAlpha;
     igi2_frame.atQVertex[3].vG = igi2_frame.atQVertex[2].vG;

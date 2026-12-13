@@ -86,16 +86,10 @@ void __cdecl WarningLog_Open()
     v1 = Mem_AllocFn(nBytes, 4);
     v0->tPrivate.papxElement = v1;
     memset(v1, 0, nBytes);
-    for ( unsigned int bi = 0; bi < nBuckets; ++bi )
-    {
-      char *n = (char *)v0->tPrivate.papxElement + bi * 3 * sizeof(void *);
-      *(void **)n = n + sizeof(void *);
-      *(void **)(n + sizeof(void *)) = nullptr;
-      *(void **)(n + 2 * sizeof(void *)) = n;
-    }
+    /* Chained table expects zeroed buckets, not retail sentinels. */
   }
   WarningLog_ptHashTable = v0;
-  v3 = (struct QVector_s *)Mem_AllocFn(24, 4);
+  v3 = (struct QVector_s *)Mem_AllocFn(sizeof(struct QVector_s), 4);
   v3->tPrivate.nArraySize = 0;
   v3->tPrivate.nElements = 0;
   v3->tPrivate.isPrivateMem = false;

@@ -107,7 +107,8 @@ int __cdecl TextureUtility_ShrinkToHalf32HighQuality(
   float vR; // [esp+28h] [ebp-28h]
   unsigned int *pnDestOffs; // [esp+2Ch] [ebp-24h]
   unsigned int *v25; // [esp+30h] [ebp-20h]
-  int v26; // [esp+34h] [ebp-1Ch]
+  char *v26; /* second-row base */
+  char *pxRow;
   int v27; // [esp+38h] [ebp-18h]
   int nNewWidth; // [esp+40h] [ebp-10h]
   int v29; // [esp+44h] [ebp-Ch]
@@ -118,10 +119,10 @@ int __cdecl TextureUtility_ShrinkToHalf32HighQuality(
   if ( v5 > 0 )
   {
     v6 = 8 * nWidth;
-    nWidth = (int)pxSource + 4 * nWidth;
+    pxRow = (char *)pxSource + 4 * nWidth;
     v29 = v6;
     v21 = (char *)pxSource;
-    v26 = nWidth;
+    v26 = pxRow;
     v27 = v5;
     do
     {
@@ -133,13 +134,13 @@ int __cdecl TextureUtility_ShrinkToHalf32HighQuality(
       {
         while ( 1 )
         {
-          v9 = *(_DWORD *)nWidth;
-          v10 = *(_DWORD *)(nWidth + 4);
+          v9 = *(_DWORD *)pxRow;
+          v10 = *(_DWORD *)(pxRow + 4);
           v11 = *v7;
           v12 = v7[1];
           v7 += 2;
           v20 = (double)HIBYTE(v10) * 0.003921568859368563;
-          v19 = (double)HIBYTE(*(_DWORD *)nWidth) * 0.003921568859368563;
+          v19 = (double)HIBYTE(*(_DWORD *)pxRow) * 0.003921568859368563;
           v18 = (double)HIBYTE(v12) * 0.003921568859368563;
           v13 = (double)HIBYTE(v11) * 0.003921568859368563;
           v17 = v13;
@@ -179,7 +180,7 @@ int __cdecl TextureUtility_ShrinkToHalf32HighQuality(
                           | (((unsigned int)(__int64)v15 | ((unsigned int)(__int64)(v14 * 63.75 + 0.5) << 8)) << 8)) << 8);
           if ( pnDestOffs >= v25 )
             break;
-          nWidth += 8;
+          pxRow += 8;
         }
         v4 = nNewWidth;
         v6 = v29;
@@ -187,14 +188,14 @@ int __cdecl TextureUtility_ShrinkToHalf32HighQuality(
       }
       v21 += v6;
       pxDestination = v8;
-      nWidth = v6 + v26;
+      pxRow = v26 + v6;
       v16 = v27 == 1;
       v26 += v6;
       --v27;
     }
     while ( !v16 );
   }
-  return nWidth;
+  return 0; /* ignored by both callers */
 }
 
 // source: b/4/textureutility.c:277  [size]

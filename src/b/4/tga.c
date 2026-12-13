@@ -271,29 +271,18 @@ void __cdecl TGA_ReadHeader(struct File_s *ptFile, struct TGAHeader_s *ptTGAHead
 // source: b/4/tga.c:312  [anchor-strings]
 int __cdecl TGA_Read(unsigned int **ppbData, int *pnWidth, int *pnHeight, char *zFilename)
 {
-  #pragma pack(push, 1)
-  union
+  /* pxData/pptResource overlapped v32/v37 at retail offsets. */
+  struct
   {
-    struct { int v25; };
-    struct { char igi2_o1[4]; int v26; };
-    struct { char igi2_o2[8]; int v27; };
-    struct { char igi2_o3[12]; int v28; };
-    struct { char igi2_o4[16]; int v29; };
-    struct { char igi2_o5[16]; int v30; };
-    struct { char igi2_o6[20]; unsigned __int8 *pxData; };
-    struct { char igi2_o7[24]; int v32; };
-    struct { char igi2_o8[28]; int v33; };
-    struct { char igi2_o9[32]; int v34; };
-    struct { char igi2_o10[36]; int v35; };
-    struct { char igi2_o11[40]; struct Resource_s *pptResource; };
-    struct { char igi2_o12[44]; int v37; };
-    struct { char igi2_o13[48]; int v38; };
-    struct { char igi2_o14[52]; int v39; };
-    struct { char igi2_o15[56]; int v40; };
-    struct { char igi2_o16[60]; struct TGAHeader_s ptTGAHeader; };
-    char igi2_extent[84];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+    int v25, v26, v27, v28;
+    union { int v29; int v30; };
+    unsigned __int8 *pxData;
+    int v32, v33, v34, v35;
+    struct Resource_s *pptResource;
+    unsigned int nSize;
+    int v37, v38, v39, v40;
+    struct TGAHeader_s ptTGAHeader;
+  } igi2_frame;
   char *v5; // ecx
   struct Resource_s *v6; // eax
   unsigned __int8 *v7; // eax
@@ -323,14 +312,14 @@ int __cdecl TGA_Read(unsigned int **ppbData, int *pnWidth, int *pnHeight, char *
   }
   else
   {
-    Game_MPRunNetwork(v5);
-    v8 = File_Load(zFilename, (unsigned int *)&igi2_frame.pptResource);
+    Game_MPRunNetwork(zFilename);
+    v8 = File_Load(zFilename, &igi2_frame.nSize);
     if ( !v8 )
     {
       LDebug_Error("Failed to load resource: '%s'", zFilename);
       goto LABEL_5;
     }
-    v7 = (unsigned __int8 *)Resource_ParseFile(File_zLastSubstitutedPath, v8, (unsigned int)igi2_frame.pptResource);
+    v7 = (unsigned __int8 *)Resource_ParseFile(File_zLastSubstitutedPath, v8, igi2_frame.nSize);
     igi2_frame.pxData = v7;
   }
   if ( !v7 )
@@ -467,7 +456,7 @@ LABEL_25:
       igi2_frame.v29 = igi2_frame.ptTGAHeader.Index_lo + (igi2_frame.ptTGAHeader.Index_hi << 8);
       if ( v12 >= (unsigned int)v13 )
         goto LABEL_25;
-      v14 = (unsigned int *)(4 * v12 + 133098320);
+      v14 = &TGA_anColorMap[v12]; /* was unrebased retail VA */
       while ( TGA_ReadPaletteEntry(nullptr, v14, igi2_frame.ptTGAHeader.CoSize) )
       {
         ++v14;

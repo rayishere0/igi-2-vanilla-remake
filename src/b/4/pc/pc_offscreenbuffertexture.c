@@ -32,11 +32,7 @@ void __cdecl OffscreenBufferTexture_DeAlloc(struct TexInfo_s *ptTexInfo)
   pxData = ptTexInfo->pxData;
   if ( pxData )
   {
-    v2 = *(_DWORD *)(((int)pxData - 4) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(pxData);
   }
   ptTexInfo->pxData = nullptr;
 }
@@ -141,7 +137,7 @@ void __cdecl OffscreenBufferTexture_DownloadPalette(struct PalInfo *ptPalInfo)
 // source: b/4/pc/pc_offscreenbuffertexture.c:182  [size]
 void __cdecl OffscreenBufferTexture_DeAllocPalette(struct PalInfo *ptPalInfo)
 {
-  *(_BYTE *)(ptPalInfo->nPalette + 137641991) = 0;
+  OffscreenBufferTexture_aisPaletteAllocated[ptPalInfo->nPalette - 1] = 0; /* was unrebased retail VA 0x8344007+nPalette */
 }
 
 // source: b/4/pc/pc_offscreenbuffertexture.c:198  [anchor-hash]

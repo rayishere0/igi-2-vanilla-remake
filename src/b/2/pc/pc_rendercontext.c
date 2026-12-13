@@ -47,24 +47,22 @@ struct RenderContext_s *__cdecl RenderContext_Alloc(
   memset(&tClippingRect, 0, 16);
   RenderContext_SetClippingRect(ptRenderContext, &tClippingRect);
   ptRenderContext->nDepth = nDepth;
-  ptRenderContext->ptRenderPrimitive_ = (struct RenderPrimitive_s *)Mem_AllocFn(12 * nDepth, 4);
-  ptRenderContext->ptSortRenderPrimitive = (struct RenderPrimitive_s *)Mem_AllocFn(12, 4);
-  result = (struct RenderContext_s *)ptRenderContext->ptRenderPrimitive_;
+  /* Retail RenderPrimitive was 12 bytes; LP64 is 16, and the retail loop
+   * reached element 1 through RenderContext fields. Same typed chain
+   * RenderContext_RenderAll already rebuilds. */
+  ptRenderContext->ptRenderPrimitive_ = (struct RenderPrimitive_s *)Mem_AllocFn(sizeof(struct RenderPrimitive_s) * nDepth, 4);
+  ptRenderContext->ptSortRenderPrimitive = (struct RenderPrimitive_s *)Mem_AllocFn(sizeof(struct RenderPrimitive_s), 4);
+  result = ptRenderContext;
   if ( nDepth )
   {
+    struct RenderPrimitive_s *ptPrimitive = ptRenderContext->ptRenderPrimitive_;
     v4 = nDepth - 1;
-    result->ptNext = nullptr;
-    result->ptPrev = (struct RenderContext_s *)-1;
-    if ( nDepth != 1 )
+    ptPrimitive->ptNext = nullptr;
+    for ( ptPrimitive->ePrimType = -1; v4; --v4 )
     {
-      do
-      {
-        result->tClippingWindow.tRenderPrimitive.ptNext = (struct RenderPrimitive_s *)result;
-        result->tClippingWindow.tRenderPrimitive.ePrimType = -1;
-        result = (struct RenderContext_s *)((char *)result + 12);
-        --v4;
-      }
-      while ( v4 );
+      ptPrimitive[1].ptNext = ptPrimitive;
+      ptPrimitive[1].ePrimType = -1;
+      ++ptPrimitive;
     }
   }
   ptSortRenderPrimitive = ptRenderContext->ptSortRenderPrimitive;
@@ -84,21 +82,13 @@ void __cdecl RenderContext_DeAlloc(struct RenderContext_s *ptRenderContext)
   ptSortRenderPrimitive = ptRenderContext->ptSortRenderPrimitive;
   if ( ptSortRenderPrimitive )
   {
-    v2 = *(_DWORD *)((unsigned int)&ptSortRenderPrimitive[-1].vZ & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v2);
-    memset(*(void **)(v2 + 8), 0xCDu, *(_DWORD *)(v2 + 16));
-    free((void *)v2);
+    Mem_DeAllocFn(ptSortRenderPrimitive);
   }
   ptRenderPrimitive = ptRenderContext->ptRenderPrimitive_;
   ptRenderContext->ptSortRenderPrimitive = nullptr;
   if ( ptRenderPrimitive )
   {
-    v4 = *(_DWORD *)((unsigned int)&ptRenderPrimitive[-1].vZ & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v4);
-    memset(*(void **)(v4 + 8), 0xCDu, *(_DWORD *)(v4 + 16));
-    free((void *)v4);
+    Mem_DeAllocFn(ptRenderPrimitive);
   }
   ptRenderContext->ptRenderPrimitive_ = nullptr;
 }

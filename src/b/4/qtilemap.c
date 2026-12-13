@@ -53,8 +53,9 @@ struct QTilemap_s *__cdecl QTilemap_New(int nWidth, int nHeight, struct QSprite_
   int i; // eax
 
   v3 = nHeight * nWidth;
-  v4 = (struct QTilemap_s *)Mem_AllocFn(nHeight * nWidth + 19, 4);
-  memset(v4, 0, nHeight * nWidth + 19);
+  /* Retail sizeof-1+W*H (19+...); anID moved 16 -> 24 on LP64. */
+  v4 = (struct QTilemap_s *)Mem_AllocFn(sizeof(struct QTilemap_s) - 1 + v3, 4);
+  memset(v4, 0, sizeof(struct QTilemap_s) - 1 + v3);
   v4->eQTilemapType = (ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].bFlags & 0x10000) == 0;
   v4->nWidth = nWidth;
   v4->nHeight = nHeight;
@@ -78,19 +79,11 @@ void __cdecl QTilemap_Delete(struct QTilemap_s *ptQTilemap)
   anGraphicWidth = ptQTilemap->anGraphicWidth;
   if ( anGraphicWidth )
   {
-    v3 = *(_DWORD *)((unsigned int)(anGraphicWidth - 2) & 0xFFFFFFFC);
-    --Mem_nCurrentAllocations;
-    Node_Remove((_DWORD **)v3);
-    memset(*(void **)(v3 + 8), 0xCDu, *(_DWORD *)(v3 + 16));
-    free((void *)v3);
+    Mem_DeAllocFn(anGraphicWidth);
   }
   v4 = Mem_nCurrentAllocations;
   ptQTilemap->anGraphicWidth = nullptr;
-  v5 = *(_DWORD *)((unsigned int)ptQTilemap[-1].anID & 0xFFFFFFFC);
-  Mem_nCurrentAllocations = v4 - 1;
-  Node_Remove((_DWORD **)v5);
-  memset(*(void **)(v5 + 8), 0xCDu, *(_DWORD *)(v5 + 16));
-  free((void *)v5);
+  Mem_DeAllocFn(ptQTilemap);
 }
 
 // source: b/4/qtilemap.c:142  [size]
@@ -102,8 +95,8 @@ struct QTilemap_s *__cdecl QTilemap_SetTile(
 {
   char *v4; // ecx
 
-  v4 = (char *)ptQTilemap + nY * ptQTilemap->nWidth;
-  v4[nX + 16] = nID;
+  (void)v4;
+  ptQTilemap->anID[nY * ptQTilemap->nWidth + nX] = nID; /* retail +16 is anGraphicWidth now */
   return (struct QTilemap_s *)nX;
 }
 
@@ -338,14 +331,14 @@ void __cdecl QTilemap_Register(
   float vXb = *(float *)&vY; // [esp+34h] [ebp+8h] ARGSLOT
 
   ptQSprite = ptQTilemap->ptQSprite;
-  v11 = (__int16 *)&ptQSprite->atQAnimframe[ptQSprite->nQAnimframes];
-  nWidth = v11[6];
-  nHeight = v11[7];
+  (void)v11; /* retail __int16[6/7/8] are nX/nY/nWidth on LP64 */
+  nWidth = ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].nWidth;
+  nHeight = ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].nHeight;
   if ( ptQTilemap->eQTilemapType )
   {
     if ( ptQTilemap->eQTilemapType == QTILEMAP_TYPE_PROPTEXT )
     {
-      nWidtha = v11[8];
+      nWidtha = ptQSprite->atQAnimframe[ptQSprite->nQAnimframes].nSpace;
       v15 = 0;
       iYa = 0;
       ia = 0;

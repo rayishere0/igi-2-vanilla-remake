@@ -103,6 +103,18 @@ void Igi2_RendererLogV11Font(const char *path, const char *prefix, int width) {
 void Igi2_RendererLogV11Loading(int mission, int items) {
     LOGI("IGI2_RENDERER_V11 LoadingScreen_New mission=%d items=%d", mission, items);
 }
+void Igi2_RendererBreadcrumbV12(const char *stage) {
+    LOGI("IGI2_RENDERER_V12 %s", stage ? stage : "(null)");
+}
+void Igi2_RendererLogV12Sprite(const char *path, unsigned int magic, unsigned int word1, unsigned int word4) {
+    /* Format words only: ILFF/FONT versus LOOP and its version. */
+    LOGI("IGI2_RENDERER_V12 QSprite_Load path=\"%.96s\" magic=%08x word1=%u word4=%08x",
+         path ? path : "(null)", magic, word1, word4);
+}
+void Igi2_RendererLogV12SpriteDone(const char *path, int frames, int textures, int tilemap) {
+    LOGI("IGI2_RENDERER_V12 QSprite_Load returned path=\"%.96s\" frames=%d textures=%d tilemap=%d",
+         path ? path : "(null)", frames, textures, tilemap);
+}
 static void log_once(const char *what) {
     /* Small fixed table: stub logs must be loud once, not per frame. */
     static const char *seen[64];

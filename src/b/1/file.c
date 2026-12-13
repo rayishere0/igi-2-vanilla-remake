@@ -692,15 +692,9 @@ LABEL_10:
 // source: b/1/file.c:996  [anchor-strings]
 void *__cdecl File_Load(char *zFilename, unsigned int *pnLength)
 {
-  #pragma pack(push, 1)
-  union
-  {
-    struct { int v15; };
-    struct { char igi2_o1[32]; void *pxMem; };
-    struct { char igi2_o2[36]; unsigned int nFilesize; };
-    char igi2_extent[40];
-  } igi2_frame; // the original stack frame: every local at its own offset
-  #pragma pack(pop)
+  /* LP64: nFilesize at retail +36 was the high half of pxMem at +32,
+   * so the read-retry counter corrupted the buffer pointer. */
+  struct { int v15; void *pxMem; unsigned int nFilesize; } igi2_frame;
   struct File_s *v3; // eax
   struct File_s *v4; // esi
   int eDeviceID; // ecx
