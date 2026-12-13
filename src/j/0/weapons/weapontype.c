@@ -1706,7 +1706,7 @@ void __cdecl WeaponType_Open()
     7u,
     0.0,
     100000.0,
-    sizeof(long),
+    sizeof(((struct WeaponType_s *)nullptr)->anRoundsInSuccession[0]),
     3u);
   ParameterList_AddParameterArray(
     WeaponType_ptParameterList,

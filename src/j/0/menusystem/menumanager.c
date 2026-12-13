@@ -1341,7 +1341,8 @@ void __cdecl MenuManager_CreateHandler(struct QTask_s *ptQTask, void *pxContext)
     QSCRIPT_SYMBOLCLASS_CONSTANT,
     QSCRIPT_SYMBOLTYPE_INT,
     QSCRIPT_SYMBOLLIFESPAN_INFINITE);
-  BYTE2(ptQTask[243].tQTaskRefList.ptTail) = 0;
+  /* Retail offset 9750: 243 * 40-byte QTask + ref-list tail + 2. */
+  ((struct MenuManager_s *)ptQTask)->isCloseKeyboard = 0;
   if ( Keyboard_tKeyboard.isConnected )
   {
     v2 = INPUTPORT_DEVICE_NONE;

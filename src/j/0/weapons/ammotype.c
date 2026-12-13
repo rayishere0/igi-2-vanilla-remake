@@ -337,7 +337,7 @@ struct AmmoType_s *__cdecl AmmoType_GetAmmoTypeFromID(int eAmmoTypeID)
         ((void (__cdecl *)(struct QTask_s *, struct AmmoTypeGetAmmoTypeFromIDContext_s *))QTask_aatQTaskFinalEvent[AmmoType_eGetAmmoTypeFromIDQTaskEvent][eQTaskType].pfHandler)(
           ptHead,
           &tContext);
-        ptHead = QTask_atProtectedQTaskStack[v3 + 1].ptQTask;
+        ptHead = QTask_atProtectedQTaskStack[v3].ptQTask;
         v3 = --QTask_nProtectedQTaskStackOffset;
       }
       while ( ptHead );
