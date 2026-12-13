@@ -2070,13 +2070,19 @@ void __cdecl Config_SetConfig()
   #pragma pack(pop)
   int isForceSoftwareVertexProcessing; // edx
 
+  /* IDA wrote these retail strings as g_zFileName field addresses.
+   * MenuManager_s/PictureResource_s grow on LP64 (atPictureResources
+   * 7484 -> 9032, entry 68 -> 72), so the field expressions landed
+   * 1612 bytes late and LANGUAGE: was registered under a wrong name.
+   * The image is identity-mapped here, so use the retail VAs: alias
+   * name 0x6A1018, alias path format 0x6A1004. */
   if ( byte_6BBEAC )
-    File_RemoveAlias(&g_zFileName.atPictureResources[16].zResourceFilename[48]);
+    File_RemoveAlias((char *)IGI2_ADDR(0x6A1018));
   sprintf(
     igi2_frame.zAlias,
-    &g_zFileName.atPictureResources[16].zResourceFilename[28],
+    (char *)IGI2_ADDR(0x6A1004),
     16 * Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tGameOptions.eLanguage + 6828784);
-  File_RegisterAlias(&g_zFileName.atPictureResources[16].zResourceFilename[48], igi2_frame.zAlias);
+  File_RegisterAlias((char *)IGI2_ADDR(0x6A1018), igi2_frame.zAlias);
   igi2_frame.vMusicVolume = Config_tConfig.atPlayerProfile[Config_tConfig.iActiveProfile].tSoundOptions.vMusicVolume;
   byte_6BBEAC = 1;
   Sound_SetVolumeCD(igi2_frame.vMusicVolume, igi2_frame.vMusicVolume);
@@ -4210,7 +4216,7 @@ LABEL_10:
   }
   strcpy(igi2_frame.Source, "LOCAL:");
   strncat(igi2_frame.Source, (char *)(16 * eGameLanguage + 6828784), 0x100u);
-  strncat(igi2_frame.Source, &g_zFileName.atPictureResources[13].zResourceFilename[60], 0x100u);
+  strncat(igi2_frame.Source, (char *)IGI2_ADDR(0x6A0F58), 0x100u);
   strncat(igi2_frame.Source, zResourceName, 0x100u);
   if ( Resource_IsLoadedInternal(igi2_frame.Source, nullptr) )
   {
@@ -4969,7 +4975,7 @@ void __cdecl Config_Close()
   v0 = ptMissingResourceList;
   Config_FreeAllPlayerProfileResources();
   if ( byte_6BBEAC )
-    File_RemoveAlias(&g_zFileName.atPictureResources[16].zResourceFilename[48]);
+    File_RemoveAlias((char *)IGI2_ADDR(0x6A1018));
   if ( v0 )
   {
     do

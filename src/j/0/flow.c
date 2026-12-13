@@ -635,7 +635,13 @@ void __cdecl Flow_RunHandler(struct QTask_s *ptQTask)
         goto LABEL_121;
       case 4:
         Game_SetDisplayMode();
+#ifdef __ANDROID__
+        Igi2_RendererBreadcrumbV9("Flow case 4: SetDisplayMode returned");
+#endif
         StatusMessageScreen_LoadResource();
+#ifdef __ANDROID__
+        Igi2_RendererBreadcrumbV9("Flow case 4: messages resource loaded");
+#endif
         if ( Game_eGameMode )
         {
           if ( Game_eGameMode == GAME_GAMEMODE_MULTIPLAYER )
